@@ -689,6 +689,7 @@ describe('Dev Studio API & UI (studio-api.mjs / studio-ui.mjs)', () => {
       { ui: { topBanner: { startsAt: '2026-05-01T00:00:00Z', endsAt: '2026-04-01T00:00:00Z' } } },
       { ui: { topBanner: { items: [{ id: 'p', ctaHref: 'javascript:alert(1)' }] } } },
       { ui: { quickContact: { channels: ['telegram', 'icq'] } } },
+      { api: { redirects: { contact: 'javascript:alert(1)' } } },
       { social: { github: 'notaurl' } },
     ];
     for (const patch of badConfigs) {
@@ -699,6 +700,53 @@ describe('Dev Studio API & UI (studio-api.mjs / studio-ui.mjs)', () => {
       });
       expect(res.status).toBe(400);
     }
+
+    // Saving schema defaults / cleared optional fields must not leak keys into sparse client/config.json
+    const sparseClean = await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/config-save',
+      body: {
+        replace: true,
+        patch: {
+          site: {
+            robotsPolicy: 'index',
+            localizedNames: { en: '' },
+            authors: {},
+          },
+          brand: {
+            ogFontPath: '',
+            ogRtlFontPath: '',
+          },
+          ui: {
+            topBanner: {
+              dismissMode: 'session',
+              dismissVersion: 1,
+            },
+            quickContact: {
+              enabled: true,
+              mobileOnly: true,
+              channels: ['phone', 'whatsapp', 'telegram'],
+            },
+          },
+          analytics: {
+            ga4Id: '',
+            plausibleSrc: 'https://plausible.io/js/script.js',
+            consentMode: false,
+            requireConsent: true,
+            allowCookielessWithoutBanner: false,
+          },
+          api: {
+            redirects: { contact: '', newsletter: '' },
+          },
+        },
+      },
+    });
+    expect(sparseClean.status).toBe(200);
+    expect(sparseClean.json.clientOverrides.site).toBeUndefined();
+    expect(sparseClean.json.clientOverrides.brand).toBeUndefined();
+    expect(sparseClean.json.clientOverrides.ui).toBeUndefined();
+    expect(sparseClean.json.clientOverrides.analytics).toBeUndefined();
+    expect(sparseClean.json.clientOverrides.api).toBeUndefined();
   }, 20_000);
 
   it('enforces custom field bounds/options on content-type-save and content-entry', async () => {

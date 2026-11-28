@@ -634,6 +634,18 @@ export function validateConfigObject(cfg, rootDir) {
         }
       });
     }
+    if (cfg.api.redirects !== undefined) {
+      if (!isPlainObject(cfg.api.redirects)) {
+        errors.push('api.redirects must be an object.');
+      } else {
+        for (const rk of ['contact', 'newsletter']) {
+          const rv = cfg.api.redirects[rk];
+          if (rv !== undefined && String(rv).trim() !== '') {
+            collectHttpUrlError(rv, `api.redirects.${rk}`, errors, { allowRelative: true });
+          }
+        }
+      }
+    }
   }
 
   if (cfg.redirects !== undefined) {
@@ -668,6 +680,8 @@ export function cleanTopBannerNode(node) {
   if (!isPlainObject(node)) return node;
   const out = { ...node };
   if (out.icon === '') delete out.icon;
+  if (out.dismissMode === '' || out.dismissMode === 'session') delete out.dismissMode;
+  if (out.dismissVersion === 1 || out.dismissVersion === '1') delete out.dismissVersion;
   for (const optKey of ['startsAt', 'endsAt', 'dismissTtlDays', 'heightPx', 'dismissVersion']) {
     if (out[optKey] === '' || out[optKey] === null) {
       delete out[optKey];
@@ -685,15 +699,31 @@ export function cleanConfigBeforeWrite(cfg) {
   const next = structuredClone(cfg);
 
   if (isPlainObject(next.site)) {
+    if (next.site.robotsPolicy === '' || next.site.robotsPolicy === 'index') {
+      delete next.site.robotsPolicy;
+    }
     if (isPlainObject(next.site.localizedNames)) {
       next.site.localizedNames = stripEmptyMapEntries(next.site.localizedNames);
+      if (Object.keys(next.site.localizedNames).length === 0) {
+        delete next.site.localizedNames;
+      }
     }
     if (isPlainObject(next.site.authors)) {
       for (const auth of Object.values(next.site.authors)) {
         if (!isPlainObject(auth)) continue;
+        for (const optKey of ['url', 'jobTitle', 'description', 'image']) {
+          if (typeof auth[optKey] === 'string') {
+            auth[optKey] = auth[optKey].trim();
+            if (auth[optKey] === '') delete auth[optKey];
+          }
+        }
         if (Array.isArray(auth.sameAs)) {
           auth.sameAs = auth.sameAs.map((u) => String(u).trim()).filter(Boolean);
+          if (auth.sameAs.length === 0) delete auth.sameAs;
         }
+      }
+      if (Object.keys(next.site.authors).length === 0) {
+        delete next.site.authors;
       }
     }
   }
@@ -702,6 +732,12 @@ export function cleanConfigBeforeWrite(cfg) {
     if (next.brand.primaryColor === '') delete next.brand.primaryColor;
     if (next.brand.accentColor === '') delete next.brand.accentColor;
     if (next.brand.darkThemeColor === '') delete next.brand.darkThemeColor;
+    for (const fontKey of ['ogFontPath', 'ogRtlFontPath']) {
+      if (typeof next.brand[fontKey] === 'string') {
+        next.brand[fontKey] = next.brand[fontKey].trim();
+        if (next.brand[fontKey] === '') delete next.brand[fontKey];
+      }
+    }
     if (isPlainObject(next.brand.logo)) {
       if (next.brand.logo.width === '' || next.brand.logo.width === 0 || next.brand.logo.width === null) {
         delete next.brand.logo.width;
@@ -716,7 +752,28 @@ export function cleanConfigBeforeWrite(cfg) {
   }
 
   if (isPlainObject(next.analytics)) {
-    if (next.analytics.plausibleSrc === '') delete next.analytics.plausibleSrc;
+    for (const strKey of [
+      'ga4Id',
+      'gtmId',
+      'clarityId',
+      'plausibleDomain',
+      'plausibleSrc',
+      'umamiWebsiteId',
+      'umamiSrc',
+    ]) {
+      if (typeof next.analytics[strKey] === 'string') {
+        next.analytics[strKey] = next.analytics[strKey].trim();
+        if (next.analytics[strKey] === '') delete next.analytics[strKey];
+      }
+    }
+    if (next.analytics.plausibleSrc === 'https://plausible.io/js/script.js') {
+      delete next.analytics.plausibleSrc;
+    }
+    if (next.analytics.consentMode === false) delete next.analytics.consentMode;
+    if (next.analytics.requireConsent === true) delete next.analytics.requireConsent;
+    if (next.analytics.allowCookielessWithoutBanner === false) {
+      delete next.analytics.allowCookielessWithoutBanner;
+    }
     if (Object.keys(next.analytics).length === 0) delete next.analytics;
   }
 
@@ -884,11 +941,44 @@ export function cleanConfigBeforeWrite(cfg) {
         next.ui.topBanner.items = next.ui.topBanner.items.map((item) => cleanTopBannerNode(item));
       }
     }
+    if (isPlainObject(next.ui.quickContact)) {
+      const qc = next.ui.quickContact;
+      const ch = Array.isArray(qc.channels) ? qc.channels : ['phone', 'whatsapp', 'telegram'];
+      const isDefaultQuickContact =
+        (qc.enabled === undefined || qc.enabled === true) &&
+        (qc.mobileOnly === undefined || qc.mobileOnly === true) &&
+        ch.length === 3 &&
+        ch[0] === 'phone' &&
+        ch[1] === 'whatsapp' &&
+        ch[2] === 'telegram';
+      if (isDefaultQuickContact) {
+        delete next.ui.quickContact;
+      }
+    }
   }
 
   if (isPlainObject(next.api)) {
-    if (isPlainObject(next.api.endpoints) && next.api.endpoints.newsletter === '') {
-      delete next.api.endpoints.newsletter;
+    if (isPlainObject(next.api.endpoints)) {
+      for (const ek of ['contact', 'newsletter']) {
+        if (typeof next.api.endpoints[ek] === 'string') {
+          next.api.endpoints[ek] = next.api.endpoints[ek].trim();
+          if (next.api.endpoints[ek] === '') delete next.api.endpoints[ek];
+        }
+      }
+      if (Object.keys(next.api.endpoints).length === 0) {
+        delete next.api.endpoints;
+      }
+    }
+    if (isPlainObject(next.api.redirects)) {
+      for (const rk of ['contact', 'newsletter']) {
+        if (typeof next.api.redirects[rk] === 'string') {
+          next.api.redirects[rk] = next.api.redirects[rk].trim();
+          if (next.api.redirects[rk] === '') delete next.api.redirects[rk];
+        }
+      }
+      if (Object.keys(next.api.redirects).length === 0) {
+        delete next.api.redirects;
+      }
     }
     if (Array.isArray(next.api.topics)) {
       next.api.topics = next.api.topics.map((tp) => {

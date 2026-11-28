@@ -601,7 +601,7 @@ import heroShot from '@/assets/studio/shot.jpg';
 - `alt` توصیفی بنویسید؛ برای تصویر تزئینی `alt=""` (نه حذف ویژگی).
 - `npm run assets:generate` فقط فایل‌های **موجود را نگه می‌دارد** و می‌توانید
   بدون نگرانی آن را اجرا کنید؛ برای بازتولید تصویرهای جایگزین (`home.png`، آیکون‌ها، OG)
-  از `npm run assets:generate -- --force` استفاده کنید.
+  از `npm run assets:generate -- --force` (یا `--from-logo=logo.svg --brand-only` فقط برای بستهٔ آیکون و فاوآیکون برند) استفاده کنید.
 
 ---
 

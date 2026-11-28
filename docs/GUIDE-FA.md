@@ -2,7 +2,7 @@
 
 > استارتر چندزبانهٔ تولیدی و **۱۰۰٪ استاتیک (Pure SSG بدون نیاز به بک‌اند)** بر پایهٔ **Astro v7**
 > با پشتیبانی بومی **RTL/LTR**، ۶۴ بلوک آماده تحت پوشش `blocks.test.ts` (۲۹ بلوک سکشن شامل ۷ هیرو سکشن + ۲۲ سکشن محتوا و ۳۵ پریمیتیو رابط کاربری در `src/components/ui/`) به‌همراه ۴ بلوک تعاملی/حرکتی (`BentoGrid`، `LatestPostsCarousel`، `SwipeableTabs`، `TestimonialMarquee`)، دسته‌بندی و فیلتر وبلاگ و نمونه‌کارها،
-> جستجوی **Pagefind** بهینه‌شده برای زبان فارسی، آداپتور فرم‌های بدون سرور (Web3Forms، Formspree، Basin، Webhook + Turnstile)، ویجت تماس سریع موبایل، آنالیتیکس و Google Consent Mode v2، پیکربندی سه‌لایه با `client/cms.json` و Pages CMS، ریدایرکت‌های Wildcard، ۶ بلوپرینت صنعتی، استودیوی زندهٔ تم و Dev Studio (`/__studio/`)، تست مرورگر واقعی Playwright + Lighthouse و ۳۸ اسکریپت خط فرمان.
+> جستجوی **Pagefind** بهینه‌شده برای زبان فارسی، آداپتور فرم‌های بدون سرور (Web3Forms، Formspree، Basin، Webhook + Turnstile)، ویجت تماس سریع موبایل، آنالیتیکس و Google Consent Mode v2، پیکربندی سه‌لایه با `client/cms.json` و Pages CMS، ریدایرکت‌های Wildcard، ۶ بلوپرینت صنعتی، استودیوی زندهٔ تم و Dev Studio (`/__studio/`)، تست مرورگر واقعی Playwright + Lighthouse و ۴۹ فرمان npm (۳۸ اسکریپت CLI).
 
 نسخهٔ ۶٫۰ — مرجع فنی کامل و راهنمای عملیاتی.
 
@@ -67,15 +67,15 @@
 | **معماری Pure SSG و فرم بدون سرور** | خروجی ۱۰۰٪ استاتیک بدون سرور بک‌اند؛ فرم تماس (`ContactForm.astro`) و خبرنامه (`NewsletterBanner.astro`) از طریق `src/libs/api/client.ts` از ارائه‌دهندگان `custom`، `web3forms`، `formspree`، `basin` و `webhook` به‌همراه Cloudflare Turnstile و Honeypot پشتیبانی می‌کنند + مدیریت رضایت کوکی (`CookieConsent.astro`) |
 | **زبان‌ها و حالت تک‌زبانه** | انگلیسی (`en`) و فارسی (`fa`) به‌صورت پیش‌فرض فعال + آمادگی کامل فونت/فرمت و افزودن تک‌فرمانی زبان‌های دیگر (`ar`, `de`, `fr`, …) با `i18n:add-lang`؛ برای سایت تک‌زبانه، صرفاً `ui.showLanguageSwitcher: false` (+ در صورت نیاز `i18n:set-default`) کافی است (و `i18n:solo` به‌صورت اختیاری مسیرهای اضافی را حذف می‌کند) |
 | **مسیریابی** | دیسپچر تک‌فایلی `[...path].astro` — بدون هیچ فایل مسیر پویا در `src/pages/` |
-| **محتوا، کالکشن‌های اعلان‌محور و CMS** | کالکشن‌های `pages`، `blog`، `projects` و هر کالکشن سفارشی تعریف‌شده در `client/config.json` با قرارداد `گروه/زبان.mdx`؛ ۲۹ بلوک سکشن (۷ هیرو + ۲۲ سکشن شرکتی/لندینگ) + ۳۵ پریمیتیو `src/components/ui/` + ۴ بلوک تعاملی/حرکتی، کامپوننت فیلتر خودکار `<CollectionBrowser collection="..." />` (فیلتر تک‌انتخابی، چندانتخابی، کشویی، کلیدی، بازهٔ عددی و جستجوی فارسی در `CollectionIndexView.astro` و قابل جاسازی در هر صفحه)، گالری تصویر با لایت‌باکس `<dialog>`، همگام‌سازی `.pages.yml` با `npm run content:sync` و لایهٔ امن `client/cms.json` |
+| **محتوا، کالکشن‌های اعلان‌محور و CMS** | کالکشن‌های `pages`، `blog`، `projects` و هر کالکشن سفارشی تعریف‌شده در `client/config.json` با قرارداد `گروه/زبان.mdx`؛ ۲۹ بلوک سکشن (۷ هیرو + ۲۲ سکشن شرکتی/لندینگ) + ۳۵ پریمیتیو `src/components/ui/` + ۴ بلوک تعاملی/حرکتی، کامپوننت فیلتر خودکار `<CollectionBrowser collection="..." />` (نوار فیلتر آکاردئونی بازشونده با `<details open>` به‌صورت پیش‌فرض باز، فیلتر تک‌انتخابی، چندانتخابی، کشویی، کلیدی، بازهٔ عددی و جستجوی فارسی در `BlogIndexView.astro` و `CollectionIndexView.astro` و قابل جاسازی در هر صفحه)، گالری تصویر با لایت‌باکس `<dialog>`، همگام‌سازی `.pages.yml` با `npm run content:sync` و لایهٔ امن `client/cms.json` |
 | **RTL و فونت‌های تجاری فارسی** | خواص منطقی CSS (`ms-`, `pe-`, `start-`), ۵ پیش‌تنظیم فونت RTL (`vazirmatn`, `noto-arabic`, `iransans`, `yekan-bakh`, `peyda` با ساختار `@font-face` در `client/styles.css`)، جداسازی `pre/code` به LTR، چرخاندن آیکون پیجر |
-| **وبلاگ** | دسته‌بندی، برچسب، فیلتر ترکیبی در کل مجموعهٔ مقالات (`/api/blog-posts/<locale>.json`)، صفحه‌بندی استاتیک، فهرست مطالب خودکار (TOC)، مقالات مرتبط و ناوبری مقالهٔ قبلی/بعدی، دکمهٔ کپی کد، زمان مطالعه و تاریخ به‌روزرسانی، استایل چاپ (`@media print`) |
+| **وبلاگ** | ارجاع فهرست مطالب از `BlogIndexView.astro` به `<CollectionBrowser collection="blog" />` با نوار فیلتر آکاردئونی جمع‌شو (پیش‌فرض باز)، جستجو، دسته‌بندی، برچسب، فیلتر فراصفحه‌ای (`/api/collections/blog/<locale>.json` در کنار `/api/blog-posts/<locale>.json`)، صفحه‌بندی استاتیک، فهرست مطالب خودکار (TOC)، مقالات مرتبط و ناوبری مقالهٔ قبلی/بعدی، دکمهٔ کپی کد، زمان مطالعه و تاریخ به‌روزرسانی، استایل چاپ (`@media print`) |
 | **برندینگ، لوگو، بلوپرینت و DEV Studio** | راه‌اندازی سریع با `site:init --blueprint=corporate\|agency\|portfolio\|medical\|catalog\|legal` و `--logo`، پشتیبانی از لوگوی تصویر/SVG روشن و تیره (`brand.logo`)، ۶ پالت OKLCH آماده و فونت‌های variable نصب‌شده + **استودیوی زندهٔ تم در DEV (`DevThemePreview.astro` با خروجی صفر بایت در بیلد نهایی)** |
 | **فرمت بومی** | تقویم هجری شمسی برای فارسی (`fa-IR-u-ca-persian`) و ارقام بومی فارسی/عربی (`۰-۹` / `٠-٩`) از طریق `src/i18n/format.ts` |
 | **جستجوی فارسی بهینه‌شده** | ایندکس Pagefind با نرمال‌سازی حروف و علائم فارسی (`scripts/index-pagefind.mjs`) + بازسازی نیم‌فاصله، همزه و ارقام در سمت کاربر (`src/libs/search/persian.ts`) + فهرست `/api/search-dev/<locale>.json` به‌عنوان fallback، میان‌بر ⌘K/Ctrl+K |
 | **SEO شرکتی، `/llms.txt` و ریدایرکت** | canonical، hreflang + `x-default`، کارت PNG برنددار زمان بیلد (`/og/[...slug].png.ts`) با شکل‌دهی صحیح حروف RTL، `/llms.txt` برای خزنده‌های هوش مصنوعی، اسکیماهای JSON-LD، ریدایرکت‌های دقیق و Wildcard (`/*` → `:splat` در `dist/_redirects` و `deploy/`) |
 | **۴۰۴** | صفحهٔ locale-aware با تشخیص زبان از پیشوند URL و لینک بازگشت به نسخهٔ زبان پیش‌فرض |
-| **CLI** | ۳۸ اسکریپت (+ ۳۹ ماژول کمکی در `scripts/lib/` و `scripts/lib/studio/`) برای راه‌اندازی یک‌مرحله‌ای و اعلان‌محور (`client:bootstrap`, `site:init`, `site:apply`, `site:reset`)، استودیوی بصری (`studio`)، تولید کاتالوگ بلوک‌ها (`blocks:catalog`)، گزارش آمادهٔ تحویل پروژه (`handoff:report`)، همگام‌سازی کلیدهای ترجمه (`i18n:sync-keys`)، ساخت/حذف صفحه و مقاله، مدیریت انواع محتوا، تزریق/پاک‌سازی دمو (`starter:seed`)، کنترل معماری (`upstream:check`)، بررسی سلامت (`doctor` / `doctor:handoff`)، خزش لینک و ریدایرکت (`link:check`)، QA مرورگر (`qa:browser`, `qa:lighthouse`) و `preflight` |
+| **CLI** | ۴۹ فرمان npm و ۳۸ اسکریپت CLI (+ ۳۹ ماژول کمکی در `scripts/lib/` و `scripts/lib/studio/`) برای راه‌اندازی یک‌مرحله‌ای و اعلان‌محور (`client:bootstrap`, `site:init`, `site:apply`, `site:reset`)، استودیوی بصری (`studio`)، تولید کاتالوگ بلوک‌ها (`blocks:catalog`)، گزارش آمادهٔ تحویل پروژه (`handoff:report`)، همگام‌سازی کلیدهای ترجمه (`i18n:sync-keys`)، ساخت/حذف صفحه و مقاله، مدیریت انواع محتوا، تزریق/پاک‌سازی دمو (`starter:seed`)، کنترل معماری (`upstream:check`)، بررسی سلامت (`doctor` / `doctor:handoff`)، خزش لینک و ریدایرکت (`link:check`)، QA مرورگر (`qa:browser`, `qa:lighthouse`) و `preflight` |
 | **کیفیت و استقرار** | TypeScript strict، `astro check`، تست‌های واحد Vitest و تست مستقیم کامپوننت‌های `.astro` با `AstroContainer`، تست سرتاسری CLI، ممیزی i18n شش‌مرحله‌ای، تست دود روی `dist/`، تست رگرسیون مرورگر Playwright (CLS، بودجهٔ JS، `@axe-core`) و ممیزی Lighthouse (`qa:lighthouse`)، Knip و الگوهای `public/_headers`, `docs/deploy/nginx.conf`, `telegram-worker.js`, `contact-handler.php` |
 | **کارایی** | خروجی کاملاً استاتیک، تصاویر WebP با `srcset` و `loading="lazy"` زیر خط دید، فونت‌های variable خودمیزبان، `transition:persist`، `compressHTML` |
 | **حرکت و اسکرول** | اسکرول نرم با **Lenis** (`setExternalScroll` + `sync`) + موتور **ChronoTrig v6.2.0** (`data-trig` + `data-trig-once="true"`) بدون خواندن چیدمان در فریم اسکرول، پشتیبانی خودکار RTL (`data-trig-direction="start"`/`"end"`)، پلکانی‌سازی گروهی (`data-trig-stagger`) و بهینه‌سازی خودکار GPU با `IntersectionObserver` |
@@ -1495,7 +1495,7 @@ pre, code, .math {
 | افزودن کارت‌های **جدید** به گرید (مثلاً «نمایش بیشتر») | کافی است پس از `grid.append(...)` تابع `refreshChronoTrig()` را از `@/scripts/chronotrig` صدا بزنید. |
 | **تغییر فیلتر یا تب** که فقط `card.hidden` را عوض می‌کند | باید ابتدا کلاس‌های ورود کارت‌های موجود پاک شود، سپس `refreshChronoTrig()` صدا زده شود؛ وگرنه کارت‌های قبلی بدون انیمیشن ظاهر می‌شوند. |
 
-الگوی بازپخش یکپارچهٔ فیلتر با `replayStaggerGrid(grid)` از `@/scripts/chronotrig` (استفاده‌شده در `BlogIndexView.astro`، `CollectionBrowser.astro`، `ImageGallerySection.astro` و `ProductShowcaseGrid.astro`):
+الگوی بازپخش یکپارچهٔ فیلتر با `replayStaggerGrid(grid)` از `@/scripts/chronotrig` (استفاده‌شده در `CollectionBrowser.astro` برای `BlogIndexView.astro` و `CollectionIndexView.astro`، همچنین `ImageGallerySection.astro` و `ProductShowcaseGrid.astro`):
 
 ```typescript
 import { replayStaggerGrid } from '@/scripts/chronotrig';
@@ -1741,7 +1741,7 @@ export const CLIENT_PAGE_ITEMS: ClientPageItemConfig[] = [
 `getLegalNavigation`؛ نیازی به ویرایش فایل‌های هسته نیست. صفحه‌ای که ترجمه‌ای برای زبانی
 ندارد، خودکار از منو حذف می‌شود (`getPageUrl` مقدار `null` برمی‌گرداند).
 
-**فیلتر و مرورگر خودکار کالکشن‌ها (`<CollectionBrowser />` و `CollectionIndexView.astro`)**: فهرست `projects` و تمام مجموعه‌های اعلان‌محور مشتری از طریق کامپوننت `src/components/CollectionBrowser.astro` به‌طور خودکار فرم فیلتر (`single`، `multi`، `select`، `toggle`، `range`)، جستجوی فارسی/عربی (`normalizeForFallbackMatch`)، شمارندهٔ بومی (`formatNumber`)، صفحه‌بندی چندصفحه‌ای با `/api/collections/<type>/<locale>.json` و بازپخش انیمیشن ChronoTrig را می‌سازد و قابل جاسازی مستقیم در هر صفحهٔ دلخواه هم هست.
+**فیلتر و مرورگر خودکار کالکشن‌ها (`<CollectionBrowser />` در `BlogIndexView` و `CollectionIndexView`)**: فهرست `blog`، `projects` و تمام مجموعه‌های اعلان‌محور مشتری از طریق کامپوننت `src/components/CollectionBrowser.astro` به‌طور خودکار پنل فیلتر آکاردئونی قابل باز و بسته‌شدن (`<details open>` با عنوان `collection_filters_title` که به‌صورت پیش‌فرض باز است)، فیلترهای تاکسونومی/سفارشی (`single`، `multi`، `select`، `toggle`، `range`)، جستجوی فارسی/عربی (`normalizeForFallbackMatch`)، شمارندهٔ بومی (`formatNumber`)، صفحه‌بندی چندصفحه‌ای با `/api/collections/<type>/<locale>.json` و بازپخش انیمیشن ChronoTrig را می‌سازد و قابل جاسازی مستقیم در هر صفحهٔ دلخواه هم هست.
 
 **ویرایشگر Git-محور (Pages CMS)**: فایل `.pages.yml` در ریشهٔ مخزن با `npm run content:sync` همگام با `content.types` نگه داشته می‌شود و آمادهٔ مدیریت صفحات، مقالات، پروژه‌ها، کالکشن‌های سفارشی و تنظیمات `client/cms.json` است.
 
@@ -1777,9 +1777,9 @@ buildPageWindow(page, totalPages, radius = 1)  // پنجرهٔ شماره‌ها
 
 > ❌ هرگز `/blog/page/2` را دستی ننویسید؛ از `getBlogPageHref(page, locale)` استفاده کنید.
 
-پیجر در `src/views/BlogIndexView.astro` رندر می‌شود:
+پیجر و مرورگر مقالات در `src/views/BlogIndexView.astro` به کامپوننت یکپارچهٔ `<CollectionBrowser collection="blog" ... />` ارجاع داده می‌شوند:
 
-- فقط وقتی بیش از یک صفحه وجود دارد؛
+- پیجر فقط وقتی بیش از یک صفحه وجود دارد رندر می‌شود؛
 - هر لینک پیجر **فیلتر فعال** را حمل می‌کند، پس صفحه‌بندی انتخاب را از دست نمی‌دهد؛
 - `rel="prev"` / `rel="next"` در `<head>` منتشر می‌شود؛
 - عنوان سند صفحهٔ ۲ به بعد `Blog — Page 2 of 3` است.
@@ -1798,22 +1798,18 @@ collectTaxonomyKeys(posts, 'categories');
 
 یک مقاله وقتی فیلتر را پاس می‌کند که در دستهٔ انتخاب‌شده باشد **و** همهٔ برچسب‌های انتخاب‌شده را داشته باشد؛ با کلیک دوباره روی چیپ دستهٔ فعال (`toggleBlogCategory`) آن دسته خاموش می‌شود و «همهٔ نوشته‌ها» هر دو فیلتر را به `NO_FILTERS` برمی‌گرداند.
 
-رفتار فیلتر در سمت کاربر (بدون بارگذاری مجدد):
+رفتار فیلتر و جستجو در سمت کاربر (بدون بارگذاری مجدد):
 
+- پنل فیلترهای وبلاگ (`<details open>`) به‌صورت پیش‌فرض **باز** است و کاربر می‌تواند با کلیک روی نوار عنوان آن را جمع یا دوباره باز کند؛
 - چیپ‌ها از **کل کالکشن** ساخته می‌شوند، پس همهٔ صفحه‌ها فیلترهای یکسان دارند؛
 - چیپ فعال با `aria-current="true"` مشخص می‌شود؛
 - وضعیت «نمایش X از Y» در `role="status" aria-live="polite"` زنده می‌ماند؛
-- URL با `history.replaceState` همگام می‌شود (به‌جای `pushState`، تا
-  تاریخچهٔ ClientRouter نشکند)؛
+- URL با `history.replaceState` همگام می‌شود (به‌جای `pushState`، تا تاریخچهٔ ClientRouter نشکند)؛
 - با `popstate` فیلترها دوباره از URL خوانده و بازسازی می‌شوند؛
 - دکمهٔ «پاک کردن فیلتر» فقط وقتی فیلتر فعالی هست دیده می‌شود؛
-- در هر تغییر واقعی وضعیت فیلتر (`!areBlogFiltersEqual(prev, next)` شامل انتخاب دسته/برچسب، پاک کردن فیلتر و `popstate`)، تابع `replayStaggerGrid(grid)` (از `@/scripts/chronotrig`) کلاس‌ها و لیسنرهای قبلی گرید را پاک کرده و همهٔ کارت‌های مرئی را با گام پلکانی دوباره با انیمیشن وارد تصویر می‌کند.
+- در هر تغییر واقعی وضعیت فیلتر یا جستجو، تابع `replayStaggerGrid(grid)` (از `@/scripts/chronotrig`) کلاس‌ها و لیسنرهای قبلی گرید را پاک کرده و همهٔ کارت‌های مرئی را با گام پلکانی دوباره با انیمیشن وارد تصویر می‌کند.
 
-وقتی وبلاگ بیش از یک صفحه دارد و فیلتری فعال است، کارت‌های همان صفحه کافی
-نیستند: `BlogIndexView` کاتالوگ استاتیک همان زبان (`/api/blog-posts/<locale>.json`) را یک بار
-می‌گیرد و همهٔ مقالات آن زبان را که با فیلتر می‌خوانند فیلتر و صفحه‌بندی پویا می‌کند.
-اگر این درخواست شکست بخورد، فیلتر به کارت‌های همان صفحه برمی‌گردد (fallback بی‌صدا). لینک‌های پیجر همیشه کوئری فیلتر فعال
-را حمل می‌کنند.
+وقتی وبلاگ بیش از یک صفحه دارد و فیلتر یا جستجویی فعال است، کارت‌های همان صفحه کافی نیستند: `<CollectionBrowser collection="blog" />` کاتالوگ استاتیک همان زبان (`/api/collections/blog/<locale>.json`؛ در کنار فایل سازگار `/api/blog-posts/<locale>.json`) را یک بار می‌گیرد و همهٔ مقالات آن زبان را که با فیلتر می‌خوانند فیلتر و صفحه‌بندی پویا می‌کند. اگر این درخواست شکست بخورد، فیلتر به کارت‌های همان صفحه برمی‌گردد (fallback بی‌صدا). لینک‌های پیجر همیشه کوئری فیلتر فعال را حمل می‌کنند.
 
 ### زمان مطالعه
 
@@ -1955,8 +1951,8 @@ const card = await getSocialCard(entry.data.image);
 | `/og/[...slug].png` | PNG | کارت‌های OG برنددار هر مسیر در حالت `brand.socialCardMode === 'branded'` |
 | `/site.webmanifest` | JSON | از `app.config.json` + زبان پیش‌فرض ساخته می‌شود: نام، `short_name`، `lang`/`dir`، رنگ‌ها، آیکون‌ها، `display: standalone` |
 | `/api/search-dev/<locale>.json` و `/api/search-dev.json` | JSON | فهرست استاتیک fallback جستجو به تفکیک هر زبان و کل سایت |
-| `/api/blog-posts/<locale>.json` و `/api/blog-posts.json` | JSON | کاتالوگ استاتیک مقالات منتشرشده به تفکیک زبان برای فیلتر فراصفحه‌ای |
-| `/api/collections/<type>/<locale>.json` | JSON | کاتالوگ استاتیک کالکشن‌های اعلان‌محور برای فیلتر و جستجوی فراصفحه‌ای `<CollectionBrowser />` |
+| `/api/blog-posts/<locale>.json` و `/api/blog-posts.json` | JSON | کاتالوگ استاتیک مقالات منتشرشده به تفکیک زبان برای مصرف‌کنندگان جانبی |
+| `/api/collections/<type>/<locale>.json` | JSON | کاتالوگ استاتیک کالکشن‌ها (از جمله `blog`، `projects` و کالکشن‌های سفارشی) برای فیلتر و جستجوی فراصفحه‌ای `<CollectionBrowser />` |
 | `dist/_redirects` و `deploy/` | پیکربندی | خروجی خودکار قوانین `redirects` (دقیق و `/*` → `:splat`) برای Netlify/Cloudflare (`dist/_redirects`)، Nginx (`deploy/nginx-redirects.conf`) و Apache (`deploy/.htaccess-redirects`) |
 
 ### صفحهٔ ۴۰۴
@@ -2310,7 +2306,7 @@ dist/
 
 ## پیوست B — کلیدهای ترجمه
 
-۶۵۲ کلید ترجمهٔ هسته در `messages/core/en.json` (و `fa.json`) به‌علاوهٔ کلیدهای اختصاصی مشتری در `client/messages/<locale>.json` (۶۷۳ کلید ادغام‌شده در حالت دمو؛ کلیدهای دمو مثل `nav_about` / دسته‌های نمونهٔ وبلاگ با `npm run starter:seed` افزوده می‌شوند). منبع دقیق خود فایل‌ها و `npm run audit:i18n` است:
+۶۵۳ کلید ترجمهٔ هسته در `messages/core/en.json` (و `fa.json`) به‌علاوهٔ کلیدهای اختصاصی مشتری در `client/messages/<locale>.json` (۶۷۴ کلید ادغام‌شده در حالت دمو؛ کلیدهای دمو مثل `nav_about` / دسته‌های نمونهٔ وبلاگ با `npm run starter:seed` افزوده می‌شوند). منبع دقیق خود فایل‌ها و `npm run audit:i18n` است:
 
 ### `block_*` (۴۳۳ کلید) و `doc_*` (۱۲ کلید)
 
@@ -2338,33 +2334,35 @@ dist/
 `blog_pagination_previous` · `blog_pagination_status` · `blog_read_time` ·
 `blog_related_posts` · `blog_tags` · `blog_toc_title`
 
-### `contact_*` (۳۱ کلید)، `newsletter_*` (۱۸ کلید)، `cookie_*` (۳۹ کلید) و `dev_theme_*` (۱۰ کلید)
+### `contact_*` (۳۱ کلید)، `newsletter_*` (۱۸ کلید)، `cookie_*` (۳۹ کلید) و `dev_theme_*` (۱۱ کلید)
 
 - `contact_*`: برچسب‌ها، خطاهای اعتبارسنجی (شامل `contact_error_turnstile`)، موضوعات، پیام ارسال موفق و پنل‌های جایگزین (`contact_fallback_*`، `contact_unavailable_desc`).
 - `newsletter_*`: تیتر، فیلد ایمیل، رضایت، وضعیت ارسال و خطاهای بنر خبرنامه (`NewsletterBanner.astro`).
 - `cookie_*`: بنر و مودال مدیریت رضایت کوکی و دسته‌بندی اسکریپت‌ها (`CookieConsent.astro`).
 - `dev_theme_*`: برچسب‌های پنل استودیوی زندهٔ تم در DEV (`DevThemePreview.astro`).
 
-### `collection_*` (۱۳ کلید) و `projects_*` (۶ کلید)
+### `collection_*` (۱۴ کلید) و `projects_*` (۶ کلید)
 
-- `collection_*`: برچسب‌های فیلتر خودکار (`single`/`multi`/`select`/`toggle`/`range`)، جستجو، فیلتر «همه» و شمارندهٔ بومی (`collection_showing_count`)، و وضعیت خالی فیلتر در `<CollectionBrowser />` (`CollectionIndexView.astro`).
+- `collection_*`: عنوان و کنترل پنل فیلترهای آکاردئونی (`collection_filters_title`)، برچسب‌های فیلتر خودکار (`single`/`multi`/`select`/`toggle`/`range`)، جستجو، فیلتر «همه» و شمارندهٔ بومی (`collection_showing_count`)، و وضعیت خالی فیلتر در `<CollectionBrowser />` (`BlogIndexView.astro` و `CollectionIndexView.astro`).
 - `projects_*`: `projects_back` · `projects_client` · `projects_index_description` · `projects_stack` · `projects_visit` · `projects_year` (در کنار `content_empty`).
 
-### `home_*` (۱۴ کلید)، `drawer_*` (۲ کلید)، `footer_*` (۶ کلید) و `site_top_banner_*` (۸ کلید)
+### `home_*` (۱۴ کلید)، `drawer_*` (۲ کلید)، `footer_*` (۶ کلید)، `site_top_banner_*` (۸ کلید) و `quick_*` (۳ کلید)
 
 - `home_*`: متن‌های رابط صفحهٔ خانه (`home_badge`، `home_hero_*`، `home_highlight_{1..3}_{title,desc}`، `home_cta_*`).
 - `drawer_*`: `drawer_tab_nav` · `drawer_tab_search`
 - `footer_*`: `footer_col_pages` · `footer_col_resources` · `footer_col_company` · `footer_col_legal` · `footer_legal_privacy` · `footer_legal_terms`
 - `site_top_banner_*`: برچسب‌های پیش‌فرض نوار بنر بالایی سایت (`SiteTopBanner.astro`: `site_top_banner_region_label`, `site_top_banner_default_badge`, `site_top_banner_default_message`, `site_top_banner_default_cta`, `site_top_banner_notice_badge`, `site_top_banner_notice_message`, `site_top_banner_notice_cta`, `site_top_banner_dismiss`).
+- `quick_*`: برچسب‌های ویجت تماس سریع (`QuickContactWidget.astro`: `quick_contact_open` · `quick_contact_close` · `quick_contact_nav_aria`).
 
 ### `nav_*` (۳ کلید پایه + کلیدهای صفحات مشتری در `client/messages/`)
 
 در حالت پایهٔ تمیز: `nav_blog` · `nav_home` · `nav_projects` (با `new:page <key>` یا `starter:seed` کلیدهای صفحات جدید مثل `nav_about`، `nav_features`، `nav_pricing` به `client/messages/` اضافه می‌شوند).
 
-### کلیدهای متفرقه و ICU (۶ کلید)
+### کلیدهای متفرقه و ICU (۷ کلید)
 
 | کلید | نوع / placeholder |
 | --- | --- |
+| `site_name` | نام پایهٔ سایت در هدر، فوتر، متادیتا و اسکیما |
 | `site_description` | شرح اصلی وب‌سایت در هدر، فوتر و متادیتا |
 | `content_empty` | حالت خالی فهرست یک نوع محتوا («هنوز چیزی منتشر نشده») |
 | `pricing_recommended` | نشان پلن پیشنهادی در `PricingSection.astro` |
@@ -2439,12 +2437,19 @@ dist/
 | فایل | خروجی‌ها |
 | --- | --- |
 | `entries.ts` | `parseContentEntryId` · `isPublished` · `sortByPublishedAtDesc` · `groupPublishedEntries` · `getPublishedLocaleEntries` · `getSortedLocaleEntries` |
-| `service.ts` | `getBlogIndexHref` · `getBlogPageHref` · `getBlogPostHref` · `getPageUrl` · `getSiteRoutes` · `buildSiteRoutes` · `getBreadcrumbs` · `getRssFeedHref` |
+| `service.ts` | `getBlogIndexHref` · `getBlogPageHref` · `getBlogPostHref` · `getCollectionPageHref` · `getPageUrl` · `getSiteRoutes` · `buildSiteRoutes` · `getBreadcrumbs` · `getRssFeedHref` |
 | `pagination.ts` | `getPageCount` · `clampPage` · `paginate` · `buildPageWindow` · `PAGE_GAP` · `PageSlice` |
 | `blog.ts` | `parseBlogFilters` · `parseBlogFilterPage` · `buildBlogFilterQuery` · `matchesBlogFilters` · `filterBlogPosts` · `hasActiveFilters` · `areBlogFiltersEqual` · `toggleBlogCategory` · `toggleBlogTag` · `getReadingTime` · `collectTaxonomyKeys` · `humanizeKey` · `NO_FILTERS` |
+| `schema-config.ts` | `resolveCollectionFields` · `toFilterFieldDefs` · `getCanonicalFilterParam` · `resolveCollectionSearch` · `resolveCollectionCard` |
+| `zod-schema.ts` | `buildConfiguredCollectionSchema` |
+| `collection-filters.ts` | `parseCollectionFilterQuery` · `buildCollectionFilterQuery` · `matchesCollectionFilters` · `filterCollectionEntries` · `toggleSingleFilterValue` · `toggleMultiFilterValue` · `buildCollectionSearchHaystack` · `hasActiveCollectionFilters` · `areCollectionFiltersEqual` |
+| `catalog-utils.ts` | `compareEntryValues` · `sortCollectionEntries` · `formatEntryFieldForDisplay` |
+| `collection-catalog.ts` | `serializeCollectionCatalog` · `collectionCatalogPath` |
+| `types.ts` | `CONTENT_TYPES` · `getContentType` · `getIndexedContentTypes` · `getEntryContentTypes` · `getNavigableContentTypes` · `getContentTypeIndexHref` · `getContentTypeEntryHref` · `getContentTypeLabel` · `getContentTypeFieldLabel` · `getContentTypeOptionLabel` |
 | `taxonomy.ts` | `getCategoryLabel` · `getTagLabel` |
 | `faq.ts` | `buildFaqSchema` |
 | `schema.ts` | `buildOrganizationSchema` · `buildServiceSchema` · `buildPersonSchema` · `resolveAuthorSchema` · `buildProductSchema` · `buildProductListSchema` · `normalizeIsoCurrency` · `collectSocialProfiles` |
+| `redirects.ts` | `validateRedirects` · `matchRedirect` · `generateNetlifyRedirects` · `generateNginxRedirects` · `generateHtaccessRedirects` |
 | `og-card.ts` | `buildOgRouteKey` · `getBrandedOgHref` · `renderBrandedOgSvg` · `renderBrandedOgPng` |
 | `social.ts` | `getSocialCard` · `SocialImage` |
 
@@ -2454,7 +2459,7 @@ dist/
 | --- | --- | --- |
 | `navbar.ts` | `computeNavbarState()` · `setupNavbar()` · `destroyNavbar()` | محاسبهٔ ارتفاع مؤثر بنر بالایی (`ResizeObserver`)، آستانهٔ چسبندگی هدر و همگام‌سازی متغیرهای CSS (`--actual-banner-height`، `--header-height`) |
 | `lenis.ts` | `initLenis()` · `destroyLenis()` · `getLenis()` · `getHeaderOffset()` | راه‌اندازی بر پایهٔ `CLIENT_MOTION_CONFIG` (`setExternalScroll(true)` + `sync`)، محاسبهٔ پویای آفست هدر برای `#hash`، پاک‌سازی در View Transitions و دسترسی به نمونهٔ فعال `Lenis` |
-| `chronotrig.ts` | `setupChronoTrig()` · `refreshChronoTrig()` | تایپ‌های ChronoTrig v6.2.0، علامت‌گذاری عنوان‌های `.prose` و `[data-trig-once]`، انتشار `data-trig-root-margin`، هماهنگی `astro:page-load` و `refresh()` پس از تزریق یا فیلتر پویا |
+| `chronotrig.ts` | `setupChronoTrig()` · `refreshChronoTrig()` · `replayStaggerGrid()` | تایپ‌های ChronoTrig v6.2.0، علامت‌گذاری عنوان‌های `.prose` و `[data-trig-once]`، انتشار `data-trig-root-margin`، هماهنگی `astro:page-load` و بازپخش فیلتر گرید (`replayStaggerGrid`) |
 
 ### `scripts/lib/locales.mjs`
 

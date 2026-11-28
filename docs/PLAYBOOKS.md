@@ -96,7 +96,7 @@ npm run content:disable projects     # writes sparse override to client/config.j
 npm run content:enable projects      # they come back
 npm run build && npm run smoke
 ```
-* Disabling never deletes content; it removes the index/entry routes, sitemap entries, header/drawer/footer link, and home-page CTA. `/api/blog-posts.json` and `/rss.xml` keep working so external consumers do not break.
+* Disabling never deletes content; it removes the index/entry routes, sitemap entries, header/drawer/footer link, and home-page CTA. Enabled external feeds/catalogs such as `/api/collections/<type>/<locale>.json`, `/api/blog-posts.json`, and `/rss.xml` keep working whenever `blog` remains enabled so external consumers do not break.
 
 ### 2. Inspect what is ready
 ```bash
@@ -206,7 +206,7 @@ Always use `--from`, `--title:<locale>`, `--slug:<locale>`, `npm run new:page`, 
 ## Playbook 6: Working with the Paginated Blog Index
 * Configure page size via `"blog": { "postsPerPage": 9 }` (`POSTS_PER_PAGE`).
 * Build URLs exclusively with `getBlogPageHref(page, locale)` and math with `paginate()` / `buildPageWindow()` (`src/libs/content/pagination.ts`).
-* Multi-page category/tag filtering loads static `/api/blog-posts/<locale>.json` catalogs and emits `rel="prev"` / `rel="next"`.
+* Multi-page category, tag, and search filtering via `<CollectionBrowser collection="blog" />` (with its default-open collapsible `<details open>` filter accordion) loads static `/api/collections/blog/<locale>.json` catalogs (while `/api/blog-posts/<locale>.json` remains available) and emits `rel="prev"` / `rel="next"`.
 
 ---
 

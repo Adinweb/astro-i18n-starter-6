@@ -81,9 +81,9 @@ src/content/<type>/<group>/<group>.png   ← کاور، با ارجاع نسبی
 
 ## ۳. استفاده از کامپوننت `<CollectionBrowser />`
 
-کامپوننت `src/components/CollectionBrowser.astro` شناسهٔ هر مجموعه (`collection`) را می‌گیرد و فرم فیلتر، جستجوی سازگار با فارسی/عربی (حذف/نرمال‌سازی نیم‌فاصله و حروف عربی)، گرید کارت‌ها، شمارندهٔ بومی (`formatNumber`)، صفحه‌بندی و بازپخش انیمیشن ChronoTrig (`replayStaggerGrid`) را به‌طور خودکار رندر می‌کند.
+کامپوننت `src/components/CollectionBrowser.astro` شناسهٔ هر مجموعه (`collection`) را می‌گیرد و فرم فیلتر آکاردئونی بازشونده (`<details open>` با عنوان `collection_filters_title` که به‌صورت پیش‌فرض باز است و امکان باز و بسته شدن دارد)، جستجوی سازگار با فارسی/عربی (حذف/نرمال‌سازی نیم‌فاصله و حروف عربی)، گرید کارت‌ها، شمارندهٔ بومی (`formatNumber`)، صفحه‌بندی و بازپخش انیمیشن ChronoTrig (`replayStaggerGrid`) را به‌طور خودکار رندر می‌کند.
 
-نمای فهرست هر مجموعه (`CollectionIndexView.astro`) به‌طور پیش‌فرض از همین کامپوننت استفاده می‌کند؛ اما شما می‌توانید آن را مستقیماً درون هر صفحهٔ دلخواه (`.mdx` یا `.astro`) نیز جاسازی کنید:
+نمای فهرست وبلاگ (`BlogIndexView.astro`) و نمای فهرست هر مجموعه (`CollectionIndexView.astro`) هر دو از همین کامپوننت استفاده می‌کنند؛ علاوه بر این می‌توانید آن را مستقیماً درون هر صفحهٔ دلخواه (`.mdx` یا `.astro`) نیز جاسازی کنید:
 
 ```astro
 ---
@@ -210,7 +210,7 @@ npm run upstream:check               # بررسی رعایت مرزبندی لا
 
 ## ۶. محدودیت‌های آگاهانه و نکات مهم
 
-- **وبلاگ نمای اختصاصی خود را حفظ می‌کند:** `BlogIndexView` و `BlogPostView` همچنان تاکسونومی، فهرست مطالب (TOC)، نوشته‌های مرتبط و فید Atom دارند؛ ضمن اینکه امکان افزودن فیلدهای تکمیلی روی `content.types.blog.fields` یا نمایش وبلاگ درون `<CollectionBrowser collection="blog" />` نیز فراهم است.
+- **یکپارچگی وبلاگ با `<CollectionBrowser />`:** `BlogIndexView.astro` اکنون از `<CollectionBrowser collection="blog" showReadingTime={siteConfig.blog.showReadingTime} />` برای نوار فیلتر آکاردئونی بازشونده (`<details open>`)، جستجوی فارسی، فیلتر دسته/تگ و صفحه‌بندی فراصفحه‌ای (`/api/collections/blog/<locale>.json`) استفاده می‌کند؛ ضمن اینکه `BlogPostView.astro` همچنان فهرست مطالب (TOC)، نوشته‌های مرتبط و فید Atom اختصاصی خود را حفظ می‌کند و امکان افزودن فیلدهای تکمیلی روی `content.types.blog.fields` نیز فراهم است.
 - **`pages` خاموش‌شدنی نیست** چون مالک صفحهٔ خانه و ریشهٔ سایت است.
 - **ساخت کاور در وضعیت خاموش:** `content:new` و `assets:generate` کاور `./<group>.png` را حتی برای نوع‌های خاموش می‌سازند تا فعال‌کردن مجدد آن‌ها بیلد را نشکند.
 - **تطابق دیکشنری در `audit:i18n`:** کلیدهای پویا مثل `nav_<type>`، `<type>_index_description`، `<type>_field_<field>`، `<type>_filter_<field>_all` و `<type>_option_<field>_<val>` اگر در `client/messages/<locale>.json` قرار بگیرند به‌طور خودکار توسط `npm run audit:i18n` به رسمیت شناخته می‌شوند (و برای دسترسی سریع می‌توان برچسب‌ها را مستقیم در `labels` / `optionLabels` داخل `client/config.json` نوشت).

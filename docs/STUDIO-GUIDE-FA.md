@@ -74,16 +74,16 @@ Studio به دو روش قابل دسترسی است و هر دو روش دقی�
 
 ## ۴. تب ۲: تنظیمات و برندینگ
 
-این تب مستقیماً فایل **`client/config.json`** را مدیریت می‌کند (پیکربندی سه‌لایه به ترتیب اولویت: `app.config.json` ← `client/config.json` ← `client/cms.json`). Studio فقط تفاوت‌های نسبت به `app.config.json` را به‌صورت **Sparse JSON** در `client/config.json` ذخیره می‌کند.
+این تب مستقیماً فایل **`client/config.json`** را مدیریت می‌کند (پیکربندی سه‌لایه به ترتیب اولویت: `app.config.json` ← `client/config.json` ← `client/cms.json`). Studio قبل از ذخیره مقادیر پیش‌فرض و رشته‌های خالی اضافی را پاک‌سازی می‌کند تا فقط تفاوت‌های واقعی نسبت به `app.config.json` به‌صورت **Sparse JSON** در `client/config.json` ثبت شوند.
 
 زیرتب‌های این بخش:
-1. **هویت سایت و نویسندگان (`site`):** مشخصات عمومی سایت، سیاست ایندکس (`site.robotsPolicy`: `index` یا `staging-noindex`) و مدیریت پروفایل نویسندگان (`site.authors`) برای وبلاگ و Schema.org.
+1. **هویت سایت و نویسندگان (`site`):** مشخصات عمومی سایت، سیاست ایندکس (`site.robotsPolicy`: `index` یا `staging-noindex`)، نام‌های محلی‌شده (`site.localizedNames`) و مدیریت پروفایل نویسندگان (`site.authors`) برای وبلاگ و Schema.org.
 2. **برند، رنگ، فونت و لوگو (`brand`):** انتخاب پالت (`preset`)، تم پیش‌فرض (`system/light/dark`)، فونت سایت و فونت‌های سفارشی `.ttf` / `.otf` / `.woff2` کارت اجتماعی (`brand.ogFontPath` و `brand.ogRtlFontPath`)، و آپلود/تنظیم لوگوی روشن و تیره (`brand.logo`).
 3. **رابط کاربری، نوبار و موشن (`ui`):** دکمهٔ CTA هدر (`ui.ctaPage`)، نمایش جستجو/سوییچر زبان/تغییر تم، تنظیمات چسبندگی نوبار (`ui.navbar`)، پارامترهای انیمیشن ChronoTrig/Lenis (`ui.motion`) و مدیریت سکشن‌های صفحه اصلی (`ui.homeSections`).
-4. **بنر اطلاع‌رسانی و تماس سریع (`banner`):** مدیریت `ui.topBanner` (ارتفاع `heightPx`، لینک خارجی `external`، زمان‌بندی، بنرهای چندگانه، متن به تفکیک زبان، مسیرهای مستثنا) و ویجت شناور `ui.quickContact` (تلفن، واتساپ، تلگرام).
-5. **کسب‌وکار، سوشال و وبلاگ (`business`):** نوع Schema.org (`Organization`, `LocalBusiness`, ...)، آدرس و مختصات نقشه، شبکه‌های اجتماعی و تنظیمات وبلاگ (`postsPerPage`, TOC و...).
-6. **آنالیتیکس، کوکی و API فرم‌ها (`analytics`):** شناسهٔ GA4 / GTM / Clarity / Plausible / Umami، تنظیمات بنر کوکی (`cookies`) و انتخاب ارائه‌دهندهٔ فرم‌ها (`custom`, `web3forms`, `formspree`, `basin`, `webhook` + کلید Turnstile و `api.topics`).
-7. **منوها، ناوبری و سرور (`nav`):** مدیریت منوهای درختی با آیدی یکتا، اتصال به جایگاه‌ها، ریدایرکت‌ها (`redirects`) و تنظیمات هاست/پورت سرور.
+4. **بنر اطلاع‌رسانی و تماس سریع (`banner`):** مدیریت `ui.topBanner` (ارتفاع `heightPx`، لینک خارجی `external`، زمان‌بندی، بنرهای چندگانه، متن به تفکیک زبان، مسیرهای مستثنا) و ویجت شناور `ui.quickContact` (تنظیم `enabled`، `mobileOnly` و انتخاب کانال‌های `phone` / `whatsapp` / `telegram`).
+5. **کسب‌وکار، سوشال و وبلاگ (`business`):** نوع Schema.org (`Organization`, `LocalBusiness`, ...)، آدرس و مختصات نقشه، شبکه‌های اجتماعی و تنظیمات وبلاگ (`postsPerPage`, `showReadingTime`, `showTableOfContents`, `showRelatedPosts`).
+6. **آنالیتیکس، کوکی و API فرم‌ها (`analytics`):** شناسهٔ GA4 / GTM / Clarity / Plausible / Umami، تنظیمات بنر کوکی (`cookies`) و انتخاب ارائه‌دهندهٔ فرم‌ها (`custom`, `web3forms`, `formspree`, `basin`, `webhook` به‌همراه `accessKey`، کلید Turnstile، `endpoints`، مسیرهای `api.redirects.{contact,newsletter}` و `api.topics`).
+7. **منوها، ناوبری و سرور (`nav`):** مدیریت منوهای درختی با آیدی یکتا، اتصال به جایگاه‌ها (`ui.navigation.slots`)، تنظیمات آکاردئونی `pages`/`footerColumns`، ریدایرکت‌ها (`redirects`) و تنظیمات هاست/پورت سرور.
 
 > **نکته:** در پایین این تب دکمه‌های **«نمایش/مخفی کردن Diff فعلی»**، **«خروجی / ورودی پکیج کلاینت»** (انتقال یک‌جای تنظیمات کلاینت بین پروژه‌ها)، **«بازنشانی `client/config.json`»** (`site:reset`)، **«لغو تغییرات»** (`Discard`) و **«ذخیره تغییرات در `client/config.json`»** قرار دارند. همچنین در سکشن‌ها (`ui.homeSections` و سکشن صفحات) علاوه بر فیلدهای متنی و `surface`/`spacing`، فیلدهای `columns`، انتخابگر تصویر از مدیر رسانه (`🖼`) و دکمه‌های `primaryCta`/`secondaryCta` نیز به‌صورت فرم و همگام با JSON در دسترس هستند.
 
@@ -290,9 +290,9 @@ npm run check:quick
 
 اجرای تمام ابزارهای خط فرمان پروژه با یک کلیک و مشاهدهٔ خروجی در کنسول پایین صفحه:
 
-- **تست، تایپ‌چک و ممیزی:** `check:quick`، `lint` (`astro check + tsc`)، `audit:i18n`، `upstream:check`، `doctor`، `doctor --handoff` و `knip`.
-- **بیلد استاتیک و بررسی خروجی:** `npm run build` (بیلد SSG + ایندکس جستجوی Pagefind)، `smoke` (تست سلامت `dist/`)، `link:check` (خزش لینک‌ها و ریدایرکت‌ها)، `content:status`، **`handoff:report`** (پیش‌نمایش یا تولید گزارش تحویل `HANDOFF-REPORT.md`) و **`preflight (Full Gate)`**.
-- **تولید فایل‌ها و همگام‌سازی:** `content:sync`، `messages:compile`، `blocks:catalog` و `assets:generate` (تولید آیکون‌ها و تصاویر OG برنددار).
+- **تست، تایپ‌چک و ممیزی:** `check:quick`، `lint (astro check + tsc)`، `audit:i18n`، `upstream:check`، `doctor`، `doctor --handoff`، **`handoff:report (Preview)`**، **`handoff:report (Write)`** و `knip`.
+- **بیلد استاتیک و بررسی خروجی:** `npm run build` (بیلد SSG + ایندکس جستجوی Pagefind)، `smoke` (تست سلامت `dist/`)، `link:check` (خزش لینک‌ها و ریدایرکت‌ها)، `content:status` و **`preflight (Full Gate)`**.
+- **تولید فایل‌ها و همگام‌سازی:** `content:sync`، `messages:compile`، `blocks:catalog`، `assets:generate --brand-only` (آیکون‌ها/OG لوگو بدون بازنویسی تصویر محتوا) و `assets:generate --force` (بازتولید کامل همهٔ آیکون‌ها، OG و کاورها).
 - **محتوای نمونه و ریست:** `starter:seed` (تزریق محتوای دمو)، `starter:seed --clean` (پاک‌سازی محتوای دمو پیش از تحویل به مشتری) و `site:reset` (بازنشانی تنظیمات کلاینت).
 - **پکیج انتقال پروژه مشتری (Client Bundle):** خروجی JSON یک‌جا از تمام لایهٔ `client/` (`locales.json`, `config.json`, `cms.json`, `messages/*.json`) و ایمپورت معتبرسازی‌شده در پروژه‌های مشابه.
 
