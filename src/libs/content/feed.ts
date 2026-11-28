@@ -7,14 +7,7 @@ import { resolveLocalizedSiteName } from '@/libs/content/seo';
 import { getCategoryLabel, getTagLabel } from '@/libs/content/taxonomy';
 import * as m from '@/paraglide/messages';
 
-function escapeXml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
-}
+import { escapeXml } from '../../../scripts/lib/xml.mjs';
 
 /**
  * Builds a single-language Atom 1.0 feed containing only the published blog

@@ -61,6 +61,10 @@ function parseTopLevelScalar(rawValue) {
   }
   if (rawValue === 'true') return true;
   if (rawValue === 'false') return false;
+  if (rawValue === 'null' || rawValue === '~') return null;
+  if (/^-?(?:0|[1-9]\d*)(?:\.\d+)?$/.test(rawValue)) {
+    return Number(rawValue);
+  }
   return rawValue;
 }
 

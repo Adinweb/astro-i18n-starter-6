@@ -48,6 +48,7 @@ import {
   injectFontPreloadsIntoDist,
   resolveBrandFontPreloadFiles,
 } from '../../../scripts/lib/brand-fonts.mjs';
+import { extractMessagePlaceholders } from '../../../scripts/lib/merge-messages.mjs';
 
 describe('scripts/i18n-add-batch.mjs normalizeBatchData', () => {
   const activeLocales = ['en', 'de', 'fr', 'fa', 'ar'];
@@ -1104,6 +1105,116 @@ describe('site-init.mjs LocalBusiness/Geo flags & site-reset.mjs --clean-aistudi
     expect(
       handoffDoctor.findings?.some((f) => f.level === 'error' && f.title.includes('brand.ogRtlFontPath'))
     ).toBe(true);
+  }, 20000);
+
+  it('extracts placeholders from strings and Inlang variant arrays, uses locale-specific content:new slugs, and preserves page sections/custom fields in add-language', async () => {
+    const { execFileSync } = await import('node:child_process');
+
+    expect(extractMessagePlaceholders('Hello {name}, {count, number}')).toEqual(['count', 'name']);
+    expect(
+      extractMessagePlaceholders([
+        {
+          declarations: ['input count', 'local countPlural = count: plural'],
+          selectors: ['countPlural'],
+          match: {
+            'countPlural=one': '{count} {unit}',
+            'countPlural=*': '{count} {unit}s',
+          },
+        },
+      ])
+    ).toEqual(['count', 'unit']);
+
+    // Configure schema-driven gallery collection in sandbox config
+    const cfgPath = path.join(sandboxDir, 'client', 'config.json');
+    const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf-8'));
+    cfg.content = {
+      types: {
+        gallery: {
+          enabled: true,
+          base: 'gallery',
+          schemaDriven: true,
+          fields: [
+            { name: 'medium', type: 'enum', options: ['oil', 'digital'], required: true },
+            { name: 'featured', type: 'boolean', required: true },
+          ],
+        },
+      },
+    };
+    fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2));
+
+    // content-new creates <group>-<locale> fallback slug for non-default locales + default custom fields
+    execFileSync(
+      process.execPath,
+      [path.join(sandboxDir, 'scripts', 'content-new.mjs'), 'gallery', 'sunset', '--title=Sunset', '--no-image'],
+      { cwd: sandboxDir, stdio: 'pipe' }
+    );
+    const galleryEn = parsePageFm(
+      fs.readFileSync(path.join(sandboxDir, 'src', 'content', 'gallery', 'sunset', 'en.mdx'), 'utf-8')
+    ) as { data: Record<string, any> };
+    const galleryFa = parsePageFm(
+      fs.readFileSync(path.join(sandboxDir, 'src', 'content', 'gallery', 'sunset', 'fa.mdx'), 'utf-8')
+    ) as { data: Record<string, any> };
+    expect(galleryEn.data.slug).toBe('sunset');
+    expect(galleryFa.data.slug).toBe('sunset-fa');
+    expect(galleryEn.data.medium).toBe('oil');
+    expect(galleryEn.data.featured).toBe(false);
+
+    // Prepare page with sections and project with project fields, then run add-language --with-content
+    const pageDir = path.join(sandboxDir, 'src', 'content', 'pages', 'landing');
+    fs.mkdirSync(pageDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(pageDir, 'en.mdx'),
+      stringifyPageFm(
+        {
+          title: 'Landing',
+          slug: 'landing',
+          template: 'landing',
+          sections: [{ block: 'CtaBanner', props: { title: 'Hello' } }],
+          draft: false,
+        },
+        '\nBody.\n'
+      )
+    );
+    const projectDir = path.join(sandboxDir, 'src', 'content', 'projects', 'atlas');
+    fs.mkdirSync(projectDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(projectDir, 'en.mdx'),
+      stringifyPageFm(
+        {
+          title: 'Atlas',
+          slug: 'atlas',
+          client: 'Acme',
+          year: 2026,
+          stack: ['Astro'],
+          draft: false,
+        },
+        '\nProject.\n'
+      )
+    );
+
+    execFileSync(
+      process.execPath,
+      [path.join(sandboxDir, 'scripts', 'add-language.mjs'), 'de', '--from=en', '--with-content'],
+      { cwd: sandboxDir, stdio: 'pipe' }
+    );
+
+    const landingDe = parsePageFm(fs.readFileSync(path.join(pageDir, 'de.mdx'), 'utf-8')) as {
+      data: Record<string, any>;
+    };
+    const projectDe = parsePageFm(fs.readFileSync(path.join(projectDir, 'de.mdx'), 'utf-8')) as {
+      data: Record<string, any>;
+    };
+    const galleryDe = parsePageFm(
+      fs.readFileSync(path.join(sandboxDir, 'src', 'content', 'gallery', 'sunset', 'de.mdx'), 'utf-8')
+    ) as { data: Record<string, any> };
+
+    expect(landingDe.data.sections).toEqual([{ block: 'CtaBanner', props: { title: 'Hello' } }]);
+    expect(landingDe.data.template).toBe('landing');
+    expect(projectDe.data.client).toBe('Acme');
+    expect(projectDe.data.year).toBe(2026);
+    expect(projectDe.data.stack).toEqual(['Astro']);
+    expect(galleryDe.data.medium).toBe('oil');
+    expect(galleryDe.data.featured).toBe(false);
   }, 20000);
 });
 

@@ -250,10 +250,10 @@ const i18nData = Object.fromEntries(
         el.textContent = data.cta;
         if (data.ctaHref) {
           el.setAttribute('href', data.ctaHref);
-          el.style.display = '';
+          el.classList.remove('hidden');
         } else {
           el.removeAttribute('href');
-          el.style.display = 'none';
+          el.classList.add('hidden');
         }
       });
       const rights = document.querySelector('[data-footer-rights]');

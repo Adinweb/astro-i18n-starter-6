@@ -16,6 +16,10 @@ import {
   type ConfiguredCollectionInput,
 } from './libs/content/zod-schema';
 import { pageSectionItemSchema } from './libs/ui/sections';
+import {
+  BASE_FRONTMATTER_KEYS,
+  PROJECT_ONLY_FRONTMATTER_KEYS,
+} from '../scripts/lib/content-constants.mjs';
 
 const mergedAppConfig = mergeLayeredConfig(
   rawConfig as Record<string, unknown>,
@@ -26,39 +30,12 @@ const configuredTypes =
   ((mergedAppConfig.content as { types?: Record<string, ConfiguredCollectionInput> } | undefined)
     ?.types ?? {}) as Record<string, ConfiguredCollectionInput>;
 
-const BUILT_IN_PROJECT_RESERVED = new Set([
-  'title',
-  'slug',
-  'description',
-  'image',
-  'author',
-  'publishedAt',
-  'updatedAt',
-  'categories',
-  'tags',
-  'draft',
-  'noindex',
-  'client',
-  'year',
-  'link',
-  'stack',
-  'template',
+const BUILT_IN_PROJECT_RESERVED = new Set<string>([
+  ...BASE_FRONTMATTER_KEYS,
+  ...PROJECT_ONLY_FRONTMATTER_KEYS,
 ]);
 
-const BUILT_IN_BLOG_RESERVED = new Set([
-  'title',
-  'slug',
-  'description',
-  'image',
-  'author',
-  'publishedAt',
-  'updatedAt',
-  'categories',
-  'tags',
-  'draft',
-  'noindex',
-  'template',
-]);
+const BUILT_IN_BLOG_RESERVED = new Set<string>(BASE_FRONTMATTER_KEYS);
 
 const blogExtraFields: readonly CollectionFieldConfig[] = configuredTypes.blog?.fields ?? [];
 const projectExtraFields: readonly CollectionFieldConfig[] = configuredTypes.projects?.fields ?? [];

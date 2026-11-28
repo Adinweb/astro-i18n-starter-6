@@ -35,13 +35,13 @@ import {
   writeClientMessages,
 } from './merge-messages.mjs';
 import { syncCollections } from '../content-sync.mjs';
-import { VALID_ROBOTS_POLICIES, validateCustomOgFontPath } from './validate.mjs';
+import { validateRedirects } from './redirects.mjs';
+import { entryKeyError, VALID_ROBOTS_POLICIES, validateCustomOgFontPath } from './validate.mjs';
 
 const defaultRootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const SAFE_KEY_RE = /^[a-z0-9-]+$/;
 const VALID_OG_MODES = new Set(['branded', 'artwork', 'default']);
 const VALID_THEMES = new Set(['system', 'light', 'dark']);
 const VALID_HERO_VALUES = new Set(['none', 'minimal', 'default', true, false]);
@@ -254,14 +254,8 @@ export function validateSiteSpec(spec, { rootDir = defaultRootDir } = {}) {
   }
 
   if (spec.redirects !== undefined) {
-    if (!Array.isArray(spec.redirects)) {
-      errors.push('spec.redirects must be an array.');
-    } else {
-      spec.redirects.forEach((rule, idx) => {
-        if (!isPlainObject(rule) || !String(rule.from ?? '').trim() || !String(rule.to ?? '').trim()) {
-          errors.push(`spec.redirects[${idx}] must define non-empty "from" and "to".`);
-        }
-      });
+    for (const msg of validateRedirects(spec.redirects)) {
+      errors.push(msg.startsWith('redirects') ? `spec.${msg}` : msg);
     }
   }
 
@@ -269,8 +263,8 @@ export function validateSiteSpec(spec, { rootDir = defaultRootDir } = {}) {
     if (!isPlainObject(spec.ui)) {
       errors.push('spec.ui must be an object.');
     } else {
-      if (spec.ui.ctaPage !== undefined && spec.ui.ctaPage !== '' && !SAFE_KEY_RE.test(String(spec.ui.ctaPage))) {
-        errors.push(`Invalid spec.ui.ctaPage "${spec.ui.ctaPage}". Expected lowercase key.`);
+      if (spec.ui.ctaPage !== undefined && spec.ui.ctaPage !== '' && entryKeyError(String(spec.ui.ctaPage), 'spec.ui.ctaPage')) {
+        errors.push(`Invalid spec.ui.ctaPage "${spec.ui.ctaPage}". Expected safe group key.`);
       }
       if (spec.ui.homeSections !== undefined) {
         validateSectionArray(spec.ui.homeSections, 'spec.ui.homeSections', errors);
@@ -443,7 +437,7 @@ export function validateSiteSpec(spec, { rootDir = defaultRootDir } = {}) {
       errors.push('spec.pages must be an object keyed by page group.');
     } else {
       for (const [group, pageSpec] of Object.entries(spec.pages)) {
-        if (!SAFE_KEY_RE.test(group)) {
+        if (entryKeyError(group, 'page group')) {
           errors.push(`Invalid page group key "${group}" in spec.pages.`);
           continue;
         }
@@ -527,7 +521,7 @@ export function validateSiteSpec(spec, { rootDir = defaultRootDir } = {}) {
           continue;
         }
         for (const [group, entrySpec] of Object.entries(groups)) {
-          if (!SAFE_KEY_RE.test(group)) {
+          if (entryKeyError(group, 'entry group')) {
             errors.push(`Invalid entry group key "${group}" in spec.entries.${collection}.`);
           } else if (!isPlainObject(entrySpec)) {
             errors.push(`spec.entries.${collection}.${group} must be an object.`);

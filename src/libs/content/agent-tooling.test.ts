@@ -316,6 +316,17 @@ describe('Nested YAML Frontmatter & Agent DX Automation Tools', () => {
         { rootDir: tmpRoot }
       );
       expect(errors.length).toBeGreaterThanOrEqual(9);
+
+      const extraErrors = validateSiteSpec(
+        {
+          ui: { ctaPage: '../bad' },
+          redirects: [{ from: '/old/', to: '/old/', status: 301 }],
+          pages: { '../bad-page': { title: 'Bad' } },
+          entries: { blog: { '../bad-post': { title: 'Bad' } } },
+        },
+        { rootDir: tmpRoot }
+      );
+      expect(extraErrors.length).toBeGreaterThanOrEqual(4);
     });
 
     it('supports --dry-run without disk writes and applies complete multi-locale specs in full mode', () => {

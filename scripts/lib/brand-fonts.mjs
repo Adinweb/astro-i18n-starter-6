@@ -45,6 +45,24 @@ export function resolveBrandFontPackages(presets, brand, includeAll = false) {
 }
 
 /**
+ * Derives expected `@fontsource-variable/*` variable `.woff2` asset paths inside
+ * `node_modules/` dynamically from a package name so OG rendering never relies on
+ * a hardcoded per-package lookup table.
+ *
+ * @param {string} pkg
+ * @returns {string[]}
+ */
+export function resolveFontsourceOgWoff2Files(pkg) {
+  if (typeof pkg !== 'string' || !pkg.startsWith('@fontsource-variable/')) return [];
+  const slug = pkg.slice('@fontsource-variable/'.length);
+  if (!slug) return [];
+  return [
+    `node_modules/${pkg}/files/${slug}-arabic-wght-normal.woff2`,
+    `node_modules/${pkg}/files/${slug}-latin-wght-normal.woff2`,
+  ];
+}
+
+/**
  * Selects primary built `.woff2` asset filenames from `dist/_astro` to preload
  * per writing direction so webfont swaps do not cause layout shifts (CLS).
  *

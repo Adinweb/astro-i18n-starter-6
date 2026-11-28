@@ -372,7 +372,7 @@ export function buildSyncedPagesYml(existingYml, types) {
   const settingsAndTail = normalized.slice(settingsIdx + 1); // starts with "  - name: settings"
 
   const blocks = types
-    .filter((type) => type.enabled || type.key in CORE_COLLECTION_BLOCKS)
+    .filter((type) => type.enabled || type.key === 'pages')
     .map((type) => renderCollectionCmsBlock(type));
 
   const nextYml = `${prefix}${blocks.join('\n\n')}\n\n${settingsAndTail}`;

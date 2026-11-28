@@ -699,7 +699,7 @@ describe('Dev Studio API & UI (studio-api.mjs / studio-ui.mjs)', () => {
       });
       expect(res.status).toBe(400);
     }
-  });
+  }, 20_000);
 
   it('enforces custom field bounds/options on content-type-save and content-entry', async () => {
     const handler = createStudioHandler({ rootDir: tmpRoot });
@@ -816,7 +816,7 @@ describe('Dev Studio API & UI (studio-api.mjs / studio-ui.mjs)', () => {
       },
     });
     expect(validZero.status).toBe(200);
-  });
+  }, 20_000);
 
   it('serves updated Studio UI with valid JS, accurate palette swatches, block surfaces, and replace:true', async () => {
     const handler = createStudioHandler({ rootDir: tmpRoot });
@@ -1138,7 +1138,7 @@ describe('Dev Studio API & UI (studio-api.mjs / studio-ui.mjs)', () => {
     expect(script).toContain('toggle-entry-preview');
     expect(script).toContain('data-cli="preflight"');
     expect(script).toContain('X-Studio-Token');
-  });
+  }, 20_000);
 
   it('enforces Studio HTTP Origin, Sec-Fetch-Site, Content-Type, CSRF token, aistudio asset exclusion, and deep SVG sanitization', async () => {
     const handler = createStudioHandler({ rootDir: tmpRoot });

@@ -14,6 +14,11 @@ import {
   rgbToOklch,
   type BrandThemeInput,
 } from '@/libs/config/theme';
+import { resolveLocalizedSiteName } from '@/libs/content/seo';
+import { resolveFontsourceOgWoff2Files } from '../../../scripts/lib/brand-fonts.mjs';
+import { escapeXml } from '../../../scripts/lib/xml.mjs';
+
+export { escapeXml };
 
 export interface SocialCardContext {
   /** Deterministic ASCII-safe key used to address `/og/<routeKey>.png`. */
@@ -22,6 +27,7 @@ export interface SocialCardContext {
   subtitle?: string;
   kicker?: string;
   locale: Locale;
+  siteName?: string;
 }
 
 export interface OgCardRenderOptions {
@@ -38,18 +44,6 @@ export interface OgCardRenderOptions {
     latin?: string[];
     rtl?: string[];
   };
-}
-
-const CONTROL_CHARS_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
-
-export function escapeXml(value: string): string {
-  return value
-    .replace(CONTROL_CHARS_RE, '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
 }
 
 /**
@@ -235,32 +229,6 @@ interface OgFontResolution {
   candidates: string[];
 }
 
-const OG_FONTSOURCE_FILES: Record<string, string[]> = {
-  '@fontsource-variable/vazirmatn': [
-    'node_modules/@fontsource-variable/vazirmatn/files/vazirmatn-arabic-wght-normal.woff2',
-    'node_modules/@fontsource-variable/vazirmatn/files/vazirmatn-latin-wght-normal.woff2',
-  ],
-  '@fontsource-variable/noto-sans-arabic': [
-    'node_modules/@fontsource-variable/noto-sans-arabic/files/noto-sans-arabic-arabic-wght-normal.woff2',
-    'node_modules/@fontsource-variable/noto-sans-arabic/files/noto-sans-arabic-latin-wght-normal.woff2',
-  ],
-  '@fontsource-variable/plus-jakarta-sans': [
-    'node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2',
-  ],
-  '@fontsource-variable/manrope': [
-    'node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2',
-  ],
-  '@fontsource-variable/outfit': [
-    'node_modules/@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2',
-  ],
-  '@fontsource-variable/dm-sans': [
-    'node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2',
-  ],
-  '@fontsource-variable/fraunces': [
-    'node_modules/@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2',
-  ],
-};
-
 function sanitizeCssFontName(name: string): string {
   return name.replace(/['",;<>\\\u0000-\u001F\u007F]/g, '').trim();
 }
@@ -441,7 +409,7 @@ function resolveOgTypography(
     ...latinEntry.packages,
     '@fontsource-variable/plus-jakarta-sans',
   ];
-  const candidates = [...new Set(packageNames.flatMap((pkg) => OG_FONTSOURCE_FILES[pkg] ?? []))];
+  const candidates = [...new Set(packageNames.flatMap((pkg) => resolveFontsourceOgWoff2Files(pkg)))];
 
   return {
     rtlFamily,
@@ -578,7 +546,8 @@ export function renderBrandedOgSvg(
 ): string {
   const width = options.width ?? siteConfig.ogImageWidth;
   const height = options.height ?? siteConfig.ogImageHeight;
-  const siteName = options.siteName ?? siteConfig.name;
+  const siteName =
+    options.siteName ?? context.siteName ?? resolveLocalizedSiteName(siteConfig, context.locale);
   const brandInput: BrandThemeInput = options.brand ?? {
     preset: siteConfig.preset,
     themeColor: siteConfig.themeColor,
@@ -739,7 +708,7 @@ export async function renderBrandedOgPng(
       context.title,
       context.subtitle,
       context.kicker,
-      options.siteName ?? siteConfig.name,
+      options.siteName ?? context.siteName ?? resolveLocalizedSiteName(siteConfig, context.locale),
       meta.name
     );
 

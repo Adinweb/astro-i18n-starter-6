@@ -4,6 +4,7 @@ import { defineCollection, type ImageFunction } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 import type { CollectionFieldConfig } from './schema-config';
+import { BASE_FRONTMATTER_KEYS } from '../../../scripts/lib/content-constants.mjs';
 
 /**
  * Slugs may contain Unicode letters, digits, combining marks, and the
@@ -164,20 +165,7 @@ export function buildFieldsZodShape(
   return shape;
 }
 
-const BASE_SCHEMA_KEYS = new Set([
-  'title',
-  'slug',
-  'description',
-  'image',
-  'author',
-  'publishedAt',
-  'updatedAt',
-  'categories',
-  'tags',
-  'draft',
-  'noindex',
-  'template',
-]);
+const BASE_SCHEMA_KEYS = new Set<string>(BASE_FRONTMATTER_KEYS);
 
 export interface ConfiguredCollectionInput {
   enabled?: boolean;

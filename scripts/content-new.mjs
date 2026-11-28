@@ -16,8 +16,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { contentStub } from './lib/content-stub.mjs';
+import {
+  BASE_FRONTMATTER_KEYS,
+  defaultFrontmatterValue,
+} from './lib/content-constants.mjs';
 import { stringifyFrontmatter } from './lib/frontmatter.mjs';
 import { readLocaleConfig } from './lib/locales.mjs';
+import { resolveSlug } from './lib/slug.mjs';
 import { entryKeyError } from './lib/validate.mjs';
 import { resolveImageOption } from './lib/image-reference.mjs';
 import {
@@ -127,39 +132,15 @@ if (fs.existsSync(groupDir)) {
   process.exit(1);
 }
 
-function defaultFrontmatterValue(field) {
-  if (field.default !== undefined) return field.default;
-  if (!field.required) return undefined;
-  switch (field.type) {
-    case 'boolean':
-      return false;
-    case 'number':
-      return field.min ?? 0;
-    case 'enum':
-      return Array.isArray(field.options) && field.options.length > 0 ? field.options[0] : 'default';
-    case 'string[]':
-    case 'taxonomy[]':
-      return [];
-    case 'date':
-      return new Date().toISOString().slice(0, 10);
-    case 'url':
-      return 'https://example.com';
-    case 'image':
-      return undefined;
-    default:
-      return `[TODO: ${field.name}]`;
-  }
-}
-
 const configuredFields = Array.isArray(declared?.fields) ? declared.fields : [];
-const reservedKeys = new Set(['title', 'slug', 'description', 'image', 'draft', 'noindex']);
+const reservedKeys = new Set(BASE_FRONTMATTER_KEYS);
 
 const baseTitle = options.title || group.replace(/[-_]+/g, ' ');
 fs.mkdirSync(groupDir, { recursive: true });
 
 for (const locale of locales) {
   const isSource = locale === sourceLocale;
-  const slug = slugsByLocale[locale] || group;
+  const slug = resolveSlug(locale, group, sourceLocale, defaultLocale, slugsByLocale);
   const title = isSource
     ? baseTitle
     : `[TODO: ${locale}] ${baseTitle}`;

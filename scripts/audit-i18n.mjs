@@ -7,6 +7,7 @@ import { parseFrontmatter } from './lib/frontmatter.mjs';
 import { readContentTypes } from './lib/content-types.mjs';
 import { readMergedConfig } from './lib/config.mjs';
 import {
+  extractMessagePlaceholders,
   readClientMessages,
   readCoreMessages,
   readMergedMessages,
@@ -129,28 +130,7 @@ function messageKeys(dictionary) {
 }
 
 function placeholderSignature(value) {
-  const names = new Set();
-  const collect = (text) => {
-    for (const match of String(text).matchAll(/\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*(?:[,}])/g)) {
-      names.add(match[1]);
-    }
-  };
-
-  if (typeof value === 'string') {
-    collect(value);
-  } else if (Array.isArray(value)) {
-    for (const variant of value) {
-      for (const declaration of variant?.declarations ?? []) {
-        const match = String(declaration).match(/^input\s+([A-Za-z_][A-Za-z0-9_]*)/);
-        if (match) names.add(match[1]);
-      }
-      for (const text of Object.values(variant?.match ?? {})) collect(text);
-    }
-  } else if (value && typeof value === 'object') {
-    for (const text of Object.values(value)) collect(text);
-  }
-
-  return [...names].sort().join(',');
+  return extractMessagePlaceholders(value).join(',');
 }
 
 // Check upstream core dictionary parity across its own files (`messages/core/*.json`)

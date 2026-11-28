@@ -53,6 +53,38 @@ export function stripSchema(dict) {
   return copy;
 }
 
+/**
+ * Extracts sorted ICU/Inlang placeholder variable names from a message entry
+ * (plain string, variant array with declarations/match arms, or nested map).
+ *
+ * @param {unknown} value
+ * @returns {string[]}
+ */
+export function extractMessagePlaceholders(value) {
+  const names = new Set();
+  const collect = (text) => {
+    for (const match of String(text).matchAll(/\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*(?:[,}])/g)) {
+      names.add(match[1]);
+    }
+  };
+
+  if (typeof value === 'string') {
+    collect(value);
+  } else if (Array.isArray(value)) {
+    for (const variant of value) {
+      for (const declaration of variant?.declarations ?? []) {
+        const match = String(declaration).match(/^input\s+([A-Za-z_][A-Za-z0-9_]*)/);
+        if (match) names.add(match[1]);
+      }
+      for (const text of Object.values(variant?.match ?? {})) collect(text);
+    }
+  } else if (value && typeof value === 'object') {
+    for (const text of Object.values(value)) collect(text);
+  }
+
+  return [...names].sort();
+}
+
 export function sortDictionary(dict) {
   const sorted = { $schema: dict.$schema || SCHEMA_URL };
   const keys = Object.keys(dict)

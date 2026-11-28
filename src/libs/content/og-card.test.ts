@@ -17,6 +17,7 @@ import {
   wrapTextLines,
 } from './og-card';
 import { buildFaqSchema } from './faq';
+import { resolveFontsourceOgWoff2Files } from '../../../scripts/lib/brand-fonts.mjs';
 
 describe('src/libs/content/og-card.ts & faq.ts', () => {
   it('builds deterministic ASCII route keys and /og/*.png hrefs', () => {
@@ -273,6 +274,23 @@ describe('src/libs/content/og-card.ts & faq.ts', () => {
     } finally {
       fs.rmSync(tmpFontDir, { recursive: true, force: true });
     }
+  });
+
+  it('uses context.siteName when provided and derives Fontsource OG font paths dynamically', () => {
+    const svg = renderBrandedOgSvg({
+      routeKey: 'pages/home/fa',
+      title: 'صفحه اصلی',
+      kicker: 'نام فارسی سایت',
+      siteName: 'نام فارسی سایت',
+      locale: 'fa',
+    });
+    expect(svg).toContain('>نام فارسی سایت</text>');
+
+    expect(resolveFontsourceOgWoff2Files('@fontsource-variable/manrope')).toEqual([
+      'node_modules/@fontsource-variable/manrope/files/manrope-arabic-wght-normal.woff2',
+      'node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2',
+    ]);
+    expect(resolveFontsourceOgWoff2Files('system')).toEqual([]);
   });
 });
 

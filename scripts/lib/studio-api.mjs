@@ -56,7 +56,9 @@ import {
   stripSchema,
   writeClientMessages,
 } from './merge-messages.mjs';
+import { CORE_RESERVED_ROUTE_BASES } from './content-constants.mjs';
 import { validateRedirects } from './redirects.mjs';
+import { isValidScheduleString, parseScheduleBound } from './schedule.mjs';
 import { applySiteSpec, validateSiteSpec } from './site-apply.mjs';
 import { findPlaceholderSlugs } from './slug.mjs';
 import { renderStudioHtml } from './studio-ui.mjs';
@@ -83,9 +85,6 @@ const SAFE_LOCALE_RE = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/;
 const SAFE_PKG_NAME_RE = /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/;
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const DATE_ONLY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
-const ISO_DATETIME_RE =
-  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})?$/i;
 const TAXONOMY_KEY_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SLUG_PART_RE = /^[\p{L}\p{N}\p{M}]+$/u;
 
@@ -99,19 +98,7 @@ const ENV_ALLOWED_KEYS = [
   'PUBLIC_WEB3FORMS_KEY',
 ];
 
-const RESERVED_BASES = new Set([
-  'page',
-  'pagefind',
-  '_astro',
-  'api',
-  'rss',
-  'og',
-  'sitemap',
-  'robots',
-  'icons',
-  'site.webmanifest',
-  'llms.txt',
-]);
+const RESERVED_BASES = new Set(CORE_RESERVED_ROUTE_BASES);
 
 const VALID_FIELD_TYPES = new Set([
   'string',
@@ -253,36 +240,6 @@ function collectHttpUrlError(raw, label, errors, { allowRelative = false } = {})
 function isUnsafeProtocolHref(raw) {
   const normalized = String(raw ?? '').trim().replace(/[\u0000-\u0020]+/g, '').toLowerCase();
   return normalized.startsWith('javascript:') || normalized.startsWith('vbscript:') || normalized.startsWith('data:');
-}
-
-function isValidScheduleString(value) {
-  const trimmed = String(value ?? '').trim();
-  const dateOnlyMatch = DATE_ONLY_RE.exec(trimmed);
-  if (dateOnlyMatch) {
-    const year = Number(dateOnlyMatch[1]);
-    const month = Number(dateOnlyMatch[2]);
-    const day = Number(dateOnlyMatch[3]);
-    const dt = new Date(Date.UTC(year, month - 1, day));
-    return (
-      dt.getUTCFullYear() === year &&
-      dt.getUTCMonth() === month - 1 &&
-      dt.getUTCDate() === day
-    );
-  }
-  if (!ISO_DATETIME_RE.test(trimmed)) return false;
-  return Number.isFinite(Date.parse(trimmed));
-}
-
-function parseScheduleBound(value, bound) {
-  const trimmed = String(value ?? '').trim();
-  if (!trimmed) return null;
-  const target = DATE_ONLY_RE.test(trimmed)
-    ? bound === 'start'
-      ? `${trimmed}T00:00:00.000Z`
-      : `${trimmed}T23:59:59.999Z`
-    : trimmed;
-  const ms = Date.parse(target);
-  return Number.isFinite(ms) ? ms : null;
 }
 
 function isValidSlug(value) {

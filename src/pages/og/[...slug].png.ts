@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { siteConfig } from '@/libs/config/app';
 import { parseContentEntryId } from '@/libs/content/entries';
 import { buildOgRouteKey, renderBrandedOgPng, type SocialCardContext } from '@/libs/content/og-card';
+import { resolveLocalizedSiteName } from '@/libs/content/seo';
 import { getSiteRoutes } from '@/libs/content/service';
 import { getCategoryLabel } from '@/libs/content/taxonomy';
 import { getContentTypeDescription, getContentTypeLabel } from '@/libs/content/types';
@@ -29,6 +30,11 @@ export async function getStaticPaths() {
   for (const route of routes) {
     const { props } = route;
     const { locale } = props;
+    const localizedSiteName = resolveLocalizedSiteName(
+      siteConfig,
+      locale,
+      m.site_name({}, { locale })
+    );
 
     if (props.routeType === 'page') {
       const { group } = parseContentEntryId(props.entry.id);
@@ -36,7 +42,8 @@ export async function getStaticPaths() {
         routeKey: buildOgRouteKey('page', { group, locale }),
         title: props.entry.data.title,
         subtitle: props.entry.data.description,
-        kicker: siteConfig.name,
+        kicker: localizedSiteName,
+        siteName: localizedSiteName,
         locale,
       });
     } else if (props.routeType === 'blog-entry') {
@@ -49,6 +56,7 @@ export async function getStaticPaths() {
         kicker: primaryCategory
           ? getCategoryLabel(primaryCategory, locale)
           : m.nav_blog({}, { locale }),
+        siteName: localizedSiteName,
         locale,
       });
     } else if (props.routeType === 'blog-index') {
@@ -62,7 +70,8 @@ export async function getStaticPaths() {
         routeKey: buildOgRouteKey('blog-index', { page: props.page, locale }),
         title,
         subtitle: m.blog_index_description({}, { locale }),
-        kicker: siteConfig.name,
+        kicker: localizedSiteName,
+        siteName: localizedSiteName,
         locale,
       });
     } else if (props.routeType === 'collection-entry') {
@@ -76,6 +85,7 @@ export async function getStaticPaths() {
         title: props.entry.data.title,
         subtitle: props.entry.data.description,
         kicker: getContentTypeLabel(props.contentType, locale),
+        siteName: localizedSiteName,
         locale,
       });
     } else if (props.routeType === 'collection-index') {
@@ -93,7 +103,8 @@ export async function getStaticPaths() {
         }),
         title,
         subtitle: getContentTypeDescription(props.contentType, locale),
-        kicker: siteConfig.name,
+        kicker: localizedSiteName,
+        siteName: localizedSiteName,
         locale,
       });
     }
@@ -103,7 +114,8 @@ export async function getStaticPaths() {
 }
 
 export const GET: APIRoute = async ({ props }) => {
-  const png = await renderBrandedOgPng(props as SocialCardContext);
+  const context = props as SocialCardContext;
+  const png = await renderBrandedOgPng(context, { siteName: context.siteName });
   return new Response(new Uint8Array(png), {
     headers: {
       'Content-Type': 'image/png',

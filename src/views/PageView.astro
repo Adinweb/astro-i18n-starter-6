@@ -15,6 +15,7 @@ import {
   getHomeHref,
   getPageAncestors,
 } from '@/libs/content/service';
+import { resolveLocalizedSiteName } from '@/libs/content/seo';
 import { buildOgRouteKey, type SocialCardContext } from '@/libs/content/social';
 import HomePageTemplate from '@/views/pages/HomePageTemplate.astro';
 import CollectionHooks from '@client/CollectionHooks.astro';
@@ -54,6 +55,7 @@ const breadcrumbs = getBreadcrumbs(url, locale, {
 });
 
 const meta = getLocaleMeta(locale);
+const localizedSiteName = resolveLocalizedSiteName(siteConfig, locale, m.site_name({}, { locale }));
 const pageSchema =
   breadcrumbs.length > 1
     ? [
@@ -66,7 +68,7 @@ const pageSchema =
           inLanguage: meta.htmlLang,
           isPartOf: {
             '@type': 'WebSite',
-            name: siteConfig.name,
+            name: localizedSiteName,
             url: absoluteUrl(breadcrumbs[0].href),
           },
         },
@@ -79,7 +81,7 @@ const ogContext: SocialCardContext = {
   routeKey: buildOgRouteKey('page', { group, locale }),
   title: entry.data.title,
   subtitle: entry.data.description,
-  kicker: siteConfig.name,
+  kicker: localizedSiteName,
   locale,
 };
 

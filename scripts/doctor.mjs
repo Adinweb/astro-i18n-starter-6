@@ -17,6 +17,7 @@ import {
   readContentTypes,
   rootDir,
 } from './lib/content-types.mjs';
+import { CORE_RESERVED_ROUTE_BASES } from './lib/content-constants.mjs';
 import {
   clientConfigPathFor,
   cmsConfigPathFor,
@@ -54,19 +55,7 @@ const strictLevel = isHandoff ? 'error' : 'warn';
 const findings = [];
 const add = (level, title, fix) => findings.push({ level, title, fix });
 
-const RESERVED_BASES = new Set([
-  'page',
-  'pagefind',
-  '_astro',
-  'api',
-  'rss',
-  'og',
-  'sitemap',
-  'robots',
-  'icons',
-  'site.webmanifest',
-  'llms.txt',
-]);
+const RESERVED_BASES = new Set(CORE_RESERVED_ROUTE_BASES);
 
 // ---------------------------------------------------------------- runtime ---
 const packageJson = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf-8'));

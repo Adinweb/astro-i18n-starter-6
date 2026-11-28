@@ -3,14 +3,7 @@ import { getSiteRoutes } from '@/libs/content/service';
 import { absoluteUrl } from '@/libs/config/app';
 import { DEFAULT_LOCALE, getLocaleMeta, type Locale } from '@/i18n/locales';
 
-function escapeXml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
-}
+import { escapeXml } from '../../scripts/lib/xml.mjs';
 
 export const GET: APIRoute = async () => {
   const routes = await getSiteRoutes();

@@ -11,6 +11,7 @@ import {
 } from '@/libs/content/schema-config';
 import { CLIENT_CONTENT_TYPES, clientCollections } from '@client/content';
 import * as m from '@/paraglide/messages';
+import { CORE_RESERVED_ROUTE_BASES } from '../../../scripts/lib/content-constants.mjs';
 
 /**
  * The content-type registry: the single source of truth for which collections
@@ -68,18 +69,8 @@ export interface ContentTypeConfig {
  * Route segments a content type may not claim: the reserved pagination segment,
  * build output, generated endpoints, and every non-default locale prefix.
  */
-const RESERVED_BASES = new Set([
-  'page',
-  'pagefind',
-  '_astro',
-  'api',
-  'rss',
-  'og',
-  'sitemap',
-  'robots',
-  'icons',
-  'site.webmanifest',
-  'llms.txt',
+const RESERVED_BASES = new Set<string>([
+  ...CORE_RESERVED_ROUTE_BASES,
   ...LOCALES,
 ]);
 
@@ -200,7 +191,7 @@ export function getContentTypeEntryHref(
 
 type MessageCatalog = Record<string, ((params: Record<string, never>, opts: { locale: Locale }) => string) | undefined>;
 
-function lookupCatalog(key: string, locale: Locale): string | null {
+export function lookupCatalog(key: string, locale: Locale): string | null {
   const catalog = m as unknown as MessageCatalog;
   const fn = catalog[key];
   return typeof fn === 'function' ? fn({}, { locale }) : null;

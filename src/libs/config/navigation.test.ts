@@ -207,6 +207,12 @@ describe('src/libs/config/navigation.ts', () => {
         .find((col) => col.key === 'product')
         ?.items.find((item) => item.key === 'home');
       expect(productHome?.href).toBe('/fa/');
+
+      vi.spyOn(service, 'getPageUrl').mockImplementationOnce(async (group: string) =>
+        group === 'home' ? null : '/fa/about/'
+      );
+      const fallbackHeader = await getHeaderNavigation('fa', '/fa/about/', sampleNavOptions);
+      expect(fallbackHeader.find((item) => item.key === 'home')?.href).toBe('/fa/');
     });
   });
 

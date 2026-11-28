@@ -195,7 +195,8 @@ const structuredData = schema ?? [
     <script is:inline>
       (function () {
         document.documentElement.classList.add('js');
-        if (typeof document !== 'undefined') {
+        if (typeof document !== 'undefined' && document.documentElement.dataset.jsSwapBound !== 'true') {
+          document.documentElement.dataset.jsSwapBound = 'true';
           document.addEventListener('astro:after-swap', function () {
             document.documentElement.classList.add('js');
           });

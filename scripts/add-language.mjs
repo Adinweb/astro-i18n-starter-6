@@ -4,6 +4,13 @@ import path from 'node:path';
 import readline from 'node:readline';
 import { contentStub, stripLeadingHeading } from './lib/content-stub.mjs';
 import { compileMessages } from './lib/compile-messages.mjs';
+import { coreConfigPathFor, readMergedConfig } from './lib/config.mjs';
+import {
+  BASE_FRONTMATTER_KEYS,
+  PROJECT_ONLY_FRONTMATTER_KEYS,
+  defaultFrontmatterValue,
+} from './lib/content-constants.mjs';
+import { readContentTypes } from './lib/content-types.mjs';
 import { localeCodeError } from './lib/validate.mjs';
 import { parseFrontmatter, stringifyFrontmatter } from './lib/frontmatter.mjs';
 import { readLocaleConfig, writeLocaleConfig } from './lib/locales.mjs';
@@ -307,6 +314,15 @@ if (fs.existsSync(targetDictPath)) {
 
 // 3. Populate missing content collection files
 if (shouldPopulateContent) {
+  const appConfigForContent = fs.existsSync(coreConfigPathFor(rootDir))
+    ? readMergedConfig(rootDir)
+    : {};
+  const contentTypeMap = new Map(
+    readContentTypes(appConfigForContent, rootDir).map((ct) => [ct.key, ct])
+  );
+  const baseReservedKeys = new Set(BASE_FRONTMATTER_KEYS);
+  const projectOnlySet = new Set(PROJECT_ONLY_FRONTMATTER_KEYS);
+
   console.log(
     `\n📄 Creating content files for existing pages and posts using source language "${sourceLocale}"...`
   );
@@ -411,19 +427,49 @@ if (shouldPopulateContent) {
           const entryIsDraft =
             isDraft || pageTitle.includes('[TODO') || pageDescription.includes('[TODO');
 
+          const colConfig = contentTypeMap.get(collection);
+          const colFields = Array.isArray(colConfig?.fields) ? colConfig.fields : [];
+          const projectExtras = {};
+          if (collection === 'projects') {
+            for (const key of PROJECT_ONLY_FRONTMATTER_KEYS) {
+              const rawVal = sourceFm[key];
+              if (rawVal !== undefined && rawVal !== '') {
+                projectExtras[key] = rawVal;
+              }
+            }
+          }
+          const customExtras = {};
+          for (const field of colFields) {
+            if (!field?.name || baseReservedKeys.has(field.name)) continue;
+            if (collection === 'projects' && projectOnlySet.has(field.name)) continue;
+            if (sourceFm[field.name] !== undefined && sourceFm[field.name] !== '') {
+              customExtras[field.name] = sourceFm[field.name];
+            } else {
+              const fallbackVal = defaultFrontmatterValue(field);
+              if (fallbackVal !== undefined) customExtras[field.name] = fallbackVal;
+            }
+          }
+
           const fmRecord = {
             title: pageTitle,
             slug,
             ...(pageDescription ? { description: pageDescription } : {}),
             ...(sourceFm.image ? { image: sourceFm.image } : {}),
+            ...(sourceFm.template !== undefined && sourceFm.template !== ''
+              ? { template: sourceFm.template }
+              : {}),
             ...(collection === 'pages'
               ? {
-                  ...(sourceFm.template !== undefined ? { template: sourceFm.template } : {}),
                   ...(sourceFm.hero !== undefined ? { hero: sourceFm.hero } : {}),
                   ...(sourceFm.container !== undefined ? { container: sourceFm.container } : {}),
                   ...(sourceFm.flushTop !== undefined ? { flushTop: sourceFm.flushTop } : {}),
+                  ...(Array.isArray(sourceFm.sections) && sourceFm.sections.length > 0
+                    ? { sections: sourceFm.sections }
+                    : {}),
                 }
               : {}),
+            ...projectExtras,
+            ...customExtras,
             ...(sourceFm.author ? { author: sourceFm.author } : {}),
             ...(Array.isArray(sourceFm.categories) && sourceFm.categories.length > 0
               ? { categories: sourceFm.categories }
@@ -440,6 +486,7 @@ if (shouldPopulateContent) {
                 ? { publishedAt: sourceFm.publishedAt }
                 : {}),
             ...(sourceFm.updatedAt ? { updatedAt: sourceFm.updatedAt } : {}),
+            ...(sourceFm.noindex !== undefined ? { noindex: Boolean(sourceFm.noindex) } : {}),
             draft: entryIsDraft,
           };
 

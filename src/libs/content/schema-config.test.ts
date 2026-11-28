@@ -207,5 +207,22 @@ describe('src/libs/content/schema-config.ts & collection browser integration', (
       { key: 'projects', enabled: true },
     ]);
     expect(unchanged).toBe(existingPagesYml);
+
+    // Disabled built-in blog/projects are omitted while pages and enabled custom collections stay synced
+    const disabledBuiltIns = buildSyncedPagesYml(existingPagesYml, [
+      { key: 'pages', enabled: true },
+      { key: 'blog', enabled: false },
+      { key: 'projects', enabled: false },
+      {
+        key: 'gallery',
+        enabled: true,
+        labels: { en: 'Gallery', fa: 'گالری' },
+        fields: customConfig.content.types.gallery.fields,
+      },
+    ]);
+    expect(disabledBuiltIns).toContain('- name: pages');
+    expect(disabledBuiltIns).not.toContain('- name: blog');
+    expect(disabledBuiltIns).not.toContain('- name: projects');
+    expect(disabledBuiltIns).toContain('- name: gallery');
   });
 });

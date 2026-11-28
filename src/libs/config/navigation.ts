@@ -8,6 +8,7 @@ import {
   getContentTypeLabel,
   getIndexedContentTypes,
   getNavigableContentTypes,
+  lookupCatalog,
 } from '@/libs/content/types';
 import {
   siteConfig,
@@ -94,17 +95,6 @@ export const BLOG_ITEM = {
   icon: 'newspaper',
   label: (locale: Locale) => m.nav_blog({}, { locale }),
 } as const;
-
-type MessageCatalog = Record<
-  string,
-  ((params: Record<string, never>, opts: { locale: Locale }) => string) | undefined
->;
-
-function lookupCatalog(key: string, locale: Locale): string | null {
-  const catalog = m as unknown as MessageCatalog;
-  const fn = catalog[key];
-  return typeof fn === 'function' ? fn({}, { locale }) : null;
-}
 
 function mergePageNavItems(
   baseItems: readonly ClientPageNavItem[],
@@ -418,7 +408,8 @@ async function buildPrimaryNavigation(
   const items: NavItem[] = [];
 
   for (const item of pageItems) {
-    const href = await getPageUrl(item.group, locale);
+    const href =
+      item.group === 'home' ? await getHomeHref(locale) : await getPageUrl(item.group, locale);
     if (!href) continue;
     items.push({
       key: item.group,

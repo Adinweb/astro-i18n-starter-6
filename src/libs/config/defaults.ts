@@ -2,145 +2,16 @@
  * Plain default values and pure merge helpers for `app.config.json` +
  * `client/config.json` + `client/cms.json`.
  *
- * This module has no imports on purpose: it is safe to pull into a browser
- * bundle, a Node script or a unit test without dragging Zod into the client bundle.
+ * Delegates to pure zero-dependency `scripts/lib/config-merge.mjs` so this
+ * module stays safe for browser bundles, Node scripts, and unit tests without
+ * dragging Zod or Node built-ins into client JS.
  */
+import {
+  mergeLayeredConfig as mergeLayeredRaw,
+  sanitizeCmsConfig,
+} from '../../../scripts/lib/config-merge.mjs';
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-const CMS_STRIP_EMPTY_STRING_KEYS = new Set([
-  'id',
-  'variant',
-  'icon',
-  'startsAt',
-  'endsAt',
-  'dismissMode',
-  'dismissTtlDays',
-  'dismissVersion',
-  'heightPx',
-  'type',
-  'status',
-  'contactEmail',
-]);
-
-const CMS_LOCALE_MAP_KEYS = new Set([
-  'badgeByLocale',
-  'messageByLocale',
-  'ctaLabelByLocale',
-  'ctaHrefByLocale',
-  'labels',
-  'titles',
-  'descriptions',
-  'placeholder',
-  'allLabel',
-]);
-
-function coerceFiniteNumber(value: unknown): number | undefined {
-  if (typeof value === 'number' && Number.isFinite(value)) return value;
-  if (typeof value === 'string' && value.trim() !== '') {
-    const parsed = Number(value.trim());
-    if (Number.isFinite(parsed)) return parsed;
-  }
-  return undefined;
-}
-
-/**
- * Cleans CMS-authored JSON overrides (e.g. `client/cms.json` written by Pages CMS)
- * so omitted/null optional fields or incomplete coordinate/redirect objects never
- * clobber valid defaults or break strict schema validation.
- */
-export function sanitizeCmsConfig(raw: unknown): Record<string, unknown> {
-  if (!isPlainObject(raw)) return {};
-
-  const walk = (node: unknown, keyName?: string, parentKeyName?: string): unknown => {
-    if (node === null || node === undefined) return undefined;
-
-    if (typeof node === 'string') {
-      const trimmed = node.trim();
-      if (
-        trimmed === '' &&
-        ((keyName && CMS_STRIP_EMPTY_STRING_KEYS.has(keyName)) ||
-          (parentKeyName && CMS_LOCALE_MAP_KEYS.has(parentKeyName)))
-      ) {
-        return undefined;
-      }
-      return node;
-    }
-
-    if (Array.isArray(node)) {
-      const cleaned = node
-        .map((item) => walk(item, undefined, keyName))
-        .filter((item) => item !== undefined);
-
-      if (keyName === 'redirects') {
-        return cleaned.filter((item) => {
-          if (!isPlainObject(item)) return false;
-          return (
-            typeof item.from === 'string' &&
-            item.from.trim() !== '' &&
-            typeof item.to === 'string' &&
-            item.to.trim() !== ''
-          );
-        });
-      }
-
-      if (keyName === 'items') {
-        return cleaned.filter((item) => isPlainObject(item));
-      }
-
-      return cleaned;
-    }
-
-    if (isPlainObject(node)) {
-      if (keyName === 'geo') {
-        const lat = coerceFiniteNumber(node.lat);
-        const lng = coerceFiniteNumber(node.lng);
-        if (lat === undefined || lng === undefined) return undefined;
-        return { lat, lng };
-      }
-
-      const out: Record<string, unknown> = {};
-      for (const [k, v] of Object.entries(node)) {
-        const cleaned = walk(v, k, keyName);
-        if (cleaned !== undefined) {
-          out[k] = cleaned;
-        }
-      }
-      if (keyName && CMS_LOCALE_MAP_KEYS.has(keyName) && Object.keys(out).length === 0) {
-        return undefined;
-      }
-      return out;
-    }
-
-    return node;
-  };
-
-  const sanitized = walk(raw);
-  return isPlainObject(sanitized) ? sanitized : {};
-}
-
-/**
- * Recursively merges `override` (`client/config.json`) onto `base` (`app.config.json`).
- * Arrays and primitives replace wholesale; `undefined` fields are ignored.
- */
-function deepMergeConfig<T extends Record<string, unknown>>(
-  base: T,
-  override: Record<string, unknown>
-): T {
-  const result: Record<string, unknown> = { ...base };
-  for (const [key, value] of Object.entries(override)) {
-    if (value === undefined) continue;
-    const current = result[key];
-    if (isPlainObject(value) && isPlainObject(current)) {
-      result[key] = deepMergeConfig(current, value);
-    } else {
-      result[key] = value;
-    }
-  }
-  return result as T;
-}
+export { sanitizeCmsConfig };
 
 /**
  * Merges the three configuration layers in strict precedence order:
@@ -151,9 +22,7 @@ export function mergeLayeredConfig<T extends Record<string, unknown>>(
   client: Record<string, unknown> = {},
   cms: Record<string, unknown> = {}
 ): T {
-  const withClient = deepMergeConfig(core, client);
-  const cleanCms = sanitizeCmsConfig(cms);
-  return deepMergeConfig(withClient, cleanCms);
+  return mergeLayeredRaw(core, client, cms);
 }
 
 /** TDDDG § 25 / GDPR consent defaults, applied when `cookies` is absent. */

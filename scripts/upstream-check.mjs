@@ -15,6 +15,7 @@ import { readCoreConfig, readClientConfig, readCmsConfig, readMergedConfig } fro
 import { getKnownTypes, rootDir } from './lib/content-types.mjs';
 import { readLocaleConfig } from './lib/locales.mjs';
 import {
+  extractMessagePlaceholders,
   readClientMessages,
   readCoreMessages,
   readMergedMessages,
@@ -75,10 +76,7 @@ try {
 }
 
 // 3. Two-tier dictionary layer checks
-const extractPlaceholders = (text) =>
-  typeof text === 'string'
-    ? [...new Set([...text.matchAll(/\{([A-Za-z0-9_]+)(?:,[^}]*)?\}/g)].map((m) => m[1]))].sort()
-    : [];
+const extractPlaceholders = extractMessagePlaceholders;
 
 if (localeConfig?.locales?.length) {
   const coreDir = path.join(rootDir, 'messages', 'core');
