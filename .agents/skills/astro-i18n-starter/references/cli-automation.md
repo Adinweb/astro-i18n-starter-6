@@ -36,7 +36,8 @@ npm run site:init -- [--name="Acme Studio"] [--short-name="Acme"] [--desc="..."]
   ```bash
   npm run site:apply -- --spec=site-spec.json [--dry-run] [--skip-assets] [--json]
   ```
-  Validates and applies a complete JSON site spec in a single transaction: `blueprint`, `site`, `brand` (incl. `logo` copying to `public/brand/`), `business`, `social`, `analytics`, `cookies`, `api`, `redirects`, `ui` (incl. `navigation` and `homeSections`), `content.types` (`content:sync`), `messages`, `pages` (with `nav` merge and `sections`), `entries` across built-in/custom collections, `locale` switches (`defaultLocale`, `solo`), automatic `i18n:sync-keys`, and brand/cover assets.
+  Validates and applies a complete JSON spec cleanly without modifying core `src/` or `app.config.json`:
+  - **Top-level spec keys**: `blueprint`, `site`, `brand` (copies local `logo`/`logoDark` to `public/brand/`), `business`, `social`, `analytics`, `cookies`, `api`, `redirects`, `ui` (`navigation`, `homeSections`, `topBanner`, `quickContact`, `navbar`, `motion`, `ctaPage`, `showLanguageSwitcher`, etc.), `content.types` (invokes `content:sync`), `messages`, `pages` (with `nav` merge + `sections`), `entries` (across built-in or custom collections), and `locale` (`defaultLocale`, `solo`). Automatically runs `i18n:sync-keys` + Paraglide compile and refreshes brand/cover assets (unless `--skip-assets`). Always preview with `--dry-run` first on complex specs.
 * **Resetting a workspace between client projects (`site:reset`)**:
   ```bash
   npm run site:reset -- --yes [--clean-starter] [--clean-aistudio]

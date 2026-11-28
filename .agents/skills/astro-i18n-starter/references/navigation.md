@@ -150,8 +150,9 @@ You can declare navigation items either via config (`client/config.json` → `ui
    `icon` names an entry of `src/libs/ui/icons.ts` or `client/icons.ts`; the mobile drawer shows it in the row's tile, and a missing entry simply falls back to `file`.
 3. **Reusable tree menus & slots (`menus`, `slots`, `<NavMenu />`)**: Define named multi-level menus in `ui.navigation.menus` (`id`, `title`/`titles`, `displayMode: 'dropdown' | 'list'`, recursive `items[]` with `group`/`contentType`/`href`/`childrenDisplay`) and bind them via `ui.navigation.slots` (`header`, `headerDisplayMode`, `drawer`, `drawerDisplayMode`, `footer`, `footerMode: 'append' | 'replace'`, `footerDisplayMode`, `legal`), or embed any named menu directly in Astro/MDX via `<NavMenu menuId="..." displayMode="..." orientation="horizontal|vertical" />` (`src/components/NavMenu.astro` using `getMenuById()`).
 4. For programmatic extras, custom footer columns, or legal links, edit `getClientPrimaryExtras`, `getClientFooterColumns`, and `getClientLegalNavigation` in `client/navigation.ts`.
-5. Use compiled Paraglide message functions (`m.nav_<key>({}, { locale })`) or inline `labels` maps.
-6. Run `npm run check:quick` to verify active state and TypeScript types.
+5. For custom header/footer chrome or `<head>` injections without editing `BaseLayout.astro`, use `client/LayoutHooks.astro` (`slot`: `'head' | 'top-banner' | 'brand-badge' | 'header-actions' | 'footer-top' | 'footer-bottom'`).
+6. Use compiled Paraglide message functions (`m.nav_<key>({}, { locale })`) or inline `labels` maps.
+7. Run `npm run check:quick` to verify active state and TypeScript types.
 
 ---
 
@@ -159,7 +160,7 @@ You can declare navigation items either via config (`client/config.json` → `ui
 
 ### 6.1 Site-Wide Top Banner (`src/components/SiteTopBanner.astro`)
 * Rendered inside `[data-site-top-banner-region]` at the top of `<body>` in `BaseLayout.astro` (above the navbar, in normal document flow so page content is pushed down cleanly with zero CLS, hidden automatically on print).
-* Custom client strips may also be injected immediately below it via `<LayoutHooks slot="top-banner" locale={locale} url={url} />` (`client/LayoutHooks.astro`).
+* Custom client strips may also be injected immediately below it via `<LayoutHooks slot="top-banner" locale={locale} url={url} />` (`client/LayoutHooks.astro`), alongside `head`, `brand-badge`, `header-actions`, `footer-top`, and `footer-bottom` hooks.
 * Configured via `ui.topBanner` in `app.config.json` / `client/config.json`:
   - **Shipped default**: `app.config.json` ships `ui.topBanner.enabled: true` with two stacked `items[]`: a persistent non-dismissible `40px` `site-notice` bar (`variant: 'hero'`, `heightPx: 40`, `dismissible: false`) above a slimmer `32px` dismissible `site-announcement` bar (`variant: 'primary'`, `heightPx: 32`, `dismissible: true`), while the Zod/client schema fallback default (`TOP_BANNER_CONFIG_DEFAULTS.enabled`) is `false` when `ui.topBanner` is omitted. Set `"ui": { "topBanner": { "enabled": false } }` in `client/config.json` to hide them cleanly.
   - **Variants & Height**: `'primary' | 'hero' | 'surface' | 'accent' | 'info' | 'warning'`, plus optional `heightPx` (`24`–`160`, mapped via `--site-banner-height` on `.site-top-banner`).

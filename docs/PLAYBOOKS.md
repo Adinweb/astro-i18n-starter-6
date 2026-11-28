@@ -40,7 +40,7 @@ This document holds the full directory layout and step-by-step verified playbook
 ├── src/
 │   ├── assets/hero/hero-0.jpg # Shared hero photograph fallback
 │   ├── components/            # Core chrome (`HomeHero`, `SiteTopBanner`, `QuickContactWidget`, `AnalyticsScripts`, `ThemeToggle`, `DevThemePreview`, `LanguageSwitcher`, `DrawerNavLink`, `PageHeader`, `PageHero`, `PageSection`, `SectionComposer`, `HeroCopy`, `BlogPostHeroContent`, `PostCard`, `CollectionBrowser`, `SearchModal`, `DrawerSearch`, `CookieConsent`, `ContactForm`, `Seo`, `TopLoadingBar`)
-│   │                          # + 29 section blocks (7 hero + 22 structural) & 4 interactive/motion showcases (`BentoGrid`, `LatestPostsCarousel`, `SwipeableTabs`, `TestimonialMarquee`) + `ui/` (35 UI primitives incl. `Icon`, `IconButton`, `Button` — guarded by `blocks.test.ts`)
+│   │                          # + 29 section blocks (7 hero + 22 structural) & 4 interactive/motion showcases (`BentoGrid`, `LatestPostsCarousel`, `SwipeableTabs`, `TestimonialMarquee`) + `ui/` (35 guarded UI primitives + 3 form/image UI helpers — 38 files total)
 │   ├── content/               # Symmetrical content collections:
 │   │   ├── pages/<group>/     # Static pages (<locale>.mdx per active locale + hero artwork; optional `sections: [{ block, props }]`)
 │   │   ├── blog/<group>/      # Blog posts with localized slugs (+ cover artwork)
