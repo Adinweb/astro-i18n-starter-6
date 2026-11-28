@@ -463,6 +463,7 @@
   "collection_filter_select_all": "All options",
   "collection_filter_stack": "Technology",
   "collection_filter_toggle_on": "Only {label}",
+  "collection_filters_title": "Filter & search",
   "collection_search_label": "Search entries",
   "collection_search_placeholder": "Filter by title, client, or tech...",
   "collection_showing_count": "Showing {visible} of {total}",

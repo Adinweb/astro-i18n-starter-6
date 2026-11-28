@@ -142,10 +142,13 @@ describe('src/libs/config/app.ts', () => {
       expect(() =>
         topBannerConfigSchema.parse({ items: [{ id: 'too-short', heightPx: 10 }] })
       ).toThrow();
-      expect(appConfig.ui.topBanner.enabled).toBe(false);
-      expect(appConfig.ui.topBanner.items).toEqual([]);
-
       const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+      const coreCfg = JSON.parse(
+        fs.readFileSync(path.join(repoRoot, 'app.config.json'), 'utf-8')
+      ) as { ui: { topBanner: { enabled: boolean; items: unknown[] } } };
+      expect(coreCfg.ui.topBanner.enabled).toBe(false);
+      expect(coreCfg.ui.topBanner.items).toEqual([]);
+
       const starterCfg = JSON.parse(
         fs.readFileSync(path.join(repoRoot, 'starter-kit', 'config.json'), 'utf-8')
       ) as { ui: { topBanner: unknown } };
@@ -162,6 +165,10 @@ describe('src/libs/config/app.ts', () => {
         heightPx: 32,
         dismissible: true,
       });
+
+      const activeBanner = topBannerConfigSchema.parse(appConfig.ui.topBanner);
+      expect(activeBanner.enabled).toBe(true);
+      expect(activeBanner.items).toHaveLength(2);
     });
 
     it('validates motion config defaults (0ms reveal delay, 1600ms reveal duration) and bounds', () => {

@@ -463,6 +463,7 @@
   "collection_filter_select_all": "همه موارد",
   "collection_filter_stack": "فناوری",
   "collection_filter_toggle_on": "فقط {label}",
+  "collection_filters_title": "فیلتر و جستجو",
   "collection_search_label": "جستجو در فهرست",
   "collection_search_placeholder": "جستجو بر اساس عنوان، کارفرما یا فناوری...",
   "collection_showing_count": "نمایش {visible} از {total} مورد",

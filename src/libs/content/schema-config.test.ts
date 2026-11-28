@@ -151,6 +151,12 @@ describe('src/libs/content/schema-config.ts & collection browser integration', (
     expect(source).toContain('data-trig-once="true"');
     expect(source).toContain('data-trig-stagger');
     expect(source).toContain('data-pagefind-ignore');
+    expect(source).toMatch(/<details\b[^>]*\bopen\b[^>]*data-collection-filter/);
+    expect(source).toContain('collection_filters_title');
+    expect(source).toContain('group-open:rotate-180');
+    const summaryMatch = source.match(/<summary\b[\s\S]*?<\/summary>/);
+    expect(summaryMatch?.[0]).toContain('data-collection-count');
+    expect(summaryMatch?.[0]).not.toMatch(/<(?:button|input|select)\b/i);
   });
 
   it('recognizes config-defined collections in scripts and syncs .pages.yml cleanly', () => {
