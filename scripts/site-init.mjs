@@ -2,7 +2,7 @@
 /**
  * Client onboarding & rapid rebranding wizard (`pnpm run site:init`).
  *
- * Updates `app.config.json` (site metadata, brand color preset/overrides,
+ * Updates `client/config.json` (site metadata, brand color preset/overrides,
  * Latin & RTL font pairings, OpenGraph card mode, content modules, social links),
  * optionally switches default language or solo-language mode, keeps
  * `site_description` in sync for the active default dictionary, and refreshes

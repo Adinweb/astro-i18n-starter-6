@@ -1044,6 +1044,8 @@
       cms.ui.topBanner.messageByLocale = cms.ui.topBanner.messageByLocale || {};
       cms.ui.topBanner.ctaLabelByLocale = cms.ui.topBanner.ctaLabelByLocale || {};
       cms.ui.topBanner.ctaHrefByLocale = cms.ui.topBanner.ctaHrefByLocale || {};
+      cms.ui.topBanner.excludePaths = cms.ui.topBanner.excludePaths || [];
+      cms.ui.topBanner.items = cms.ui.topBanner.items || [];
       cms.ui.quickContact = cms.ui.quickContact || {};
       cms.redirects = cms.redirects || [];
       return cms;
@@ -3183,6 +3185,14 @@
                 <option value="false" ${tb.dismissible === false ? 'selected' : ''}>false</option>
               </select>
             </div>
+            <div class="field"><label>topBanner.external</label>
+              <select data-cms-optbool="ui.topBanner.external">
+                <option value="" ${tb.external === undefined ? 'selected' : ''}>(inherit)</option>
+                <option value="true" ${tb.external === true ? 'selected' : ''}>true</option>
+                <option value="false" ${tb.external === false ? 'selected' : ''}>false</option>
+              </select>
+            </div>
+            <div class="field"><label>topBanner.heightPx (24-160)</label><input type="number" class="mono" data-cms-num-opt="ui.topBanner.heightPx" value="${esc(tb.heightPx ?? '')}" /></div>
             <div class="field"><label>quickContact.enabled</label>
               <select data-cms-optbool="ui.quickContact.enabled">
                 <option value="" ${qc.enabled === undefined ? 'selected' : ''}>(inherit)</option>
@@ -3221,12 +3231,26 @@
             <div class="field"><label>startsAt (ISO)</label><input type="text" class="mono" data-cms="ui.topBanner.startsAt" value="${esc(tb.startsAt || '')}" /></div>
             <div class="field"><label>endsAt (ISO)</label><input type="text" class="mono" data-cms="ui.topBanner.endsAt" value="${esc(tb.endsAt || '')}" /></div>
           </div>
+          <div class="grid grid-4">
+            <div class="field"><label>badge (fallback)</label><input type="text" data-cms="ui.topBanner.badge" value="${esc(tb.badge || '')}" /></div>
+            <div class="field"><label>message (fallback)</label><input type="text" data-cms="ui.topBanner.message" value="${esc(tb.message || '')}" /></div>
+            <div class="field"><label>ctaLabel (fallback)</label><input type="text" data-cms="ui.topBanner.ctaLabel" value="${esc(tb.ctaLabel || '')}" /></div>
+            <div class="field"><label>ctaHref (fallback)</label><input type="text" class="mono" data-cms="ui.topBanner.ctaHref" value="${esc(tb.ctaHref || '')}" /></div>
+          </div>
+          <div class="field" style="margin-bottom:8px;">
+            <label>excludePaths (comma-sep)</label>
+            <input type="text" class="mono" placeholder="/contact/, /fa/تماس-با-ما/" data-cms-list="ui.topBanner.excludePaths" value="${esc((tb.excludePaths || []).join(', '))}" />
+          </div>
           <div class="grid grid-2">
             ${locs.map((loc) => `<div class="field"><label>messageByLocale.${esc(loc)}</label><input type="text" data-cms="ui.topBanner.messageByLocale.${esc(loc)}" value="${esc(tb.messageByLocale?.[loc] || '')}" /></div>`).join('')}
             ${locs.map((loc) => `<div class="field"><label>badgeByLocale.${esc(loc)}</label><input type="text" data-cms="ui.topBanner.badgeByLocale.${esc(loc)}" value="${esc(tb.badgeByLocale?.[loc] || '')}" /></div>`).join('')}
             ${locs.map((loc) => `<div class="field"><label>ctaLabelByLocale.${esc(loc)}</label><input type="text" data-cms="ui.topBanner.ctaLabelByLocale.${esc(loc)}" value="${esc(tb.ctaLabelByLocale?.[loc] || '')}" /></div>`).join('')}
             ${locs.map((loc) => `<div class="field"><label>ctaHrefByLocale.${esc(loc)}</label><input type="text" class="mono" data-cms="ui.topBanner.ctaHrefByLocale.${esc(loc)}" value="${esc(tb.ctaHrefByLocale?.[loc] || '')}" /></div>`).join('')}
           </div>
+          <details style="margin-top:8px;">
+            <summary class="muted" style="cursor:pointer;">Stacked Banners JSON (ui.topBanner.items · ${(tb.items || []).length})</summary>
+            <textarea class="mono" style="margin-top:6px; min-height:110px;" data-cms-json="ui.topBanner.items">${esc(JSON.stringify(tb.items || [], null, 2))}</textarea>
+          </details>
 
           <div class="divider"></div>
           <div class="between" style="margin-bottom:8px;">
@@ -3917,6 +3941,9 @@
                 </select>
               </div>
             </div>
+            <div class="grid grid-${Math.min(Math.max(locs.length, 2), 4)}" style="margin-top:4px;">
+              ${locs.map((l) => `<div class="field"><label>labels.${esc(l)}</label><input type="text" data-ctf-map="${fi}:labels:${esc(l)}" value="${esc(f.labels?.[l] || '')}" /></div>`).join('')}
+            </div>
             <div class="grid grid-3">
               ${f.type === 'enum' ? `<div class="field"><label>options (comma-sep) *</label><input type="text" data-ctf-opts="${fi}" value="${esc((f.options || []).join(', '))}" /></div>` : ''}
               ${f.type === 'number' ? `<div class="grid grid-2"><div class="field"><label>min</label><input type="number" step="any" class="mono" data-ctf-num="${fi}:min" value="${esc(f.min ?? '')}" /></div><div class="field"><label>max</label><input type="number" step="any" class="mono" data-ctf-num="${fi}:max" value="${esc(f.max ?? '')}" /></div></div>` : ''}
@@ -3933,6 +3960,19 @@
                 <label class="check-pill"><input type="checkbox" data-ctf-bool="${fi}:cms" ${f.cms !== false ? 'checked' : ''} /><span>cms</span></label>
               </div>
             </div>
+            ${f.type === 'enum' && (f.options || []).length > 0 ? `
+              <details style="margin-top:6px;">
+                <summary class="muted" style="cursor:pointer;">optionLabels (${(f.options || []).length})</summary>
+                <div style="margin-top:6px; display:flex; flex-direction:column; gap:4px;">
+                  ${(f.options || []).map((opt) => `
+                    <div class="row" style="align-items:center;">
+                      <code class="mono" style="min-width:96px; font-size:12px;">${esc(opt)}</code>
+                      ${locs.map((l) => `<input type="text" style="width:140px;" placeholder="${esc(l)}" data-ctf-optlabel="${fi}:${esc(opt)}:${esc(l)}" value="${esc(f.optionLabels?.[opt]?.[l] || '')}" />`).join('')}
+                    </div>
+                  `).join('')}
+                </div>
+              </details>
+            ` : ''}
             <div class="row" style="margin-top:6px;">
               <label class="check-pill"><input type="checkbox" data-ctf-filter-en="${fi}" ${f.filter?.enabled ? 'checked' : ''} /><span>Filterable</span></label>
               ${f.filter?.enabled ? `
@@ -4458,6 +4498,23 @@
         setPath(cmsDraft, el.dataset.cmsNum, el.value === '' ? '' : Number(el.value));
       } else if (el.dataset.cmsNumOpt) {
         setPath(cmsDraft, el.dataset.cmsNumOpt, el.value === '' ? '' : Number(el.value));
+      } else if (el.dataset.cmsList) {
+        setPath(cmsDraft, el.dataset.cmsList, el.value.split(',').map((s) => s.trim()).filter(Boolean));
+      } else if (el.dataset.cmsJson) {
+        try {
+          const parsed = JSON.parse(el.value);
+          if (Array.isArray(parsed)) {
+            setPath(cmsDraft, el.dataset.cmsJson, parsed);
+            delete el.dataset.jsonInvalid;
+            el.style.borderColor = '';
+          } else {
+            el.dataset.jsonInvalid = '1';
+            el.style.borderColor = 'var(--danger)';
+          }
+        } catch {
+          el.dataset.jsonInvalid = '1';
+          el.style.borderColor = 'var(--danger)';
+        }
       } else if (el.dataset.cmsOptbool) {
         const parts = el.dataset.cmsOptbool.split('.');
         const leaf = parts.pop();
@@ -4756,8 +4813,23 @@
         } else if (el.dataset.ctfNum) {
           const [fiStr, prop] = el.dataset.ctfNum.split(':');
           ct.fields[Number(fiStr)][prop] = el.value === '' ? undefined : Number(el.value);
+        } else if (el.dataset.ctfMap) {
+          const [fiStr, mapKey, loc] = el.dataset.ctfMap.split(':');
+          const f = ct.fields[Number(fiStr)];
+          f[mapKey] = f[mapKey] || {};
+          f[mapKey][loc] = el.value;
         } else if (el.dataset.ctfOpts) {
           ct.fields[Number(el.dataset.ctfOpts)].options = el.value.split(',').map((s) => s.trim()).filter(Boolean);
+          if (isChange) renderModal();
+        } else if (el.dataset.ctfOptlabel) {
+          const parts = el.dataset.ctfOptlabel.split(':');
+          const fi = Number(parts[0]);
+          const loc = parts[parts.length - 1];
+          const opt = parts.slice(1, -1).join(':');
+          const f = ct.fields[fi];
+          f.optionLabels = f.optionLabels || {};
+          f.optionLabels[opt] = f.optionLabels[opt] || {};
+          f.optionLabels[opt][loc] = el.value;
         } else if (el.dataset.ctfFilter) {
           const [fi, prop] = el.dataset.ctfFilter.split(':');
           ct.fields[Number(fi)].filter = ct.fields[Number(fi)].filter || { enabled: true, mode: 'multi' };
@@ -5689,6 +5761,7 @@
         showPagesYmlRaw = !showPagesYmlRaw;
         render();
       } else if (act === 'cms-save') {
+        if (hasInvalidJsonInputs()) return showToast(L('لطفاً خطای JSON را برطرف کنید', 'Fix invalid JSON inputs first'));
         await withBusy('cms-save', async () => {
           try {
             const res = await apiPost('api/cms-save', { cms: cmsDraft });

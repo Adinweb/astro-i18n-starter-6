@@ -241,12 +241,23 @@ export function saveCmsConfig(rootDir, body) {
   }
   const cleaned = pruneEmptyCmsObjects(sanitizeCmsConfig(rawCms));
   if (isPlainObject(cleaned.ui?.topBanner)) {
-    for (const numKey of ['dismissTtlDays', 'dismissVersion', 'heightPx']) {
-      const rawVal = cleaned.ui.topBanner[numKey];
-      if (rawVal !== undefined && typeof rawVal !== 'number') {
-        const n = Number(rawVal);
-        if (Number.isFinite(n)) cleaned.ui.topBanner[numKey] = n;
+    const coerceBannerNums = (target) => {
+      for (const numKey of ['dismissTtlDays', 'dismissVersion', 'heightPx']) {
+        const rawVal = target[numKey];
+        if (rawVal !== undefined && typeof rawVal !== 'number') {
+          const n = Number(rawVal);
+          if (Number.isFinite(n)) target[numKey] = n;
+        }
       }
+    };
+    coerceBannerNums(cleaned.ui.topBanner);
+    if (Array.isArray(cleaned.ui.topBanner.items)) {
+      cleaned.ui.topBanner.items = cleaned.ui.topBanner.items.map((item) => {
+        if (!isPlainObject(item)) return item;
+        const nextItem = { ...item };
+        coerceBannerNums(nextItem);
+        return nextItem;
+      });
     }
   }
   if (Array.isArray(cleaned.redirects)) {

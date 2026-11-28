@@ -85,7 +85,7 @@ To perform work in this repository, identify your specific task and read the ind
 | **CLI Automation Suite**<br>Client onboarding (`site:init`), language default/solo modes, scaffolding pages (`--preset=landing`), posts & schema-driven content types (`content:new`, `content:sync`), deleting content, batch translations, asset generation, `doctor` / `content:status` / `link:check` | ➡️ Read `references/cli-automation.md` |
 | **RTL, Typography & Styling**<br>CSS logical properties, `.layout-container`, brand OKLCH/font presets (`theme.ts`), LTR code block isolation, semantic tokens, Tabler icon catalog (69 core icons) | ➡️ Read `references/rtl-styling.md` |
 | **Smooth Scroll, ChronoTrig v6.2.0 & `ui.motion` Config**<br>Configurable `ui.motion` timing (`revealDelayMs: 0`, `revealDurationMs: 1600` default, additive `--trig-reveal-offset`), ChronoTrig v6.2.0 zero-read reveals & presets, `data-trig-once`, `q()` settlement, opt-in `:root` scroll vars, GPU guardrails, harmonic staggers, pins, timelines, `data-motion` resolution, RTL start/end vectors, and Lenis `sync()` + dynamic header offset | ➡️ Read `references/scroll-and-motion.md` |
-| **Testing, Linting & QA**<br>Paraglide compile, Vitest unit & `AstroContainer` tests (37 files / 378 tests), i18n parity audit, `content:sync -- --check`, production build, smoke tests, Knip, `verify:cli`, `qa:browser`, `qa:lighthouse`, `preflight:full` | ➡️ Read `references/verification.md` |
+| **Testing, Linting & QA**<br>Paraglide compile, Vitest unit & `AstroContainer` tests (37 files / 385 tests), i18n parity audit, `content:sync -- --check`, production build, smoke tests, Knip, `verify:cli`, `qa:browser`, `qa:lighthouse`, `preflight:full` | ➡️ Read `references/verification.md` |
 
 ---
 

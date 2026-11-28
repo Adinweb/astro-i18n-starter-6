@@ -2,7 +2,7 @@
 
 > استارتر چندزبانهٔ تولیدی و **۱۰۰٪ استاتیک (Pure SSG بدون نیاز به بک‌اند)** بر پایهٔ **Astro v7**
 > با پشتیبانی بومی **RTL/LTR**، ۶۴ بلوک آماده تحت پوشش `blocks.test.ts` (۲۹ بلوک سکشن شامل ۷ هیرو سکشن + ۲۲ سکشن محتوا و ۳۵ پریمیتیو رابط کاربری در `src/components/ui/`) به‌همراه ۴ بلوک تعاملی/حرکتی (`BentoGrid`، `LatestPostsCarousel`، `SwipeableTabs`، `TestimonialMarquee`)، دسته‌بندی و فیلتر وبلاگ و نمونه‌کارها،
-> جستجوی **Pagefind** بهینه‌شده برای زبان فارسی، آداپتور فرم‌های بدون سرور (Web3Forms، Formspree، Basin، Webhook + Turnstile)، ویجت تماس سریع موبایل، آنالیتیکس و Google Consent Mode v2، پیکربندی سه‌لایه با `client/cms.json` و Pages CMS، ریدایرکت‌های Wildcard، ۶ بلوپرینت صنعتی، استودیوی زندهٔ تم و Dev Studio (`/__studio/`)، تست مرورگر واقعی Playwright + Lighthouse و ۳۷ ابزار خط فرمان.
+> جستجوی **Pagefind** بهینه‌شده برای زبان فارسی، آداپتور فرم‌های بدون سرور (Web3Forms، Formspree، Basin، Webhook + Turnstile)، ویجت تماس سریع موبایل، آنالیتیکس و Google Consent Mode v2، پیکربندی سه‌لایه با `client/cms.json` و Pages CMS، ریدایرکت‌های Wildcard، ۶ بلوپرینت صنعتی، استودیوی زندهٔ تم و Dev Studio (`/__studio/`)، تست مرورگر واقعی Playwright + Lighthouse و ۳۸ اسکریپت خط فرمان.
 
 نسخهٔ ۶٫۰ — مرجع فنی کامل و راهنمای عملیاتی.
 
@@ -75,7 +75,7 @@
 | **جستجوی فارسی بهینه‌شده** | ایندکس Pagefind با نرمال‌سازی حروف و علائم فارسی (`scripts/index-pagefind.mjs`) + بازسازی نیم‌فاصله، همزه و ارقام در سمت کاربر (`src/libs/search/persian.ts`) + فهرست `/api/search-dev/<locale>.json` به‌عنوان fallback، میان‌بر ⌘K/Ctrl+K |
 | **SEO شرکتی، `/llms.txt` و ریدایرکت** | canonical، hreflang + `x-default`، کارت PNG برنددار زمان بیلد (`/og/[...slug].png.ts`) با شکل‌دهی صحیح حروف RTL، `/llms.txt` برای خزنده‌های هوش مصنوعی، اسکیماهای JSON-LD، ریدایرکت‌های دقیق و Wildcard (`/*` → `:splat` در `dist/_redirects` و `deploy/`) |
 | **۴۰۴** | صفحهٔ locale-aware با تشخیص زبان از پیشوند URL و لینک بازگشت به نسخهٔ زبان پیش‌فرض |
-| **CLI** | ۳۸ اسکریپت (+ ۲۵ ماژول کمکی در `scripts/lib/`) برای راه‌اندازی یک‌مرحله‌ای و اعلان‌محور (`client:bootstrap`, `site:init`, `site:apply`, `site:reset`)، استودیوی بصری (`studio`)، تولید کاتالوگ بلوک‌ها (`blocks:catalog`)، گزارش آمادهٔ تحویل پروژه (`handoff:report`)، همگام‌سازی کلیدهای ترجمه (`i18n:sync-keys`)، ساخت/حذف صفحه و مقاله، مدیریت انواع محتوا، تزریق/پاک‌سازی دمو (`starter:seed`)، کنترل معماری (`upstream:check`)، بررسی سلامت (`doctor` / `doctor:handoff`)، خزش لینک و ریدایرکت (`link:check`)، QA مرورگر (`qa:browser`, `qa:lighthouse`) و `preflight` |
+| **CLI** | ۳۸ اسکریپت (+ ۳۹ ماژول کمکی در `scripts/lib/` و `scripts/lib/studio/`) برای راه‌اندازی یک‌مرحله‌ای و اعلان‌محور (`client:bootstrap`, `site:init`, `site:apply`, `site:reset`)، استودیوی بصری (`studio`)، تولید کاتالوگ بلوک‌ها (`blocks:catalog`)، گزارش آمادهٔ تحویل پروژه (`handoff:report`)، همگام‌سازی کلیدهای ترجمه (`i18n:sync-keys`)، ساخت/حذف صفحه و مقاله، مدیریت انواع محتوا، تزریق/پاک‌سازی دمو (`starter:seed`)، کنترل معماری (`upstream:check`)، بررسی سلامت (`doctor` / `doctor:handoff`)، خزش لینک و ریدایرکت (`link:check`)، QA مرورگر (`qa:browser`, `qa:lighthouse`) و `preflight` |
 | **کیفیت و استقرار** | TypeScript strict، `astro check`، تست‌های واحد Vitest و تست مستقیم کامپوننت‌های `.astro` با `AstroContainer`، تست سرتاسری CLI، ممیزی i18n شش‌مرحله‌ای، تست دود روی `dist/`، تست رگرسیون مرورگر Playwright (CLS، بودجهٔ JS، `@axe-core`) و ممیزی Lighthouse (`qa:lighthouse`)، Knip و الگوهای `public/_headers`, `docs/deploy/nginx.conf`, `telegram-worker.js`, `contact-handler.php` |
 | **کارایی** | خروجی کاملاً استاتیک، تصاویر WebP با `srcset` و `loading="lazy"` زیر خط دید، فونت‌های variable خودمیزبان، `transition:persist`، `compressHTML` |
 | **حرکت و اسکرول** | اسکرول نرم با **Lenis** (`setExternalScroll` + `sync`) + موتور **ChronoTrig v6.2.0** (`data-trig` + `data-trig-once="true"`) بدون خواندن چیدمان در فریم اسکرول، پشتیبانی خودکار RTL (`data-trig-direction="start"`/`"end"`)، پلکانی‌سازی گروهی (`data-trig-stagger`) و بهینه‌سازی خودکار GPU با `IntersectionObserver` |
@@ -161,7 +161,7 @@ npx astro dev stop           # توقف سرور
 | `npm run check` | کامپایل پیام‌ها + `astro check` |
 | `npm run check:quick` | حلقهٔ سریع: کامپایل پیام‌ها + `tsc --noEmit` + `vitest run --no-isolate` |
 | `npm run lint` | کامپایل پیام‌ها + `astro check` + `tsc --noEmit` |
-| `npm test` | کامپایل پیام‌ها + `vitest run` (۳۶ فایل، ۳۶۶ تست) |
+| `npm test` | کامپایل پیام‌ها + `vitest run` (۳۷ فایل، ۳۸۵ تست) |
 | `npm run build` | کامپایل پیام‌ها + ممیزی i18n + `astro build` + `node scripts/index-pagefind.mjs` |
 | `npm run preview` | `astro preview` روی خروجی `dist/` |
 | `npm run smoke` | تست دود روی `dist/` |
@@ -246,8 +246,8 @@ SITE_URL=https://example.com npm run build
 ├── .env.example             # متغیرهای محیطی (SITE_URL, STAGING_NOINDEX, PUBLIC_API_BASE_URL, PUBLIC_CONTACT_API_URL, PUBLIC_NEWSLETTER_API_URL, PUBLIC_WEB3FORMS_KEY, PUBLIC_TURNSTILE_SITE_KEY)
 ├── public/                  # _headers، chronotrig.min.js، favicon، آیکون‌ها، کارت OG پیش‌فرض
 ├── scripts/                 # ۳۸ اسکریپت CLI (از جمله handoff-report.mjs)، بررسی سلامت، sync، تست مرورگر qa:browser/qa:lighthouse، Studio، Pagefind و upstream:check
-│   └── lib/                 # ۲۵ ماژول مشترک + studio-ui.html: config, blueprints, merge-messages, locales, locale-mutations,
-│                            # frontmatter, image-reference, content-stub, slug, validate, content-types, redirects, site-apply, studio-api, ...
+│   └── lib/                 # ۳۹ ماژول مشترک (شامل ۷ ماژول در studio/) + studio-ui.html: config, blueprints, merge-messages, locales, locale-mutations,
+│                            # frontmatter, image-reference, content-stub, slug, validate, content-types, redirects, site-apply, studio/*, ...
 ├── .github/workflows/ci.yml # CI: audit → lint → test → audit:i18n → upstream:check → doctor → build → smoke → link:check → qa:browser → qa:lighthouse → knip → verify:cli
 ├── .agents/skills/         # مهارت عملیاتی برای عامل‌های AI
 │   └── astro-i18n-starter/  # SKILL.md + references/
@@ -330,7 +330,7 @@ SITE_URL=https://example.com npm run build
   "site": {
     "name": "Astro i18n Starter",
     "shortName": "Astro i18n",
-    "description": "Production-grade, multi-lingual Astro v7 starter template with native RTL and LTR support.",
+    "description": "A production-grade, multilingual RTL & LTR static site generator starter built with Astro v7, Tailwind CSS v4, and Paraglide JS.",
     "author": "Astro Starter Team",
     "contactEmail": "",
     "socialImage": {
@@ -345,14 +345,6 @@ SITE_URL=https://example.com npm run build
     "fontPreset": "system",
     "rtlFontPreset": "vazirmatn",
     "socialCardMode": "branded",
-    "logo": {
-      "light": "",
-      "dark": "",
-      "alt": "",
-      "width": 128,
-      "height": 32,
-      "showText": true
-    },
     "themeColor": "#4338ca",
     "darkThemeColor": "#0f172a",
     "backgroundColor": "#f8fafc",
@@ -373,18 +365,6 @@ SITE_URL=https://example.com npm run build
       }
     ]
   },
-  "business": {
-    "type": "Organization",
-    "legalName": "",
-    "phone": "",
-    "whatsapp": "",
-    "telegram": "",
-    "address": "",
-    "city": "",
-    "country": "",
-    "workingHours": "",
-    "mapEmbedUrl": ""
-  },
   "ui": {
     "ctaPage": "pricing",
     "showSearch": true,
@@ -400,7 +380,7 @@ SITE_URL=https://example.com npm run build
       "manualBannerOffset": 0
     },
     "topBanner": {
-      "enabled": true,
+      "enabled": false,
       "id": "site-announcement",
       "variant": "primary",
       "icon": "sparkles",
@@ -416,44 +396,7 @@ SITE_URL=https://example.com npm run build
       "external": false,
       "dismissible": true,
       "excludePaths": [],
-      "items": [
-        {
-          "id": "site-notice",
-          "enabled": true,
-          "variant": "hero",
-          "icon": "shield",
-          "heightPx": 40,
-          "badge": "",
-          "badgeByLocale": {},
-          "message": "",
-          "messageByLocale": {},
-          "ctaLabel": "",
-          "ctaLabelByLocale": {},
-          "ctaHref": "",
-          "ctaHrefByLocale": {},
-          "external": false,
-          "dismissible": false,
-          "excludePaths": []
-        },
-        {
-          "id": "site-announcement",
-          "enabled": true,
-          "variant": "primary",
-          "icon": "sparkles",
-          "heightPx": 32,
-          "badge": "",
-          "badgeByLocale": {},
-          "message": "",
-          "messageByLocale": {},
-          "ctaLabel": "",
-          "ctaLabelByLocale": {},
-          "ctaHref": "",
-          "ctaHrefByLocale": {},
-          "external": false,
-          "dismissible": true,
-          "excludePaths": []
-        }
-      ]
+      "items": []
     },
     "motion": {
       "revealDelayMs": 0,
@@ -494,6 +437,18 @@ SITE_URL=https://example.com npm run build
     "instagram": "",
     "telegram": ""
   },
+  "business": {
+    "type": "Organization",
+    "legalName": "",
+    "phone": "",
+    "whatsapp": "",
+    "telegram": "",
+    "address": "",
+    "city": "",
+    "country": "",
+    "workingHours": "",
+    "mapEmbedUrl": ""
+  },
   "api": {
     "provider": "custom",
     "baseUrl": "",
@@ -501,8 +456,7 @@ SITE_URL=https://example.com npm run build
     "turnstileSiteKey": "",
     "timeoutMs": 10000,
     "endpoints": {
-      "contact": "/contact",
-      "newsletter": ""
+      "contact": "/contact"
     }
   },
   "server": {
@@ -511,6 +465,8 @@ SITE_URL=https://example.com npm run build
   }
 }
 ```
+
+> **بخش‌های اختیاری لایهٔ مشتری (`client/config.json`):** ویژگی‌هایی مانند لوگوی روشن/تیره (`brand.logo`)، فونت‌های سفارشی OG (`brand.ogFontPath`/`ogRtlFontPath`)، شناسهٔ ابزارهای آنالیتیکس (`analytics`)، قواعد ریدایرکت (`redirects`)، مسیر جداگانهٔ خبرنامه (`api.endpoints.newsletter`)، منوهای درختی (`ui.navigation`) و سکشن‌های صفحهٔ خانه (`ui.homeSections`) در صورت نیاز فقط در `client/config.json` (یا `client/cms.json`) تعریف می‌شوند. هنگام اجرای `npm run starter:seed` نیز تنظیمات دمو در `starter-kit/config.json` دو بنر روی‌هم (`site-notice` با ارتفاع `40px` و `site-announcement` با ارتفاع `32px`) را به‌صورت نمونه فعال می‌کند.
 
 مقادیر با **Zod** در `src/libs/config/app.ts` اعتبارسنجی می‌شوند؛ خطای اعتبارسنجی
 بیلد را متوقف می‌کند. اعتبارسنجی فقط در زمان بیلد اجرا می‌شود: اسکریپت‌های مرورگر
@@ -1702,7 +1658,7 @@ export interface NavigationSlots {
 > **ناوبری پیکربندی‌محور (`ui.navigation` و `<NavMenu />`)**: علاوه بر گسترش کد در `client/navigation.ts`، می‌توان فهرست صفحات (`ui.navigation.pages`)، ستون‌های فوتر (`ui.navigation.footerColumns`) و درخت منوهای چندسطحی (`ui.navigation.menus` با تخصیص به `ui.navigation.slots`: `header`، `drawer`، `footer`، `legal` و کنترل `displayMode`) را مستقیماً در `client/config.json` تعریف کرد و هر منوی نام‌گذاری‌شده را با `<NavMenu menuId="..." />` در هر بخش صفحه رندر نمود.
 
 #### ۱. ناوبری هدر دسکتاپ، نوار بنر بالایی (`ui.topBanner`) و رفتار چسبندگی تطبیق‌پذیر (`ui.navbar`)
-- **نوار بنر اطلاع‌رسانی (`SiteTopBanner.astro` + `ui.topBanner`)**: بنرهای سراسری با پیکربندی `ui.topBanner` (پشتیبانی از ۶ ظاهر `primary`/`hero`/`surface`/`accent`/`info`/`warning`، ارتفاع کمینهٔ قابل‌تنظیم `heightPx` بین `24` تا `160` پیکسل، متن و دکمهٔ اختصاصی به ازای هر زبان `*ByLocale`، `excludePaths` برای حذف در مسیرهای خاص، پنجرهٔ زمان‌بندی `startsAt`/`endsAt` ISO، کنترل `dismissible` و `dismissMode: 'session' | 'persistent'` همراه با `dismissTtlDays`/`dismissVersion` بدون پرش بصری در View Transitions، و آرایهٔ `items[]` برای چند بنر روی‌هم — در حالت پیش‌فرض شامل یک بنر ثابت `site-notice` با ارتفاع `40px` و غیرقابل‌بستن و یک بنر فشرده‌تر `site-announcement` با ارتفاع `32px` و قابل‌بستن) یا اسلات `<LayoutHooks slot="top-banner" />` رندر می‌شوند.
+- **نوار بنر اطلاع‌رسانی (`SiteTopBanner.astro` + `ui.topBanner`)**: بنرهای سراسری با پیکربندی `ui.topBanner` (پشتیبانی از ۶ ظاهر `primary`/`hero`/`surface`/`accent`/`info`/`warning`، ارتفاع کمینهٔ قابل‌تنظیم `heightPx` بین `24` تا `160` پیکسل، متن و دکمهٔ اختصاصی به ازای هر زبان `*ByLocale`، `excludePaths` برای حذف در مسیرهای خاص، پنجرهٔ زمان‌بندی `startsAt`/`endsAt` ISO، کنترل `dismissible` و `dismissMode: 'session' | 'persistent'` همراه با `dismissTtlDays`/`dismissVersion` بدون پرش بصری در View Transitions، و آرایهٔ `items[]` برای چند بنر روی‌هم — پیش‌فرض هسته `enabled: false` و `items: []` است، و تنظیمات دمو در `starter-kit/config.json` به‌صورت نمونه یک بنر ثابت `site-notice` با ارتفاع `40px` و یک بنر `site-announcement` با ارتفاع `32px` را فعال می‌کند) یا اسلات `<LayoutHooks slot="top-banner" />` رندر می‌شوند.
 - **ویجت تماس سریع موبایل (`QuickContactWidget.astro` + `ui.quickContact`)**: دکمهٔ شناور جمع‌شونده در گوشهٔ پایین صفحه (`bottom-4 end-4`) با لینک‌های مستقیم تماس، واتساپ، تلگرام یا فرم تماس؛ هنگام فعال‌بودن بنر کوکیِ بی‌پاسخ، بازبودن کشوی موبایل یا بازشدن `<dialog open>` به‌صورت خودکار پنهان می‌شود تا هرگز با لایه‌های تعاملی تداخل نکند. (ویجت `DevThemePreview.astro` در محیط DEV در گوشهٔ مقابل `bottom-4 start-4` قرار می‌گیرد تا با آن همپوشانی نداشته باشد.)
 - **کنترلر تطبیق‌پذیر هدر (`src/scripts/navbar.ts` + `ui.navbar`)**: `ResizeObserver` ارتفاع واقعی `[data-site-top-banner-region]` را اندازه گرفته و در `--actual-banner-height` می‌نویسد. در حالت عادی فاصلهٔ بالای هدر برابر `initialTopOffset` (پیش‌فرض `16px`) به‌علاوهٔ ارتفاع بنر است، پس از عبور اسکرول از `max(stickyScrollThreshold, effectiveBannerHeight + initialTopOffset - stickyTopOffset)` به کلاس `is-stuck` و فاصلهٔ `stickyTopOffset` (`12px`) تغییر وضعیت می‌دهد، و اگر `autoBannerOffset: false` باشد از `manualBannerOffset` استفاده می‌کند.
 - ناوبری دسکتاپ از تابع `getHeaderNavigation(locale, currentUrl)` تأمین می‌شود؛ این تابع همان `buildPrimaryNavigation` مشترک با کشوی موبایل را برمی‌گرداند، پس یک صفحه هرگز یک بار در هدر و یک بار جداگانه در کشو تعریف نمی‌شود.
@@ -2000,6 +1956,7 @@ const card = await getSocialCard(entry.data.image);
 | `/site.webmanifest` | JSON | از `app.config.json` + زبان پیش‌فرض ساخته می‌شود: نام، `short_name`، `lang`/`dir`، رنگ‌ها، آیکون‌ها، `display: standalone` |
 | `/api/search-dev/<locale>.json` و `/api/search-dev.json` | JSON | فهرست استاتیک fallback جستجو به تفکیک هر زبان و کل سایت |
 | `/api/blog-posts/<locale>.json` و `/api/blog-posts.json` | JSON | کاتالوگ استاتیک مقالات منتشرشده به تفکیک زبان برای فیلتر فراصفحه‌ای |
+| `/api/collections/<type>/<locale>.json` | JSON | کاتالوگ استاتیک کالکشن‌های اعلان‌محور برای فیلتر و جستجوی فراصفحه‌ای `<CollectionBrowser />` |
 | `dist/_redirects` و `deploy/` | پیکربندی | خروجی خودکار قوانین `redirects` (دقیق و `/*` → `:splat`) برای Netlify/Cloudflare (`dist/_redirects`)، Nginx (`deploy/nginx-redirects.conf`) و Apache (`deploy/.htaccess-redirects`) |
 
 ### صفحهٔ ۴۰۴
@@ -2044,7 +2001,7 @@ canonical و `hreflang` آن روی زبان پیش‌فرض (`/`) می‌مان
 ```bash
 npm run upstream:check # بررسی جداسازی لایهٔ هسته و client/
 npm run lint           # کامپایل پیام‌ها + astro check + tsc --noEmit
-npm test               # ۳۶ فایل تست واحد Vitest (۳۶۶ تست)
+npm test               # ۳۷ فایل تست واحد Vitest (۳۸۵ تست)
 npm run audit:i18n
 npm run doctor:handoff # گیت سخت‌گیرانهٔ پیش از تحویل به مشتری
 SITE_URL=https://example.com npm run build
@@ -2097,7 +2054,7 @@ npm run verify:cli     # تست سرتاسری گردش‌کارهای CLI
 | `src/libs/ui/icons.test.ts` | یکتایی و kebab-case بودن `SITE_ICONS` (۶۹ آیکون هسته)، `resolveIconName`، آیکون‌های جهت‌دار RTL و پوشش آیکون‌های ناوبری |
 | `src/libs/ui/blocks.test.ts` | ۶۴ بلوک آماده (۲۹ بلوک سکشن شامل ۷ هیرو + ۳۵ پریمیتیو رابط در `src/components/ui/`)؛ خواص منطقی، نبود `<svg>` خام، کلیدهای Paraglide و توکن‌های معنایی |
 
-> **۳۶ فایل تست واحد (۳۶۶ تست).** ماژول `astro:content` در Vitest با
+> **۳۷ فایل تست واحد (۳۸۵ تست).** ماژول `astro:content` در Vitest با
 > `src/test/astro-content-mock.ts` جایگزین می‌شود، پس تست‌های واحد بدون بیلد
 > Astro و بدون دست‌زدن به فایل‌های محتوا اجرا می‌شوند.
 
@@ -2112,7 +2069,7 @@ npm run verify:cli     # تست سرتاسری گردش‌کارهای CLI
 | ۵. اسکنر متن هاردکد | هشدار دربارهٔ رشته‌های ترجمه‌نشده در قالب‌ها (هشدار، نه خطا) |
 | ۶. نگهبان RTL | نبود کلاس جهت‌دار فیزیکی (`ml-`, `pr-`, `text-left`, `left/right`) و بردارهای فیزیکی انیمیشن |
 
-خروجی واقعی روی وضعیت فعلی مخزن: ۲ زبان (`en`, `fa`)، ۶۴۴ کلید پایه در فرهنگ‌های هسته (۶۶۵ کلید پس از ادغام با `client/messages/`) با placeholder یکسان، بدون برخورد مسیر و صفر تخلف RTL.
+خروجی واقعی روی وضعیت فعلی مخزن: ۲ زبان (`en`, `fa`)، ۶۵۲ کلید پایه در فرهنگ‌های هسته (۶۷۳ کلید پس از ادغام با `client/messages/`) با placeholder یکسان، بدون برخورد مسیر و صفر تخلف RTL.
 
 ### تست دود — ۷ بخش روی `dist/`
 
@@ -2301,7 +2258,7 @@ dist/
 | `npm run check` | `astro check` |
 | `npm run check:quick` | کامپایل پیام‌ها + `tsc --noEmit` + `vitest run --no-isolate` |
 | `npm run lint` | کامپایل پیام‌ها + astro check + tsc |
-| `npm test` | تست‌های Vitest (۳۶ فایل، ۳۶۶ تست) |
+| `npm test` | تست‌های Vitest (۳۷ فایل، ۳۸۵ تست) |
 | `npm run build` | بیلد تولیدی + Pagefind |
 | `npm run preview` | پیش‌نمایش خروجی |
 | `npm run smoke` | تست دود روی `dist/` |
@@ -2353,9 +2310,9 @@ dist/
 
 ## پیوست B — کلیدهای ترجمه
 
-۶۵۰ کلید ترجمهٔ هسته در `messages/core/en.json` (و `fa.json`) به‌علاوهٔ کلیدهای اختصاصی مشتری در `client/messages/<locale>.json` (کلیدهای دمو مثل `nav_about` / دسته‌های نمونهٔ وبلاگ با `npm run starter:seed` افزوده می‌شوند). منبع دقیق خود فایل‌ها و `npm run audit:i18n` است:
+۶۵۲ کلید ترجمهٔ هسته در `messages/core/en.json` (و `fa.json`) به‌علاوهٔ کلیدهای اختصاصی مشتری در `client/messages/<locale>.json` (۶۷۳ کلید ادغام‌شده در حالت دمو؛ کلیدهای دمو مثل `nav_about` / دسته‌های نمونهٔ وبلاگ با `npm run starter:seed` افزوده می‌شوند). منبع دقیق خود فایل‌ها و `npm run audit:i18n` است:
 
-### `block_*` (۴۲۵ کلید) و `doc_*` (۱۲ کلید)
+### `block_*` (۴۳۳ کلید) و `doc_*` (۱۲ کلید)
 
 - `block_*`: متن‌های بومی‌پیش‌فرض ۶۴ بلوک آماده (۲۹ بلوک سکشن شامل ۷ هیرو و ۲۲ سکشن محتوا + ۳۵ پریمیتیو رابط در `src/components/ui/`) به‌همراه ۴ بلوک تعاملی/حرکتی (`LandingHeroSplit`، `PricingSection`، `ProductShowcaseGrid`، `TestimonialGrid`، `FaqAccordion`، `ContactSplitSection`، `SwipeableTabs`، `ParallaxSection` و…).
 - `doc_*`: برچسب‌های مستندسازی درون‌خطی برای `ComponentDoc.astro`.

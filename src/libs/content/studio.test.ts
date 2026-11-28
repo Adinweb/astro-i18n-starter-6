@@ -1570,6 +1570,54 @@ describe('Dev Studio API & UI (studio-api.mjs / studio-ui.mjs)', () => {
     expect(html).toContain('data-cli="handoff:report"');
     expect(html).toContain('data-cli-stdout="1"');
   });
+
+  it('exposes CMS topBanner parity controls, coerces items[] numbers, and renders localized field label inputs in Studio UI', async () => {
+    const handler = createStudioHandler({ rootDir: tmpRoot });
+
+    const uiRes = await invokeStudio(handler, { method: 'GET', url: '/' });
+    expect(uiRes.status).toBe(200);
+    const html = uiRes.text || '';
+    const script = html.match(/<script\b[^>]*>([\s\S]*?)<\/script>/)![1];
+    expect(() => new Function(script)).not.toThrow();
+    expect(html).toContain('data-cms-optbool="ui.topBanner.external"');
+    expect(html).toContain('data-cms-num-opt="ui.topBanner.heightPx"');
+    expect(html).toContain('data-cms-list="ui.topBanner.excludePaths"');
+    expect(html).toContain('data-cms-json="ui.topBanner.items"');
+    expect(html).toContain('data-ctf-map=');
+    expect(html).toContain('data-ctf-optlabel=');
+
+    const cmsSave = await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/cms-save',
+      body: {
+        cms: {
+          ui: {
+            topBanner: {
+              external: true,
+              heightPx: '36',
+              excludePaths: ['/contact/'],
+              items: [
+                {
+                  id: 'promo-stack',
+                  heightPx: '44',
+                  dismissTtlDays: '14',
+                  dismissVersion: '2',
+                  messageByLocale: { en: 'Stacked promo banner' },
+                },
+              ],
+            },
+          },
+        },
+      },
+    });
+    expect(cmsSave.status).toBe(200);
+    expect(cmsSave.json.cmsOverrides.ui.topBanner.external).toBe(true);
+    expect(cmsSave.json.cmsOverrides.ui.topBanner.heightPx).toBe(36);
+    expect(cmsSave.json.cmsOverrides.ui.topBanner.excludePaths).toEqual(['/contact/']);
+    expect(cmsSave.json.cmsOverrides.ui.topBanner.items[0].heightPx).toBe(44);
+    expect(cmsSave.json.cmsOverrides.ui.topBanner.items[0].dismissTtlDays).toBe(14);
+    expect(cmsSave.json.cmsOverrides.ui.topBanner.items[0].dismissVersion).toBe(2);
+  });
 });
 
 
