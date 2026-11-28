@@ -1,0 +1,590 @@
+/**
+ * Studio content-type management, page section editing, and localized entry CRUD handlers.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { syncCollections } from '../../content-sync.mjs';
+import {
+  buildBlocksCatalog,
+  extractSectionArraySchemas,
+  HERO_PRIORITY_PROPS,
+} from '../blocks-catalog.mjs';
+import {
+  deepMergeConfig,
+  readClientConfig,
+  readCoreAndClientConfig,
+  readCoreConfig,
+  readMergedConfig,
+  writeClientConfig,
+} from '../config.mjs';
+import {
+  CORE_TYPES,
+  countTodos,
+  countWords,
+  getKnownTypes,
+  readClientCollectionKeys,
+  readContentTypes,
+} from '../content-types.mjs';
+import { parseFrontmatter, stringifyFrontmatter } from '../frontmatter.mjs';
+import { syncDictionaryKeys } from '../i18n-sync.mjs';
+import { readLocaleConfig } from '../locales.mjs';
+import {
+  TAXONOMY_KEY_RE,
+  VALID_CONTAINER_VALUES,
+  VALID_HERO_VALUES,
+  assertSafeGroupKey,
+  assertSafeKey,
+  assertSafeLocale,
+  assertValidHttpUrl,
+  isPlainObject,
+  isValidPageSlug,
+  isValidSlug,
+} from '../schema-rules.mjs';
+import { assertConfinedPath } from './http.mjs';
+import {
+  SECTION_BLOCKS_META,
+  validateAndNormalizeContentType,
+} from './validators.mjs';
+
+export function readClientTemplateKeys(rootDir, exportName = 'CLIENT_PAGE_TEMPLATES') {
+  const tplPath = path.join(rootDir, 'client', 'templates', 'index.ts');
+  if (!fs.existsSync(tplPath)) return [];
+  const raw = fs.readFileSync(tplPath, 'utf-8');
+  const escaped = exportName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const match = raw.match(new RegExp(`${escaped}[^=]*=\\s*\\{([\\s\\S]*?)\\}`));
+  if (!match) return [];
+  const keys = [];
+  for (const line of match[1].split(',')) {
+    const m = line.trim().match(/^['"]?([a-zA-Z0-9_:-]+)['"]?\s*(?::|$)/);
+    if (m && m[1]) keys.push(m[1]);
+  }
+  return keys;
+}
+
+export function listContentGroups(rootDir, collectionKey, locales) {
+  const colDir = path.join(rootDir, 'src', 'content', collectionKey);
+  if (!fs.existsSync(colDir)) return [];
+
+  const groups = [];
+  for (const entry of fs.readdirSync(colDir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const group = entry.name;
+    const groupDir = path.join(colDir, group);
+    const localeInfo = {};
+
+    for (const loc of locales) {
+      const mdxPath = path.join(groupDir, `${loc}.mdx`);
+      const mdPath = path.join(groupDir, `${loc}.md`);
+      const target = fs.existsSync(mdxPath) ? mdxPath : fs.existsSync(mdPath) ? mdPath : null;
+      if (!target) continue;
+      const raw = fs.readFileSync(target, 'utf-8');
+      const { data, body } = parseFrontmatter(raw);
+      localeInfo[loc] = {
+        file: path.relative(rootDir, target),
+        title: typeof data.title === 'string' ? data.title : '',
+        slug: typeof data.slug === 'string' ? data.slug : '',
+        description: typeof data.description === 'string' ? data.description : '',
+        draft: Boolean(data.draft),
+        noindex: Boolean(data.noindex),
+        hero: data.hero ?? 'none',
+        container: data.container ?? 'canvas',
+        flushTop: Boolean(data.flushTop),
+        template: typeof data.template === 'string' ? data.template : undefined,
+        sections: Array.isArray(data.sections) ? data.sections : [],
+        words: countWords(body),
+        todos: countTodos(raw),
+      };
+    }
+
+    groups.push({ group, locales: localeInfo });
+  }
+
+  return groups.sort((a, b) => a.group.localeCompare(b.group));
+}
+
+export function buildSectionSchemaCatalog(rootDir) {
+  const rawCatalog = buildBlocksCatalog(rootDir);
+  const arraySchemas = extractSectionArraySchemas(rootDir);
+  const byName = new Map();
+  for (const entry of [...rawCatalog.heroes, ...rawCatalog.sections]) {
+    byName.set(entry.name, entry.props);
+  }
+
+  return SECTION_BLOCKS_META.map((meta) => {
+    const props = (byName.get(meta.name) ?? []).filter(
+      (p) => !['locale', 'headingTag', 'class'].includes(p.name)
+    );
+    const sorted =
+      meta.category === 'hero'
+        ? [...props].sort((a, b) => {
+            const ai = HERO_PRIORITY_PROPS.indexOf(a.name);
+            const bi = HERO_PRIORITY_PROPS.indexOf(b.name);
+            if (ai !== -1 && bi !== -1) return ai - bi;
+            if (ai !== -1) return -1;
+            if (bi !== -1) return 1;
+            return 0;
+          })
+        : props;
+    return {
+      name: meta.name,
+      category: meta.category,
+      props: sorted.map((p) => ({
+        name: p.name,
+        optional: p.optional,
+        type: p.type,
+        defaultValue: p.defaultValue,
+      })),
+      arraySchemas: arraySchemas[meta.name] || {},
+    };
+  });
+}
+
+export function enrichContentTypes(mergedConfig, rootDir) {
+  const baseList = readContentTypes(mergedConfig, rootDir);
+  const typesMap = mergedConfig.content?.types ?? {};
+  const clientCodeKeys = new Set(readClientCollectionKeys(rootDir));
+
+  return baseList.map((item) => {
+    const raw = typesMap[item.key] ?? {};
+    const source = CORE_TYPES.includes(item.key)
+      ? 'core'
+      : clientCodeKeys.has(item.key)
+        ? 'client-code'
+        : 'schema';
+    return {
+      ...item,
+      source,
+      icon: raw.icon,
+      perPage: raw.perPage,
+      sortBy: raw.sortBy,
+      sortOrder: raw.sortOrder,
+      card: raw.card,
+      search: raw.search,
+    };
+  });
+}
+
+export function savePageSections(rootDir, payload) {
+  const group = assertSafeGroupKey(payload.group, 'page group');
+  const locale = assertSafeLocale(payload.locale);
+  const pagesRoot = path.join(rootDir, 'src', 'content', 'pages');
+  const groupDir = assertConfinedPath(pagesRoot, path.join(pagesRoot, group));
+  const mdxPath = assertConfinedPath(groupDir, path.join(groupDir, `${locale}.mdx`));
+  const mdPath = assertConfinedPath(groupDir, path.join(groupDir, `${locale}.md`));
+  const filePath = fs.existsSync(mdxPath) ? mdxPath : fs.existsSync(mdPath) ? mdPath : null;
+  if (!filePath) {
+    throw new Error(`Page "${group}" does not have a "${locale}" entry.`);
+  }
+
+  const raw = fs.readFileSync(filePath, 'utf-8');
+  const { data, body } = parseFrontmatter(raw);
+  const nextData = { ...data };
+
+  if (payload.hero !== undefined) {
+    if (!VALID_HERO_VALUES.has(payload.hero)) throw new Error('Invalid hero mode.');
+    nextData.hero = payload.hero;
+  }
+  if (payload.container !== undefined) {
+    if (!VALID_CONTAINER_VALUES.has(payload.container)) throw new Error('Invalid container mode.');
+    nextData.container = payload.container;
+  }
+  if (payload.flushTop !== undefined) {
+    nextData.flushTop = Boolean(payload.flushTop);
+  }
+  if (payload.sections !== undefined) {
+    if (!Array.isArray(payload.sections)) {
+      throw new Error('sections must be an array.');
+    }
+    const validSet = new Set(SECTION_BLOCKS_META.map((b) => b.name));
+    for (const sec of payload.sections) {
+      if (!sec || typeof sec !== 'object' || !validSet.has(sec.block)) {
+        throw new Error(`Invalid section block "${sec?.block ?? ''}".`);
+      }
+      if (sec.props !== undefined && !isPlainObject(sec.props)) {
+        throw new Error(`Section "${sec.block}" props must be a plain JSON object.`);
+      }
+    }
+    if (payload.sections.length === 0) {
+      delete nextData.sections;
+    } else {
+      nextData.sections = payload.sections.map((s) => ({
+        block: s.block,
+        props: isPlainObject(s.props) ? s.props : {},
+      }));
+    }
+  }
+
+  fs.writeFileSync(filePath, stringifyFrontmatter(nextData, body), 'utf-8');
+  return { file: path.relative(rootDir, filePath), data: nextData };
+}
+
+export function saveContentType(rootDir, payload) {
+  const current = readCoreAndClientConfig(rootDir);
+  const { key, config: ctConfig } = validateAndNormalizeContentType(payload, current, rootDir);
+
+  current.content = current.content ?? {};
+  current.content.types = current.content.types ?? {};
+  current.content.types[key] = ctConfig;
+
+  const sparse = writeClientConfig(current, { rootDir, sparse: true });
+  const syncResult = syncCollections(rootDir, { check: false });
+  const i18nResult = syncDictionaryKeys(rootDir, { dryRun: false, compile: true });
+
+  return {
+    ok: true,
+    key,
+    typeConfig: ctConfig,
+    clientOverrides: sparse,
+    syncResult,
+    i18nSync: i18nResult,
+  };
+}
+
+export function deleteContentType(rootDir, payload) {
+  const key = assertSafeKey(payload.key, 'content type key');
+  if (CORE_TYPES.includes(key)) {
+    throw new Error(`Core content type "${key}" cannot be deleted; disable it instead.`);
+  }
+  const clientCodeKeys = new Set(readClientCollectionKeys(rootDir));
+  if (clientCodeKeys.has(key)) {
+    throw new Error(
+      `Content type "${key}" is exported from client/content.ts; remove it there or disable it instead.`
+    );
+  }
+
+  const clientCfg = readClientConfig(rootDir);
+  if (isPlainObject(clientCfg.content?.types) && key in clientCfg.content.types) {
+    delete clientCfg.content.types[key];
+    if (Object.keys(clientCfg.content.types).length === 0) {
+      delete clientCfg.content.types;
+    }
+    if (clientCfg.content && Object.keys(clientCfg.content).length === 0) {
+      delete clientCfg.content;
+    }
+  }
+  const coreCfg = readCoreConfig(rootDir);
+  const nextMerged = deepMergeConfig(coreCfg, clientCfg);
+  const sparse = writeClientConfig(nextMerged, { rootDir, sparse: true });
+
+  if (payload.deleteFiles === true) {
+    const contentRoot = path.join(rootDir, 'src', 'content');
+    const colDir = assertConfinedPath(contentRoot, path.join(contentRoot, key));
+    if (fs.existsSync(colDir)) {
+      fs.rmSync(colDir, { recursive: true, force: true });
+    }
+  }
+
+  const syncResult = syncCollections(rootDir, { check: false });
+  return { ok: true, key, clientOverrides: sparse, syncResult };
+}
+
+export function readContentEntry(rootDir, collectionRaw, groupRaw, localeRaw) {
+  const collection = assertSafeKey(collectionRaw, 'collection');
+  const known = new Set(getKnownTypes(rootDir));
+  if (!known.has(collection)) {
+    throw new Error(`Unknown collection "${collection}".`);
+  }
+  const group = assertSafeGroupKey(groupRaw, 'entry group');
+  const locale = assertSafeLocale(localeRaw);
+
+  const contentRoot = path.join(rootDir, 'src', 'content');
+  const colDir = assertConfinedPath(contentRoot, path.join(contentRoot, collection));
+  const groupDir = assertConfinedPath(colDir, path.join(colDir, group));
+  const mdxPath = assertConfinedPath(groupDir, path.join(groupDir, `${locale}.mdx`));
+  const mdPath = assertConfinedPath(groupDir, path.join(groupDir, `${locale}.md`));
+  const existingPath = fs.existsSync(mdxPath) ? mdxPath : fs.existsSync(mdPath) ? mdPath : null;
+
+  const mergedCfg = readMergedConfig(rootDir);
+  const typeFields = mergedCfg.content?.types?.[collection]?.fields ?? [];
+  const coerceEntryBySchema = (fmObj) => {
+    for (const field of typeFields) {
+      if (field.type === 'number' && typeof fmObj[field.name] === 'string' && fmObj[field.name].trim() !== '') {
+        const n = Number(fmObj[field.name]);
+        if (Number.isFinite(n)) fmObj[field.name] = n;
+      }
+    }
+    if (collection === 'projects' && typeof fmObj.year === 'string' && fmObj.year.trim() !== '') {
+      const y = Number(fmObj.year);
+      if (Number.isFinite(y)) fmObj.year = y;
+    }
+    return fmObj;
+  };
+
+  if (existingPath) {
+    const raw = fs.readFileSync(existingPath, 'utf-8');
+    const { data, body } = parseFrontmatter(raw);
+    return {
+      ok: true,
+      exists: true,
+      collection,
+      group,
+      locale,
+      file: path.relative(rootDir, existingPath),
+      frontmatter: coerceEntryBySchema(data),
+      body: body.replace(/^\n+/, ''),
+    };
+  }
+
+  const { defaultLocale } = readLocaleConfig(rootDir);
+  let sourceData = {};
+  if (fs.existsSync(groupDir)) {
+    const candidates = [
+      path.join(groupDir, `${defaultLocale}.mdx`),
+      path.join(groupDir, `${defaultLocale}.md`),
+      ...fs
+        .readdirSync(groupDir)
+        .filter((f) => /\.(mdx|md)$/.test(f))
+        .map((f) => path.join(groupDir, f)),
+    ];
+    const sourceFile = candidates.find((c) => fs.existsSync(c));
+    if (sourceFile) {
+      sourceData = coerceEntryBySchema(parseFrontmatter(fs.readFileSync(sourceFile, 'utf-8')).data);
+    }
+  }
+
+  const customSuggested = {};
+  for (const field of typeFields) {
+    if (sourceData[field.name] !== undefined) {
+      customSuggested[field.name] = sourceData[field.name];
+    } else if (field.default !== undefined) {
+      customSuggested[field.name] = field.default;
+    }
+  }
+
+  const suggestedFrontmatter = {
+    title: sourceData.title ? `[TODO: ${locale}] ${sourceData.title}` : group,
+    slug: collection === 'pages' && group === 'home' ? '' : `${group}-${locale}`,
+    description: sourceData.description ? `[TODO: ${locale}] ${sourceData.description}` : '',
+    draft: true,
+    ...(sourceData.image ? { image: sourceData.image } : {}),
+    ...(collection === 'pages'
+      ? {
+          hero: sourceData.hero ?? 'none',
+          container: sourceData.container ?? 'canvas',
+          flushTop: Boolean(sourceData.flushTop),
+          ...(sourceData.template ? { template: sourceData.template } : {}),
+        }
+      : {}),
+    ...(collection === 'blog'
+      ? {
+          publishedAt: sourceData.publishedAt || new Date().toISOString().slice(0, 10),
+          ...(sourceData.author ? { author: sourceData.author } : {}),
+          ...(Array.isArray(sourceData.categories) ? { categories: sourceData.categories } : {}),
+          ...(Array.isArray(sourceData.tags) ? { tags: sourceData.tags } : {}),
+        }
+      : {}),
+    ...(collection === 'projects'
+      ? {
+          ...(sourceData.client ? { client: sourceData.client } : {}),
+          ...(sourceData.year !== undefined ? { year: sourceData.year } : {}),
+          ...(sourceData.link ? { link: sourceData.link } : {}),
+          ...(Array.isArray(sourceData.stack) ? { stack: sourceData.stack } : {}),
+          ...(Array.isArray(sourceData.categories) ? { categories: sourceData.categories } : {}),
+        }
+      : {}),
+    ...customSuggested,
+  };
+
+  return {
+    ok: true,
+    exists: false,
+    collection,
+    group,
+    locale,
+    file: path.relative(rootDir, mdxPath),
+    frontmatter: suggestedFrontmatter,
+    body: '',
+  };
+}
+
+export function saveContentEntry(rootDir, payload) {
+  if (!isPlainObject(payload)) throw new Error('Entry payload must be an object.');
+  const collection = assertSafeKey(payload.collection, 'collection');
+  const known = new Set(getKnownTypes(rootDir));
+  if (!known.has(collection)) {
+    throw new Error(`Unknown collection "${collection}".`);
+  }
+  const group = assertSafeGroupKey(payload.group, 'entry group');
+  const locale = assertSafeLocale(payload.locale);
+  if (!isPlainObject(payload.frontmatter)) {
+    throw new Error('frontmatter must be an object.');
+  }
+
+  const fm = { ...payload.frontmatter };
+  const title = String(fm.title ?? '').trim();
+  if (!title) throw new Error('frontmatter.title is required.');
+  fm.title = title;
+
+  const slug = fm.slug !== undefined ? String(fm.slug).trim() : '';
+  if (collection !== 'pages') {
+    if (!slug) throw new Error('Non-page entries require a non-empty frontmatter.slug.');
+    if (slug === 'page') throw new Error('Slug "page" is reserved for pagination.');
+    if (!isValidSlug(slug)) {
+      throw new Error(`Invalid slug "${slug}": use letters, digits, and single hyphens or zero-width joiners only.`);
+    }
+  } else {
+    if (!isValidPageSlug(slug)) {
+      throw new Error(`Invalid page slug "${slug}": omit leading/trailing "/" and avoid empty segments.`);
+    }
+  }
+  fm.slug = slug;
+
+  if (collection === 'pages') {
+    if (fm.hero !== undefined && !VALID_HERO_VALUES.has(fm.hero)) {
+      throw new Error(`Invalid page hero "${String(fm.hero)}".`);
+    }
+    if (fm.container !== undefined && !VALID_CONTAINER_VALUES.has(fm.container)) {
+      throw new Error(`Invalid page container "${String(fm.container)}".`);
+    }
+    if (fm.sections !== undefined) {
+      if (!Array.isArray(fm.sections)) throw new Error('sections must be an array.');
+      const validSet = new Set(SECTION_BLOCKS_META.map((b) => b.name));
+      for (const sec of fm.sections) {
+        if (!isPlainObject(sec) || !validSet.has(sec.block)) {
+          throw new Error(`Invalid section block "${sec?.block ?? ''}".`);
+        }
+        if (sec.props !== undefined && !isPlainObject(sec.props)) {
+          throw new Error(`Section "${sec.block}" props must be a JSON object.`);
+        }
+      }
+      if (fm.sections.length === 0) delete fm.sections;
+    }
+  }
+
+  if (collection === 'blog') {
+    if (!fm.publishedAt || !Number.isFinite(Date.parse(String(fm.publishedAt)))) {
+      throw new Error('Blog entries require a valid frontmatter.publishedAt date (YYYY-MM-DD).');
+    }
+  }
+  if (fm.publishedAt && !Number.isFinite(Date.parse(String(fm.publishedAt)))) {
+    throw new Error(`Invalid publishedAt date "${fm.publishedAt}".`);
+  }
+  if (fm.updatedAt && !Number.isFinite(Date.parse(String(fm.updatedAt)))) {
+    throw new Error(`Invalid updatedAt date "${fm.updatedAt}".`);
+  }
+
+  for (const taxKey of ['categories', 'tags']) {
+    if (Array.isArray(fm[taxKey])) {
+      for (const tagVal of fm[taxKey]) {
+        if (!TAXONOMY_KEY_RE.test(String(tagVal))) {
+          throw new Error(
+            `Invalid ${taxKey} key "${tagVal}": use lowercase ASCII letters, digits, and single hyphens.`
+          );
+        }
+      }
+    }
+  }
+
+  if (collection === 'projects') {
+    if (fm.year !== undefined && fm.year !== '') {
+      const y = Number(fm.year);
+      if (!Number.isInteger(y) || y < 1990 || y > 2100) {
+        throw new Error('projects.year must be an integer between 1990 and 2100.');
+      }
+      fm.year = y;
+    }
+    if (fm.link !== undefined && String(fm.link).trim() !== '') {
+      assertValidHttpUrl(fm.link, 'projects.link');
+    }
+  }
+
+  const mergedCfg = readMergedConfig(rootDir);
+  const typeFields = mergedCfg.content?.types?.[collection]?.fields ?? [];
+  const reservedFieldKeys = new Set([
+    'title',
+    'slug',
+    'description',
+    'image',
+    'author',
+    'publishedAt',
+    'updatedAt',
+    'categories',
+    'tags',
+    'draft',
+    'noindex',
+    'template',
+    ...(collection === 'projects' ? ['client', 'year', 'link', 'stack'] : []),
+  ]);
+
+  if (fm.noindex !== undefined) {
+    if (typeof fm.noindex !== 'boolean') {
+      fm.noindex = fm.noindex === 'true' || fm.noindex === true;
+    }
+    if (!fm.noindex) delete fm.noindex;
+  }
+
+  for (const field of typeFields) {
+    if (!field?.name || reservedFieldKeys.has(field.name)) continue;
+    const rawVal = fm[field.name];
+    const isEmpty =
+      rawVal === undefined ||
+      rawVal === null ||
+      (typeof rawVal === 'string' && rawVal.trim() === '');
+
+    if (field.required && field.default === undefined) {
+      if (isEmpty) {
+        throw new Error(`Required field "${field.name}" cannot be empty.`);
+      }
+      if ((field.type === 'string[]' || field.type === 'taxonomy[]') && !Array.isArray(rawVal)) {
+        throw new Error(`Field "${field.name}" must be an array.`);
+      }
+    }
+
+    if (isEmpty) continue;
+
+    if (field.type === 'number') {
+      const n = Number(rawVal);
+      if (!Number.isFinite(n)) throw new Error(`Field "${field.name}" must be a valid number.`);
+      if (typeof field.min === 'number' && n < field.min) {
+        throw new Error(`Field "${field.name}" (${n}) must be >= ${field.min}.`);
+      }
+      if (typeof field.max === 'number' && n > field.max) {
+        throw new Error(`Field "${field.name}" (${n}) must be <= ${field.max}.`);
+      }
+      fm[field.name] = n;
+    } else if (field.type === 'date') {
+      if (!Number.isFinite(Date.parse(String(rawVal)))) {
+        throw new Error(`Field "${field.name}" must be a valid date.`);
+      }
+    } else if (field.type === 'url') {
+      assertValidHttpUrl(rawVal, `field "${field.name}"`);
+    } else if (field.type === 'enum' && Array.isArray(field.options) && field.options.length > 0) {
+      if (!field.options.includes(String(rawVal))) {
+        throw new Error(`Field "${field.name}" value "${rawVal}" must be one of: ${field.options.join(', ')}.`);
+      }
+    } else if (field.type === 'taxonomy[]' && Array.isArray(rawVal)) {
+      for (const item of rawVal) {
+        if (!TAXONOMY_KEY_RE.test(String(item))) {
+          throw new Error(
+            `Field "${field.name}" item "${item}" must use lowercase ASCII letters, digits, and single hyphens.`
+          );
+        }
+      }
+    }
+  }
+
+  for (const [k, v] of Object.entries(fm)) {
+    if (k === 'slug' || k === 'title' || k === 'draft') continue;
+    if (v === '' || v === undefined || v === null) delete fm[k];
+    if (Array.isArray(v) && v.length === 0 && !['stack'].includes(k)) delete fm[k];
+  }
+
+  const contentRoot = path.join(rootDir, 'src', 'content');
+  const colDir = assertConfinedPath(contentRoot, path.join(contentRoot, collection));
+  const groupDir = assertConfinedPath(colDir, path.join(colDir, group));
+  fs.mkdirSync(groupDir, { recursive: true });
+
+  const mdPath = assertConfinedPath(groupDir, path.join(groupDir, `${locale}.md`));
+  const mdxPath = assertConfinedPath(groupDir, path.join(groupDir, `${locale}.mdx`));
+  const targetPath = fs.existsSync(mdPath) && !fs.existsSync(mdxPath) ? mdPath : mdxPath;
+
+  const bodyText = typeof payload.body === 'string' ? payload.body.trimEnd() : '';
+  const formattedBody = bodyText ? `\n${bodyText.replace(/^\n+/, '')}\n` : '\n';
+
+  fs.writeFileSync(targetPath, stringifyFrontmatter(fm, formattedBody), 'utf-8');
+  return {
+    ok: true,
+    file: path.relative(rootDir, targetPath),
+    frontmatter: fm,
+  };
+}

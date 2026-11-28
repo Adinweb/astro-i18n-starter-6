@@ -1,14 +1,16 @@
 ---
+import type { CollectionEntry } from 'astro:content';
+import { getCollection } from 'astro:content';
+import PostCard from '@/components/PostCard.astro';
 import ResponsiveImage from '@/components/ui/ResponsiveImage.astro';
 import type { ContentImage } from '@/libs/content/media';
-import { getCollection } from 'astro:content';
 import Divider from '@/components/ui/Divider.astro';
 import Icon from '@/components/ui/Icon.astro';
 import UiBadge from '@/components/ui/UiBadge.astro';
 import UiPagination from '@/components/ui/UiPagination.astro';
 import { formatNumber } from '@/i18n/format';
 import type { Locale } from '@/i18n/locales';
-import { POSTS_PER_PAGE } from '@/libs/config/app';
+import { POSTS_PER_PAGE, siteConfig } from '@/libs/config/app';
 import {
   formatEntryFieldForDisplay,
   sortCollectionEntries,
@@ -56,6 +58,7 @@ interface Props {
   showPagination?: boolean;
   syncUrl?: boolean;
   contained?: boolean;
+  showReadingTime?: boolean;
   class?: string;
 }
 
@@ -73,14 +76,18 @@ const {
   showPagination = true,
   syncUrl = true,
   contained = false,
+  showReadingTime: showReadingTimeProp,
   class: className,
 } = Astro.props;
 
 const activeLocale = resolveComponentLocale(localeProp, Astro.url.pathname);
 const typeConfig = getContentType(collection);
+const isBlog = collection === 'blog';
+const effectiveShowReadingTime = showReadingTimeProp ?? siteConfig.blog.showReadingTime;
 
 const rawEntries = (await getCollection(collection as 'projects')) as Array<{
   id: string;
+  body?: string;
   data: Record<string, unknown>;
 }>;
 
@@ -229,10 +236,18 @@ const pageStatus = m.blog_pagination_status(
 );
 
 const pageHref = (target: number) => getCollectionPageHref(typeConfig.base, target, activeLocale);
-const countTemplate = m.collection_showing_count(
-  { visible: '__V__', total: '__T__' },
-  { locale: activeLocale }
-);
+const countTemplate = isBlog
+  ? m.blog_filter_showing_all({ visible: '__V__', total: '__T__' }, { locale: activeLocale })
+  : m.collection_showing_count({ visible: '__V__', total: '__T__' }, { locale: activeLocale });
+const initialCountLabel = countTemplate
+  .replace('__V__', formatNumber(pageEntries.length, activeLocale))
+  .replace('__T__', formatNumber(published.length, activeLocale));
+const emptyMessage = isBlog
+  ? m.blog_empty({}, { locale: activeLocale })
+  : m.content_empty({}, { locale: activeLocale });
+const filterEmptyMessage = isBlog
+  ? m.blog_filter_empty({}, { locale: activeLocale })
+  : m.collection_filter_empty({}, { locale: activeLocale });
 
 const gridColumnsClass =
   columnsProp === 2
@@ -254,18 +269,23 @@ const chipControls = builtControls.filter((c) => c.mode === 'single' || c.mode =
 const compactControls = builtControls.filter(
   (c) => c.mode === 'select' || c.mode === 'toggle' || c.mode === 'range'
 );
+const GridTag = isBlog ? 'div' : 'ul';
 ---
 
 <div class:list={[contained && 'layout-container', className]}>
   {
     pageEntries.length === 0 ? (
-      <p class="mt-10 text-sm text-muted">{m.content_empty({}, { locale: activeLocale })}</p>
+      <p class="mt-10 rounded-2xl border border-dashed border-border bg-surface p-10 text-center text-sm text-muted">
+        {emptyMessage}
+      </p>
     ) : (
       <div
         data-collection-root
         data-content-type={collection}
+        data-is-blog={isBlog ? 'true' : 'false'}
+        data-show-reading-time={effectiveShowReadingTime ? 'true' : 'false'}
         data-locale={activeLocale}
-        data-total={String(pageEntries.length)}
+        data-total={String(published.length)}
         data-total-pages={String(totalPages)}
         data-per-page={String(effectivePerPage)}
         data-base-href={indexHref}
@@ -288,7 +308,7 @@ const compactControls = builtControls.filter(
         data-pager-aria-label={m.blog_pagination_label({}, { locale: activeLocale })}
       >
         {hasAnyFilterUi && (
-          <div class="mt-8 space-y-4 rounded-2xl border border-border bg-surface/70 p-4 sm:p-5" data-pagefind-ignore>
+          <div class="mt-8 space-y-4 rounded-2xl border border-border bg-surface/70 p-4 sm:p-5" data-collection-filter data-pagefind-ignore>
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               {searchEnabled && (
                 <div class="relative flex-1 sm:max-w-sm">
@@ -309,13 +329,7 @@ const compactControls = builtControls.filter(
 
               <div class="ms-auto flex items-center gap-3 text-xs text-muted">
                 <span role="status" aria-live="polite" data-collection-count>
-                  {m.collection_showing_count(
-                    {
-                      visible: formatNumber(pageEntries.length, activeLocale),
-                      total: formatNumber(pageEntries.length, activeLocale),
-                    },
-                    { locale: activeLocale }
-                  )}
+                  {initialCountLabel}
                 </span>
                 <button
                   type="button"
@@ -457,15 +471,16 @@ const compactControls = builtControls.filter(
           </div>
         )}
 
-        <ul
+        <GridTag
           data-collection-grid
           class:list={['mt-8 grid gap-6', gridColumnsClass]}
           data-trig-stagger
           data-trig-stagger-delay="0.06"
           data-trig-root-margin="0px"
           data-trig-once="true"
+          data-pagefind-ignore={isBlog ? true : undefined}
         >
-          {pageEntries.map((entry) => {
+          {pageEntries.map((entry, index) => {
             const data = entry.data;
             const slug = String(data.slug ?? '');
             const title = String(data.title ?? '');
@@ -533,6 +548,20 @@ const compactControls = builtControls.filter(
 
             const badgeLimit = typeConfig.card.badgeLimit;
 
+            if (isBlog) {
+              return (
+                <PostCard
+                  post={entry as CollectionEntry<'blog'>}
+                  locale={activeLocale}
+                  href={href}
+                  priority={index === 0 && currentPage === 1}
+                  collectionCard
+                  valuesJson={JSON.stringify(entryValues)}
+                  searchHaystack={searchHaystack}
+                />
+              );
+            }
+
             return (
               <li
                 data-trig
@@ -552,8 +581,8 @@ const compactControls = builtControls.filter(
                         alt=""
                         widths={[400, 640, 900]}
                         sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 92vw"
-                        loading="lazy"
-                        decoding="async"
+                        loading={index === 0 && currentPage === 1 ? 'eager' : 'lazy'}
+                        decoding={index === 0 && currentPage === 1 ? 'sync' : 'async'}
                         class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                       />
                     </div>
@@ -599,27 +628,33 @@ const compactControls = builtControls.filter(
               </li>
             );
           })}
-        </ul>
+        </GridTag>
 
-        <p data-collection-empty hidden class="mt-10 text-center text-sm text-muted">
-          {m.collection_filter_empty({}, { locale: activeLocale })}
+        <p data-collection-empty hidden class="mt-10 rounded-2xl border border-dashed border-border bg-surface p-10 text-center text-sm text-muted">
+          {filterEmptyMessage}
         </p>
 
         {
           showPagination && totalPages > 1 && (
-            <div class="mt-12 border-t border-border pt-8" data-collection-pager-wrap data-pagefind-ignore>
+            <div
+              class="mt-12 border-t border-border pt-8"
+              data-collection-pager-wrap
+              data-blog-pager-wrap={isBlog ? '' : undefined}
+              data-pagefind-ignore
+            >
               <p class="mb-3 text-center text-xs text-muted" data-collection-page-status>
                 {pageStatus}
               </p>
               <UiPagination
                 locale={activeLocale}
-                variant="compact"
+                variant={isBlog ? 'rounded' : 'compact'}
                 currentPage={currentPage}
                 totalPages={totalPages}
                 hrefBuilder={pageHref}
                 interactive={false}
                 pageLinkAttrs
                 class="justify-center"
+                data-blog-pagination={isBlog ? '' : undefined}
               />
             </div>
           )
@@ -634,11 +669,22 @@ const compactControls = builtControls.filter(
   <template data-icon-template="chevron-right">
     <Icon name="chevron-right" size={16} />
   </template>
+  <template data-icon-template="globe">
+    <Icon name="globe" size={44} />
+  </template>
 </div>
+
+<style>
+  [data-collection-card][hidden],
+  [data-post-card][hidden] {
+    display: none !important;
+  }
+</style>
 
 <script>
   import { formatNumber } from '@/i18n/format';
   import {
+    applyCollectionChipClick,
     buildGenericCollectionFilterQuery,
     hasActiveGenericCollectionFilters,
     matchesGenericCollectionFilters,
@@ -649,7 +695,7 @@ const compactControls = builtControls.filter(
   } from '@/libs/content/collection-filters';
   import type { GenericFilterFieldDef } from '@/libs/content/schema-config';
   import { paginate } from '@/libs/content/pagination';
-  import { renderDynamicPagination } from '@/libs/ui/pagination-dom';
+  import { cloneTemplateIcon, renderDynamicPagination } from '@/libs/ui/pagination-dom';
   import { scrollToElement } from '@/scripts/lenis';
   import { replayStaggerGrid } from '@/scripts/chronotrig';
 
@@ -679,11 +725,155 @@ const compactControls = builtControls.filter(
     return request;
   }
 
+  function createCoverPlaceholder(): HTMLDivElement {
+    const placeholder = document.createElement('div');
+    placeholder.className = 'flex h-full items-center justify-center text-primary/40';
+    const placeholderIcon = cloneTemplateIcon('globe', 44);
+    if (placeholderIcon) placeholder.append(placeholderIcon);
+    return placeholder;
+  }
+
+  function buildCoverImage(entry: SerializedCollectionEntry, imgClass: string): HTMLImageElement {
+    const img = document.createElement('img');
+    img.src = entry.coverSrc!;
+    if (entry.coverSrcSet) img.srcset = entry.coverSrcSet;
+    if (entry.coverSizes) img.sizes = entry.coverSizes;
+    img.alt = '';
+    if (entry.coverWidth) img.width = entry.coverWidth;
+    if (entry.coverHeight) img.height = entry.coverHeight;
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.referrerPolicy = 'no-referrer';
+    img.className = imgClass;
+    img.addEventListener(
+      'error',
+      () => {
+        img.replaceWith(createCoverPlaceholder());
+      },
+      { once: true }
+    );
+    return img;
+  }
+
+  function createDynamicBlogCard(
+    entry: SerializedCollectionEntry,
+    showReadingTime: boolean
+  ): HTMLElement {
+    const article = document.createElement('article');
+    article.className = 'flex h-full';
+    article.dataset.postCard = '';
+    article.dataset.dynamicCollectionCard = 'true';
+    article.setAttribute('data-trig', '');
+    article.setAttribute('data-trig-once', 'true');
+
+    const surface = document.createElement('div');
+    surface.className =
+      'group relative flex w-full flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-xs transition duration-200 hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-lg focus-within:border-primary/60 focus-within:ring-2 focus-within:ring-primary/30';
+
+    const media = document.createElement('div');
+    media.className =
+      'relative aspect-[16/9] overflow-hidden bg-linear-to-br from-primary/20 via-surface-hover to-accent/15';
+
+    if (entry.coverSrc) {
+      media.append(
+        buildCoverImage(entry, 'h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]')
+      );
+    } else {
+      media.append(createCoverPlaceholder());
+    }
+
+    if (entry.categoryLabel) {
+      const badge = document.createElement('span');
+      badge.className = 'hero-badge absolute bottom-3 start-3';
+      badge.textContent = entry.categoryLabel;
+      media.append(badge);
+    }
+
+    const content = document.createElement('div');
+    content.className = 'flex flex-1 flex-col gap-2.5 p-5';
+
+    const heading = document.createElement('h2');
+    heading.className = 'line-clamp-2 text-lg font-bold leading-snug tracking-tight text-fg';
+    const link = document.createElement('a');
+    link.href = entry.href;
+    link.className =
+      'transition-colors after:absolute after:inset-0 hover:text-primary focus-visible:outline-none';
+    link.textContent = entry.title;
+    heading.append(link);
+    content.append(heading);
+
+    if (entry.description) {
+      const desc = document.createElement('p');
+      desc.className = 'line-clamp-2 text-sm leading-relaxed text-muted';
+      desc.textContent = entry.description;
+      content.append(desc);
+    }
+
+    const tagLabels = entry.tagLabels ?? [];
+    const hiddenTagCount = entry.hiddenTagCount ?? 0;
+    if (tagLabels.length > 0) {
+      const tagList = document.createElement('ul');
+      tagList.className = 'flex flex-wrap items-center gap-1.5';
+      const badgeClass =
+        'inline-flex items-center rounded-full border border-border bg-surface px-2.5 py-0.5 text-[11px] font-medium text-muted';
+      for (const label of tagLabels) {
+        const item = document.createElement('li');
+        const badge = document.createElement('span');
+        badge.className = badgeClass;
+        badge.textContent = label;
+        item.append(badge);
+        tagList.append(item);
+      }
+      if (hiddenTagCount > 0) {
+        const more = document.createElement('li');
+        const badge = document.createElement('span');
+        badge.className = badgeClass;
+        badge.textContent = `+${formatNumber(hiddenTagCount, entry.locale)}`;
+        more.append(badge);
+        tagList.append(more);
+      }
+      content.append(tagList);
+    }
+
+    if (entry.formattedDate || (showReadingTime && entry.readingTimeLabel)) {
+      const footer = document.createElement('div');
+      footer.className = 'mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-2 text-xs text-muted';
+      if (entry.formattedDate) {
+        const time = document.createElement('time');
+        if (entry.publishedIso) time.dateTime = entry.publishedIso;
+        time.textContent = entry.formattedDate;
+        footer.append(time);
+      }
+      if (showReadingTime && entry.readingTimeLabel) {
+        if (entry.formattedDate) {
+          const dot = document.createElement('span');
+          dot.setAttribute('aria-hidden', 'true');
+          dot.textContent = '·';
+          footer.append(dot);
+        }
+        const readTime = document.createElement('span');
+        readTime.textContent = entry.readingTimeLabel;
+        footer.append(readTime);
+      }
+      content.append(footer);
+    }
+
+    surface.append(media, content);
+    article.append(surface);
+    return article;
+  }
+
   function createDynamicCollectionCard(
     entry: SerializedCollectionEntry,
     aspectClass: string,
-    badgeLimit: number
-  ): HTMLLIElement {
+    badgeLimit: number,
+    isBlog = false,
+    showReadingTime = true
+  ): HTMLElement {
+    if (isBlog) {
+      return createDynamicBlogCard(entry, showReadingTime);
+    }
+
     const li = document.createElement('li');
     li.dataset.trig = '';
     li.dataset.trigOnce = 'true';
@@ -697,16 +887,12 @@ const compactControls = builtControls.filter(
     if (entry.coverSrc) {
       const media = document.createElement('div');
       media.className = `${aspectClass} overflow-hidden bg-surface-hover`;
-      const img = document.createElement('img');
-      img.src = entry.coverSrc;
-      img.alt = '';
-      if (entry.coverWidth) img.width = entry.coverWidth;
-      if (entry.coverHeight) img.height = entry.coverHeight;
-      img.loading = 'lazy';
-      img.decoding = 'async';
-      img.className =
-        'h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]';
-      media.append(img);
+      media.append(
+        buildCoverImage(
+          entry,
+          'h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]'
+        )
+      );
       link.append(media);
     }
 
@@ -785,6 +971,8 @@ const compactControls = builtControls.filter(
       );
 
       const contentType = root.dataset.contentType || 'projects';
+      const isBlog = root.dataset.isBlog === 'true';
+      const showReadingTime = root.dataset.showReadingTime !== 'false';
       const locale = root.dataset.locale || document.documentElement.lang || 'en';
       const total = Number(root.dataset.total || '0');
       const totalPages = Number(root.dataset.totalPages || '1');
@@ -930,7 +1118,13 @@ const compactControls = builtControls.filter(
             clearDynamicCards();
             grid.append(
               ...slice.items.map((entry) =>
-                createDynamicCollectionCard(entry, aspectClass, badgeLimit)
+                createDynamicCollectionCard(
+                  entry,
+                  aspectClass,
+                  badgeLimit,
+                  isBlog,
+                  showReadingTime
+                )
               )
             );
 
@@ -947,8 +1141,8 @@ const compactControls = builtControls.filter(
                 prevLabel,
                 nextLabel,
                 pagerAriaLabel,
-                statusDataKey: 'collectionPageStatus',
-                navDataKey: 'collectionPagination',
+                statusDataKey: isBlog ? 'blogPageStatus' : 'collectionPageStatus',
+                navDataKey: isBlog ? 'blogPagination' : 'collectionPagination',
               });
             }
 
@@ -1015,35 +1209,8 @@ const compactControls = builtControls.filter(
           () => {
             const fieldName = btn.dataset.filterChipField ?? '';
             const mode = btn.dataset.filterChipMode ?? 'single';
-            const value = (btn.dataset.filterChipValue ?? '').trim();
-            if (!fieldName) return;
-
-            if (mode === 'multi') {
-              const activeSet = new Set<string>(
-                Array.isArray(state.values[fieldName]) ? (state.values[fieldName] as string[]) : []
-              );
-              if (value === '') {
-                if (activeSet.size === 0) return;
-                activeSet.clear();
-              } else if (activeSet.has(value)) {
-                activeSet.delete(value);
-              } else {
-                activeSet.add(value);
-              }
-              if (activeSet.size > 0) {
-                state.values[fieldName] = [...activeSet];
-              } else {
-                delete state.values[fieldName];
-              }
-            } else {
-              const current = typeof state.values[fieldName] === 'string' ? state.values[fieldName] : '';
-              if (value === current) return;
-              if (value === '') {
-                delete state.values[fieldName];
-              } else {
-                state.values[fieldName] = value;
-              }
-            }
+            const value = btn.dataset.filterChipValue ?? '';
+            if (!applyCollectionChipClick(state, fieldName, mode, value)) return;
 
             filterPage = 1;
             syncUiFromState();
@@ -1185,6 +1352,16 @@ const compactControls = builtControls.filter(
           { signal: abortController.signal }
         );
       }
+
+      grid?.querySelectorAll<HTMLImageElement>('img').forEach((img) => {
+        img.addEventListener(
+          'error',
+          () => {
+            img.replaceWith(createCoverPlaceholder());
+          },
+          { once: true, signal: abortController.signal }
+        );
+      });
 
       syncUiFromState();
       if (syncUrl && hasActiveGenericCollectionFilters(state)) {

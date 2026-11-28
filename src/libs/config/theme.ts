@@ -1,34 +1,15 @@
 import presets from './theme-presets.json';
+import {
+  BRAND_PRESET_KEYS,
+  FONT_PRESET_KEYS,
+  RTL_FONT_PRESET_KEYS,
+  SOCIAL_CARD_MODES,
+} from '../../../scripts/lib/schema-rules.mjs';
 
-export const BRAND_PRESET_KEYS = [
-  'indigo',
-  'cobalt',
-  'emerald',
-  'amber',
-  'slate',
-  'rose',
-] as const;
+export { BRAND_PRESET_KEYS, FONT_PRESET_KEYS, RTL_FONT_PRESET_KEYS, SOCIAL_CARD_MODES };
 type BrandPresetKey = (typeof BRAND_PRESET_KEYS)[number];
-
-export const FONT_PRESET_KEYS = [
-  'system',
-  'jakarta',
-  'manrope',
-  'outfit',
-  'editorial',
-] as const;
 type FontPresetKey = (typeof FONT_PRESET_KEYS)[number];
-
-export const RTL_FONT_PRESET_KEYS = [
-  'vazirmatn',
-  'noto-arabic',
-  'iransans',
-  'yekan-bakh',
-  'peyda',
-] as const;
 type RtlFontPresetKey = (typeof RTL_FONT_PRESET_KEYS)[number];
-
-export const SOCIAL_CARD_MODES = ['branded', 'artwork', 'default'] as const;
 export const THEME_PRESETS = presets;
 
 export interface BrandThemeInput {

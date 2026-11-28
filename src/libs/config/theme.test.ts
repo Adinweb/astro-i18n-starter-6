@@ -9,6 +9,15 @@ import {
   resolveBrandTheme,
   rgbToOklch,
 } from './theme';
+import {
+  HEX_COLOR_RE,
+  SAFE_LOCALE_RE,
+  SAFE_KEY_RE,
+  GA4_ID_RE,
+  GTM_ID_RE,
+  isValidPageSlug,
+  isUnsafeProtocolHref,
+} from '../../../scripts/lib/schema-rules.mjs';
 
 function parseOklchString(str: string) {
   const m = str.match(/^oklch\(([0-9.]+)%\s+([0-9.]+)\s+([0-9.]+)\)$/);
@@ -103,5 +112,28 @@ describe('src/libs/config/theme.ts', () => {
       expect(css).toContain('--font-fa:');
       expect(css).toContain('Vazirmatn Variable');
     }
+  });
+
+  it('exposes consistent SSOT schema-rules validators for CLI scripts and runtime Zod schemas', () => {
+    expect(HEX_COLOR_RE.test('#4338ca')).toBe(true);
+    expect(HEX_COLOR_RE.test('#fff')).toBe(false);
+    expect(SAFE_LOCALE_RE.test('fa-IR')).toBe(true);
+    expect(SAFE_LOCALE_RE.test('en_US')).toBe(false);
+
+    expect(isValidPageSlug('خدمات/ما')).toBe(true);
+    expect(isValidPageSlug('/leading-slash')).toBe(false);
+    expect(isValidPageSlug('a/../b')).toBe(false);
+
+    expect(SAFE_KEY_RE.test('gallery-2026')).toBe(true);
+    expect(SAFE_KEY_RE.test('../escape')).toBe(false);
+
+    expect(isUnsafeProtocolHref('/about/')).toBe(false);
+    expect(isUnsafeProtocolHref('https://example.com')).toBe(false);
+    expect(isUnsafeProtocolHref('javascript:alert(1)')).toBe(true);
+
+    expect(GA4_ID_RE.test('G-ABCD1234EF')).toBe(true);
+    expect(GA4_ID_RE.test('UA-1234-1')).toBe(false);
+    expect(GTM_ID_RE.test('GTM-AB12CD3')).toBe(true);
+    expect(GTM_ID_RE.test('GTM-1')).toBe(false);
   });
 });

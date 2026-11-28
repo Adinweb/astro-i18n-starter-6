@@ -23,6 +23,19 @@ import {
 } from './theme';
 import { isValidScheduleString, parseScheduleBound } from './schedule';
 import { pageSectionItemSchema } from '../ui/sections';
+import {
+  API_PROVIDERS,
+  BUSINESS_TYPES,
+  CLARITY_ID_RE,
+  COOKIE_KEY_RE,
+  GA4_ID_RE,
+  GTM_ID_RE,
+  HEX_COLOR_RE,
+  THEME_MODES,
+  TOP_BANNER_DISMISS_MODES,
+  TOP_BANNER_VARIANTS,
+  VALID_ROBOTS_POLICIES,
+} from '../../../scripts/lib/schema-rules.mjs';
 
 /**
  * Typed access to the application's three-tier merged configuration
@@ -38,7 +51,7 @@ import { pageSectionItemSchema } from '../ui/sections';
 
 const hexColor = z
   .string()
-  .regex(/^#[0-9a-fA-F]{6}$/, 'Use a six-digit hex colour, for example "#4338ca".');
+  .regex(HEX_COLOR_RE, 'Use a six-digit hex colour, for example "#4338ca".');
 
 const scheduleDateSchema = z
   .string()
@@ -60,7 +73,7 @@ export const brandLogoSchema = z.object({
   showText: z.boolean().default(true),
 });
 
-export const themeModeSchema = z.enum(['system', 'light', 'dark']);
+export const themeModeSchema = z.enum(THEME_MODES);
 export type ThemeMode = z.infer<typeof themeModeSchema>;
 
 export const navbarConfigSchema = z.object({
@@ -85,17 +98,10 @@ export const navbarConfigSchema = z.object({
 });
 export type NavbarConfig = z.infer<typeof navbarConfigSchema>;
 
-const topBannerVariantSchema = z.enum([
-  'primary',
-  'hero',
-  'surface',
-  'accent',
-  'info',
-  'warning',
-]);
+const topBannerVariantSchema = z.enum(TOP_BANNER_VARIANTS);
 export type TopBannerVariant = z.infer<typeof topBannerVariantSchema>;
 
-const topBannerDismissModeSchema = z.enum(['session', 'persistent']);
+const topBannerDismissModeSchema = z.enum(TOP_BANNER_DISMISS_MODES);
 
 const localizedStringMapSchema = z.record(z.string(), z.string());
 
@@ -531,7 +537,7 @@ export const cookieConfigSchema = z.object({
     .string()
     .min(1)
     .regex(
-      /^[a-zA-Z0-9_-]+$/,
+      COOKIE_KEY_RE,
       'Storage key must contain only ASCII letters, digits, hyphens, or underscores.'
     )
     .default('cookie_consent'),
@@ -549,9 +555,7 @@ export const socialConfigSchema = z.object({
 export type SocialConfig = z.infer<typeof socialConfigSchema>;
 
 export const businessConfigSchema = z.object({
-  type: z
-    .enum(['Organization', 'LocalBusiness', 'ProfessionalService', 'MedicalBusiness', 'Store'])
-    .default('Organization'),
+  type: z.enum(BUSINESS_TYPES).default('Organization'),
   legalName: z.string().optional().default(''),
   phone: z.string().optional().default(''),
   whatsapp: z.string().optional().default(''),
@@ -578,7 +582,7 @@ export const analyticsConfigSchema = z
         z
           .string()
           .trim()
-          .regex(/^G-[A-Z0-9]{4,20}$/i, 'Use a valid GA4 Measurement ID such as "G-XXXXXXXXXX".'),
+          .regex(GA4_ID_RE, 'Use a valid GA4 Measurement ID such as "G-XXXXXXXXXX".'),
       ])
       .optional()
       .default(ANALYTICS_CONFIG_DEFAULTS.ga4Id),
@@ -588,7 +592,7 @@ export const analyticsConfigSchema = z
         z
           .string()
           .trim()
-          .regex(/^GTM-[A-Z0-9]{4,16}$/i, 'Use a valid Google Tag Manager ID such as "GTM-XXXXXXX".'),
+          .regex(GTM_ID_RE, 'Use a valid Google Tag Manager ID such as "GTM-XXXXXXX".'),
       ])
       .optional()
       .default(ANALYTICS_CONFIG_DEFAULTS.gtmId),
@@ -615,7 +619,7 @@ export const analyticsConfigSchema = z
         z
           .string()
           .trim()
-          .regex(/^[a-z0-9]{6,20}$/i, 'Use a valid Microsoft Clarity project ID.'),
+          .regex(CLARITY_ID_RE, 'Use a valid Microsoft Clarity project ID.'),
       ])
       .optional()
       .default(ANALYTICS_CONFIG_DEFAULTS.clarityId),
@@ -653,7 +657,7 @@ export const redirectsConfigSchema = z.array(redirectRuleSchema).superRefine((ru
   }
 });
 
-const formProviderSchema = z.enum(['custom', 'web3forms', 'formspree', 'basin', 'webhook']);
+const formProviderSchema = z.enum(API_PROVIDERS);
 
 export const apiEndpointsSchema = z.object({
   contact: z.string().default('/contact'),
@@ -748,7 +752,7 @@ export const appConfigSchema = z.object({
      * "no address yet": the form then states that inquiries are unavailable.
      */
     contactEmail: z.union([z.literal(''), z.email()]).optional().default(''),
-    robotsPolicy: z.enum(['index', 'staging-noindex']).optional().default('index'),
+    robotsPolicy: z.enum(VALID_ROBOTS_POLICIES).optional().default('index'),
     socialImage: z.object({
       path: z.string().startsWith('/'),
       width: z.number().int().positive(),
@@ -764,7 +768,7 @@ export const appConfigSchema = z.object({
     rtlFontPreset: z.enum(RTL_FONT_PRESET_KEYS).default('vazirmatn'),
     ogFontPath: z.string().trim().optional(),
     ogRtlFontPath: z.string().trim().optional(),
-    socialCardMode: z.enum(SOCIAL_CARD_MODES).default('artwork'),
+    socialCardMode: z.enum(SOCIAL_CARD_MODES).default('branded'),
     logo: brandLogoSchema.optional(),
     themeColor: hexColor,
     darkThemeColor: hexColor.optional(),
@@ -807,7 +811,7 @@ const siteConfigSchema = z.object({
   author: z.string(),
   authors: z.record(z.string(), authorProfileSchema),
   contactEmail: z.string(),
-  robotsPolicy: z.enum(['index', 'staging-noindex']).default('index'),
+  robotsPolicy: z.enum(VALID_ROBOTS_POLICIES).default('index'),
   defaultTheme: themeModeSchema,
   preset: z.enum(BRAND_PRESET_KEYS).optional(),
   primaryColor: hexColor.optional(),

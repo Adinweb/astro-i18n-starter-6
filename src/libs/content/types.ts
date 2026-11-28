@@ -1,5 +1,6 @@
 import { CONTENT_CONFIG } from '@/libs/config/app';
 import { formatYear } from '@/i18n/format';
+import { lookupCatalog } from '@/i18n/catalog';
 import { LOCALES, type Locale } from '@/i18n/locales';
 import { localizeHref } from '@/i18n/paths';
 import { humanizeKey } from '@/libs/content/blog';
@@ -187,14 +188,6 @@ export function getContentTypeEntryHref(
 ): string {
   const { base } = getContentType(key);
   return localizeHref(`/${base}/${slug}`, locale);
-}
-
-type MessageCatalog = Record<string, ((params: Record<string, never>, opts: { locale: Locale }) => string) | undefined>;
-
-export function lookupCatalog(key: string, locale: Locale): string | null {
-  const catalog = m as unknown as MessageCatalog;
-  const fn = catalog[key];
-  return typeof fn === 'function' ? fn({}, { locale }) : null;
 }
 
 /** Localized menu label of a type. */

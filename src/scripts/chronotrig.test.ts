@@ -654,6 +654,10 @@ describe('ChronoTrig v6.1.0 Integration & Lifecycle', () => {
       path.join(rootDir, 'src/components/CollectionBrowser.astro'),
       'utf-8'
     );
+    const collectionFilters = fs.readFileSync(
+      path.join(rootDir, 'src/libs/content/collection-filters.ts'),
+      'utf-8'
+    );
     const gallery = fs.readFileSync(path.join(rootDir, 'src/components/ImageGallerySection.astro'), 'utf-8');
     const showcase = fs.readFileSync(path.join(rootDir, 'src/components/ProductShowcaseGrid.astro'), 'utf-8');
     const postCard = fs.readFileSync(path.join(rootDir, 'src/components/PostCard.astro'), 'utf-8');
@@ -665,28 +669,30 @@ describe('ChronoTrig v6.1.0 Integration & Lifecycle', () => {
     expect(chronotrigTs).toContain("removeAttribute('data-trig-settled')");
     expect(chronotrigTs).toContain('requestAnimationFrame');
 
-    expect(view).toContain('replayStaggerGrid');
-    expect(view).toContain('replayStaggerGrid(grid)');
-    expect(view).toContain('if (replay && grid)');
-    expect(view).toContain('render({ updateUrl: false, replay: false })');
+    // BlogIndexView and CollectionIndexView both delegate filtering, grid stagger replay, and pagination to CollectionBrowser.
+    expect(view).toContain('<CollectionBrowser');
+    expect(collectionView).toContain('<CollectionBrowser');
 
     // Hover transitions live on the inner card surface so card hovers stay isolated from [data-trig].
     const postCardRoot = postCard.match(/<article\b[^>]*>/)?.[0] ?? '';
     expect(postCardRoot).toContain('data-trig');
     expect(postCardRoot).not.toMatch(/\btransition\b/);
-    expect(view).toContain("article.className = 'flex h-full'");
+    expect(collectionBrowser).toContain("article.className = 'flex h-full'");
     expect(postCard).toContain('UiBadge');
 
-    // Collection index delegates to CollectionBrowser, which shares chip filter sizing, UiBadge pills, and grid replay.
+    // CollectionBrowser shares chip filter sizing, UiBadge pills, coverSrcSet optimization, and guarded grid replay.
     expect(globalCss).toContain(".chip[aria-pressed='true']");
-    expect(view).not.toContain('text-muted/70');
-    expect(collectionView).toContain('<CollectionBrowser');
+    expect(collectionBrowser).not.toContain('text-muted/70');
     expect(collectionBrowser).toContain('UiBadge');
+    expect(collectionBrowser).toContain('entry.coverSrcSet');
     expect(collectionBrowser).toContain('class="chip cursor-pointer px-3 py-1.5 text-xs"');
-    expect(collectionBrowser).toContain('const activeSet = new Set<string>(');
-    expect(collectionBrowser).toContain('activeSet.delete(value)');
+    expect(collectionBrowser).toContain('applyCollectionChipClick(state, fieldName, mode, value)');
+    expect(collectionFilters).toContain('const activeSet = new Set<string>(');
+    expect(collectionFilters).toContain('activeSet.delete(value)');
+    expect(collectionBrowser).toContain('if (replay) replayStaggerGrid(grid);');
     expect(collectionBrowser).toContain('if (grid && visibilityChanged)');
     expect(collectionBrowser).toContain('replayStaggerGrid(grid)');
+    expect(collectionBrowser).toContain('applyFilters({ updateUrl: false, replay: false })');
     expect(gallery).toContain('replayStaggerGrid(grid)');
     expect(showcase).toContain('replayStaggerGrid(grid)');
   });

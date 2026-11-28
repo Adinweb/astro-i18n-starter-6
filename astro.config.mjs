@@ -54,6 +54,7 @@ import {
   buildHtaccessHeaders,
   buildNginxHeadersConf,
 } from './scripts/lib/deploy-headers.mjs';
+import { readLocaleConfig } from './scripts/lib/locales.mjs';
 // Application-level values live in one merged config (`app.config.json` -> `client/config.json` -> `client/cms.json`).
 // It is read here rather than imported via TS so the dev server, the fallback site
 // origin, and the app all share the same port.
@@ -103,20 +104,31 @@ function agencyRedirectsIntegration() {
         const outDir = fileURLToPath(dir);
         injectFontPreloadsIntoDist(outDir, themePresets, appConfig.brand);
 
-        const blogType = appConfig.content?.types?.blog;
+        const typesConfig = appConfig.content?.types ?? {};
+        const rssDir = path.join(outDir, 'rss');
+        const blogType = typesConfig.blog;
         const blogFeedEnabled =
           Boolean(blogType?.enabled ?? true) && Boolean(blogType?.feed ?? true);
         if (!blogFeedEnabled) {
           fs.rmSync(path.join(outDir, 'rss.xml'), { force: true });
+          const { locales = [] } = readLocaleConfig(rootDir);
+          for (const loc of locales) {
+            fs.rmSync(path.join(rssDir, `${loc}.xml`), { force: true });
+          }
         }
 
-        // Strip dev-only scratch/AIStudio reference assets copied from `public/assets/aistudio`
-        // while keeping workspace dev folders intact.
-        const aistudioOutDir = path.join(outDir, 'assets', 'aistudio');
-        fs.rmSync(aistudioOutDir, { recursive: true, force: true });
-        const assetsOutDir = path.join(outDir, 'assets');
-        if (fs.existsSync(assetsOutDir) && fs.readdirSync(assetsOutDir).length === 0) {
-          fs.rmSync(assetsOutDir, { recursive: true, force: true });
+        for (const [key, cfg] of Object.entries(typesConfig)) {
+          if (key === 'pages' || key === 'blog') continue;
+          const base = cfg?.base || key;
+          const enabled = Boolean(cfg?.enabled ?? false) && Boolean(cfg?.feed ?? false);
+          if (!enabled) {
+            fs.rmSync(path.join(rssDir, `${base}.xml`), { force: true });
+            fs.rmSync(path.join(rssDir, base), { recursive: true, force: true });
+          }
+        }
+
+        if (fs.existsSync(rssDir) && fs.readdirSync(rssDir).length === 0) {
+          fs.rmSync(rssDir, { recursive: true, force: true });
         }
 
         const netlifyPath = path.join(outDir, '_redirects');

@@ -52,7 +52,7 @@
       "manualBannerOffset": 0
     },
     "topBanner": {
-      "enabled": true,
+      "enabled": false,
       "id": "site-announcement",
       "variant": "primary",
       "icon": "sparkles",
@@ -68,44 +68,7 @@
       "external": false,
       "dismissible": true,
       "excludePaths": [],
-      "items": [
-        {
-          "id": "site-notice",
-          "enabled": true,
-          "variant": "hero",
-          "icon": "shield",
-          "heightPx": 40,
-          "badge": "",
-          "badgeByLocale": {},
-          "message": "",
-          "messageByLocale": {},
-          "ctaLabel": "",
-          "ctaLabelByLocale": {},
-          "ctaHref": "",
-          "ctaHrefByLocale": {},
-          "external": false,
-          "dismissible": false,
-          "excludePaths": []
-        },
-        {
-          "id": "site-announcement",
-          "enabled": true,
-          "variant": "primary",
-          "icon": "sparkles",
-          "heightPx": 32,
-          "badge": "",
-          "badgeByLocale": {},
-          "message": "",
-          "messageByLocale": {},
-          "ctaLabel": "",
-          "ctaLabelByLocale": {},
-          "ctaHref": "",
-          "ctaHrefByLocale": {},
-          "external": false,
-          "dismissible": true,
-          "excludePaths": []
-        }
-      ]
+      "items": []
     },
     "motion": {
       "revealDelayMs": 0,

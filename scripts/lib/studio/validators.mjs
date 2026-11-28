@@ -1,0 +1,1231 @@
+/**
+ * Shared validation, sanitization, and schema-normalization logic for Studio API endpoints.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { HERO_BLOCK_NAMES, STRUCTURAL_SECTION_NAMES } from '../blocks-catalog.mjs';
+import { CORE_RESERVED_ROUTE_BASES } from '../content-constants.mjs';
+import { CORE_TYPES, readClientCollectionKeys, readContentTypes } from '../content-types.mjs';
+import { readLocaleConfig } from '../locales.mjs';
+import { validateRedirects } from '../redirects.mjs';
+import { isValidScheduleString, parseScheduleBound } from '../schedule.mjs';
+import {
+  CLARITY_ID_RE,
+  COOKIE_KEY_RE,
+  EMAIL_RE,
+  FILTER_PARAM_RE,
+  GA4_ID_RE,
+  GTM_ID_RE,
+  HEX_COLOR_RE,
+  SAFE_FIELD_NAME_RE,
+  SAFE_KEY_RE,
+  SAFE_MENU_ID_RE,
+  UUID_RE,
+  VALID_API_PROVIDERS,
+  VALID_ASPECT_RATIOS,
+  VALID_BANNER_DISMISS_MODES,
+  VALID_BANNER_VARIANTS,
+  VALID_BUSINESS_TYPES,
+  VALID_CARD_LAYOUTS,
+  VALID_FIELD_TYPES,
+  VALID_FILTER_MODES,
+  VALID_FILTER_SORTS,
+  VALID_FOOTER_SLOT_MODES,
+  VALID_ITEM_CHILDREN_DISPLAY,
+  VALID_MENU_DISPLAY_MODES,
+  VALID_MOBILE_BEHAVIORS,
+  VALID_QUICK_CONTACT_CHANNELS,
+  VALID_ROBOTS_POLICIES,
+  VALID_SOCIAL_CARD_MODES,
+  VALID_THEME_MODES,
+  assertSafeKey,
+  assertSafeLocale,
+  collectHttpUrlError,
+  isPlainObject,
+  isUnsafeProtocolHref,
+} from '../schema-rules.mjs';
+import { validateCustomOgFontPath } from '../validate.mjs';
+
+const defaultRootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+const RESERVED_BASES = new Set(CORE_RESERVED_ROUTE_BASES);
+
+export const SECTION_BLOCKS_META = [
+  ...HERO_BLOCK_NAMES.map((name) => ({ name, category: 'hero' })),
+  ...STRUCTURAL_SECTION_NAMES.map((name) => ({ name, category: 'section' })),
+];
+
+export function loadThemePresets(rootDir = defaultRootDir) {
+  const presetsPath = path.join(rootDir, 'src', 'libs', 'config', 'theme-presets.json');
+  const fallbackPresetsPath = path.join(defaultRootDir, 'src', 'libs', 'config', 'theme-presets.json');
+  return JSON.parse(
+    fs.readFileSync(fs.existsSync(presetsPath) ? presetsPath : fallbackPresetsPath, 'utf-8')
+  );
+}
+
+export function validateTopBannerNode(tb, prefix, errors) {
+  if (!isPlainObject(tb)) {
+    errors.push(`${prefix} must be an object.`);
+    return;
+  }
+  if (tb.id !== undefined && !String(tb.id).trim()) {
+    errors.push(`${prefix}.id cannot be empty.`);
+  }
+  if (tb.variant !== undefined && !VALID_BANNER_VARIANTS.has(tb.variant)) {
+    errors.push(`${prefix}.variant "${tb.variant}" is invalid.`);
+  }
+  if (tb.dismissMode !== undefined && !VALID_BANNER_DISMISS_MODES.has(tb.dismissMode)) {
+    errors.push(`${prefix}.dismissMode "${tb.dismissMode}" must be "session" or "persistent".`);
+  }
+  if (tb.dismissTtlDays !== undefined) {
+    const ttl = Number(tb.dismissTtlDays);
+    if (typeof tb.dismissTtlDays === 'string' && tb.dismissTtlDays.trim() === '') {
+      errors.push(`${prefix}.dismissTtlDays cannot be blank (omit to clear).`);
+    } else if (!Number.isInteger(ttl) || ttl < 1 || ttl > 365) {
+      errors.push(`${prefix}.dismissTtlDays must be an integer between 1 and 365.`);
+    }
+  }
+  if (tb.dismissVersion !== undefined) {
+    const ver = Number(tb.dismissVersion);
+    if (typeof tb.dismissVersion === 'string' && tb.dismissVersion.trim() === '') {
+      errors.push(`${prefix}.dismissVersion cannot be blank.`);
+    } else if (!Number.isInteger(ver) || ver < 1) {
+      errors.push(`${prefix}.dismissVersion must be a positive integer.`);
+    }
+  }
+  if (tb.heightPx !== undefined) {
+    const h = Number(tb.heightPx);
+    if (typeof tb.heightPx === 'string' && tb.heightPx.trim() === '') {
+      errors.push(`${prefix}.heightPx cannot be blank (omit to clear).`);
+    } else if (!Number.isInteger(h) || h < 24 || h > 160) {
+      errors.push(`${prefix}.heightPx must be an integer between 24 and 160.`);
+    }
+  }
+  if (tb.ctaHref !== undefined && isUnsafeProtocolHref(tb.ctaHref)) {
+    errors.push(`${prefix}.ctaHref uses a disallowed URL scheme.`);
+  }
+  if (isPlainObject(tb.ctaHrefByLocale)) {
+    for (const [loc, href] of Object.entries(tb.ctaHrefByLocale)) {
+      if (isUnsafeProtocolHref(href)) {
+        errors.push(`${prefix}.ctaHrefByLocale.${loc} uses a disallowed URL scheme.`);
+      }
+    }
+  }
+  if (tb.startsAt !== undefined && tb.startsAt !== '' && !isValidScheduleString(tb.startsAt)) {
+    errors.push(`${prefix}.startsAt "${tb.startsAt}" must be YYYY-MM-DD or ISO datetime.`);
+  }
+  if (tb.endsAt !== undefined && tb.endsAt !== '' && !isValidScheduleString(tb.endsAt)) {
+    errors.push(`${prefix}.endsAt "${tb.endsAt}" must be YYYY-MM-DD or ISO datetime.`);
+  }
+  if (tb.startsAt && tb.endsAt) {
+    const sMs = parseScheduleBound(tb.startsAt, 'start');
+    const eMs = parseScheduleBound(tb.endsAt, 'end');
+    if (sMs !== null && eMs !== null && eMs < sMs) {
+      errors.push(`${prefix}.endsAt must not be earlier than startsAt.`);
+    }
+  }
+}
+
+export function validateConfigObject(cfg, rootDir) {
+  const errors = [];
+  if (!isPlainObject(cfg)) return ['Configuration must be a JSON object.'];
+
+  if (cfg.site !== undefined) {
+    if (!isPlainObject(cfg.site)) {
+      errors.push('site must be an object.');
+    } else {
+      for (const k of ['name', 'shortName', 'description']) {
+        if (cfg.site[k] !== undefined && !String(cfg.site[k]).trim()) {
+          errors.push(`site.${k} cannot be empty.`);
+        }
+      }
+      if (
+        cfg.site.contactEmail !== undefined &&
+        String(cfg.site.contactEmail).trim() !== '' &&
+        !EMAIL_RE.test(String(cfg.site.contactEmail).trim())
+      ) {
+        errors.push(`Invalid site.contactEmail "${cfg.site.contactEmail}".`);
+      }
+      if (
+        cfg.site.robotsPolicy !== undefined &&
+        !VALID_ROBOTS_POLICIES.includes(String(cfg.site.robotsPolicy))
+      ) {
+        errors.push(`Invalid site.robotsPolicy "${cfg.site.robotsPolicy}". Use "index" or "staging-noindex".`);
+      }
+      if (cfg.site.localizedNames !== undefined) {
+        if (!isPlainObject(cfg.site.localizedNames)) {
+          errors.push('site.localizedNames must be an object.');
+        } else {
+          for (const [loc, val] of Object.entries(cfg.site.localizedNames)) {
+            if (typeof val !== 'string') {
+              errors.push(`site.localizedNames.${loc} must be a string.`);
+            }
+          }
+        }
+      }
+      if (cfg.site.socialImage !== undefined) {
+        if (!isPlainObject(cfg.site.socialImage)) {
+          errors.push('site.socialImage must be an object.');
+        } else {
+          const si = cfg.site.socialImage;
+          if (!String(si.path ?? '').startsWith('/')) {
+            errors.push('site.socialImage.path must start with "/".');
+          }
+          const w = Number(si.width);
+          const h = Number(si.height);
+          if (!Number.isInteger(w) || w <= 0) {
+            errors.push('site.socialImage.width must be a positive integer.');
+          }
+          if (!Number.isInteger(h) || h <= 0) {
+            errors.push('site.socialImage.height must be a positive integer.');
+          }
+        }
+      }
+      if (isPlainObject(cfg.site.authors)) {
+        for (const [id, author] of Object.entries(cfg.site.authors)) {
+          if (!isPlainObject(author) || !String(author.name ?? '').trim()) {
+            errors.push(`site.authors.${id}.name cannot be empty.`);
+            continue;
+          }
+          for (const strKey of ['name', 'url', 'jobTitle', 'description', 'image']) {
+            if (author[strKey] !== undefined && typeof author[strKey] !== 'string') {
+              errors.push(`site.authors.${id}.${strKey} must be a plain string.`);
+            }
+          }
+          if (author.url) {
+            collectHttpUrlError(author.url, `site.authors.${id}.url`, errors, { allowRelative: true });
+          }
+          if (author.sameAs !== undefined) {
+            if (!Array.isArray(author.sameAs)) {
+              errors.push(`site.authors.${id}.sameAs must be an array.`);
+            } else {
+              author.sameAs.forEach((u, ui) => {
+                collectHttpUrlError(u, `site.authors.${id}.sameAs[${ui}]`, errors);
+              });
+            }
+          }
+        }
+      }
+    }
+  }
+
+  if (cfg.brand !== undefined) {
+    if (!isPlainObject(cfg.brand)) {
+      errors.push('brand must be an object.');
+    } else {
+      const presets = loadThemePresets(rootDir);
+      if (cfg.brand.preset && !(cfg.brand.preset in (presets.palettes ?? {}))) {
+        errors.push(`Invalid brand.preset "${cfg.brand.preset}".`);
+      }
+      if (cfg.brand.fontPreset && !(cfg.brand.fontPreset in (presets.latinFonts ?? {}))) {
+        errors.push(`Invalid brand.fontPreset "${cfg.brand.fontPreset}".`);
+      }
+      if (cfg.brand.rtlFontPreset && !(cfg.brand.rtlFontPreset in (presets.rtlFonts ?? {}))) {
+        errors.push(`Invalid brand.rtlFontPreset "${cfg.brand.rtlFontPreset}".`);
+      }
+      if (cfg.brand.defaultTheme !== undefined && !VALID_THEME_MODES.has(cfg.brand.defaultTheme)) {
+        errors.push(`Invalid brand.defaultTheme "${cfg.brand.defaultTheme}".`);
+      }
+      if (cfg.brand.socialCardMode !== undefined && !VALID_SOCIAL_CARD_MODES.has(cfg.brand.socialCardMode)) {
+        errors.push(`Invalid brand.socialCardMode "${cfg.brand.socialCardMode}".`);
+      }
+      for (const fontKey of ['ogFontPath', 'ogRtlFontPath']) {
+        const check = validateCustomOgFontPath(cfg.brand[fontKey], rootDir);
+        if (check.empty) continue;
+        if (!check.ok && check.reason === 'missing') {
+          errors.push(`brand.${fontKey} ("${check.cleanFont}") does not exist inside the workspace.`);
+        } else if (!check.ok && check.reason === 'format') {
+          errors.push(`brand.${fontKey} ("${check.cleanFont}") must use .ttf, .otf, or .woff2.`);
+        }
+      }
+      for (const reqHexKey of ['themeColor', 'backgroundColor']) {
+        if (reqHexKey in cfg.brand) {
+          const val = String(cfg.brand[reqHexKey] ?? '').trim();
+          if (!HEX_COLOR_RE.test(val)) {
+            errors.push(`Invalid brand.${reqHexKey} "${val}". Required 6-digit hex color like #4338ca.`);
+          }
+        }
+      }
+      for (const hexKey of ['primaryColor', 'accentColor', 'darkThemeColor']) {
+        const val = cfg.brand[hexKey];
+        if (val !== undefined && val !== '' && !HEX_COLOR_RE.test(String(val).trim())) {
+          errors.push(`Invalid brand.${hexKey} "${val}". Expected 6-digit hex color like #4338ca.`);
+        }
+      }
+      if (cfg.brand.logo !== undefined) {
+        if (!isPlainObject(cfg.brand.logo)) {
+          errors.push('brand.logo must be an object.');
+        } else {
+          for (const dimKey of ['width', 'height']) {
+            if (cfg.brand.logo[dimKey] !== undefined) {
+              const n = Number(cfg.brand.logo[dimKey]);
+              if (!Number.isInteger(n) || n <= 0) {
+                errors.push(`brand.logo.${dimKey} must be a positive integer.`);
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  if (cfg.ui !== undefined && isPlainObject(cfg.ui)) {
+    if (cfg.ui.ctaPage !== undefined && !String(cfg.ui.ctaPage).trim()) {
+      errors.push('ui.ctaPage cannot be empty.');
+    }
+    if (isPlainObject(cfg.ui.navbar)) {
+      const nb = cfg.ui.navbar;
+      const nbRanges = [
+        ['initialTopOffset', 0, 400],
+        ['stickyScrollThreshold', 0, 2000],
+        ['stickyTopOffset', 0, 400],
+        ['manualBannerOffset', 0, 600],
+      ];
+      for (const [k, min, max] of nbRanges) {
+        if (nb[k] !== undefined) {
+          const val = nb[k] === '' ? NaN : Number(nb[k]);
+          if (!Number.isFinite(val) || val < min || val > max) {
+            errors.push(`ui.navbar.${k} must be between ${min} and ${max}.`);
+          }
+        }
+      }
+    }
+    if (isPlainObject(cfg.ui.topBanner)) {
+      validateTopBannerNode(cfg.ui.topBanner, 'ui.topBanner', errors);
+      if (cfg.ui.topBanner.items !== undefined) {
+        if (!Array.isArray(cfg.ui.topBanner.items)) {
+          errors.push('ui.topBanner.items must be an array.');
+        } else {
+          cfg.ui.topBanner.items.forEach((item, idx) => {
+            validateTopBannerNode(item, `ui.topBanner.items[${idx}]`, errors);
+          });
+        }
+      }
+    }
+    if (isPlainObject(cfg.ui.quickContact) && cfg.ui.quickContact.channels !== undefined) {
+      if (!Array.isArray(cfg.ui.quickContact.channels)) {
+        errors.push('ui.quickContact.channels must be an array.');
+      } else {
+        for (const ch of cfg.ui.quickContact.channels) {
+          if (!VALID_QUICK_CONTACT_CHANNELS.has(ch)) {
+            errors.push(`Invalid ui.quickContact.channels entry "${ch}".`);
+          }
+        }
+      }
+    }
+    if (isPlainObject(cfg.ui.motion)) {
+      const mt = cfg.ui.motion;
+      const motionRanges = [
+        ['revealDelayMs', 0, 5000],
+        ['revealDurationMs', 100, 5000],
+        ['revealDistancePx', 0, 240],
+        ['revealSmallDistancePx', 0, 120],
+        ['staggerStepMs', 0, 1000],
+        ['smoothScrollLerp', 0.02, 1],
+      ];
+      for (const [k, min, max] of motionRanges) {
+        if (mt[k] !== undefined) {
+          const n = mt[k] === '' ? NaN : Number(mt[k]);
+          if (!Number.isFinite(n) || n < min || n > max) {
+            errors.push(`ui.motion.${k} must be between ${min} and ${max}.`);
+          }
+        }
+      }
+      if (mt.rootMargin !== undefined && !String(mt.rootMargin).trim()) {
+        errors.push('ui.motion.rootMargin cannot be empty.');
+      }
+      if (mt.revealEasing !== undefined && (!String(mt.revealEasing).trim() || /[;\n{}]/.test(String(mt.revealEasing)))) {
+        errors.push('ui.motion.revealEasing must be a valid CSS timing function without semicolons or braces.');
+      }
+      if (mt.mobileBehavior !== undefined && !VALID_MOBILE_BEHAVIORS.has(mt.mobileBehavior)) {
+        errors.push(`Invalid ui.motion.mobileBehavior "${mt.mobileBehavior}".`);
+      }
+    }
+    if (isPlainObject(cfg.ui.navigation)) {
+      if (Array.isArray(cfg.ui.navigation.pages)) {
+        cfg.ui.navigation.pages.forEach((p, i) => {
+          if (!isPlainObject(p) || !String(p.group ?? '').trim()) {
+            errors.push(`ui.navigation.pages[${i}].group is required.`);
+          }
+        });
+      }
+      if (Array.isArray(cfg.ui.navigation.footerColumns)) {
+        cfg.ui.navigation.footerColumns.forEach((col, ci) => {
+          if (!isPlainObject(col) || !String(col.key ?? '').trim()) {
+            errors.push(`ui.navigation.footerColumns[${ci}].key is required.`);
+            return;
+          }
+          if (Array.isArray(col.items)) {
+            col.items.forEach((it, ii) => {
+              if (!isPlainObject(it) || (!String(it.group ?? '').trim() && !String(it.href ?? '').trim())) {
+                errors.push(`ui.navigation.footerColumns[${ci}].items[${ii}] must specify "group" or "href".`);
+              } else if (it.href && isUnsafeProtocolHref(it.href)) {
+                errors.push(`ui.navigation.footerColumns[${ci}].items[${ii}].href uses a disallowed URL scheme.`);
+              }
+            });
+          }
+        });
+      }
+      if (cfg.ui.navigation.menus !== undefined) {
+        if (!Array.isArray(cfg.ui.navigation.menus)) {
+          errors.push('ui.navigation.menus must be an array.');
+        } else {
+          const seenMenuIds = new Set();
+          const validateMenuItemsTree = (items, pathPrefix, depth = 0) => {
+            if (depth > 10) {
+              errors.push(`${pathPrefix}: maximum nesting depth (10) exceeded.`);
+              return;
+            }
+            if (!Array.isArray(items)) {
+              errors.push(`${pathPrefix} must be an array.`);
+              return;
+            }
+            items.forEach((item, idx) => {
+              const itemPath = `${pathPrefix}[${idx}]`;
+              if (!isPlainObject(item)) {
+                errors.push(`${itemPath} must be an object.`);
+                return;
+              }
+              const hasTarget = Boolean(
+                String(item.group ?? '').trim() ||
+                  String(item.contentType ?? '').trim() ||
+                  String(item.href ?? '').trim()
+              );
+              const hasChildren = Array.isArray(item.children) && item.children.length > 0;
+              if (!hasTarget && !hasChildren) {
+                errors.push(
+                  `${itemPath} must specify "group", "contentType", "href", or at least one child item.`
+                );
+              }
+              if (item.href && isUnsafeProtocolHref(item.href)) {
+                errors.push(`${itemPath}.href uses a disallowed URL scheme.`);
+              }
+              if (
+                item.childrenDisplay !== undefined &&
+                item.childrenDisplay !== '' &&
+                !VALID_ITEM_CHILDREN_DISPLAY.has(item.childrenDisplay)
+              ) {
+                errors.push(
+                  `${itemPath}.childrenDisplay must be "inherit", "dropdown", or "list".`
+                );
+              }
+              if (item.children !== undefined) {
+                validateMenuItemsTree(item.children, `${itemPath}.children`, depth + 1);
+              }
+            });
+          };
+
+          cfg.ui.navigation.menus.forEach((menu, mi) => {
+            if (!isPlainObject(menu)) {
+              errors.push(`ui.navigation.menus[${mi}] must be an object.`);
+              return;
+            }
+            const menuId = String(menu.id ?? '').trim();
+            if (!menuId) {
+              errors.push(`ui.navigation.menus[${mi}].id is required.`);
+            } else if (!SAFE_MENU_ID_RE.test(menuId)) {
+              errors.push(
+                `ui.navigation.menus[${mi}].id "${menuId}" must use ASCII letters, digits, "_" or "-".`
+              );
+            } else if (seenMenuIds.has(menuId)) {
+              errors.push(`Duplicate ui.navigation.menus id "${menuId}".`);
+            } else {
+              seenMenuIds.add(menuId);
+            }
+            if (
+              menu.displayMode !== undefined &&
+              menu.displayMode !== '' &&
+              !VALID_MENU_DISPLAY_MODES.has(menu.displayMode)
+            ) {
+              errors.push(`ui.navigation.menus[${mi}].displayMode must be "dropdown" or "list".`);
+            }
+            if (menu.items !== undefined) {
+              validateMenuItemsTree(menu.items, `ui.navigation.menus[${mi}].items`);
+            }
+          });
+        }
+      }
+      if (cfg.ui.navigation.slots !== undefined) {
+        if (!isPlainObject(cfg.ui.navigation.slots)) {
+          errors.push('ui.navigation.slots must be an object.');
+        } else {
+          const slots = cfg.ui.navigation.slots;
+          for (const slotKey of ['header', 'drawer', 'legal']) {
+            if (slots[slotKey] !== undefined && typeof slots[slotKey] !== 'string') {
+              errors.push(`ui.navigation.slots.${slotKey} must be a string.`);
+            }
+          }
+          for (const dmKey of ['headerDisplayMode', 'drawerDisplayMode', 'footerDisplayMode']) {
+            if (
+              slots[dmKey] !== undefined &&
+              slots[dmKey] !== '' &&
+              !VALID_ITEM_CHILDREN_DISPLAY.has(slots[dmKey])
+            ) {
+              errors.push(
+                `ui.navigation.slots.${dmKey} must be "inherit", "dropdown", or "list".`
+              );
+            }
+          }
+          if (slots.footer !== undefined) {
+            if (!Array.isArray(slots.footer)) {
+              errors.push('ui.navigation.slots.footer must be an array of menu IDs or { id, displayMode } objects.');
+            } else {
+              slots.footer.forEach((entry, fi) => {
+                if (typeof entry === 'string') return;
+                if (!isPlainObject(entry) || !String(entry.id ?? '').trim()) {
+                  errors.push(`ui.navigation.slots.footer[${fi}] must be a menu ID string or { id, displayMode } object.`);
+                  return;
+                }
+                if (
+                  entry.displayMode !== undefined &&
+                  entry.displayMode !== '' &&
+                  !VALID_ITEM_CHILDREN_DISPLAY.has(entry.displayMode)
+                ) {
+                  errors.push(
+                    `ui.navigation.slots.footer[${fi}].displayMode must be "inherit", "dropdown", or "list".`
+                  );
+                }
+              });
+            }
+          }
+          if (
+            slots.footerMode !== undefined &&
+            slots.footerMode !== '' &&
+            !VALID_FOOTER_SLOT_MODES.has(slots.footerMode)
+          ) {
+            errors.push('ui.navigation.slots.footerMode must be "append" or "replace".');
+          }
+        }
+      }
+    }
+  }
+
+  if (cfg.blog !== undefined && isPlainObject(cfg.blog)) {
+    if (cfg.blog.postsPerPage !== undefined) {
+      const ppp = cfg.blog.postsPerPage === '' ? NaN : Number(cfg.blog.postsPerPage);
+      if (!Number.isInteger(ppp) || ppp < 1) {
+        errors.push('blog.postsPerPage must be a positive integer.');
+      }
+    }
+  }
+
+  if (cfg.business !== undefined) {
+    if (!isPlainObject(cfg.business)) {
+      errors.push('business must be an object.');
+    } else {
+      if (cfg.business.type && !VALID_BUSINESS_TYPES.has(cfg.business.type)) {
+        errors.push(`Invalid business.type "${cfg.business.type}".`);
+      }
+      for (const strKey of [
+        'legalName',
+        'phone',
+        'whatsapp',
+        'telegram',
+        'address',
+        'city',
+        'country',
+        'workingHours',
+        'mapEmbedUrl',
+      ]) {
+        if (cfg.business[strKey] !== undefined && typeof cfg.business[strKey] !== 'string') {
+          errors.push(`business.${strKey} must be a plain string (not a nested object).`);
+        }
+      }
+      if (cfg.business.mapEmbedUrl) {
+        collectHttpUrlError(cfg.business.mapEmbedUrl, 'business.mapEmbedUrl', errors);
+      }
+      if (cfg.business.geo !== undefined) {
+        const lat = Number(cfg.business.geo?.lat);
+        const lng = Number(cfg.business.geo?.lng);
+        if (
+          !isPlainObject(cfg.business.geo) ||
+          !Number.isFinite(lat) ||
+          !Number.isFinite(lng) ||
+          lat < -90 ||
+          lat > 90 ||
+          lng < -180 ||
+          lng > 180
+        ) {
+          errors.push('business.geo must have valid numeric lat (-90..90) and lng (-180..180).');
+        }
+      }
+    }
+  }
+
+  if (cfg.social !== undefined && isPlainObject(cfg.social)) {
+    for (const [k, v] of Object.entries(cfg.social)) {
+      if (typeof v !== 'string') {
+        errors.push(`social.${k} must be a string.`);
+      } else if (v.trim() !== '') {
+        collectHttpUrlError(v, `social.${k}`, errors);
+      }
+    }
+  }
+
+  if (cfg.analytics !== undefined && isPlainObject(cfg.analytics)) {
+    const a = cfg.analytics;
+    if (a.ga4Id && !GA4_ID_RE.test(String(a.ga4Id).trim())) {
+      errors.push(`Invalid analytics.ga4Id "${a.ga4Id}" (expected G-XXXXXXXXXX).`);
+    }
+    if (a.gtmId && !GTM_ID_RE.test(String(a.gtmId).trim())) {
+      errors.push(`Invalid analytics.gtmId "${a.gtmId}" (expected GTM-XXXXXXX).`);
+    }
+    if (a.clarityId && !CLARITY_ID_RE.test(String(a.clarityId).trim())) {
+      errors.push(`Invalid analytics.clarityId "${a.clarityId}".`);
+    }
+    if (a.plausibleDomain && /[\s/]/.test(String(a.plausibleDomain).trim())) {
+      errors.push(`Invalid analytics.plausibleDomain "${a.plausibleDomain}" (expected hostname like example.com).`);
+    }
+    if (a.umamiWebsiteId && !UUID_RE.test(String(a.umamiWebsiteId).trim())) {
+      errors.push(`Invalid analytics.umamiWebsiteId "${a.umamiWebsiteId}" (expected UUID).`);
+    }
+    if (a.umamiWebsiteId && !String(a.umamiSrc ?? '').trim()) {
+      errors.push('analytics.umamiSrc is required when analytics.umamiWebsiteId is set.');
+    }
+    if (a.plausibleSrc && String(a.plausibleSrc).trim() !== '') {
+      collectHttpUrlError(a.plausibleSrc, 'analytics.plausibleSrc', errors);
+    }
+    if (a.umamiSrc && String(a.umamiSrc).trim() !== '') {
+      collectHttpUrlError(a.umamiSrc, 'analytics.umamiSrc', errors);
+    }
+    for (const flag of ['consentMode', 'requireConsent', 'allowCookielessWithoutBanner']) {
+      if (a[flag] !== undefined && typeof a[flag] !== 'boolean') {
+        errors.push(`analytics.${flag} must be a boolean.`);
+      }
+    }
+  }
+
+  if (cfg.cookies !== undefined && isPlainObject(cfg.cookies)) {
+    const ck = cfg.cookies;
+    if (ck.expirationDays !== undefined) {
+      const days = ck.expirationDays === '' ? NaN : Number(ck.expirationDays);
+      if (!Number.isInteger(days) || days < 1 || days > 400) {
+        errors.push('cookies.expirationDays must be an integer between 1 and 400.');
+      }
+    }
+    if (ck.consentVersion !== undefined) {
+      const ver = ck.consentVersion === '' ? NaN : Number(ck.consentVersion);
+      if (!Number.isInteger(ver) || ver < 1) {
+        errors.push('cookies.consentVersion must be a positive integer.');
+      }
+    }
+    if (ck.storageKey !== undefined && !COOKIE_KEY_RE.test(String(ck.storageKey))) {
+      errors.push('cookies.storageKey must contain only ASCII letters, digits, hyphens, or underscores.');
+    }
+  }
+
+  if (cfg.api !== undefined && isPlainObject(cfg.api)) {
+    if (cfg.api.provider !== undefined && !VALID_API_PROVIDERS.has(cfg.api.provider)) {
+      errors.push(`Invalid api.provider "${cfg.api.provider}".`);
+    }
+    if (cfg.api.baseUrl !== undefined && String(cfg.api.baseUrl).trim() !== '') {
+      collectHttpUrlError(cfg.api.baseUrl, 'api.baseUrl', errors, { allowRelative: true });
+    }
+    if (cfg.api.timeoutMs !== undefined) {
+      const ms = cfg.api.timeoutMs === '' ? NaN : Number(cfg.api.timeoutMs);
+      if (!Number.isInteger(ms) || ms < 1000 || ms > 60000) {
+        errors.push('api.timeoutMs must be an integer between 1000 and 60000.');
+      }
+    }
+    if (Array.isArray(cfg.api.topics)) {
+      cfg.api.topics.forEach((tp, idx) => {
+        if (!isPlainObject(tp) || !String(tp.value ?? '').trim()) {
+          errors.push(`api.topics[${idx}].value cannot be empty.`);
+        }
+      });
+    }
+  }
+
+  if (cfg.redirects !== undefined) {
+    errors.push(...validateRedirects(cfg.redirects));
+  }
+
+  if (cfg.server !== undefined && isPlainObject(cfg.server)) {
+    if (cfg.server.host !== undefined && !String(cfg.server.host).trim()) {
+      errors.push('server.host cannot be empty.');
+    }
+    if (cfg.server.port !== undefined) {
+      const port = cfg.server.port === '' ? NaN : Number(cfg.server.port);
+      if (!Number.isInteger(port) || port < 1 || port > 65535) {
+        errors.push('server.port must be an integer between 1 and 65535.');
+      }
+    }
+  }
+
+  return errors;
+}
+
+export function stripEmptyMapEntries(obj) {
+  if (!isPlainObject(obj)) return {};
+  return Object.fromEntries(
+    Object.entries(obj)
+      .filter(([, v]) => typeof v === 'string' && v.trim() !== '')
+      .map(([k, v]) => [k, v.trim()])
+  );
+}
+
+export function cleanTopBannerNode(node) {
+  if (!isPlainObject(node)) return node;
+  const out = { ...node };
+  if (out.icon === '') delete out.icon;
+  for (const optKey of ['startsAt', 'endsAt', 'dismissTtlDays', 'heightPx', 'dismissVersion']) {
+    if (out[optKey] === '' || out[optKey] === null) {
+      delete out[optKey];
+    }
+  }
+  for (const mapKey of ['badgeByLocale', 'messageByLocale', 'ctaLabelByLocale', 'ctaHrefByLocale']) {
+    if (isPlainObject(out[mapKey])) {
+      out[mapKey] = stripEmptyMapEntries(out[mapKey]);
+    }
+  }
+  return out;
+}
+
+export function cleanConfigBeforeWrite(cfg) {
+  const next = structuredClone(cfg);
+
+  if (isPlainObject(next.site)) {
+    if (isPlainObject(next.site.localizedNames)) {
+      next.site.localizedNames = stripEmptyMapEntries(next.site.localizedNames);
+    }
+    if (isPlainObject(next.site.authors)) {
+      for (const auth of Object.values(next.site.authors)) {
+        if (!isPlainObject(auth)) continue;
+        if (Array.isArray(auth.sameAs)) {
+          auth.sameAs = auth.sameAs.map((u) => String(u).trim()).filter(Boolean);
+        }
+      }
+    }
+  }
+
+  if (isPlainObject(next.brand)) {
+    if (next.brand.primaryColor === '') delete next.brand.primaryColor;
+    if (next.brand.accentColor === '') delete next.brand.accentColor;
+    if (next.brand.darkThemeColor === '') delete next.brand.darkThemeColor;
+    if (isPlainObject(next.brand.logo)) {
+      if (next.brand.logo.width === '' || next.brand.logo.width === 0 || next.brand.logo.width === null) {
+        delete next.brand.logo.width;
+      }
+      if (next.brand.logo.height === '' || next.brand.logo.height === 0 || next.brand.logo.height === null) {
+        delete next.brand.logo.height;
+      }
+      if (!next.brand.logo.light && !next.brand.logo.dark && !next.brand.logo.alt && next.brand.logo.showText !== false) {
+        delete next.brand.logo;
+      }
+    }
+  }
+
+  if (isPlainObject(next.analytics)) {
+    if (next.analytics.plausibleSrc === '') delete next.analytics.plausibleSrc;
+    if (Object.keys(next.analytics).length === 0) delete next.analytics;
+  }
+
+  if (isPlainObject(next.business?.geo)) {
+    const lat = next.business.geo.lat;
+    const lng = next.business.geo.lng;
+    if (
+      lat === '' ||
+      lat === null ||
+      lat === undefined ||
+      lng === '' ||
+      lng === null ||
+      lng === undefined ||
+      !Number.isFinite(Number(lat)) ||
+      !Number.isFinite(Number(lng))
+    ) {
+      delete next.business.geo;
+    } else {
+      next.business.geo = { lat: Number(lat), lng: Number(lng) };
+    }
+  }
+
+  if (isPlainObject(next.ui)) {
+    if (isPlainObject(next.ui.navigation)) {
+      if (Array.isArray(next.ui.navigation.pages)) {
+        next.ui.navigation.pages = next.ui.navigation.pages.map((p) => {
+          if (!isPlainObject(p)) return p;
+          const np = { ...p };
+          if (np.icon === '') delete np.icon;
+          if (np.label === '') delete np.label;
+          if (isPlainObject(np.labels)) {
+            np.labels = stripEmptyMapEntries(np.labels);
+            if (Object.keys(np.labels).length === 0) delete np.labels;
+          }
+          return np;
+        });
+      }
+      if (Array.isArray(next.ui.navigation.footerColumns)) {
+        next.ui.navigation.footerColumns = next.ui.navigation.footerColumns.map((col) => {
+          if (!isPlainObject(col)) return col;
+          const nc = { ...col };
+          if (nc.title === '') delete nc.title;
+          if (isPlainObject(nc.titles)) {
+            nc.titles = stripEmptyMapEntries(nc.titles);
+            if (Object.keys(nc.titles).length === 0) delete nc.titles;
+          }
+          if (Array.isArray(nc.items)) {
+            nc.items = nc.items.map((it) => {
+              if (!isPlainObject(it)) return it;
+              const ni = { ...it };
+              if (ni.group === '') delete ni.group;
+              if (ni.href === '') delete ni.href;
+              if (ni.icon === '') delete ni.icon;
+              if (ni.label === '') delete ni.label;
+              if (isPlainObject(ni.labels)) {
+                ni.labels = stripEmptyMapEntries(ni.labels);
+                if (Object.keys(ni.labels).length === 0) delete ni.labels;
+              }
+              return ni;
+            });
+          }
+          return nc;
+        });
+      }
+      if (Array.isArray(next.ui.navigation.menus)) {
+        const cleanMenuItemsTree = (items) =>
+          items
+            .filter((it) => isPlainObject(it))
+            .map((it) => {
+              const ni = { ...it };
+              delete ni._targetType;
+              for (const strKey of ['id', 'key', 'group', 'contentType', 'href', 'icon', 'label']) {
+                if (typeof ni[strKey] === 'string') ni[strKey] = ni[strKey].trim();
+                if (ni[strKey] === '') delete ni[strKey];
+              }
+              if (ni.external === false) delete ni.external;
+              if (ni.childrenDisplay === '' || ni.childrenDisplay === 'inherit') {
+                delete ni.childrenDisplay;
+              }
+              if (isPlainObject(ni.labels)) {
+                ni.labels = stripEmptyMapEntries(ni.labels);
+                if (Object.keys(ni.labels).length === 0) delete ni.labels;
+              }
+              if (Array.isArray(ni.children)) {
+                ni.children = cleanMenuItemsTree(ni.children);
+                if (ni.children.length === 0) delete ni.children;
+              }
+              return ni;
+            });
+
+        next.ui.navigation.menus = next.ui.navigation.menus
+          .filter((menu) => isPlainObject(menu))
+          .map((menu) => {
+            const nm = { ...menu };
+            if (typeof nm.id === 'string') nm.id = nm.id.trim();
+            if (typeof nm.title === 'string') nm.title = nm.title.trim();
+            if (nm.title === '') delete nm.title;
+            if (isPlainObject(nm.titles)) {
+              nm.titles = stripEmptyMapEntries(nm.titles);
+              if (Object.keys(nm.titles).length === 0) delete nm.titles;
+            }
+            if (nm.displayMode === '') delete nm.displayMode;
+            nm.items = Array.isArray(nm.items) ? cleanMenuItemsTree(nm.items) : [];
+            return nm;
+          });
+      }
+      if (isPlainObject(next.ui.navigation.slots)) {
+        const ns = { ...next.ui.navigation.slots };
+        for (const slotKey of ['header', 'drawer', 'legal']) {
+          if (typeof ns[slotKey] === 'string') ns[slotKey] = ns[slotKey].trim();
+          if (ns[slotKey] === '') delete ns[slotKey];
+        }
+        for (const dmKey of ['headerDisplayMode', 'drawerDisplayMode', 'footerDisplayMode']) {
+          if (typeof ns[dmKey] === 'string') ns[dmKey] = ns[dmKey].trim();
+          if (ns[dmKey] === '' || ns[dmKey] === 'inherit') delete ns[dmKey];
+        }
+        if (Array.isArray(ns.footer)) {
+          const seenFooterIds = new Set();
+          const cleanedFooter = [];
+          for (const entry of ns.footer) {
+            if (typeof entry === 'string') {
+              const id = entry.trim();
+              if (!id || seenFooterIds.has(id)) continue;
+              seenFooterIds.add(id);
+              cleanedFooter.push(id);
+            } else if (isPlainObject(entry)) {
+              const id = String(entry.id ?? '').trim();
+              if (!id || seenFooterIds.has(id)) continue;
+              seenFooterIds.add(id);
+              const dm = typeof entry.displayMode === 'string' ? entry.displayMode.trim() : '';
+              if (dm === 'dropdown' || dm === 'list') {
+                cleanedFooter.push({ id, displayMode: dm });
+              } else {
+                cleanedFooter.push(id);
+              }
+            }
+          }
+          ns.footer = cleanedFooter;
+          if (ns.footer.length === 0) delete ns.footer;
+        }
+        if (ns.footerMode === '' || ns.footerMode === 'append') {
+          delete ns.footerMode;
+        }
+        if (Object.keys(ns).length === 0) {
+          delete next.ui.navigation.slots;
+        } else {
+          next.ui.navigation.slots = ns;
+        }
+      }
+      const hasPages = Array.isArray(next.ui.navigation.pages) && next.ui.navigation.pages.length > 0;
+      const hasCols =
+        Array.isArray(next.ui.navigation.footerColumns) && next.ui.navigation.footerColumns.length > 0;
+      const hasMenus = Array.isArray(next.ui.navigation.menus) && next.ui.navigation.menus.length > 0;
+      const hasSlots = isPlainObject(next.ui.navigation.slots) && Object.keys(next.ui.navigation.slots).length > 0;
+      if (!hasPages && !hasCols && !hasMenus && !hasSlots) {
+        delete next.ui.navigation;
+      }
+    }
+    if (Array.isArray(next.ui.homeSections) && next.ui.homeSections.length === 0) {
+      delete next.ui.homeSections;
+    }
+    if (isPlainObject(next.ui.topBanner)) {
+      next.ui.topBanner = cleanTopBannerNode(next.ui.topBanner);
+      if (Array.isArray(next.ui.topBanner.items)) {
+        next.ui.topBanner.items = next.ui.topBanner.items.map((item) => cleanTopBannerNode(item));
+      }
+    }
+  }
+
+  if (isPlainObject(next.api)) {
+    if (isPlainObject(next.api.endpoints) && next.api.endpoints.newsletter === '') {
+      delete next.api.endpoints.newsletter;
+    }
+    if (Array.isArray(next.api.topics)) {
+      next.api.topics = next.api.topics.map((tp) => {
+        if (!isPlainObject(tp)) return tp;
+        const nt = { ...tp };
+        if (nt.label === '') delete nt.label;
+        if (isPlainObject(nt.labels)) {
+          nt.labels = stripEmptyMapEntries(nt.labels);
+          if (Object.keys(nt.labels).length === 0) delete nt.labels;
+        }
+        return nt;
+      });
+      if (next.api.topics.length === 0) {
+        delete next.api.topics;
+      }
+    }
+  }
+
+  if (Array.isArray(next.redirects)) {
+    next.redirects = next.redirects.map((r) =>
+      isPlainObject(r) ? { ...r, status: Number(r.status) === 302 ? 302 : 301 } : r
+    );
+    if (next.redirects.length === 0) {
+      delete next.redirects;
+    }
+  }
+
+  return next;
+}
+
+export function pruneEmptyCmsObjects(obj) {
+  if (!isPlainObject(obj)) return {};
+  const walk = (node) => {
+    if (Array.isArray(node)) {
+      return node.map((x) => (isPlainObject(x) ? walk(x) : x)).filter((x) => x !== undefined);
+    }
+    if (!isPlainObject(node)) return node;
+    const out = {};
+    for (const [k, v] of Object.entries(node)) {
+      if (v === undefined || v === null) continue;
+      if (isPlainObject(v)) {
+        const sub = walk(v);
+        if (sub && Object.keys(sub).length > 0) out[k] = sub;
+      } else if (Array.isArray(v)) {
+        const arr = walk(v);
+        if (arr.length > 0) out[k] = arr;
+      } else if (typeof v === 'string' && v === '') {
+        continue;
+      } else {
+        out[k] = v;
+      }
+    }
+    return out;
+  };
+  return walk(obj) || {};
+}
+
+export function validateAndNormalizeContentType(payload, existingMergedConfig, rootDir) {
+  if (!isPlainObject(payload)) {
+    throw new Error('Content type payload must be an object.');
+  }
+  const key = assertSafeKey(payload.key, 'content type key');
+  const localeConfig = readLocaleConfig(rootDir);
+  const existingTypes = readContentTypes(existingMergedConfig, rootDir);
+  const isPages = key === 'pages';
+
+  let base = '';
+  if (!isPages) {
+    base = String(payload.base ?? key).trim().replace(/^\/+|\/+$/g, '');
+    if (!SAFE_KEY_RE.test(base)) {
+      throw new Error(`Invalid base "${base}": expected lowercase letters, digits, or hyphens.`);
+    }
+    if (RESERVED_BASES.has(base) || localeConfig.locales.includes(base)) {
+      throw new Error(`Base "${base}" is reserved by core routes or active locales.`);
+    }
+    const collision = existingTypes.find((t) => t.key !== key && t.base === base);
+    if (collision) {
+      throw new Error(`Base "${base}" is already used by content type "${collision.key}".`);
+    }
+  }
+
+  const next = {
+    enabled: isPages ? true : payload.enabled !== false,
+    base,
+    index: isPages ? false : payload.index !== false,
+    paginated: isPages ? false : Boolean(payload.paginated),
+    feed: isPages ? false : Boolean(payload.feed),
+    nav: isPages ? true : payload.nav !== false,
+  };
+
+  const clientCodeKeys = new Set(readClientCollectionKeys(rootDir));
+  if (!CORE_TYPES.includes(key) && !clientCodeKeys.has(key)) {
+    next.schemaDriven = true;
+  } else if (payload.schemaDriven !== undefined) {
+    next.schemaDriven = Boolean(payload.schemaDriven);
+  }
+
+  if (payload.icon && String(payload.icon).trim()) {
+    next.icon = String(payload.icon).trim();
+  }
+  if (isPlainObject(payload.labels)) {
+    const labels = Object.fromEntries(
+      Object.entries(payload.labels)
+        .filter(([, v]) => typeof v === 'string' && v.trim() !== '')
+        .map(([k, v]) => [assertSafeLocale(k), v.trim()])
+    );
+    if (Object.keys(labels).length > 0) next.labels = labels;
+  }
+  if (isPlainObject(payload.descriptions)) {
+    const descriptions = Object.fromEntries(
+      Object.entries(payload.descriptions)
+        .filter(([, v]) => typeof v === 'string' && v.trim() !== '')
+        .map(([k, v]) => [assertSafeLocale(k), v.trim()])
+    );
+    if (Object.keys(descriptions).length > 0) next.descriptions = descriptions;
+  }
+  if (payload.perPage !== undefined && payload.perPage !== '' && payload.perPage !== null) {
+    const perPage = Number(payload.perPage);
+    if (!Number.isInteger(perPage) || perPage < 1) {
+      throw new Error('perPage must be a positive integer.');
+    }
+    next.perPage = perPage;
+  }
+  if (payload.sortBy && String(payload.sortBy).trim()) {
+    next.sortBy = String(payload.sortBy).trim();
+  }
+  if (payload.sortOrder !== undefined && payload.sortOrder !== '' && payload.sortOrder !== null) {
+    if (!['asc', 'desc'].includes(payload.sortOrder)) {
+      throw new Error(`Invalid sortOrder "${payload.sortOrder}": expected "asc" or "desc".`);
+    }
+    next.sortOrder = payload.sortOrder;
+  }
+
+  if (isPlainObject(payload.card)) {
+    const card = {};
+    if (payload.card.layout && VALID_CARD_LAYOUTS.has(payload.card.layout)) {
+      card.layout = payload.card.layout;
+    }
+    if (payload.card.aspectRatio && VALID_ASPECT_RATIOS.has(payload.card.aspectRatio)) {
+      card.aspectRatio = payload.card.aspectRatio;
+    }
+    if (payload.card.badgeField && String(payload.card.badgeField).trim()) {
+      card.badgeField = String(payload.card.badgeField).trim();
+    }
+    if (payload.card.badgeLimit !== undefined && payload.card.badgeLimit !== '' && payload.card.badgeLimit !== null) {
+      const bl = Number(payload.card.badgeLimit);
+      if (!Number.isInteger(bl) || bl < 0 || bl > 10) {
+        throw new Error('card.badgeLimit must be an integer between 0 and 10.');
+      }
+      card.badgeLimit = bl;
+    }
+    if (Array.isArray(payload.card.metaFields) && payload.card.metaFields.length > 0) {
+      card.metaFields = payload.card.metaFields.map((s) => String(s).trim()).filter(Boolean);
+    }
+    if (Object.keys(card).length > 0) next.card = card;
+  }
+
+  if (isPlainObject(payload.search)) {
+    const search = { enabled: payload.search.enabled !== false };
+    if (Array.isArray(payload.search.fields) && payload.search.fields.length > 0) {
+      search.fields = payload.search.fields.map((s) => String(s).trim()).filter(Boolean);
+    }
+    if (isPlainObject(payload.search.placeholder)) {
+      const ph = Object.fromEntries(
+        Object.entries(payload.search.placeholder)
+          .filter(([, v]) => typeof v === 'string' && v.trim() !== '')
+          .map(([k, v]) => [assertSafeLocale(k), v.trim()])
+      );
+      if (Object.keys(ph).length > 0) search.placeholder = ph;
+    }
+    next.search = search;
+  }
+
+  const sanitizeLocalizedMap = (rawMap) => {
+    if (!isPlainObject(rawMap)) return undefined;
+    const out = Object.fromEntries(
+      Object.entries(rawMap)
+        .filter(([, v]) => typeof v === 'string' && v.trim() !== '')
+        .map(([k, v]) => [assertSafeLocale(k), v.trim()])
+    );
+    return Object.keys(out).length > 0 ? out : undefined;
+  };
+
+  if (Array.isArray(payload.fields)) {
+    const seenNames = new Set();
+    const seenParams = new Set();
+    const cleanedFields = [];
+
+    for (const rawField of payload.fields) {
+      if (!isPlainObject(rawField)) continue;
+      const name = String(rawField.name ?? '').trim();
+      if (!SAFE_FIELD_NAME_RE.test(name)) {
+        throw new Error(`Invalid field name "${name}": expected valid identifier.`);
+      }
+      if (seenNames.has(name)) {
+        throw new Error(`Duplicate field name "${name}" in content type "${key}".`);
+      }
+      seenNames.add(name);
+
+      const type = String(rawField.type ?? 'string');
+      if (!VALID_FIELD_TYPES.has(type)) {
+        throw new Error(`Invalid field type "${type}" on field "${name}".`);
+      }
+
+      const f = {
+        name,
+        type,
+        required: Boolean(rawField.required),
+        cms: rawField.cms !== false,
+      };
+      if (rawField.label && String(rawField.label).trim()) f.label = String(rawField.label).trim();
+      const fieldLabels = sanitizeLocalizedMap(rawField.labels);
+      if (fieldLabels) f.labels = fieldLabels;
+
+      if (type === 'number') {
+        if (rawField.min !== undefined && rawField.min !== '' && rawField.min !== null) {
+          const minVal = Number(rawField.min);
+          if (!Number.isFinite(minVal)) {
+            throw new Error(`Field "${name}" min "${rawField.min}" must be a finite number.`);
+          }
+          f.min = minVal;
+        }
+        if (rawField.max !== undefined && rawField.max !== '' && rawField.max !== null) {
+          const maxVal = Number(rawField.max);
+          if (!Number.isFinite(maxVal)) {
+            throw new Error(`Field "${name}" max "${rawField.max}" must be a finite number.`);
+          }
+          f.max = maxVal;
+        }
+        if (f.min !== undefined && f.max !== undefined && f.min > f.max) {
+          throw new Error(`Field "${name}" min (${f.min}) cannot exceed max (${f.max}).`);
+        }
+      }
+
+      if (type === 'enum') {
+        const opts = Array.isArray(rawField.options)
+          ? rawField.options.map((o) => String(o).trim()).filter(Boolean)
+          : String(rawField.options ?? '')
+              .split(',')
+              .map((o) => o.trim())
+              .filter(Boolean);
+        if (opts.length === 0) {
+          throw new Error(`Enum field "${name}" must define at least one option.`);
+        }
+        f.options = opts;
+        if (isPlainObject(rawField.optionLabels)) {
+          const cleanedOptLabels = {};
+          for (const [optKey, locMap] of Object.entries(rawField.optionLabels)) {
+            if (!opts.includes(optKey)) continue;
+            const cleanLocMap = sanitizeLocalizedMap(locMap);
+            if (cleanLocMap) cleanedOptLabels[optKey] = cleanLocMap;
+          }
+          if (Object.keys(cleanedOptLabels).length > 0) {
+            f.optionLabels = cleanedOptLabels;
+          }
+        }
+      }
+      if (rawField.default !== undefined && rawField.default !== '' && rawField.default !== null) {
+        if (type === 'number') {
+          const n = Number(rawField.default);
+          if (!Number.isFinite(n)) {
+            throw new Error(`Number field "${name}" default "${rawField.default}" must be finite.`);
+          }
+          if (f.min !== undefined && n < f.min) {
+            throw new Error(`Number field "${name}" default (${n}) is below min (${f.min}).`);
+          }
+          if (f.max !== undefined && n > f.max) {
+            throw new Error(`Number field "${name}" default (${n}) exceeds max (${f.max}).`);
+          }
+          f.default = n;
+        } else if (type === 'boolean') {
+          if (typeof rawField.default === 'boolean') {
+            f.default = rawField.default;
+          } else if (rawField.default === 'true' || rawField.default === 'false') {
+            f.default = rawField.default === 'true';
+          }
+        } else if (type === 'string[]' || type === 'taxonomy[]') {
+          f.default = Array.isArray(rawField.default)
+            ? rawField.default.map((x) => String(x).trim()).filter(Boolean)
+            : String(rawField.default)
+                .split(',')
+                .map((x) => x.trim())
+                .filter(Boolean);
+        } else {
+          const defStr = String(rawField.default);
+          if (type === 'enum' && f.options && !f.options.includes(defStr)) {
+            throw new Error(`Enum field "${name}" default "${defStr}" must be one of [${f.options.join(', ')}].`);
+          }
+          f.default = defStr;
+        }
+      }
+      if (rawField.searchable !== undefined) f.searchable = Boolean(rawField.searchable);
+      if (
+        rawField.showOnCard === true ||
+        rawField.showOnCard === false ||
+        ['badge', 'meta', 'subtitle'].includes(rawField.showOnCard)
+      ) {
+        f.showOnCard = rawField.showOnCard;
+      }
+      if (rawField.showOnEntry !== undefined) f.showOnEntry = Boolean(rawField.showOnEntry);
+
+      if (isPlainObject(rawField.filter) && rawField.filter.enabled !== false && rawField.filter.mode) {
+        if (!VALID_FILTER_MODES.has(rawField.filter.mode)) {
+          throw new Error(`Invalid filter mode "${rawField.filter.mode}" on field "${name}".`);
+        }
+        const param = rawField.filter.param
+          ? String(rawField.filter.param).trim()
+          : name === 'categories'
+            ? 'category'
+            : name === 'tags'
+              ? 'tag'
+              : name;
+        if (!FILTER_PARAM_RE.test(param)) {
+          throw new Error(`Invalid filter param "${param}" on field "${name}".`);
+        }
+        if (seenParams.has(param)) {
+          throw new Error(`Duplicate filter query param "${param}" on field "${name}".`);
+        }
+        seenParams.add(param);
+        const filterLabels = sanitizeLocalizedMap(rawField.filter.labels);
+        const filterAllLabel = sanitizeLocalizedMap(rawField.filter.allLabel);
+        const filterObj = {
+          enabled: true,
+          mode: rawField.filter.mode,
+          ...(rawField.filter.param ? { param } : {}),
+          ...(rawField.filter.label ? { label: String(rawField.filter.label).trim() } : {}),
+          ...(filterLabels ? { labels: filterLabels } : {}),
+          ...(filterAllLabel ? { allLabel: filterAllLabel } : {}),
+          ...(VALID_FILTER_SORTS.has(rawField.filter.sort) ? { sort: rawField.filter.sort } : {}),
+        };
+        f.filter = filterObj;
+      }
+
+      cleanedFields.push(f);
+    }
+    if (cleanedFields.length > 0) next.fields = cleanedFields;
+  }
+
+  return { key, config: next };
+}

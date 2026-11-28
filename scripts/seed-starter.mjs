@@ -9,7 +9,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { applyBlueprintToConfig, VALID_BLUEPRINTS } from './lib/blueprints.mjs';
-import { readCoreAndClientConfig, writeClientConfig } from './lib/config.mjs';
+import {
+  deepMergeConfig,
+  readClientConfig,
+  readCoreAndClientConfig,
+  readCoreConfig,
+  writeClientConfig,
+} from './lib/config.mjs';
+import { MINIMAL_CLIENT_NAV, resetClientHookFiles } from './lib/client-templates.mjs';
 import { compileMessages } from './lib/compile-messages.mjs';
 import { syncCollections } from './content-sync.mjs';
 import {
@@ -31,7 +38,16 @@ const blueprintKey = blueprintArg ? blueprintArg.slice('--blueprint='.length).tr
 const isClean = args.has('--clean');
 const force = args.has('--force') || args.has('--yes');
 
-const selectiveFlags = ['--pages', '--blog', '--projects', '--assets', '--nav', '--messages'];
+const selectiveFlags = [
+  '--pages',
+  '--blog',
+  '--projects',
+  '--assets',
+  '--nav',
+  '--messages',
+  '--config',
+  '--hooks',
+];
 const hasSelective = selectiveFlags.some((flag) => args.has(flag));
 const seedAll = args.has('--all') || !hasSelective;
 
@@ -41,47 +57,8 @@ const wantProjects = seedAll || args.has('--projects');
 const wantAssets = seedAll || args.has('--assets');
 const wantNav = seedAll || args.has('--nav');
 const wantMessages = seedAll || args.has('--messages');
-
-const MINIMAL_CLIENT_NAV = `import type { Locale } from '@/i18n/locales';
-import type { FooterColumn, NavItem, NavContext } from '@/libs/config/navigation';
-import * as m from '@/paraglide/messages';
-
-export interface ClientPageNavItem {
-  readonly group: string;
-  readonly icon: string;
-  readonly label: (locale: Locale) => string;
-}
-
-/**
- * Pages listed in the primary header, mobile drawer, and footer pages column.
- * A page only renders once at least one published translation exists for the active locale.
- */
-export const CLIENT_PAGE_ITEMS: readonly ClientPageNavItem[] = [
-  { group: 'home', icon: 'home', label: (locale: Locale) => m.nav_home({}, { locale }) },
-];
-
-/**
- * Optional client-owned primary navigation items appended after content types
- * (for example custom dropdowns or anchor links).
- */
-export async function getClientPrimaryExtras(_ctx: NavContext): Promise<NavItem[]> {
-  return [];
-}
-
-/**
- * Optional extra footer columns appended alongside generated footer columns.
- */
-export async function getClientFooterColumns(_ctx: NavContext): Promise<FooterColumn[]> {
-  return [];
-}
-
-/**
- * Optional legal links rendered in the bottom footer bar.
- */
-export async function getClientLegalNavigation(_ctx: NavContext): Promise<NavItem[]> {
-  return [];
-}
-`;
+const wantConfig = seedAll || args.has('--config');
+const wantHooks = seedAll || args.has('--hooks');
 
 function listDirNames(dirPath) {
   if (!fs.existsSync(dirPath)) return [];
@@ -183,6 +160,22 @@ if (isClean) {
   if (wantNav) {
     fs.writeFileSync(path.join(rootDir, 'client', 'navigation.ts'), MINIMAL_CLIENT_NAV, 'utf-8');
   }
+  if (wantHooks) {
+    resetClientHookFiles(rootDir);
+  }
+  if (wantConfig) {
+    const clientCfg = readClientConfig(rootDir);
+    if (clientCfg?.ui && 'topBanner' in clientCfg.ui) {
+      delete clientCfg.ui.topBanner;
+      if (Object.keys(clientCfg.ui).length === 0) {
+        delete clientCfg.ui;
+      }
+      writeClientConfig(deepMergeConfig(readCoreConfig(rootDir), clientCfg), {
+        rootDir,
+        sparse: true,
+      });
+    }
+  }
   if (wantMessages) {
     cleanStarterMessages(locales);
   }
@@ -219,6 +212,19 @@ if (wantMessages) {
 
 if (wantNav) {
   fs.copyFileSync(path.join(starterDir, 'navigation.ts'), path.join(rootDir, 'client', 'navigation.ts'));
+}
+
+const starterConfigPath = path.join(starterDir, 'config.json');
+if (wantConfig && fs.existsSync(starterConfigPath)) {
+  const starterCfg = JSON.parse(fs.readFileSync(starterConfigPath, 'utf-8'));
+  const currentClient = readClientConfig(rootDir);
+  const nextClient = force
+    ? deepMergeConfig(currentClient, starterCfg)
+    : deepMergeConfig(starterCfg, currentClient);
+  writeClientConfig(deepMergeConfig(readCoreConfig(rootDir), nextClient), {
+    rootDir,
+    sparse: true,
+  });
 }
 
 if (blueprintKey) {

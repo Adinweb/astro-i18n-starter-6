@@ -12,6 +12,7 @@ import path from 'node:path';
 import readline from 'node:readline';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { resetClientHookFiles } from './lib/client-templates.mjs';
 import { clientConfigPathFor, cmsConfigPathFor } from './lib/config.mjs';
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -59,6 +60,8 @@ for (const relDir of ['deploy', path.join('public', 'brand')]) {
   fs.rmSync(path.join(rootDir, relDir), { recursive: true, force: true });
 }
 
+resetClientHookFiles(rootDir);
+
 if (cleanAiStudio) {
   fs.rmSync(path.join(rootDir, 'public', 'assets', 'aistudio'), { recursive: true, force: true });
 }
@@ -71,6 +74,7 @@ if (cleanStarter) {
 }
 
 console.log('✅ Reset client/config.json and client/cms.json to `{}`.');
+console.log('✅ Restored clean client/styles.css, LayoutHooks.astro, and CollectionHooks.astro templates.');
 console.log('✅ Cleaned generated deploy/ and public/brand/ artifacts.');
 if (cleanAiStudio) {
   console.log('✅ Removed dev-only public/assets/aistudio/ reference folder.');

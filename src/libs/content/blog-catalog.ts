@@ -28,10 +28,13 @@ export async function buildSerializedBlogCatalog(
     for (const post of posts) {
       const { title, description, image, categories, tags, publishedAt } = post.data;
       const resolvedImage = await resolveAssetImage(image);
-      const { src: coverSrc, width: coverWidth, height: coverHeight } = await resolveCatalogCover(
-        resolvedImage,
-        getImage
-      );
+      const {
+        src: coverSrc,
+        srcSet: coverSrcSet,
+        sizes: coverSizes,
+        width: coverWidth,
+        height: coverHeight,
+      } = await resolveCatalogCover(resolvedImage, getImage);
 
       const visibleTags = tags.slice(0, 2);
       const readingTime = getReadingTime(post.body);
@@ -42,6 +45,8 @@ export async function buildSerializedBlogCatalog(
         title,
         description: description ?? '',
         coverSrc,
+        coverSrcSet,
+        coverSizes,
         coverWidth,
         coverHeight,
         categoryLabel: categories[0] ? getCategoryLabel(categories[0], locale) : null,

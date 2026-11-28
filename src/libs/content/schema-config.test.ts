@@ -224,5 +224,42 @@ describe('src/libs/content/schema-config.ts & collection browser integration', (
     expect(disabledBuiltIns).not.toContain('- name: blog');
     expect(disabledBuiltIns).not.toContain('- name: projects');
     expect(disabledBuiltIns).toContain('- name: gallery');
+
+    // Dynamic locales update topBanner.badgeByLocale & stacked items[*].badgeByLocale automatically
+    const withGerman = buildSyncedPagesYml(
+      existingPagesYml,
+      [
+        { key: 'pages', enabled: true },
+        { key: 'blog', enabled: true },
+        { key: 'projects', enabled: true },
+      ],
+      {
+        defaultLocale: 'en',
+        locales: ['en', 'fa', 'de'],
+        metadata: { en: { name: 'English' }, fa: { name: 'فارسی' }, de: { name: 'Deutsch' } },
+      }
+    );
+    expect(withGerman).toContain('- name: de');
+    expect(withGerman).toContain('label: German (de)');
+    expect(withGerman).toContain('- name: items');
+  });
+
+  it('unifies BlogIndexView onto CollectionBrowser engine with full catalog totals and deterministic sorting', () => {
+    const blogIndexSrc = fs.readFileSync(path.join(rootDir, 'src/views/BlogIndexView.astro'), 'utf-8');
+    const browserSrc = fs.readFileSync(path.join(rootDir, 'src/components/CollectionBrowser.astro'), 'utf-8');
+    expect(blogIndexSrc).toContain('<CollectionBrowser');
+    expect(blogIndexSrc).toContain('collection="blog"');
+    expect(browserSrc).toContain('data-total={String(published.length)}');
+    expect(browserSrc).toContain('coverSrcSet');
+    expect(browserSrc).toContain('data-icon-template="globe"');
+
+    // Equal publishedAt breaks ties deterministically by entry id
+    const blogConfig = { key: 'blog', ...resolveCollectionSchema('blog') };
+    const tied = [
+      { id: 'zeta/en', data: { slug: 'zeta', publishedAt: new Date('2026-01-01T00:00:00Z') } },
+      { id: 'alpha/en', data: { slug: 'alpha', publishedAt: new Date('2026-01-01T00:00:00Z') } },
+    ];
+    const sorted = sortCollectionEntries(tied, blogConfig, 'en');
+    expect(sorted.map((item) => item.id)).toEqual(['alpha/en', 'zeta/en']);
   });
 });

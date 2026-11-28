@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, it, expect } from 'vitest';
 import {
   siteConfig,
@@ -139,13 +142,22 @@ describe('src/libs/config/app.ts', () => {
       expect(() =>
         topBannerConfigSchema.parse({ items: [{ id: 'too-short', heightPx: 10 }] })
       ).toThrow();
-      expect(appConfig.ui.topBanner.items).toHaveLength(2);
-      expect(appConfig.ui.topBanner.items[0]).toMatchObject({
+      expect(appConfig.ui.topBanner.enabled).toBe(false);
+      expect(appConfig.ui.topBanner.items).toEqual([]);
+
+      const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+      const starterCfg = JSON.parse(
+        fs.readFileSync(path.join(repoRoot, 'starter-kit', 'config.json'), 'utf-8')
+      ) as { ui: { topBanner: unknown } };
+      const parsedStarterBanner = topBannerConfigSchema.parse(starterCfg.ui.topBanner);
+      expect(parsedStarterBanner.enabled).toBe(true);
+      expect(parsedStarterBanner.items).toHaveLength(2);
+      expect(parsedStarterBanner.items[0]).toMatchObject({
         id: 'site-notice',
         heightPx: 40,
         dismissible: false,
       });
-      expect(appConfig.ui.topBanner.items[1]).toMatchObject({
+      expect(parsedStarterBanner.items[1]).toMatchObject({
         id: 'site-announcement',
         heightPx: 32,
         dismissible: true,
@@ -167,7 +179,13 @@ describe('src/libs/config/app.ts', () => {
         smoothScrollLerp: 0.125,
       });
 
-      expect(appConfig.ui.topBanner.enabled).toBe(true);
+      expect(appConfig.brand.socialCardMode).toBe('branded');
+      expect(
+        appConfigSchema.shape.brand.parse({
+          ...appConfig.brand,
+          socialCardMode: undefined,
+        }).socialCardMode
+      ).toBe('branded');
       expect(appConfig.ui.motion.revealDelayMs).toBe(0);
       expect(appConfig.ui.motion.revealDurationMs).toBe(1600);
 

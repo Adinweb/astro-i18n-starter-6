@@ -9,8 +9,14 @@ import type { getImage } from 'astro:assets';
  */
 export type ContentImage = ImageMetadata | string;
 
+const DEFAULT_CATALOG_COVER_WIDTHS = [320, 480, 640, 800] as const;
+const DEFAULT_CATALOG_COVER_SIZES =
+  '(min-width: 1280px) 390px, (min-width: 1024px) 31vw, (min-width: 640px) 46vw, 94vw';
+
 export interface CatalogCoverResolution {
   src: string | null;
+  srcSet: string | null;
+  sizes: string | null;
   width: number | null;
   height: number | null;
 }
@@ -54,51 +60,78 @@ export function resolveContentImageUrl(
 /**
  * Shared cover-image resolver for serialized JSON catalogs (`/api/blog-posts*.json`
  * and `/api/collections/.../*.json`). Optimizes Astro `ImageMetadata` covers to
- * WebP and preserves `/uploads/...` or external string URLs cleanly.
+ * responsive WebP variants (`src` + `srcSet` + `sizes`) and preserves `/uploads/...`
+ * or external string URLs cleanly.
  */
 export async function resolveCatalogCover(
   rawImage: unknown,
   getImageFn: typeof getImage,
-  maxWidth = 800
+  maxWidth = 800,
+  widths: readonly number[] = DEFAULT_CATALOG_COVER_WIDTHS
 ): Promise<CatalogCoverResolution> {
   if (!rawImage) {
-    return { src: null, width: null, height: null };
+    return { src: null, srcSet: null, sizes: null, width: null, height: null };
   }
 
   if (typeof rawImage === 'string') {
     const trimmed = rawImage.trim();
     return {
       src: trimmed || null,
+      srcSet: null,
+      sizes: null,
       width: null,
       height: null,
     };
   }
 
   if (!isImageMetadata(rawImage)) {
-    return { src: null, width: null, height: null };
+    return { src: null, srcSet: null, sizes: null, width: null, height: null };
   }
 
   if (rawImage.format === 'svg') {
     return {
       src: rawImage.src,
+      srcSet: null,
+      sizes: null,
       width: rawImage.width || null,
       height: rawImage.height || null,
     };
   }
 
-  const targetWidth = Math.min(maxWidth, rawImage.width);
-  const optimized = await getImageFn({
-    src: rawImage,
-    width: targetWidth,
-    format: 'webp',
-    quality: 75,
-  });
+  const cappedMaxWidth = Math.min(maxWidth, rawImage.width);
+  const candidateTargets = widths.filter((w) => w > 0 && w <= cappedMaxWidth);
+  const responsiveWidths = computeWidths(
+    { ...rawImage, width: cappedMaxWidth },
+    candidateTargets
+  );
+
+  const optimizedVariants = await Promise.all(
+    responsiveWidths.map(async (width) => {
+      const optimized = await getImageFn({
+        src: rawImage,
+        width,
+        format: 'webp',
+        quality: 75,
+      });
+      return {
+        width,
+        src: optimized.src,
+        attrWidth: Number(optimized.attributes.width) || width,
+        attrHeight:
+          Number(optimized.attributes.height) ||
+          Math.round((width * rawImage.height) / rawImage.width),
+      };
+    })
+  );
+
+  const largest = optimizedVariants[optimizedVariants.length - 1];
+  const srcSet = optimizedVariants.map((variant) => `${variant.src} ${variant.width}w`).join(', ');
 
   return {
-    src: optimized.src,
-    width: Number(optimized.attributes.width) || targetWidth,
-    height:
-      Number(optimized.attributes.height) ||
-      Math.round((targetWidth * rawImage.height) / rawImage.width),
+    src: largest.src,
+    srcSet,
+    sizes: DEFAULT_CATALOG_COVER_SIZES,
+    width: largest.attrWidth,
+    height: largest.attrHeight,
   };
 }

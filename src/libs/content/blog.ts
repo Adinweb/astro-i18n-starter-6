@@ -20,6 +20,8 @@ export interface SerializedBlogPost {
   title: string;
   description: string;
   coverSrc: string | null;
+  coverSrcSet?: string | null;
+  coverSizes?: string | null;
   coverWidth: number | null;
   coverHeight: number | null;
   categoryLabel: string | null;

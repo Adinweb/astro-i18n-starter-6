@@ -187,6 +187,7 @@ describe('Nested YAML Frontmatter & Agent DX Automation Tools', () => {
       const checkRes = generateBlocksApi({ rootDir: repoRoot, check: true });
       expect(checkRes.overBudget).toBe(false);
       expect(checkRes.changed).toBe(false);
+      expect(checkRes.bytes).toBeLessThan(MAX_BLOCKS_API_BYTES - 1024);
     });
 
     it('keeps ALL_SECTION_BLOCK_NAMES and AST arraySchemas in lockstep with Astro components', () => {

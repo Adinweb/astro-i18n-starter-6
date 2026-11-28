@@ -245,55 +245,7 @@ const regionLabel = m.site_top_banner_region_label({}, { locale: activeLocale })
 }
 
 <script>
-  import { parseScheduleBound } from '@/libs/config/schedule';
-
-  function isBannerDismissed(banner: HTMLElement, nowMs: number): boolean {
-    if (banner.dataset.dismissible !== 'true') return false;
-    const id = banner.dataset.topBannerId || 'site-announcement';
-    const mode = banner.dataset.dismissMode === 'persistent' ? 'persistent' : 'session';
-    const version = Number(banner.dataset.dismissVersion || '1') || 1;
-    const ttlDays = Number(banner.dataset.dismissTtlDays || '0') || 0;
-    const key = `top-banner-dismissed:${id}`;
-
-    try {
-      const store = mode === 'persistent' ? window.localStorage : window.sessionStorage;
-      const raw = store.getItem(key);
-      if (!raw) return false;
-      if (raw === 'true' && mode === 'session' && version === 1) return true;
-      const parsed = JSON.parse(raw) as { version?: number; dismissedAt?: number };
-      if (parsed.version !== version) {
-        store.removeItem(key);
-        return false;
-      }
-      if (mode === 'persistent' && ttlDays > 0) {
-        const elapsed = nowMs - Number(parsed.dismissedAt || 0);
-        if (!Number.isFinite(elapsed) || elapsed >= ttlDays * 86_400_000) {
-          store.removeItem(key);
-          return false;
-        }
-      }
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
-  function syncSiteTopBannersState(root: Document = document) {
-    const nowMs = Date.now();
-    root.querySelectorAll<HTMLElement>('[data-site-top-banner]').forEach((banner) => {
-      const startMs = parseScheduleBound(banner.dataset.startsAt, 'start');
-      const endMs = parseScheduleBound(banner.dataset.endsAt, 'end');
-      if (startMs !== null && nowMs < startMs) {
-        banner.hidden = true;
-        return;
-      }
-      if (endMs !== null && nowMs >= endMs) {
-        banner.hidden = true;
-        return;
-      }
-      banner.hidden = isBannerDismissed(banner, nowMs);
-    });
-  }
+  import { dismissSiteTopBanner, syncSiteTopBannersState } from '@/libs/ui/top-banner-runtime';
 
   function initSiteTopBanners() {
     syncSiteTopBannersState(document);
@@ -304,20 +256,7 @@ const regionLabel = m.site_top_banner_region_label({}, { locale: activeLocale })
       closeBtn.dataset.bound = 'true';
 
       closeBtn.addEventListener('click', () => {
-        const id = banner.dataset.topBannerId || 'site-announcement';
-        const mode = banner.dataset.dismissMode === 'persistent' ? 'persistent' : 'session';
-        const version = Number(banner.dataset.dismissVersion || '1') || 1;
-        banner.hidden = true;
-        try {
-          const store = mode === 'persistent' ? window.localStorage : window.sessionStorage;
-          store.setItem(
-            `top-banner-dismissed:${id}`,
-            JSON.stringify({ version, dismissedAt: Date.now() })
-          );
-        } catch {
-          // ignore storage errors
-        }
-        document.dispatchEvent(new CustomEvent('app:top-banner-change'));
+        dismissSiteTopBanner(banner);
       });
     });
 

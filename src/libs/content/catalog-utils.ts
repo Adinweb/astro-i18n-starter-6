@@ -34,7 +34,7 @@ function compareFieldValues(aVal: unknown, bVal: unknown, locale: Locale): numbe
   return String(aVal).localeCompare(String(bVal), locale);
 }
 
-export function sortCollectionEntries<T extends { data: Record<string, unknown> }>(
+export function sortCollectionEntries<T extends { id?: string; data: Record<string, unknown> }>(
   entries: T[],
   typeConfig: Pick<ContentTypeConfig, 'sortBy' | 'sortOrder'>,
   locale: Locale
@@ -51,6 +51,9 @@ export function sortCollectionEntries<T extends { data: Record<string, unknown> 
         if (bVal === undefined || bVal === null) return -1;
         const cmp = compareFieldValues(aVal, bVal, locale);
         if (cmp !== 0) return cmp * direction;
+      }
+      if (sortBy === 'publishedAt' && a.id && b.id) {
+        return a.id.localeCompare(b.id);
       }
     }
     return String(a.data.title ?? '').localeCompare(String(b.data.title ?? ''), locale);
@@ -109,6 +112,8 @@ export function formatEntryFieldForDisplay(
 
 export interface CoverResolution {
   src: string | null;
+  srcSet?: string | null;
+  sizes?: string | null;
   width: number | null;
   height: number | null;
 }
@@ -144,7 +149,7 @@ export async function serializeCollectionEntries(
       const cover: CoverResolution =
         data.image && resolveCover
           ? await resolveCover(data.image)
-          : { src: null, width: null, height: null };
+          : { src: null, srcSet: null, sizes: null, width: null, height: null };
 
       const values: Record<string, unknown> = {};
       const haystackParts: Array<string | number | boolean | undefined | null> = [title, description];
@@ -221,6 +226,8 @@ export async function serializeCollectionEntries(
         title,
         description,
         coverSrc: cover.src,
+        coverSrcSet: cover.srcSet ?? null,
+        coverSizes: cover.sizes ?? null,
         coverWidth: cover.width,
         coverHeight: cover.height,
         categories,

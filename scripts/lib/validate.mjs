@@ -1,28 +1,89 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import {
+  COLLECTION_KEY_RE,
+  CUSTOM_OG_FONT_EXTS,
+  PLACEHOLDER_SITE_URL_PATTERN,
+  PLACEHOLDER_SOCIAL_URL_PATTERN,
+  SAFE_GROUP_RE,
+  SAFE_LOCALE_RE,
+} from './schema-rules.mjs';
 
-/**
- * Argument validation shared by the content and language CLIs.
- *
- * Several commands turn a positional argument into a path (`src/content/<collection>/<key>`,
- * `messages/<locale>.json`) and then delete it. Without validation, a key such as
- * `../blog` escapes the collection and `remove:post ../pages` deletes the whole
- * pages collection. These guards keep every derived path inside the directory it
- * is supposed to describe.
- */
-
-/**
- * Entry keys are folder names of a content group. They allow Unicode letters and
- * digits so localized group keys keep working, but never a path separator, dot,
- * or `..` segment.
- */
-const ENTRY_KEY_PATTERN = /^[\p{L}\p{N}][\p{L}\p{N}_-]*$/u;
-
-/** Collection arguments name a directory directly under `src/content`. */
-const COLLECTION_PATTERN = /^[a-z][a-z0-9-]*$/;
-
-/** BCP-47-ish locale codes: `en`, `fa`, `pt-BR`, `zh-Hant-TW`. */
-const LOCALE_PATTERN = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/;
+export {
+  ALLOWED_ASSET_EXTS,
+  ALLOWED_LOGO_MIMES,
+  ALLOWED_UPLOAD_ASSET_MIMES,
+  API_PROVIDERS,
+  ASPECT_RATIOS,
+  BRAND_PRESET_KEYS,
+  BUSINESS_TYPES,
+  CARD_LAYOUTS,
+  CLARITY_ID_RE,
+  COLLECTION_BASE_RE,
+  COLLECTION_KEY_RE,
+  COOKIE_KEY_RE,
+  CUSTOM_OG_FONT_EXTS,
+  EMAIL_RE,
+  FIELD_TYPES,
+  FILTER_MODES,
+  FILTER_PARAM_RE,
+  FILTER_SORTS,
+  FONT_PRESET_KEYS,
+  FOOTER_SLOT_MODES,
+  GA4_ID_RE,
+  GTM_ID_RE,
+  HEX_COLOR_RE,
+  ITEM_CHILDREN_DISPLAY_MODES,
+  MENU_DISPLAY_MODES,
+  MOTION_MOBILE_BEHAVIORS,
+  PLACEHOLDER_SITE_URL_PATTERN,
+  PLACEHOLDER_SOCIAL_URL_PATTERN,
+  QUICK_CONTACT_CHANNELS,
+  RTL_FONT_PRESET_KEYS,
+  SAFE_FIELD_NAME_RE,
+  SAFE_GROUP_RE,
+  SAFE_I18N_KEY_RE,
+  SAFE_KEY_RE,
+  SAFE_LOCALE_RE,
+  SAFE_MENU_ID_RE,
+  SAFE_PKG_NAME_RE,
+  SLUG_PART_RE,
+  SOCIAL_CARD_MODES,
+  TAXONOMY_KEY_RE,
+  THEME_MODES,
+  TOP_BANNER_DISMISS_MODES,
+  TOP_BANNER_VARIANTS,
+  UUID_RE,
+  VALID_API_PROVIDERS,
+  VALID_ASPECT_RATIOS,
+  VALID_BANNER_DISMISS_MODES,
+  VALID_BANNER_VARIANTS,
+  VALID_BUSINESS_TYPES,
+  VALID_CARD_LAYOUTS,
+  VALID_CONTAINER_VALUES,
+  VALID_FIELD_TYPES,
+  VALID_FILTER_MODES,
+  VALID_FILTER_SORTS,
+  VALID_FOOTER_SLOT_MODES,
+  VALID_HERO_VALUES,
+  VALID_ITEM_CHILDREN_DISPLAY,
+  VALID_LOGO_EXTS,
+  VALID_MENU_DISPLAY_MODES,
+  VALID_MOBILE_BEHAVIORS,
+  VALID_QUICK_CONTACT_CHANNELS,
+  VALID_ROBOTS_POLICIES,
+  VALID_SOCIAL_CARD_MODES,
+  VALID_THEME_MODES,
+  assertSafeGroupKey,
+  assertSafeKey,
+  assertSafeLocale,
+  assertValidHttpUrl,
+  collectHttpUrlError,
+  isPlainObject,
+  isUnsafeProtocolHref,
+  isValidPageSlug,
+  isValidSlug,
+} from './schema-rules.mjs';
 
 /**
  * @param {string} value
@@ -31,7 +92,7 @@ const LOCALE_PATTERN = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/;
  */
 export function entryKeyError(value, label = 'entry key') {
   if (!value) return `❌ Missing ${label}.`;
-  if (!ENTRY_KEY_PATTERN.test(value)) {
+  if (!SAFE_GROUP_RE.test(value)) {
     return (
       `❌ Invalid ${label} "${value}". Use letters, digits, hyphens, or underscores — ` +
       'no slashes, dots, or ".." segments.'
@@ -46,7 +107,7 @@ export function entryKeyError(value, label = 'entry key') {
  */
 export function collectionError(value) {
   if (!value) return '❌ Missing collection name.';
-  if (!COLLECTION_PATTERN.test(value)) {
+  if (!COLLECTION_KEY_RE.test(value)) {
     return `❌ Invalid collection "${value}". Use lowercase letters, digits, and hyphens.`;
   }
   return null;
@@ -59,20 +120,11 @@ export function collectionError(value) {
  */
 export function localeCodeError(value, label = 'locale') {
   if (!value) return `❌ Missing ${label}.`;
-  if (!LOCALE_PATTERN.test(value)) {
+  if (!SAFE_LOCALE_RE.test(value)) {
     return `❌ Invalid ${label} "${value}". Use a locale code such as "en", "fa", or "pt-BR".`;
   }
   return null;
 }
-
-export const PLACEHOLDER_SOCIAL_URL_PATTERN =
-  /(?:example\.com|(?:github|twitter|x|instagram|linkedin|youtube|facebook)\.com(?:\/in)?\/?$|t\.me\/?$|your[-_]?handle|username)/i;
-
-export const PLACEHOLDER_SITE_URL_PATTERN =
-  /(?:^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(?:\/|$)|(?:^|[./])example\.(?:com|org|net)(?:[:/?#]|$)|\.example(?:[:/?#]|$))/i;
-
-export const VALID_ROBOTS_POLICIES = ['index', 'staging-noindex'];
-const CUSTOM_OG_FONT_EXTS = new Set(['.ttf', '.otf', '.woff2']);
 
 /**
  * @param {unknown} value

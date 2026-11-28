@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  applyCollectionChipClick,
   buildCollectionFilterQuery,
   buildCollectionSearchHaystack,
   buildGenericCollectionFilterQuery,
@@ -10,6 +11,7 @@ import {
   parseCollectionFilterPage,
   parseCollectionFilters,
   parseGenericCollectionFilters,
+  type GenericFilterState,
 } from './collection-filters';
 import type { GenericFilterFieldDef } from './schema-config';
 
@@ -105,4 +107,40 @@ describe('src/libs/content/collection-filters.ts', () => {
     ).toBe(false);
     expect(hasActiveGenericCollectionFilters({ query: '', values: {} })).toBe(false);
   });
+
+  it('toggles both single-select and multi-select filter chips off on repeated click', () => {
+    const state: GenericFilterState = { query: '', values: {} };
+
+    // Clicking "All" when nothing is selected is a no-op
+    expect(applyCollectionChipClick(state, 'categories', 'single', '')).toBe(false);
+    expect(state.values).toEqual({});
+
+    // Select a single category
+    expect(applyCollectionChipClick(state, 'categories', 'single', 'engineering')).toBe(true);
+    expect(state.values.categories).toBe('engineering');
+
+    // Switch to another single category directly
+    expect(applyCollectionChipClick(state, 'categories', 'single', 'guides')).toBe(true);
+    expect(state.values.categories).toBe('guides');
+
+    // Clicking the currently active single category toggles it back off
+    expect(applyCollectionChipClick(state, 'categories', 'single', 'guides')).toBe(true);
+    expect(state.values.categories).toBeUndefined();
+
+    // Selecting then clicking "All" clears single category
+    expect(applyCollectionChipClick(state, 'categories', 'single', 'engineering')).toBe(true);
+    expect(applyCollectionChipClick(state, 'categories', 'single', '')).toBe(true);
+    expect(state.values.categories).toBeUndefined();
+
+    // Multi-select mode remains additive and toggles individual values
+    expect(applyCollectionChipClick(state, 'tags', 'multi', '')).toBe(false);
+    expect(applyCollectionChipClick(state, 'tags', 'multi', 'astro')).toBe(true);
+    expect(applyCollectionChipClick(state, 'tags', 'multi', 'rtl')).toBe(true);
+    expect(state.values.tags).toEqual(['astro', 'rtl']);
+    expect(applyCollectionChipClick(state, 'tags', 'multi', 'astro')).toBe(true);
+    expect(state.values.tags).toEqual(['rtl']);
+    expect(applyCollectionChipClick(state, 'tags', 'multi', 'rtl')).toBe(true);
+    expect(state.values.tags).toBeUndefined();
+  });
 });
+

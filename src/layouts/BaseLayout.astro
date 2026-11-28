@@ -10,6 +10,7 @@ import { buildBrandThemeCss } from '@/libs/config/theme';
 import { buildOrganizationSchema } from '@/libs/content/schema';
 import { resolveLocalizedSiteName } from '@/libs/content/seo';
 import type { SocialCardContext } from '@/libs/content/social';
+import { TOP_BANNER_PREPAINT_INLINE_SCRIPT } from '@/libs/ui/top-banner-runtime';
 import * as m from '@/paraglide/messages';
 import Seo from '@/components/Seo.astro';
 import SiteTopBanner from '@/components/SiteTopBanner.astro';
@@ -80,6 +81,10 @@ interface Props {
   prevUrl?: string;
   /** URL of the next page of a paginated listing. */
   nextUrl?: string;
+  /** Optional custom Atom feed path (for example `/rss/projects.xml`). */
+  feedHref?: string;
+  /** Optional custom Atom feed title. */
+  feedTitle?: string;
 }
 
 const {
@@ -104,6 +109,8 @@ const {
   schema,
   prevUrl,
   nextUrl,
+  feedHref,
+  feedTitle,
 } = Astro.props;
 
 const meta = getLocaleMeta(locale);
@@ -328,6 +335,8 @@ const structuredData = schema ?? [
       noindex={noindex}
       prevUrl={prevUrl}
       nextUrl={nextUrl}
+      feedHref={feedHref}
+      feedTitle={feedTitle}
     />
     <LayoutHooks slot="head" locale={locale} url={url} />
   </head>
@@ -353,72 +362,7 @@ const structuredData = schema ?? [
       <SiteTopBanner locale={locale} url={url} />
       <LayoutHooks slot="top-banner" locale={locale} url={url} />
     </div>
-    <script is:inline>
-      (function () {
-        var DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/;
-        function parseBound(value, bound) {
-          if (!value) return null;
-          var trimmed = String(value).trim();
-          if (!trimmed) return null;
-          var target = DATE_ONLY_RE.test(trimmed)
-            ? bound === 'start'
-              ? trimmed + 'T00:00:00.000Z'
-              : trimmed + 'T23:59:59.999Z'
-            : trimmed;
-          var ms = Date.parse(target);
-          return isFinite(ms) ? ms : null;
-        }
-        try {
-          var nowMs = Date.now();
-          document.querySelectorAll('[data-site-top-banner]').forEach(function (el) {
-            var startMs = parseBound(el.getAttribute('data-starts-at'), 'start');
-            var endMs = parseBound(el.getAttribute('data-ends-at'), 'end');
-            if ((startMs !== null && nowMs < startMs) || (endMs !== null && nowMs >= endMs)) {
-              el.hidden = true;
-              return;
-            }
-            if (el.getAttribute('data-dismissible') !== 'true') {
-              el.hidden = false;
-              return;
-            }
-            var id = el.getAttribute('data-top-banner-id') || 'site-announcement';
-            var mode = el.getAttribute('data-dismiss-mode') === 'persistent' ? 'persistent' : 'session';
-            var version = Number(el.getAttribute('data-dismiss-version') || '1') || 1;
-            var ttlDays = Number(el.getAttribute('data-dismiss-ttl-days') || '0') || 0;
-            var key = 'top-banner-dismissed:' + id;
-            var store = mode === 'persistent' ? window.localStorage : window.sessionStorage;
-            var raw = store.getItem(key);
-            if (!raw) {
-              el.hidden = false;
-              return;
-            }
-            if (raw === 'true' && mode === 'session' && version === 1) {
-              el.hidden = true;
-              return;
-            }
-            try {
-              var parsed = JSON.parse(raw);
-              if (parsed.version !== version) {
-                store.removeItem(key);
-                el.hidden = false;
-                return;
-              }
-              if (mode === 'persistent' && ttlDays > 0) {
-                var elapsed = nowMs - Number(parsed.dismissedAt || 0);
-                if (!isFinite(elapsed) || elapsed >= ttlDays * 86400000) {
-                  store.removeItem(key);
-                  el.hidden = false;
-                  return;
-                }
-              }
-              el.hidden = true;
-            } catch (_) {
-              el.hidden = false;
-            }
-          });
-        } catch (_) {}
-      })();
-    </script>
+    <script is:inline set:html={TOP_BANNER_PREPAINT_INLINE_SCRIPT} />
 
     <div
       data-header-anchor

@@ -3,12 +3,12 @@ import type { Locale } from '@/i18n/locales';
 import { getPathname, localizeHref, stripLocale, withTrailingSlash } from '@/i18n/paths';
 import { humanizeKey } from '@/libs/content/blog';
 import { getHomeHref, getPageUrl } from '@/libs/content/service';
+import { lookupCatalog } from '@/i18n/catalog';
 import {
   getContentTypeIndexHref,
   getContentTypeLabel,
   getIndexedContentTypes,
   getNavigableContentTypes,
-  lookupCatalog,
 } from '@/libs/content/types';
 import {
   siteConfig,

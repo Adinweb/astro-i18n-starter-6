@@ -5,8 +5,10 @@ import PageHeader from '@/components/PageHeader.astro';
 import {
   buildBreadcrumbSchema,
   getBreadcrumbs,
+  getCollectionFeedHref,
   getCollectionPageHref,
   getHomeHref,
+  isCollectionFeedEnabled,
 } from '@/libs/content/service';
 import {
   getContentType,
@@ -76,6 +78,12 @@ const previousHref = page > 1 ? pageHref(page - 1) : undefined;
 const nextHref = page < totalPages ? pageHref(page + 1) : undefined;
 const meta = getLocaleMeta(locale);
 const localizedSiteName = resolveLocalizedSiteName(siteConfig, locale, m.site_name({}, { locale }));
+const collectionFeedHref = isCollectionFeedEnabled(contentType)
+  ? getCollectionFeedHref(contentType, locale)
+  : undefined;
+const collectionFeedTitle = collectionFeedHref
+  ? `${localizedSiteName} — ${baseTitle} (${meta.name})`
+  : undefined;
 
 const indexSchema = [
   {
@@ -131,6 +139,8 @@ const ogContext: SocialCardContext = {
   switcherAlternates={switcherAlternates}
   prevUrl={previousHref}
   nextUrl={nextHref}
+  feedHref={collectionFeedHref}
+  feedTitle={collectionFeedTitle}
 >
   <PageHeader title={baseTitle} description={description} locale={locale} breadcrumbs={breadcrumbs} />
 

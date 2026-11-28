@@ -1,0 +1,290 @@
+// @ts-check
+/**
+ * Zero-dependency validation constants, regexes, enum tuples, and pure guards
+ * shared across runtime schemas (`src/libs/config/*`), CLI scripts (`scripts/*`),
+ * and Studio API modules (`scripts/lib/studio/*`).
+ */
+
+// ------------------------------------------------------------------ regexes ---
+
+export const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const SAFE_KEY_RE = /^[a-z0-9-]+$/;
+export const COLLECTION_KEY_RE = /^[a-z][a-z0-9-]*$/;
+export const COLLECTION_BASE_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export const SAFE_GROUP_RE = /^[\p{L}\p{N}][\p{L}\p{N}_-]*$/u;
+export const SAFE_FIELD_NAME_RE = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
+export const SAFE_I18N_KEY_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
+export const SAFE_LOCALE_RE = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/;
+export const SAFE_PKG_NAME_RE = /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/;
+export const TAXONOMY_KEY_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export const SLUG_PART_RE = /^[\p{L}\p{N}\p{M}]+$/u;
+export const SAFE_MENU_ID_RE = /^[a-zA-Z0-9_-]+$/;
+export const FILTER_PARAM_RE = /^[a-zA-Z0-9_-]+$/;
+
+export const GA4_ID_RE = /^G-[A-Z0-9]{4,20}$/i;
+export const GTM_ID_RE = /^GTM-[A-Z0-9]{4,16}$/i;
+export const CLARITY_ID_RE = /^[a-z0-9]{6,20}$/i;
+export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const COOKIE_KEY_RE = /^[a-zA-Z0-9_-]+$/;
+
+export const PLACEHOLDER_SOCIAL_URL_PATTERN =
+  /(?:example\.com|(?:github|twitter|x|instagram|linkedin|youtube|facebook)\.com(?:\/in)?\/?$|t\.me\/?$|your[-_]?handle|username)/i;
+
+export const PLACEHOLDER_SITE_URL_PATTERN =
+  /(?:^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(?:\/|$)|(?:^|[./])example\.(?:com|org|net)(?:[:/?#]|$)|\.example(?:[:/?#]|$))/i;
+
+// --------------------------------------------------------------- enum tuples ---
+
+export const BRAND_PRESET_KEYS = /** @type {const} */ ([
+  'indigo',
+  'cobalt',
+  'emerald',
+  'amber',
+  'slate',
+  'rose',
+]);
+
+export const FONT_PRESET_KEYS = /** @type {const} */ ([
+  'system',
+  'jakarta',
+  'manrope',
+  'outfit',
+  'editorial',
+]);
+
+export const RTL_FONT_PRESET_KEYS = /** @type {const} */ ([
+  'vazirmatn',
+  'noto-arabic',
+  'iransans',
+  'yekan-bakh',
+  'peyda',
+]);
+
+export const SOCIAL_CARD_MODES = /** @type {const} */ (['branded', 'artwork', 'default']);
+export const THEME_MODES = /** @type {const} */ (['system', 'light', 'dark']);
+export const VALID_ROBOTS_POLICIES = /** @type {const} */ (['index', 'staging-noindex']);
+
+export const FIELD_TYPES = /** @type {const} */ ([
+  'string',
+  'text',
+  'number',
+  'boolean',
+  'date',
+  'url',
+  'image',
+  'enum',
+  'string[]',
+  'taxonomy[]',
+]);
+
+export const FILTER_MODES = /** @type {const} */ (['single', 'multi', 'select', 'toggle', 'range']);
+export const FILTER_SORTS = /** @type {const} */ (['alpha', 'count', 'config']);
+export const CARD_LAYOUTS = /** @type {const} */ (['grid', 'gallery', 'compact']);
+export const ASPECT_RATIOS = /** @type {const} */ (['video', 'square', 'portrait', 'auto']);
+export const TOP_BANNER_VARIANTS = /** @type {const} */ ([
+  'primary',
+  'hero',
+  'surface',
+  'accent',
+  'info',
+  'warning',
+]);
+export const TOP_BANNER_DISMISS_MODES = /** @type {const} */ (['session', 'persistent']);
+export const QUICK_CONTACT_CHANNELS = /** @type {const} */ (['phone', 'whatsapp', 'telegram']);
+export const MOTION_MOBILE_BEHAVIORS = /** @type {const} */ (['lightweight', 'disable', 'full']);
+export const BUSINESS_TYPES = /** @type {const} */ ([
+  'Organization',
+  'LocalBusiness',
+  'ProfessionalService',
+  'MedicalBusiness',
+  'Store',
+]);
+export const API_PROVIDERS = /** @type {const} */ ([
+  'custom',
+  'web3forms',
+  'formspree',
+  'basin',
+  'webhook',
+]);
+export const MENU_DISPLAY_MODES = /** @type {const} */ (['dropdown', 'list']);
+export const ITEM_CHILDREN_DISPLAY_MODES = /** @type {const} */ (['inherit', 'dropdown', 'list']);
+export const FOOTER_SLOT_MODES = /** @type {const} */ (['append', 'replace']);
+
+// ----------------------------------------------------------------- Sets/Maps ---
+
+export const VALID_FIELD_TYPES = new Set(FIELD_TYPES);
+export const VALID_FILTER_MODES = new Set(FILTER_MODES);
+export const VALID_FILTER_SORTS = new Set(FILTER_SORTS);
+export const VALID_CARD_LAYOUTS = new Set(CARD_LAYOUTS);
+export const VALID_ASPECT_RATIOS = new Set(ASPECT_RATIOS);
+export const VALID_THEME_MODES = new Set(THEME_MODES);
+export const VALID_SOCIAL_CARD_MODES = new Set(SOCIAL_CARD_MODES);
+export const VALID_BANNER_VARIANTS = new Set(TOP_BANNER_VARIANTS);
+export const VALID_BANNER_DISMISS_MODES = new Set(TOP_BANNER_DISMISS_MODES);
+export const VALID_QUICK_CONTACT_CHANNELS = new Set(QUICK_CONTACT_CHANNELS);
+export const VALID_MOBILE_BEHAVIORS = new Set(MOTION_MOBILE_BEHAVIORS);
+export const VALID_BUSINESS_TYPES = new Set(BUSINESS_TYPES);
+export const VALID_API_PROVIDERS = new Set(API_PROVIDERS);
+export const VALID_MENU_DISPLAY_MODES = new Set(MENU_DISPLAY_MODES);
+export const VALID_ITEM_CHILDREN_DISPLAY = new Set(ITEM_CHILDREN_DISPLAY_MODES);
+export const VALID_FOOTER_SLOT_MODES = new Set(FOOTER_SLOT_MODES);
+export const VALID_HERO_VALUES = new Set(['none', 'minimal', 'default', true, false]);
+export const VALID_CONTAINER_VALUES = new Set(['canvas', 'contained', 'prose']);
+export const VALID_LOGO_EXTS = new Set(['.svg', '.png', '.webp', '.jpg', '.jpeg']);
+export const CUSTOM_OG_FONT_EXTS = new Set(['.ttf', '.otf', '.woff2']);
+
+export const ALLOWED_LOGO_MIMES = new Map([
+  ['image/svg+xml', '.svg'],
+  ['image/png', '.png'],
+  ['image/webp', '.webp'],
+  ['image/jpeg', '.jpg'],
+]);
+
+export const ALLOWED_ASSET_EXTS = new Map([
+  ['.svg', 'image/svg+xml'],
+  ['.png', 'image/png'],
+  ['.webp', 'image/webp'],
+  ['.jpg', 'image/jpeg'],
+  ['.jpeg', 'image/jpeg'],
+  ['.avif', 'image/avif'],
+  ['.ico', 'image/x-icon'],
+]);
+
+export const ALLOWED_UPLOAD_ASSET_MIMES = new Map([
+  ['image/svg+xml', '.svg'],
+  ['image/png', '.png'],
+  ['image/webp', '.webp'],
+  ['image/jpeg', '.jpg'],
+  ['image/avif', '.avif'],
+]);
+
+// -------------------------------------------------------------- pure helpers ---
+
+/**
+ * @param {unknown} value
+ * @returns {value is Record<string, any>}
+ */
+export function isPlainObject(value) {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+/**
+ * @param {unknown} raw
+ * @returns {boolean}
+ */
+export function isUnsafeProtocolHref(raw) {
+  const normalized = String(raw ?? '')
+    .trim()
+    .replace(/[\u0000-\u0020]+/g, '')
+    .toLowerCase();
+  return (
+    normalized.startsWith('javascript:') ||
+    normalized.startsWith('vbscript:') ||
+    normalized.startsWith('data:')
+  );
+}
+
+/**
+ * @param {unknown} value
+ * @returns {boolean}
+ */
+export function isValidSlug(value) {
+  if (value === '') return true;
+  return String(value)
+    .split(/[\u200C\u200D-]/u)
+    .every((part) => SLUG_PART_RE.test(part));
+}
+
+/**
+ * @param {unknown} value
+ * @returns {boolean}
+ */
+export function isValidPageSlug(value) {
+  if (value === '') return true;
+  return String(value)
+    .split('/')
+    .every((segment) => segment.length > 0 && isValidSlug(segment));
+}
+
+/**
+ * @param {unknown} value
+ * @param {string} label
+ * @returns {string}
+ */
+export function assertSafeKey(value, label) {
+  if (typeof value !== 'string' || !SAFE_KEY_RE.test(value.trim())) {
+    throw new Error(`Invalid ${label}: expected lowercase letters, digits, or hyphens.`);
+  }
+  return value.trim();
+}
+
+/**
+ * @param {unknown} value
+ * @param {string} [label]
+ * @returns {string}
+ */
+export function assertSafeGroupKey(value, label = 'entry group') {
+  if (typeof value !== 'string' || !SAFE_GROUP_RE.test(value.trim())) {
+    throw new Error(`Invalid ${label}: expected letters, digits, hyphens, or underscores.`);
+  }
+  return value.trim();
+}
+
+/**
+ * @param {unknown} value
+ * @returns {string}
+ */
+export function assertSafeLocale(value) {
+  if (typeof value !== 'string' || !SAFE_LOCALE_RE.test(value.trim())) {
+    throw new Error('Invalid locale code (expected e.g. "en", "fa", "ar", "en-US").');
+  }
+  return value.trim();
+}
+
+/**
+ * @param {unknown} raw
+ * @param {string} label
+ * @returns {string}
+ */
+export function assertValidHttpUrl(raw, label) {
+  const trimmed = String(raw ?? '').trim();
+  if (!trimmed) return '';
+  let parsed;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    throw new Error(`Invalid ${label} "${trimmed}": expected an http:// or https:// URL.`);
+  }
+  if (!['http:', 'https:'].includes(parsed.protocol)) {
+    throw new Error(`Invalid ${label} "${trimmed}": only http:// and https:// schemes are allowed.`);
+  }
+  return trimmed;
+}
+
+/**
+ * @param {unknown} raw
+ * @param {string} label
+ * @param {string[]} errors
+ * @param {{ allowRelative?: boolean }} [opts]
+ */
+export function collectHttpUrlError(raw, label, errors, { allowRelative = false } = {}) {
+  const trimmed = String(raw ?? '').trim();
+  if (!trimmed) return;
+  if (allowRelative && trimmed.startsWith('/')) {
+    if (trimmed.startsWith('//')) {
+      errors.push(`Invalid ${label} "${trimmed}": protocol-relative URLs are not allowed.`);
+    }
+    return;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (!['http:', 'https:'].includes(parsed.protocol)) {
+      errors.push(`Invalid ${label} "${trimmed}": only http:// and https:// schemes are allowed.`);
+    }
+  } catch {
+    errors.push(
+      `Invalid ${label} "${trimmed}": expected an http:// or https:// URL${allowRelative ? ' or /path' : ''}.`
+    );
+  }
+}

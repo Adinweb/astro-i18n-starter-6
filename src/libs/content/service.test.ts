@@ -6,9 +6,12 @@ import {
   getBlogIndexHref,
   getBlogPageHref,
   getBlogPostHref,
+  getCollectionFeedHref,
   getCollectionPageHref,
+  getFeedContentTypes,
   getRssFeedHref,
   isBlogFeedEnabled,
+  isCollectionFeedEnabled,
   type SiteRoute,
   type SiteRouteProps,
 } from './service';
@@ -417,9 +420,16 @@ describe('src/libs/content/service.ts', () => {
 
     it('returns /rss.xml for DEFAULT_LOCALE and /rss/<locale>.xml for non-default locales', () => {
       expect(getRssFeedHref(DEFAULT_LOCALE)).toBe('/rss.xml');
+      expect(getCollectionFeedHref('blog', DEFAULT_LOCALE)).toBe('/rss.xml');
       for (const locale of nonDefaultLocales) {
         expect(getRssFeedHref(locale)).toBe(`/rss/${locale}.xml`);
+        expect(getCollectionFeedHref('blog', locale)).toBe(`/rss/${locale}.xml`);
       }
+      expect(getCollectionFeedHref('projects', DEFAULT_LOCALE)).toBe('/rss/projects.xml');
+      expect(getCollectionFeedHref('projects', testLocale)).toBe(`/rss/projects/${testLocale}.xml`);
+      expect(isCollectionFeedEnabled('blog')).toBe(true);
+      expect(isCollectionFeedEnabled('pages')).toBe(false);
+      expect(getFeedContentTypes().map((t) => t.key)).toContain('blog');
     });
 
     it('builds valid Schema.org BreadcrumbList JSON-LD with 1-based positions', () => {

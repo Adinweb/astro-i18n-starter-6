@@ -18,9 +18,21 @@ interface Props {
   priority?: boolean;
   /** Heading level used for card titles (`h2` on blog index, `h3` inside sections with an `h2`). */
   headingTag?: 'h2' | 'h3';
+  collectionCard?: boolean;
+  valuesJson?: string;
+  searchHaystack?: string;
 }
 
-const { post, locale, href, priority = false, headingTag = 'h2' } = Astro.props;
+const {
+  post,
+  locale,
+  href,
+  priority = false,
+  headingTag = 'h2',
+  collectionCard = false,
+  valuesJson,
+  searchHaystack,
+} = Astro.props;
 const HeadingTag = headingTag;
 
 const { title, description, image, categories, tags, publishedAt } = post.data;
@@ -35,6 +47,9 @@ const hiddenTagCount = tags.length - visibleTags.length;
 <article
   class="flex h-full"
   data-post-card
+  data-collection-card={collectionCard ? '' : undefined}
+  data-values={valuesJson}
+  data-search={searchHaystack}
   data-trig
   data-trig-once="true"
   data-categories={categories.join(' ')}

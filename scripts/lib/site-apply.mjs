@@ -36,23 +36,24 @@ import {
 } from './merge-messages.mjs';
 import { syncCollections } from '../content-sync.mjs';
 import { validateRedirects } from './redirects.mjs';
+import {
+  EMAIL_RE,
+  HEX_COLOR_RE,
+  isPlainObject,
+  VALID_BUSINESS_TYPES,
+  VALID_CONTAINER_VALUES,
+  VALID_HERO_VALUES,
+  VALID_ITEM_CHILDREN_DISPLAY,
+  VALID_LOGO_EXTS,
+  VALID_MENU_DISPLAY_MODES,
+  VALID_SOCIAL_CARD_MODES,
+  VALID_THEME_MODES,
+} from './schema-rules.mjs';
 import { entryKeyError, VALID_ROBOTS_POLICIES, validateCustomOgFontPath } from './validate.mjs';
 
 const defaultRootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const VALID_OG_MODES = new Set(['branded', 'artwork', 'default']);
-const VALID_THEMES = new Set(['system', 'light', 'dark']);
-const VALID_HERO_VALUES = new Set(['none', 'minimal', 'default', true, false]);
-const VALID_CONTAINER_VALUES = new Set(['canvas', 'contained', 'prose']);
-const VALID_LOGO_EXTS = new Set(['.svg', '.png', '.webp', '.jpg', '.jpeg']);
-
 const VALID_SECTION_BLOCKS = new Set(ALL_SECTION_BLOCK_NAMES);
-
-function isPlainObject(value) {
-  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
-}
 
 function loadThemePresets(rootDir) {
   const presetsPath = path.join(rootDir, 'src', 'libs', 'config', 'theme-presets.json');
@@ -163,10 +164,10 @@ export function validateSiteSpec(spec, { rootDir = defaultRootDir } = {}) {
       if (b.rtlFontPreset !== undefined && !validRtlFonts.has(b.rtlFontPreset)) {
         errors.push(`Invalid spec.brand.rtlFontPreset "${b.rtlFontPreset}". Valid: ${[...validRtlFonts].join(', ')}.`);
       }
-      if (b.socialCardMode !== undefined && !VALID_OG_MODES.has(b.socialCardMode)) {
+      if (b.socialCardMode !== undefined && !VALID_SOCIAL_CARD_MODES.has(b.socialCardMode)) {
         errors.push(`Invalid spec.brand.socialCardMode "${b.socialCardMode}". Valid: branded, artwork, default.`);
       }
-      if (b.defaultTheme !== undefined && !VALID_THEMES.has(b.defaultTheme)) {
+      if (b.defaultTheme !== undefined && !VALID_THEME_MODES.has(b.defaultTheme)) {
         errors.push(`Invalid spec.brand.defaultTheme "${b.defaultTheme}". Valid: system, light, dark.`);
       }
       for (const fontPathKey of ['ogFontPath', 'ogRtlFontPath']) {
@@ -208,16 +209,9 @@ export function validateSiteSpec(spec, { rootDir = defaultRootDir } = {}) {
       errors.push('spec.business must be an object.');
     } else {
       const biz = spec.business;
-      const validBizTypes = new Set([
-        'Organization',
-        'LocalBusiness',
-        'ProfessionalService',
-        'MedicalBusiness',
-        'Store',
-      ]);
-      if (biz.type !== undefined && !validBizTypes.has(biz.type)) {
+      if (biz.type !== undefined && !VALID_BUSINESS_TYPES.has(biz.type)) {
         errors.push(
-          `Invalid spec.business.type "${biz.type}". Valid: ${[...validBizTypes].join(', ')}.`
+          `Invalid spec.business.type "${biz.type}". Valid: ${[...VALID_BUSINESS_TYPES].join(', ')}.`
         );
       }
       if (biz.mapEmbedUrl !== undefined && String(biz.mapEmbedUrl).trim() !== '') {
@@ -352,7 +346,7 @@ export function validateSiteSpec(spec, { rootDir = defaultRootDir } = {}) {
                 seenIds.add(id);
                 if (
                   menu.displayMode !== undefined &&
-                  !['dropdown', 'list'].includes(menu.displayMode)
+                  !VALID_MENU_DISPLAY_MODES.has(menu.displayMode)
                 ) {
                   errors.push(`spec.ui.navigation.menus[${mi}].displayMode must be "dropdown" or "list".`);
                 }
@@ -369,7 +363,7 @@ export function validateSiteSpec(spec, { rootDir = defaultRootDir } = {}) {
               for (const dmKey of ['headerDisplayMode', 'drawerDisplayMode', 'footerDisplayMode']) {
                 if (
                   nav.slots[dmKey] !== undefined &&
-                  !['inherit', 'dropdown', 'list'].includes(nav.slots[dmKey])
+                  !VALID_ITEM_CHILDREN_DISPLAY.has(nav.slots[dmKey])
                 ) {
                   errors.push(
                     `spec.ui.navigation.slots.${dmKey} must be "inherit", "dropdown", or "list".`
@@ -388,7 +382,7 @@ export function validateSiteSpec(spec, { rootDir = defaultRootDir } = {}) {
                     }
                     if (
                       entry.displayMode !== undefined &&
-                      !['inherit', 'dropdown', 'list'].includes(entry.displayMode)
+                      !VALID_ITEM_CHILDREN_DISPLAY.has(entry.displayMode)
                     ) {
                       errors.push(
                         `spec.ui.navigation.slots.footer[${fi}].displayMode must be "inherit", "dropdown", or "list".`

@@ -27,6 +27,10 @@ interface Props {
   prevUrl?: string;
   /** URL of the next page of a paginated listing. */
   nextUrl?: string;
+  /** Optional custom Atom feed path (for example `/rss/projects.xml`). */
+  feedHref?: string;
+  /** Optional custom Atom feed title. */
+  feedTitle?: string;
 }
 
 const {
@@ -45,11 +49,20 @@ const {
   noindex = false,
   prevUrl,
   nextUrl,
+  feedHref,
+  feedTitle,
 } = Astro.props;
 
 const resolvedDescription = description || m.site_description({}, { locale });
 const localeMeta = getLocaleMeta(locale);
-const feedUrl = isBlogFeedEnabled() ? absoluteUrl(getRssFeedHref(locale)) : undefined;
+const resolvedFeedHref =
+  feedHref !== undefined
+    ? feedHref
+    : isBlogFeedEnabled()
+      ? getRssFeedHref(locale)
+      : undefined;
+const feedUrl = resolvedFeedHref ? absoluteUrl(resolvedFeedHref) : undefined;
+const resolvedFeedTitle = feedTitle ?? `${siteName} — ${localeMeta.name}`;
 const canonicalUrl = absoluteUrl(url);
 const defaultAlternate = alternates[DEFAULT_LOCALE];
 const xDefaultUrl = defaultAlternate ? absoluteUrl(defaultAlternate) : undefined;
@@ -84,7 +97,7 @@ const effectiveNoindex = Boolean(noindex) || isStagingNoindex(siteConfig.robotsP
     <link
       rel="alternate"
       type="application/atom+xml"
-      title={`${siteName} — ${localeMeta.name}`}
+      title={resolvedFeedTitle}
       href={feedUrl}
     />
   )

@@ -9,7 +9,9 @@ import UiBadge from '@/components/ui/UiBadge.astro';
 import {
   buildBreadcrumbSchema,
   getBreadcrumbs,
+  getCollectionFeedHref,
   getHomeHref,
+  isCollectionFeedEnabled,
   type GenericCollectionEntry,
 } from '@/libs/content/service';
 import {
@@ -82,6 +84,12 @@ const socialImage = await getSocialCard(image, ogContext);
 const socialImageUrl = socialImage.url;
 const meta = getLocaleMeta(locale);
 const localizedSiteName = resolveLocalizedSiteName(siteConfig, locale, m.site_name({}, { locale }));
+const collectionFeedHref = isCollectionFeedEnabled(contentType)
+  ? getCollectionFeedHref(contentType, locale)
+  : undefined;
+const collectionFeedTitle = collectionFeedHref
+  ? `${localizedSiteName} — ${typeLabel} (${meta.name})`
+  : undefined;
 
 const schema = [
   {
@@ -168,6 +176,8 @@ for (const field of typeConfig.fields) {
   hero
   noindex={Boolean(entry.data.noindex)}
   noPagefind={Boolean(entry.data.noindex)}
+  feedHref={collectionFeedHref}
+  feedTitle={collectionFeedTitle}
 >
   <PageHero slot="hero" image={image} persistKey={image ? `${contentType}:${group}` : 'default'}>
     <HeroCopy title={title} description={description} size="post">

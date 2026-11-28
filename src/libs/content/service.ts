@@ -134,10 +134,20 @@ export function isBlogEnabled(): boolean {
   return getContentType('blog').enabled;
 }
 
+/** Enabled types (besides pages) that publish an Atom feed (`feed: true`). */
+export function getFeedContentTypes() {
+  return getEntryContentTypes().filter((type) => type.feed);
+}
+
+/** Whether a content type has both itself and its Atom feed enabled. */
+export function isCollectionFeedEnabled(contentType: ContentTypeKey): boolean {
+  const type = getContentType(contentType);
+  return type.enabled && type.feed;
+}
+
 /** Whether the blog Atom feed is switched on in `app.config.json`. */
 export function isBlogFeedEnabled(): boolean {
-  const blog = getContentType('blog');
-  return blog.enabled && blog.feed;
+  return isCollectionFeedEnabled('blog');
 }
 
 /**
@@ -172,12 +182,25 @@ export function getBlogPostHref(slug: string, locale: Locale): string {
 }
 
 /**
- * Public URL of one locale's Atom feed. The default locale lives at `/rss.xml`;
+ * Public URL of one locale's blog Atom feed. The default locale lives at `/rss.xml`;
  * non-default locales live under `/rss/<locale>.xml` so readers only receive
  * articles in the language they subscribed to.
  */
 export function getRssFeedHref(locale: Locale): string {
   return locale === DEFAULT_LOCALE ? '/rss.xml' : `/rss/${locale}.xml`;
+}
+
+/**
+ * Public URL of a collection's Atom feed in `locale`.
+ * `blog` retains `/rss.xml` and `/rss/<locale>.xml`; custom collections use
+ * `/rss/<base>.xml` (default locale) and `/rss/<base>/<locale>.xml`.
+ */
+export function getCollectionFeedHref(contentType: ContentTypeKey, locale: Locale): string {
+  if (contentType === 'blog') {
+    return getRssFeedHref(locale);
+  }
+  const { base } = getContentType(contentType);
+  return locale === DEFAULT_LOCALE ? `/rss/${base}.xml` : `/rss/${base}/${locale}.xml`;
 }
 
 function resolvePageUrl(

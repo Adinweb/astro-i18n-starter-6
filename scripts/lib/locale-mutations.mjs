@@ -7,6 +7,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { compileMessages } from './compile-messages.mjs';
+import { coreConfigPathFor } from './config.mjs';
+import { syncCollections } from '../content-sync.mjs';
 import { parseFrontmatter } from './frontmatter.mjs';
 import { readLocaleConfig, writeLocaleConfig, localeConfigPathFor } from './locales.mjs';
 import {
@@ -146,6 +148,10 @@ export function unregisterLocale(
     },
     rootDir
   );
+
+  if (fs.existsSync(coreConfigPathFor(rootDir)) && fs.existsSync(path.join(rootDir, '.pages.yml'))) {
+    syncCollections(rootDir, { check: false });
+  }
 
   const archiveBaseDir = path.join(rootDir, '.locale-archive', langCode);
   const clientDictPath = path.join(rootDir, 'client', 'messages', `${langCode}.json`);

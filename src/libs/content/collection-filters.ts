@@ -25,6 +25,8 @@ export interface SerializedCollectionEntry extends CollectionFilterableEntry {
   title: string;
   description: string;
   coverSrc: string | null;
+  coverSrcSet?: string | null;
+  coverSizes?: string | null;
   coverWidth: number | null;
   coverHeight: number | null;
   client: string | null;
@@ -33,6 +35,12 @@ export interface SerializedCollectionEntry extends CollectionFilterableEntry {
   values?: Record<string, unknown>;
   badges?: string[];
   metaText?: string | null;
+  categoryLabel?: string | null;
+  tagLabels?: string[];
+  hiddenTagCount?: number;
+  publishedIso?: string;
+  formattedDate?: string;
+  readingTimeLabel?: string;
 }
 
 interface GenericRangeValue {
@@ -279,3 +287,52 @@ export function matchesGenericCollectionFilters(
   const needle = normalizeForFallbackMatch(state.query);
   return !needle || entry.searchHaystack.includes(needle);
 }
+
+/**
+ * Applies a chip click transition to `state.values[fieldName]`.
+ * Both `multi` and `single` chips toggle off when clicking an already active value.
+ * Returns `true` when state changed.
+ */
+export function applyCollectionChipClick(
+  state: GenericFilterState,
+  fieldName: string,
+  mode: string,
+  rawValue: string
+): boolean {
+  const value = rawValue.trim();
+  if (!fieldName) return false;
+
+  if (mode === 'multi') {
+    const activeSet = new Set<string>(
+      Array.isArray(state.values[fieldName]) ? (state.values[fieldName] as string[]) : []
+    );
+    if (value === '') {
+      if (activeSet.size === 0) return false;
+      activeSet.clear();
+    } else if (activeSet.has(value)) {
+      activeSet.delete(value);
+    } else {
+      activeSet.add(value);
+    }
+    if (activeSet.size > 0) {
+      state.values[fieldName] = [...activeSet];
+    } else {
+      delete state.values[fieldName];
+    }
+    return true;
+  }
+
+  const current = typeof state.values[fieldName] === 'string' ? state.values[fieldName] : '';
+  if (value === '') {
+    if (current === '') return false;
+    delete state.values[fieldName];
+    return true;
+  }
+  if (value === current) {
+    delete state.values[fieldName];
+    return true;
+  }
+  state.values[fieldName] = value;
+  return true;
+}
+

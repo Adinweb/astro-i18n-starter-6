@@ -11,6 +11,7 @@ import {
   defaultFrontmatterValue,
 } from './lib/content-constants.mjs';
 import { readContentTypes } from './lib/content-types.mjs';
+import { syncCollections } from './content-sync.mjs';
 import { localeCodeError } from './lib/validate.mjs';
 import { parseFrontmatter, stringifyFrontmatter } from './lib/frontmatter.mjs';
 import { readLocaleConfig, writeLocaleConfig } from './lib/locales.mjs';
@@ -192,6 +193,9 @@ if (!localeConfig.metadata[langCode]) {
 }
 if (localesChanged) {
   writeLocaleConfig(localeConfig, rootDir);
+  if (fs.existsSync(coreConfigPathFor(rootDir)) && fs.existsSync(path.join(rootDir, '.pages.yml'))) {
+    syncCollections(rootDir, { check: false });
+  }
   console.log(`✅ Updated client/locales.json with "${langCode}" (${langName}, dir=${dir})`);
 }
 

@@ -13,6 +13,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { readMergedConfig } from './lib/config.mjs';
 import { contentDirFor, readContentTypes, rootDir } from './lib/content-types.mjs';
+import { readLocaleConfig } from './lib/locales.mjs';
 
 function humanize(key) {
   return String(key)
@@ -353,11 +354,277 @@ export function renderCollectionCmsBlock(type) {
   return lines.join('\n');
 }
 
+const LOCALE_EN_DISPLAY_NAMES =
+  typeof Intl !== 'undefined' && typeof Intl.DisplayNames === 'function'
+    ? new Intl.DisplayNames(['en'], { type: 'language' })
+    : null;
+
+function formatCmsLocaleLabel(locale, metadata = {}) {
+  let englishName = '';
+  if (LOCALE_EN_DISPLAY_NAMES) {
+    try {
+      const resolved = LOCALE_EN_DISPLAY_NAMES.of(locale);
+      if (resolved && resolved.toLowerCase() !== locale.toLowerCase()) {
+        englishName = resolved;
+      }
+    } catch {
+      // Fallback to metadata name
+    }
+  }
+  const fallbackName = metadata?.[locale]?.name?.trim() || locale.toUpperCase();
+  return `${englishName || fallbackName} (${locale})`;
+}
+
+function renderLocaleMapField(name, label, localeConfig, indent) {
+  const locales = Array.isArray(localeConfig?.locales) && localeConfig.locales.length > 0
+    ? localeConfig.locales
+    : ['en'];
+  const metadata = localeConfig?.metadata ?? {};
+  const lines = [
+    `${indent}- name: ${name}`,
+    `${indent}  label: ${label}`,
+    `${indent}  type: object`,
+    `${indent}  fields:`,
+  ];
+  for (const loc of locales) {
+    lines.push(`${indent}    - name: ${loc}`);
+    lines.push(`${indent}      label: ${formatCmsLocaleLabel(loc, metadata)}`);
+    lines.push(`${indent}      type: string`);
+  }
+  return lines.join('\n');
+}
+
+function renderTopBannerFields(localeConfig, { includeItemFields = false, indent = '              ' } = {}) {
+  const fields = [];
+  if (includeItemFields) {
+    fields.push(
+      `${indent}- name: id`,
+      `${indent}  label: Campaign ID`,
+      `${indent}  type: string`,
+      `${indent}  required: true`,
+      `${indent}- name: enabled`,
+      `${indent}  label: Enable Banner`,
+      `${indent}  type: boolean`,
+      `${indent}  default: true`,
+    );
+  } else {
+    fields.push(
+      `${indent}- name: enabled`,
+      `${indent}  label: Enable Top Banner`,
+      `${indent}  type: boolean`,
+      `${indent}  default: false`,
+      `${indent}- name: id`,
+      `${indent}  label: Campaign ID`,
+      `${indent}  type: string`,
+      `${indent}  default: "site-announcement"`,
+    );
+  }
+
+  fields.push(
+    `${indent}- name: variant`,
+    `${indent}  label: Visual Style`,
+    `${indent}  type: select`,
+    `${indent}  options:`,
+    `${indent}    values: ["primary", "hero", "surface", "accent", "info", "warning"]`,
+    `${indent}  default: "primary"`,
+    `${indent}- name: icon`,
+    `${indent}  label: Icon Name`,
+    `${indent}  type: string`,
+    `${indent}- name: heightPx`,
+    `${indent}  label: Banner Height (px)`,
+    `${indent}  type: number`,
+    `${indent}- name: badge`,
+    `${indent}  label: Badge Label (Fallback)`,
+    `${indent}  type: string`,
+    renderLocaleMapField('badgeByLocale', 'Badge Label by Locale', localeConfig, indent),
+    `${indent}- name: message`,
+    `${indent}  label: Announcement Text (Fallback)`,
+    `${indent}  type: string`,
+    renderLocaleMapField('messageByLocale', 'Announcement Text by Locale', localeConfig, indent),
+    `${indent}- name: ctaLabel`,
+    `${indent}  label: Button Label (Fallback)`,
+    `${indent}  type: string`,
+    renderLocaleMapField('ctaLabelByLocale', 'Button Label by Locale', localeConfig, indent),
+    `${indent}- name: ctaHref`,
+    `${indent}  label: Button Link (Fallback)`,
+    `${indent}  type: string`,
+    renderLocaleMapField('ctaHrefByLocale', 'Button Link by Locale', localeConfig, indent),
+    `${indent}- name: external`,
+    `${indent}  label: Open Link in New Tab`,
+    `${indent}  type: boolean`,
+    `${indent}  default: false`,
+    `${indent}- name: dismissible`,
+    `${indent}  label: Allow Dismiss`,
+    `${indent}  type: boolean`,
+    `${indent}  default: true`,
+    `${indent}- name: dismissMode`,
+    `${indent}  label: Dismiss Persistence`,
+    `${indent}  type: select`,
+    `${indent}  options:`,
+    `${indent}    values: ["session", "persistent"]`,
+    `${indent}  default: "session"`,
+    `${indent}- name: dismissTtlDays`,
+    `${indent}  label: Persistent Dismiss Days (1-365)`,
+    `${indent}  type: number`,
+    `${indent}- name: dismissVersion`,
+    `${indent}  label: Campaign Version`,
+    `${indent}  type: number`,
+    `${indent}  default: 1`,
+    `${indent}- name: startsAt`,
+    `${indent}  label: Starts At (ISO Date/Time)`,
+    `${indent}  type: string`,
+    `${indent}- name: endsAt`,
+    `${indent}  label: Ends At (ISO Date/Time)`,
+    `${indent}  type: string`,
+    `${indent}- name: excludePaths`,
+    `${indent}  label: Exclude Paths`,
+    `${indent}  type: string`,
+    `${indent}  list: true`,
+  );
+
+  return fields.join('\n');
+}
+
+export function renderSettingsCmsBlock(localeConfig) {
+  const singleFields = renderTopBannerFields(localeConfig, {
+    includeItemFields: false,
+    indent: '              ',
+  });
+  const stackedItemFields = renderTopBannerFields(localeConfig, {
+    includeItemFields: true,
+    indent: '                  ',
+  });
+
+  return `  - name: settings
+    label: Site Settings (Client CMS)
+    type: file
+    path: client/cms.json
+    format: json
+    fields:
+      - name: site
+        label: Public Site Contact
+        type: object
+        fields:
+          - name: contactEmail
+            label: Public Contact Email
+            type: string
+      - name: business
+        label: Business & Contact Details
+        type: object
+        fields:
+          - name: legalName
+            label: Legal Name
+            type: string
+          - name: phone
+            label: Phone Number
+            type: string
+          - name: whatsapp
+            label: WhatsApp (Phone or URL)
+            type: string
+          - name: telegram
+            label: Telegram (@handle or URL)
+            type: string
+          - name: workingHours
+            label: Working Hours
+            type: string
+          - name: address
+            label: Street Address
+            type: string
+          - name: city
+            label: City
+            type: string
+          - name: country
+            label: Country
+            type: string
+          - name: mapEmbedUrl
+            label: Map Embed URL (Optional)
+            type: string
+          - name: geo
+            label: Map Coordinates (Geo)
+            type: object
+            fields:
+              - name: lat
+                label: Latitude
+                type: number
+              - name: lng
+                label: Longitude
+                type: number
+      - name: social
+        label: Social Profiles
+        type: object
+        fields:
+          - name: github
+            label: GitHub URL
+            type: string
+          - name: twitter
+            label: X / Twitter URL
+            type: string
+          - name: linkedin
+            label: LinkedIn URL
+            type: string
+          - name: instagram
+            label: Instagram URL
+            type: string
+          - name: telegram
+            label: Telegram Channel URL
+            type: string
+      - name: ui
+        label: Announcements & UI
+        type: object
+        fields:
+          - name: topBanner
+            label: Top Announcement Banner
+            type: object
+            fields:
+${singleFields}
+              - name: items
+                label: Stacked Banners (Optional)
+                type: object
+                list: true
+                fields:
+${stackedItemFields}
+          - name: quickContact
+            label: Floating Quick-Contact Widget
+            type: object
+            fields:
+              - name: enabled
+                label: Enable Quick-Contact Widget
+                type: boolean
+                default: true
+              - name: mobileOnly
+                label: Show on Mobile Only
+                type: boolean
+                default: true
+      - name: redirects
+        label: URL Redirects
+        type: object
+        list: true
+        fields:
+          - name: from
+            label: Source Path (e.g. /old-page or /old-blog/*)
+            type: string
+            required: true
+          - name: to
+            label: Target Path or URL (e.g. /new-page/ or /blog/:splat)
+            type: string
+            required: true
+          - name: status
+            label: HTTP Status
+            type: select
+            options:
+              values: [301, 302]
+            default: 301`;
+}
+
 /**
- * Rewrites the collection blocks inside `.pages.yml` before `- name: settings`
- * while preserving the leading `media:` section and the trailing `settings` block.
+ * Rewrites the collection blocks and dynamic locale/banner fields inside `.pages.yml`
+ * while preserving the leading `media:` section.
+ *
+ * @param {string} existingYml
+ * @param {any[]} types
+ * @param {{ defaultLocale?: string, locales?: string[], metadata?: Record<string, { name?: string }> } | null} [localeConfig]
  */
-export function buildSyncedPagesYml(existingYml, types) {
+export function buildSyncedPagesYml(existingYml, types, localeConfig = null) {
   const normalized = existingYml.replace(/\r\n/g, '\n');
   const contentMarker = '\ncontent:\n';
   const settingsMarker = '\n  - name: settings\n';
@@ -369,26 +636,27 @@ export function buildSyncedPagesYml(existingYml, types) {
   }
 
   const prefix = normalized.slice(0, contentIdx + contentMarker.length);
-  const settingsAndTail = normalized.slice(settingsIdx + 1); // starts with "  - name: settings"
+  const resolvedLocales = localeConfig ?? readLocaleConfig(rootDir);
 
   const blocks = types
     .filter((type) => type.enabled || type.key === 'pages')
     .map((type) => renderCollectionCmsBlock(type));
 
-  const nextYml = `${prefix}${blocks.join('\n\n')}\n\n${settingsAndTail}`;
+  const nextYml = `${prefix}${blocks.join('\n\n')}\n\n${renderSettingsCmsBlock(resolvedLocales)}\n`;
   return existingYml.includes('\r\n') ? nextYml.replace(/\n/g, '\r\n') : nextYml;
 }
 
 export function syncCollections(targetRootDir = rootDir, { check = false, dryRun = false } = {}) {
   const config = readMergedConfig(targetRootDir);
   const types = readContentTypes(config, targetRootDir);
+  const localeConfig = readLocaleConfig(targetRootDir);
   const pagesYmlPath = path.join(targetRootDir, '.pages.yml');
   const hasPagesYml = fs.existsSync(pagesYmlPath);
   if (!hasPagesYml && check) {
     throw new Error(`Missing ${pagesYmlPath}`);
   }
   const existingYml = hasPagesYml ? fs.readFileSync(pagesYmlPath, 'utf-8') : '';
-  const nextYml = hasPagesYml ? buildSyncedPagesYml(existingYml, types) : '';
+  const nextYml = hasPagesYml ? buildSyncedPagesYml(existingYml, types, localeConfig) : '';
 
   const missingDirs = [];
   for (const type of types) {

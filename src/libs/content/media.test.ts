@@ -48,14 +48,19 @@ describe('src/libs/content/media.ts & externalOrPublicImageSchema', () => {
     expect(resolveContentImageUrl(null, abs)).toBeUndefined();
   });
 
-  it('resolves catalog covers for Studio strings, SVGs, and raster ImageMetadata', async () => {
-    const getImageMock = vi.fn().mockResolvedValue({
-      src: '/_astro/cover.hash.webp',
-      attributes: { width: '800', height: '533' },
-    });
+  it('resolves catalog covers for Studio strings, SVGs, and responsive raster ImageMetadata', async () => {
+    const getImageMock = vi.fn().mockImplementation(async ({ width }: { width: number }) => ({
+      src: `/_astro/cover-${width}.hash.webp`,
+      attributes: {
+        width: String(width),
+        height: String(Math.round((width * 800) / 1200)),
+      },
+    }));
 
     expect(await resolveCatalogCover('/uploads/photo.jpg', getImageMock as never)).toEqual({
       src: '/uploads/photo.jpg',
+      srcSet: null,
+      sizes: null,
       width: null,
       height: null,
     });
@@ -63,17 +68,22 @@ describe('src/libs/content/media.ts & externalOrPublicImageSchema', () => {
 
     expect(await resolveCatalogCover(sampleSvgMeta, getImageMock as never)).toEqual({
       src: '/_astro/diagram.hash.svg',
+      srcSet: null,
+      sizes: null,
       width: 640,
       height: 360,
     });
     expect(getImageMock).not.toHaveBeenCalled();
 
     expect(await resolveCatalogCover(sampleMeta, getImageMock as never, 800)).toEqual({
-      src: '/_astro/cover.hash.webp',
+      src: '/_astro/cover-800.hash.webp',
+      srcSet:
+        '/_astro/cover-320.hash.webp 320w, /_astro/cover-480.hash.webp 480w, /_astro/cover-640.hash.webp 640w, /_astro/cover-800.hash.webp 800w',
+      sizes: '(min-width: 1280px) 390px, (min-width: 1024px) 31vw, (min-width: 640px) 46vw, 94vw',
       width: 800,
       height: 533,
     });
-    expect(getImageMock).toHaveBeenCalledTimes(1);
+    expect(getImageMock).toHaveBeenCalledTimes(4);
   });
 
   it('accepts root-relative public paths, src/assets paths, and https URLs while rejecting relative or unsafe image strings', () => {

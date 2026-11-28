@@ -39,6 +39,10 @@ import {
 } from './lib/image-reference.mjs';
 import { findPlaceholderSlugs } from './lib/slug.mjs';
 import {
+  CLARITY_ID_RE,
+  GA4_ID_RE,
+  GTM_ID_RE,
+  HEX_COLOR_RE,
   isDefaultSiteAuthor,
   isPlaceholderSiteUrl,
   isPlaceholderSocialUrl,
@@ -46,6 +50,7 @@ import {
   isTruthyEnvFlag,
   readDotEnvValue,
   VALID_ROBOTS_POLICIES,
+  VALID_SOCIAL_CARD_MODES,
   validateCustomOgFontPath,
 } from './lib/validate.mjs';
 
@@ -263,14 +268,14 @@ if (appConfig) {
         `Use one of: ${Object.keys(themePresets.palettes).join(', ')}.`
       );
     }
-    if (brand.primaryColor && !/^#[0-9a-fA-F]{6}$/.test(brand.primaryColor)) {
+    if (brand.primaryColor && !HEX_COLOR_RE.test(brand.primaryColor)) {
       add(
         'error',
         `Invalid brand.primaryColor "${brand.primaryColor}".`,
         'Use a 6-digit hex color like "#1e40af".'
       );
     }
-    if (brand.accentColor && !/^#[0-9a-fA-F]{6}$/.test(brand.accentColor)) {
+    if (brand.accentColor && !HEX_COLOR_RE.test(brand.accentColor)) {
       add(
         'error',
         `Invalid brand.accentColor "${brand.accentColor}".`,
@@ -291,7 +296,7 @@ if (appConfig) {
         `Use one of: ${Object.keys(themePresets.rtlFonts).join(', ')}.`
       );
     }
-    if (brand.socialCardMode && !['branded', 'artwork', 'default'].includes(brand.socialCardMode)) {
+    if (brand.socialCardMode && !VALID_SOCIAL_CARD_MODES.has(brand.socialCardMode)) {
       add(
         'error',
         `Unknown brand.socialCardMode "${brand.socialCardMode}".`,
@@ -339,6 +344,11 @@ if (appConfig) {
   if (baseDictionary) {
     const messageDescription = baseDictionary.site_description;
     const appDescription = appConfig.site?.description;
+    const coreDescription = coreConfig?.site?.description;
+    const hasCustomSiteDescription =
+      typeof appDescription === 'string' &&
+      typeof coreDescription === 'string' &&
+      appDescription.trim() !== coreDescription.trim();
 
     if (typeof messageDescription !== 'string' || !messageDescription.trim()) {
       add(
@@ -347,7 +357,7 @@ if (appConfig) {
         `Add "site_description" in client/messages/${defaultLocale}.json.`
       );
     } else if (
-      defaultLocale === 'en' &&
+      (defaultLocale === 'en' || hasCustomSiteDescription) &&
       typeof appDescription === 'string' &&
       messageDescription.trim() !== appDescription.trim()
     ) {
@@ -361,13 +371,13 @@ if (appConfig) {
 
   const analytics = appConfig.analytics ?? {};
   const cookiesEnabled = appConfig.cookies?.enabled !== false;
-  if (analytics.ga4Id && !/^G-[A-Z0-9]{4,20}$/i.test(String(analytics.ga4Id).trim())) {
+  if (analytics.ga4Id && !GA4_ID_RE.test(String(analytics.ga4Id).trim())) {
     add('error', `Invalid analytics.ga4Id "${analytics.ga4Id}".`, 'Use a valid GA4 Measurement ID like "G-XXXXXXXXXX".');
   }
-  if (analytics.gtmId && !/^GTM-[A-Z0-9]{4,16}$/i.test(String(analytics.gtmId).trim())) {
+  if (analytics.gtmId && !GTM_ID_RE.test(String(analytics.gtmId).trim())) {
     add('error', `Invalid analytics.gtmId "${analytics.gtmId}".`, 'Use a valid Google Tag Manager ID like "GTM-XXXXXXX".');
   }
-  if (analytics.clarityId && !/^[a-z0-9]{6,20}$/i.test(String(analytics.clarityId).trim())) {
+  if (analytics.clarityId && !CLARITY_ID_RE.test(String(analytics.clarityId).trim())) {
     add('error', `Invalid analytics.clarityId "${analytics.clarityId}".`, 'Use a valid Microsoft Clarity project ID.');
   }
   if (analytics.umamiWebsiteId && !analytics.umamiSrc) {

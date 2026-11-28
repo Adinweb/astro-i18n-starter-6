@@ -256,6 +256,12 @@ content:
                 options:
                   values: ["primary", "hero", "surface", "accent", "info", "warning"]
                 default: "primary"
+              - name: icon
+                label: Icon Name
+                type: string
+              - name: heightPx
+                label: Banner Height (px)
+                type: number
               - name: badge
                 label: Badge Label (Fallback)
                 type: string
@@ -308,6 +314,10 @@ content:
                   - name: fa
                     label: Persian (fa)
                     type: string
+              - name: external
+                label: Open Link in New Tab
+                type: boolean
+                default: false
               - name: dismissible
                 label: Allow Dismiss
                 type: boolean
@@ -331,6 +341,118 @@ content:
               - name: endsAt
                 label: Ends At (ISO Date/Time)
                 type: string
+              - name: excludePaths
+                label: Exclude Paths
+                type: string
+                list: true
+              - name: items
+                label: Stacked Banners (Optional)
+                type: object
+                list: true
+                fields:
+                  - name: id
+                    label: Campaign ID
+                    type: string
+                    required: true
+                  - name: enabled
+                    label: Enable Banner
+                    type: boolean
+                    default: true
+                  - name: variant
+                    label: Visual Style
+                    type: select
+                    options:
+                      values: ["primary", "hero", "surface", "accent", "info", "warning"]
+                    default: "primary"
+                  - name: icon
+                    label: Icon Name
+                    type: string
+                  - name: heightPx
+                    label: Banner Height (px)
+                    type: number
+                  - name: badge
+                    label: Badge Label (Fallback)
+                    type: string
+                  - name: badgeByLocale
+                    label: Badge Label by Locale
+                    type: object
+                    fields:
+                      - name: en
+                        label: English (en)
+                        type: string
+                      - name: fa
+                        label: Persian (fa)
+                        type: string
+                  - name: message
+                    label: Announcement Text (Fallback)
+                    type: string
+                  - name: messageByLocale
+                    label: Announcement Text by Locale
+                    type: object
+                    fields:
+                      - name: en
+                        label: English (en)
+                        type: string
+                      - name: fa
+                        label: Persian (fa)
+                        type: string
+                  - name: ctaLabel
+                    label: Button Label (Fallback)
+                    type: string
+                  - name: ctaLabelByLocale
+                    label: Button Label by Locale
+                    type: object
+                    fields:
+                      - name: en
+                        label: English (en)
+                        type: string
+                      - name: fa
+                        label: Persian (fa)
+                        type: string
+                  - name: ctaHref
+                    label: Button Link (Fallback)
+                    type: string
+                  - name: ctaHrefByLocale
+                    label: Button Link by Locale
+                    type: object
+                    fields:
+                      - name: en
+                        label: English (en)
+                        type: string
+                      - name: fa
+                        label: Persian (fa)
+                        type: string
+                  - name: external
+                    label: Open Link in New Tab
+                    type: boolean
+                    default: false
+                  - name: dismissible
+                    label: Allow Dismiss
+                    type: boolean
+                    default: true
+                  - name: dismissMode
+                    label: Dismiss Persistence
+                    type: select
+                    options:
+                      values: ["session", "persistent"]
+                    default: "session"
+                  - name: dismissTtlDays
+                    label: Persistent Dismiss Days (1-365)
+                    type: number
+                  - name: dismissVersion
+                    label: Campaign Version
+                    type: number
+                    default: 1
+                  - name: startsAt
+                    label: Starts At (ISO Date/Time)
+                    type: string
+                  - name: endsAt
+                    label: Ends At (ISO Date/Time)
+                    type: string
+                  - name: excludePaths
+                    label: Exclude Paths
+                    type: string
+                    list: true
           - name: quickContact
             label: Floating Quick-Contact Widget
             type: object
@@ -362,4 +484,3 @@ content:
             options:
               values: [301, 302]
             default: 301
-

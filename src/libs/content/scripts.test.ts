@@ -1215,7 +1215,58 @@ describe('site-init.mjs LocalBusiness/Geo flags & site-reset.mjs --clean-aistudi
     expect(projectDe.data.stack).toEqual(['Astro']);
     expect(galleryDe.data.medium).toBe('oil');
     expect(galleryDe.data.featured).toBe(false);
+
+    const syncedPagesYml = fs.readFileSync(path.join(sandboxDir, '.pages.yml'), 'utf-8');
+    expect(syncedPagesYml).toContain('label: German (de)');
   }, 20000);
+
+  it('validates top-banner-runtime.mjs sync/dismiss SSOT and site-reset.mjs hook resets', async () => {
+    const {
+      syncTopBannersPrepaint,
+      TOP_BANNER_PREPAINT_INLINE_SCRIPT,
+    } = await import('../../../scripts/lib/top-banner-runtime.mjs');
+
+    expect(TOP_BANNER_PREPAINT_INLINE_SCRIPT).toContain('data-site-top-banner');
+
+    const makeFakeBanner = (attrs: Record<string, string>) => ({
+      hidden: false,
+      getAttribute: (key: string) => (key in attrs ? attrs[key] : null),
+    });
+
+    const expired = makeFakeBanner({
+      'data-starts-at': '2025-01-01',
+      'data-ends-at': '2025-02-01',
+      'data-dismissible': 'false',
+    });
+    const future = makeFakeBanner({
+      'data-starts-at': '2027-01-01',
+      'data-dismissible': 'true',
+    });
+    const active = makeFakeBanner({
+      'data-starts-at': '2026-06-01',
+      'data-ends-at': '2026-06-30',
+      'data-dismissible': 'false',
+    });
+
+    const mockRoot = {
+      querySelectorAll: () => [expired, future, active],
+    } as unknown as ParentNode;
+
+    syncTopBannersPrepaint(mockRoot, Date.parse('2026-06-15T12:00:00Z'));
+    expect(expired.hidden).toBe(true);
+    expect(future.hidden).toBe(true);
+    expect(active.hidden).toBe(false);
+
+    // Verify site-reset.mjs restores clean client hooks after modification
+    const { execFileSync } = await import('node:child_process');
+    const customHook = path.join(sandboxDir, 'client', 'LayoutHooks.astro');
+    fs.writeFileSync(customHook, '---\n---\n<div>Dirty hook</div>\n', 'utf-8');
+    execFileSync(process.execPath, [path.join(sandboxDir, 'scripts', 'site-reset.mjs'), '--yes'], {
+      cwd: sandboxDir,
+      stdio: 'pipe',
+    });
+    expect(fs.readFileSync(customHook, 'utf-8')).not.toContain('Dirty hook');
+  });
 });
 
 
