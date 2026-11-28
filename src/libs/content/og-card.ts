@@ -33,6 +33,11 @@ export interface OgCardRenderOptions {
   logoDataUri?: string | null;
   /** Caches rendered PNGs under `.astro/og-cache` by SVG + font fingerprint (default `true`). */
   cache?: boolean;
+  /** Internal extracted font families when async decompression (e.g. `.woff2`) already ran. */
+  customFontFamilies?: {
+    latin?: string[];
+    rtl?: string[];
+  };
 }
 
 const CONTROL_CHARS_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
@@ -212,8 +217,15 @@ function rgbToHex(rgb: readonly [number, number, number]): string {
 }
 
 const require = createRequire(import.meta.url);
-const cachedFontBuffersMap = new Map<string, Promise<Buffer[]>>();
+interface OgFontBundle {
+  buffers: Buffer[];
+  customLatinFamilies: string[];
+  customRtlFamilies: string[];
+  fingerprint: string;
+}
+const cachedFontBundleMap = new Map<string, Promise<OgFontBundle>>();
 const cachedLogoDataUriMap = new Map<string, string | null>();
+const CUSTOM_FONT_EXTS = new Set(['.ttf', '.otf', '.woff2']);
 
 interface OgFontResolution {
   rtlFamily: string;
@@ -249,13 +261,154 @@ const OG_FONTSOURCE_FILES: Record<string, string[]> = {
   ],
 };
 
+function sanitizeCssFontName(name: string): string {
+  return name.replace(/['",;<>\\\u0000-\u001F\u007F]/g, '').trim();
+}
+
+function decodeUtf16Be(slice: Buffer): string {
+  let out = '';
+  for (let i = 0; i + 1 < slice.length; i += 2) {
+    out += String.fromCharCode((slice[i] << 8) | slice[i + 1]);
+  }
+  return out;
+}
+
+/**
+ * Extracts OpenType Typographic Family (nameID 16) and Font Family (nameID 1)
+ * directly from an uncompressed `.ttf` / `.otf` buffer so SVG `font-family`
+ * deterministically targets the client's font in `resvg`.
+ */
+export function extractFontFamilyNames(fontBuffer: Buffer): string[] {
+  if (fontBuffer.byteLength < 12) return [];
+  const numTables = fontBuffer.readUInt16BE(4);
+  if (12 + numTables * 16 > fontBuffer.byteLength) return [];
+
+  let nameOffset = 0;
+  let nameLength = 0;
+  for (let i = 0; i < numTables; i += 1) {
+    const recOffset = 12 + i * 16;
+    const tag = fontBuffer.toString('ascii', recOffset, recOffset + 4);
+    if (tag === 'name') {
+      nameOffset = fontBuffer.readUInt32BE(recOffset + 8);
+      nameLength = fontBuffer.readUInt32BE(recOffset + 12);
+      break;
+    }
+  }
+  if (!nameOffset || nameLength < 6 || nameOffset + nameLength > fontBuffer.byteLength) {
+    return [];
+  }
+
+  const count = fontBuffer.readUInt16BE(nameOffset + 2);
+  const stringOffset = fontBuffer.readUInt16BE(nameOffset + 4);
+  const storageStart = nameOffset + stringOffset;
+  if (nameOffset + 6 + count * 12 > fontBuffer.byteLength || storageStart > fontBuffer.byteLength) {
+    return [];
+  }
+
+  const preferred16: string[] = [];
+  const fallback1: string[] = [];
+
+  for (let i = 0; i < count; i += 1) {
+    const entryOffset = nameOffset + 6 + i * 12;
+    const platformId = fontBuffer.readUInt16BE(entryOffset);
+    const nameId = fontBuffer.readUInt16BE(entryOffset + 6);
+    if (nameId !== 1 && nameId !== 16) continue;
+
+    const length = fontBuffer.readUInt16BE(entryOffset + 8);
+    const strOffset = fontBuffer.readUInt16BE(entryOffset + 10);
+    const absStart = storageStart + strOffset;
+    const absEnd = absStart + length;
+    if (absEnd > nameOffset + nameLength || absEnd > fontBuffer.byteLength || length <= 0) {
+      continue;
+    }
+
+    const slice = fontBuffer.subarray(absStart, absEnd);
+    const decoded =
+      platformId === 3 || platformId === 0 ? decodeUtf16Be(slice) : slice.toString('latin1');
+    const clean = sanitizeCssFontName(decoded);
+    if (!clean) continue;
+
+    if (nameId === 16) preferred16.push(clean);
+    else fallback1.push(clean);
+  }
+
+  return [...new Set([...preferred16, ...fallback1])];
+}
+
+export function resolveCustomOgFontFile(
+  rawPath?: string,
+  rootDir: string = process.cwd()
+): string | null {
+  const clean = typeof rawPath === 'string' ? rawPath.trim() : '';
+  if (!clean || /^https?:\/\//i.test(clean)) return null;
+
+  const resolvedRoot = path.resolve(rootDir);
+  const publicRoot = path.resolve(resolvedRoot, 'public');
+  const trimmedRel = clean.replace(/^\/+/, '');
+  if (!trimmedRel) return null;
+
+  const candidates = [
+    { base: resolvedRoot, candidate: path.resolve(resolvedRoot, trimmedRel) },
+    ...(clean.startsWith('/')
+      ? [{ base: publicRoot, candidate: path.resolve(publicRoot, trimmedRel) }]
+      : []),
+  ];
+
+  for (const { base, candidate } of candidates) {
+    if (!candidate.startsWith(base + path.sep)) continue;
+    const ext = path.extname(candidate).toLowerCase();
+    if (!CUSTOM_FONT_EXTS.has(ext)) continue;
+    if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+      return candidate;
+    }
+  }
+
+  return null;
+}
+
+function getCustomFontStatToken(rawPath?: string): string {
+  const file = resolveCustomOgFontFile(rawPath);
+  if (!file) return rawPath?.trim() ? `missing:${rawPath.trim()}` : 'none';
+  try {
+    const st = fs.statSync(file);
+    return `${file}:${st.size}:${Math.trunc(st.mtimeMs)}`;
+  } catch {
+    return file;
+  }
+}
+
+function readSyncUncompressedFontFamilies(rawPath?: string): string[] {
+  const file = resolveCustomOgFontFile(rawPath);
+  if (!file) return [];
+  const ext = path.extname(file).toLowerCase();
+  if (ext === '.ttf' || ext === '.otf') {
+    try {
+      return extractFontFamilyNames(fs.readFileSync(file));
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
 function extractPrimaryFamily(stack: string, fallback: string): string {
   const first = stack.split(',')[0]?.trim().replace(/^['"]|['"]$/g, '') ?? '';
   const normalized = first.replace(/\s+Variable$/i, '').trim();
   return normalized || fallback;
 }
 
-function resolveOgTypography(brand?: Pick<BrandThemeInput, 'fontPreset' | 'rtlFontPreset'>): OgFontResolution {
+function formatQuotedFontList(families: string[]): string {
+  return families
+    .map((f) => sanitizeCssFontName(f))
+    .filter(Boolean)
+    .map((f) => `'${f}'`)
+    .join(', ');
+}
+
+function resolveOgTypography(
+  brand?: Pick<BrandThemeInput, 'fontPreset' | 'rtlFontPreset' | 'ogFontPath' | 'ogRtlFontPath'>,
+  customFontFamilies?: OgCardRenderOptions['customFontFamilies']
+): OgFontResolution {
   const rawLatinKey = brand?.fontPreset ?? 'system';
   const effectiveLatinKey = rawLatinKey === 'system' ? 'jakarta' : rawLatinKey;
   const latinEntry =
@@ -267,11 +420,20 @@ function resolveOgTypography(brand?: Pick<BrandThemeInput, 'fontPreset' | 'rtlFo
     THEME_PRESETS.rtlFonts[rawRtlKey as keyof typeof THEME_PRESETS.rtlFonts] ??
     THEME_PRESETS.rtlFonts.vazirmatn;
 
-  const rtlFamily = extractPrimaryFamily(rtlEntry.stack, 'Vazirmatn');
-  const latinFamily = extractPrimaryFamily(latinEntry.display, 'Plus Jakarta Sans');
+  const customRtlNames =
+    customFontFamilies?.rtl ?? readSyncUncompressedFontFamilies(brand?.ogRtlFontPath);
+  const customLatinNames =
+    customFontFamilies?.latin ?? readSyncUncompressedFontFamilies(brand?.ogFontPath);
 
-  const rtlFontCss = `${rtlEntry.stack}, 'Vazirmatn', 'Noto Naskh Arabic', 'Tahoma', sans-serif`;
-  const latinFontCss = `${latinEntry.display}, 'Plus Jakarta Sans', 'Vazirmatn', 'Noto Sans', sans-serif`;
+  const rtlFamily = customRtlNames[0] || extractPrimaryFamily(rtlEntry.stack, 'Vazirmatn');
+  const latinFamily =
+    customLatinNames[0] || extractPrimaryFamily(latinEntry.display, 'Plus Jakarta Sans');
+
+  const customRtlPrefix = formatQuotedFontList(customRtlNames);
+  const customLatinPrefix = formatQuotedFontList(customLatinNames);
+
+  const rtlFontCss = `${customRtlPrefix ? `${customRtlPrefix}, ` : ''}${rtlEntry.stack}, 'Vazirmatn', 'Noto Naskh Arabic', 'Tahoma', sans-serif`;
+  const latinFontCss = `${customLatinPrefix ? `${customLatinPrefix}, ` : ''}${latinEntry.display}, 'Plus Jakarta Sans', 'Vazirmatn', 'Noto Sans', sans-serif`;
 
   const packageNames = [
     ...rtlEntry.packages,
@@ -309,31 +471,68 @@ function resolveBundledFontFiles(
   return resolved;
 }
 
-export function loadDeterministicOgFonts(
-  brand?: Pick<BrandThemeInput, 'fontPreset' | 'rtlFontPreset'>
-): Promise<Buffer[]> {
-  const cacheKey = `${brand?.fontPreset ?? 'system'}:${brand?.rtlFontPreset ?? 'vazirmatn'}`;
-  const cached = cachedFontBuffersMap.get(cacheKey);
-  if (cached) return cached;
-
-  const promise = (async () => {
-    const fontFiles = resolveBundledFontFiles(brand);
-    if (fontFiles.length === 0) return [];
+async function readFontBufferFromFile(filePath: string): Promise<Buffer> {
+  const ext = path.extname(filePath).toLowerCase();
+  const raw = fs.readFileSync(filePath);
+  if (ext === '.woff2') {
     const decompress = require('wawoff2/decompress') as (
       input: Buffer | Uint8Array
     ) => Promise<Uint8Array>;
+    return Buffer.from(await decompress(raw));
+  }
+  return raw;
+}
 
+async function loadOgFontBundle(
+  brand?: Pick<BrandThemeInput, 'fontPreset' | 'rtlFontPreset' | 'ogFontPath' | 'ogRtlFontPath'>
+): Promise<OgFontBundle> {
+  const latinCustomToken = getCustomFontStatToken(brand?.ogFontPath);
+  const rtlCustomToken = getCustomFontStatToken(brand?.ogRtlFontPath);
+  const cacheKey = `${brand?.fontPreset ?? 'system'}:${brand?.rtlFontPreset ?? 'vazirmatn'}:${latinCustomToken}:${rtlCustomToken}`;
+  const cached = cachedFontBundleMap.get(cacheKey);
+  if (cached) return cached;
+
+  const promise = (async () => {
     const buffers: Buffer[] = [];
-    for (const fontFile of fontFiles) {
-      const woff2 = fs.readFileSync(fontFile);
-      const ttf = await decompress(woff2);
-      buffers.push(Buffer.from(ttf));
+    const customLatinFamilies: string[] = [];
+    const customRtlFamilies: string[] = [];
+
+    const customRtlFile = resolveCustomOgFontFile(brand?.ogRtlFontPath);
+    if (customRtlFile) {
+      const buf = await readFontBufferFromFile(customRtlFile);
+      buffers.push(buf);
+      customRtlFamilies.push(...extractFontFamilyNames(buf));
     }
-    return buffers;
+
+    const customLatinFile = resolveCustomOgFontFile(brand?.ogFontPath);
+    if (customLatinFile) {
+      const buf = await readFontBufferFromFile(customLatinFile);
+      buffers.push(buf);
+      customLatinFamilies.push(...extractFontFamilyNames(buf));
+    }
+
+    const fontFiles = resolveBundledFontFiles(brand);
+    for (const fontFile of fontFiles) {
+      buffers.push(await readFontBufferFromFile(fontFile));
+    }
+
+    return {
+      buffers,
+      customLatinFamilies: [...new Set(customLatinFamilies)],
+      customRtlFamilies: [...new Set(customRtlFamilies)],
+      fingerprint: cacheKey,
+    };
   })();
 
-  cachedFontBuffersMap.set(cacheKey, promise);
+  cachedFontBundleMap.set(cacheKey, promise);
   return promise;
+}
+
+export async function loadDeterministicOgFonts(
+  brand?: Pick<BrandThemeInput, 'fontPreset' | 'rtlFontPreset' | 'ogFontPath' | 'ogRtlFontPath'>
+): Promise<Buffer[]> {
+  const bundle = await loadOgFontBundle(brand);
+  return bundle.buffers;
 }
 
 async function resolveBrandLogoDataUri(logoPath?: string): Promise<string | null> {
@@ -387,6 +586,8 @@ export function renderBrandedOgSvg(
     accentColor: siteConfig.accentColor,
     fontPreset: siteConfig.fontPreset,
     rtlFontPreset: siteConfig.rtlFontPreset,
+    ogFontPath: siteConfig.ogFontPath,
+    ogRtlFontPath: siteConfig.ogRtlFontPath,
   };
 
   const resolvedTheme = resolveBrandTheme(brandInput);
@@ -407,7 +608,7 @@ export function renderBrandedOgSvg(
   const glowPrimaryCx = isRtl ? Math.round(width * 0.18) : Math.round(width * 0.82);
   const glowAccentCx = isRtl ? Math.round(width * 0.76) : Math.round(width * 0.24);
 
-  const typography = resolveOgTypography(brandInput);
+  const typography = resolveOgTypography(brandInput, options.customFontFamilies);
   const fontFamily = isRtl ? typography.rtlFontCss : typography.latinFontCss;
 
   const rtlTextAttrs = isRtl ? ` direction="rtl" unicode-bidi="embed" xml:lang="${escapeXml(meta.htmlLang)}"` : '';
@@ -513,13 +714,23 @@ export async function renderBrandedOgPng(
           (await resolveBrandLogoDataUri(siteConfig.logo?.dark || siteConfig.logo?.light)) ??
           undefined);
 
-  const brandInput: Pick<BrandThemeInput, 'fontPreset' | 'rtlFontPreset'> = {
+  const brandInput: Pick<
+    BrandThemeInput,
+    'fontPreset' | 'rtlFontPreset' | 'ogFontPath' | 'ogRtlFontPath'
+  > = {
     fontPreset: options.brand?.fontPreset ?? siteConfig.fontPreset,
     rtlFontPreset: options.brand?.rtlFontPreset ?? siteConfig.rtlFontPreset,
+    ogFontPath: options.brand?.ogFontPath ?? siteConfig.ogFontPath,
+    ogRtlFontPath: options.brand?.ogRtlFontPath ?? siteConfig.ogRtlFontPath,
   };
-  const typography = resolveOgTypography(brandInput);
-  const svg = renderBrandedOgSvg(context, { ...options, logoDataUri });
-  const fontBuffers = await loadDeterministicOgFonts(brandInput);
+  const fontBundle = await loadOgFontBundle(brandInput);
+  const customFontFamilies = options.customFontFamilies ?? {
+    latin: fontBundle.customLatinFamilies,
+    rtl: fontBundle.customRtlFamilies,
+  };
+  const typography = resolveOgTypography(brandInput, customFontFamilies);
+  const svg = renderBrandedOgSvg(context, { ...options, logoDataUri, customFontFamilies });
+  const fontBuffers = fontBundle.buffers;
   const meta = getLocaleMeta(context.locale);
   const isRtl = meta.dir === 'rtl';
   const useSystemFonts =
@@ -538,9 +749,7 @@ export async function renderBrandedOgPng(
     const fingerprint = createHash('sha256')
       .update(svg)
       .update('|')
-      .update(brandInput.fontPreset ?? 'system')
-      .update('|')
-      .update(brandInput.rtlFontPreset ?? 'vazirmatn')
+      .update(fontBundle.fingerprint)
       .update('|')
       .update(String(useSystemFonts))
       .update('|')

@@ -38,6 +38,8 @@ export interface BrandThemeInput {
   accentColor?: string;
   fontPreset?: FontPresetKey;
   rtlFontPreset?: RtlFontPresetKey;
+  ogFontPath?: string;
+  ogRtlFontPath?: string;
 }
 
 export interface OklchColor {

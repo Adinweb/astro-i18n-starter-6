@@ -836,6 +836,7 @@ describe('site-init.mjs LocalBusiness/Geo flags & site-reset.mjs --clean-aistudi
 
   beforeEach(() => {
     sandboxDir = fs.mkdtempSync(path.join(os.tmpdir(), 'astro-site-init-cli-'));
+    fs.copyFileSync(path.join(process.cwd(), 'package.json'), path.join(sandboxDir, 'package.json'));
     fs.copyFileSync(path.join(process.cwd(), 'app.config.json'), path.join(sandboxDir, 'app.config.json'));
     fs.copyFileSync(path.join(process.cwd(), '.pages.yml'), path.join(sandboxDir, '.pages.yml'));
     fs.mkdirSync(path.join(sandboxDir, 'src', 'libs', 'config'), { recursive: true });
@@ -1033,6 +1034,76 @@ describe('site-init.mjs LocalBusiness/Geo flags & site-reset.mjs --clean-aistudi
       { cwd: sandboxDir, encoding: 'utf-8' }
     );
     expect(statusText).toContain('noindex');
+  }, 20000);
+
+  it('generates HANDOFF-REPORT.md, catches STAGING_NOINDEX & missing custom OG fonts in doctor.mjs, and validates new spec fields in site-apply.mjs', async () => {
+    const { execFileSync } = await import('node:child_process');
+    const { validateSiteSpec } = await import('../../../scripts/lib/site-apply.mjs');
+    const { buildHandoffReport } = await import('../../../scripts/handoff-report.mjs');
+
+    fs.mkdirSync(path.join(sandboxDir, 'src', 'assets', 'fonts'), { recursive: true });
+    fs.writeFileSync(path.join(sandboxDir, 'src', 'assets', 'fonts', 'brand.ttf'), 'dummy');
+    fs.mkdirSync(path.join(sandboxDir, 'src', 'content', 'pages', 'home'), { recursive: true });
+    fs.writeFileSync(
+      path.join(sandboxDir, 'src', 'content', 'pages', 'home', 'en.mdx'),
+      '---\ntitle: "Home"\nslug: "home"\ndescription: "Main landing"\ndraft: false\nnoindex: true\n---\n\nHi.\n'
+    );
+    fs.mkdirSync(path.join(sandboxDir, 'docs', 'deploy'), { recursive: true });
+    fs.writeFileSync(path.join(sandboxDir, 'docs', 'deploy', 'telegram-worker.js'), '// worker\n');
+
+    expect(
+      validateSiteSpec(
+        {
+          site: { robotsPolicy: 'allow-all' },
+          brand: { ogFontPath: '../../etc/passwd', ogRtlFontPath: 'src/assets/fonts/missing.ttf' },
+        },
+        { rootDir: sandboxDir }
+      ).length
+    ).toBe(3);
+
+    expect(
+      validateSiteSpec(
+        {
+          site: { robotsPolicy: 'staging-noindex' },
+          brand: { ogFontPath: 'src/assets/fonts/brand.ttf' },
+        },
+        { rootDir: sandboxDir }
+      )
+    ).toEqual([]);
+
+    const report = buildHandoffReport(sandboxDir, {
+      env: { SITE_URL: 'https://client.example', STAGING_NOINDEX: 'true' },
+    });
+    expect(report.summary.siteUrl).toBe('https://client.example');
+    expect(report.summary.stagingNoindex).toBe(true);
+    expect(report.summary.noindexCount).toBe(1);
+    expect(report.summary.blockers.some((b: string) => b.includes('Staging'))).toBe(true);
+    expect(report.markdown).toContain('# Client Handoff Report');
+    expect(report.markdown).toContain('https://client.example');
+    expect(report.markdown).toContain('telegram-worker.js');
+
+    // Doctor reports blocking error in --handoff when STAGING_NOINDEX=true or brand.ogRtlFontPath is missing
+    const cfg = JSON.parse(fs.readFileSync(path.join(sandboxDir, 'client', 'config.json'), 'utf-8'));
+    cfg.brand = { ...(cfg.brand || {}), ogRtlFontPath: 'src/assets/fonts/nonexistent.woff2' };
+    fs.writeFileSync(path.join(sandboxDir, 'client', 'config.json'), JSON.stringify(cfg, null, 2));
+
+    let handoffDoctor: { ok?: boolean; findings?: Array<{ level: string; title: string }> } = {};
+    try {
+      execFileSync(process.execPath, [path.join(sandboxDir, 'scripts', 'doctor.mjs'), '--handoff', '--json'], {
+        cwd: sandboxDir,
+        encoding: 'utf-8',
+        env: { ...process.env, STAGING_NOINDEX: 'true', SITE_URL: 'https://client.example' },
+      });
+    } catch (err: any) {
+      handoffDoctor = JSON.parse(err.stdout || '{}');
+    }
+    expect(handoffDoctor.ok).toBe(false);
+    expect(
+      handoffDoctor.findings?.some((f) => f.level === 'error' && f.title.includes('Staging noindex'))
+    ).toBe(true);
+    expect(
+      handoffDoctor.findings?.some((f) => f.level === 'error' && f.title.includes('brand.ogRtlFontPath'))
+    ).toBe(true);
   }, 20000);
 });
 

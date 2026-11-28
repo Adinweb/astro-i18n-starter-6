@@ -225,6 +225,16 @@ summary::-webkit-details-marker {
   display: none;
 }
 
+/* Suppress inconsistent native search clear buttons so custom clear/close controls never double up. */
+input[type='search']::-webkit-search-decoration,
+input[type='search']::-webkit-search-cancel-button,
+input[type='search']::-webkit-search-results-button,
+input[type='search']::-webkit-search-results-decoration {
+  display: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
 /* Light/dark brand logo switching controlled via html[data-theme="dark"] for zero FOUC. */
 .brand-logo-dark {
   display: none;

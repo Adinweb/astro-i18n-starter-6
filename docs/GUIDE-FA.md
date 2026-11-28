@@ -75,8 +75,8 @@
 | **جستجوی فارسی بهینه‌شده** | ایندکس Pagefind با نرمال‌سازی حروف و علائم فارسی (`scripts/index-pagefind.mjs`) + بازسازی نیم‌فاصله، همزه و ارقام در سمت کاربر (`src/libs/search/persian.ts`) + فهرست `/api/search-dev/<locale>.json` به‌عنوان fallback، میان‌بر ⌘K/Ctrl+K |
 | **SEO شرکتی، `/llms.txt` و ریدایرکت** | canonical، hreflang + `x-default`، کارت PNG برنددار زمان بیلد (`/og/[...slug].png.ts`) با شکل‌دهی صحیح حروف RTL، `/llms.txt` برای خزنده‌های هوش مصنوعی، اسکیماهای JSON-LD، ریدایرکت‌های دقیق و Wildcard (`/*` → `:splat` در `dist/_redirects` و `deploy/`) |
 | **۴۰۴** | صفحهٔ locale-aware با تشخیص زبان از پیشوند URL و لینک بازگشت به نسخهٔ زبان پیش‌فرض |
-| **ابزار CLI** | ۳۷ اسکریپت (+ ۲۵ ماژول کمکی در `scripts/lib/`) برای راه‌اندازی یک‌مرحله‌ای و اعلان‌محور (`client:bootstrap`, `site:init`, `site:apply`, `site:reset`)، استودیوی بصری (`studio`)، تولید کاتالوگ بلوک‌ها (`blocks:catalog`)، همگام‌سازی کلیدهای ترجمه (`i18n:sync-keys`)، ساخت/حذف صفحه و مقاله، مدیریت انواع محتوا، تزریق/پاک‌سازی دمو (`starter:seed`)، کنترل معماری (`upstream:check`)، بررسی سلامت (`doctor` / `doctor:handoff`)، خزش لینک و ریدایرکت (`link:check`)، QA مرورگر (`qa:browser`, `qa:lighthouse`) و `preflight` |
-| **کیفیت و استقرار** | TypeScript strict، `astro check`، ۳۶ فایل تست واحد Vitest (۳۶۶ تست)، تست سرتاسری CLI، ممیزی i18n شش‌مرحله‌ای، تست دود روی `dist/`، تست رگرسیون مرورگر Playwright (CLS، بودجهٔ JS، `@axe-core`) و ممیزی Lighthouse (`qa:lighthouse`)، Knip و الگوهای `public/_headers`, `docs/deploy/nginx.conf`, `cloudflare-worker-webhook.js` |
+| **CLI** | ۳۸ اسکریپت (+ ۲۵ ماژول کمکی در `scripts/lib/`) برای راه‌اندازی یک‌مرحله‌ای و اعلان‌محور (`client:bootstrap`, `site:init`, `site:apply`, `site:reset`)، استودیوی بصری (`studio`)، تولید کاتالوگ بلوک‌ها (`blocks:catalog`)، گزارش آمادهٔ تحویل پروژه (`handoff:report`)، همگام‌سازی کلیدهای ترجمه (`i18n:sync-keys`)، ساخت/حذف صفحه و مقاله، مدیریت انواع محتوا، تزریق/پاک‌سازی دمو (`starter:seed`)، کنترل معماری (`upstream:check`)، بررسی سلامت (`doctor` / `doctor:handoff`)، خزش لینک و ریدایرکت (`link:check`)، QA مرورگر (`qa:browser`, `qa:lighthouse`) و `preflight` |
+| **کیفیت و استقرار** | TypeScript strict، `astro check`، تست‌های واحد Vitest و تست مستقیم کامپوننت‌های `.astro` با `AstroContainer`، تست سرتاسری CLI، ممیزی i18n شش‌مرحله‌ای، تست دود روی `dist/`، تست رگرسیون مرورگر Playwright (CLS، بودجهٔ JS، `@axe-core`) و ممیزی Lighthouse (`qa:lighthouse`)، Knip و الگوهای `public/_headers`, `docs/deploy/nginx.conf`, `telegram-worker.js`, `contact-handler.php` |
 | **کارایی** | خروجی کاملاً استاتیک، تصاویر WebP با `srcset` و `loading="lazy"` زیر خط دید، فونت‌های variable خودمیزبان، `transition:persist`، `compressHTML` |
 | **حرکت و اسکرول** | اسکرول نرم با **Lenis** (`setExternalScroll` + `sync`) + موتور **ChronoTrig v6.2.0** (`data-trig` + `data-trig-once="true"`) بدون خواندن چیدمان در فریم اسکرول، پشتیبانی خودکار RTL (`data-trig-direction="start"`/`"end"`)، پلکانی‌سازی گروهی (`data-trig-stagger`) و بهینه‌سازی خودکار GPU با `IntersectionObserver` |
 | **دسترس‌پذیری** | لینک پرش به محتوا، `aria-current`، `aria-live`، نشانگر فوکوس، `<dialog>` بومی، پشتیبانی یکپارچه از `prefers-reduced-motion` سیستم و کلید `data-motion` روی `<html>` |
@@ -243,15 +243,15 @@ SITE_URL=https://example.com npm run build
 ├── tsconfig.json            # TypeScript strict + alias `@/*` → `src/*` و `@client/*` → `client/*`
 ├── vitest.config.ts         # Vitest: alias `@`/`@client` و mock ماژول `astro:content`
 ├── .npmrc                   # تنظیمات npm/pnpm
-├── .env.example             # متغیرهای محیطی (SITE_URL, PUBLIC_API_BASE_URL, PUBLIC_CONTACT_API_URL, PUBLIC_NEWSLETTER_API_URL, PUBLIC_WEB3FORMS_KEY, PUBLIC_TURNSTILE_SITE_KEY)
+├── .env.example             # متغیرهای محیطی (SITE_URL, STAGING_NOINDEX, PUBLIC_API_BASE_URL, PUBLIC_CONTACT_API_URL, PUBLIC_NEWSLETTER_API_URL, PUBLIC_WEB3FORMS_KEY, PUBLIC_TURNSTILE_SITE_KEY)
 ├── public/                  # _headers، chronotrig.min.js، favicon، آیکون‌ها، کارت OG پیش‌فرض
-├── scripts/                 # ۳۷ اسکریپت CLI، بررسی سلامت، sync، تست مرورگر qa:browser/qa:lighthouse، Studio، Pagefind و upstream:check
+├── scripts/                 # ۳۸ اسکریپت CLI (از جمله handoff-report.mjs)، بررسی سلامت، sync، تست مرورگر qa:browser/qa:lighthouse، Studio، Pagefind و upstream:check
 │   └── lib/                 # ۲۵ ماژول مشترک + studio-ui.html: config, blueprints, merge-messages, locales, locale-mutations,
 │                            # frontmatter, image-reference, content-stub, slug, validate, content-types, redirects, site-apply, studio-api, ...
 ├── .github/workflows/ci.yml # CI: audit → lint → test → audit:i18n → upstream:check → doctor → build → smoke → link:check → qa:browser → qa:lighthouse → knip → verify:cli
 ├── .agents/skills/         # مهارت عملیاتی برای عامل‌های AI
 │   └── astro-i18n-starter/  # SKILL.md + references/
-├── docs/                    # GUIDE-FA.md، GUIDE-HOMEPAGE-FA.md، CONTENT-TYPES-FA.md، PLAYBOOKS.md، deploy/ (nginx.conf, cloudflare-worker-webhook.js)
+├── docs/                    # GUIDE-FA.md، GUIDE-HOMEPAGE-FA.md، CONTENT-TYPES-FA.md، PLAYBOOKS.md، deploy/ (nginx.conf, telegram-worker.js, contact-handler.php)
 └── src/
     ├── assets/hero/hero-0.jpg  # عکس مشترک هیرو (پس‌زمینهٔ پیش‌فرض)
     ├── components/          # کامپوننت‌های هسته (`SectionComposer`, `CollectionBrowser`, `NavMenu`, `SiteTopBanner`, `QuickContactWidget`, `AnalyticsScripts`, `DevThemePreview` فقط در DEV، `TopLoadingBar`)، ۳۵ پریمیتیو ui/
@@ -523,6 +523,7 @@ SITE_URL=https://example.com npm run build
 | `site.author` | رشتهٔ اختیاری (پیش‌فرض: `'Astro Starter Team'`) |
 | `site.authors` | نگاشت اختیاری پروفایل نویسندگان (`Record<string, { name, url?, jobTitle?, description?, image?, sameAs? }>`) برای تبدیل خودکار نویسندهٔ مقاله به اسکیمای غنی `Person` (E-E-A-T) |
 | `site.contactEmail` | ایمیل معتبر یا رشتهٔ خالی (پیش‌فرض: `''`) — مقصد دکمهٔ `mailto:` وقتی API فرم تماس/خبرنامه تنظیم نشده است |
+| `site.robotsPolicy` | سیاست ایندکس سایت (`'index'` \| `'staging-noindex'`)؛ همراه با متغیر `STAGING_NOINDEX=true` برای مسدودسازی کامل خزنده‌ها در محیط تست |
 | `site.socialImage.path` | باید با `/` شروع شود |
 | `site.socialImage.width` / `height` | عدد صحیح مثبت |
 | `brand.defaultTheme` | یکی از `'system'`، `'light'` یا `'dark'` (پیش‌فرض: `'system'`) |
@@ -530,6 +531,7 @@ SITE_URL=https://example.com npm run build
 | `brand.primaryColor` / `accentColor` | hex شش‌رقمی اختیاری برای بازنویسی رنگ اصلی/تأکید پالت (که اتوماتیک به OKLCH تبدیل می‌شود) |
 | `brand.logo` | شیء اختیاری `{ light, dark, alt, width, height, showText }` برای نمایش لوگوی تصویر/SVG روشن و تیره در هدر، کشوی موبایل و فوتر |
 | `brand.fontPreset` / `rtlFontPreset` | فونت لاتین (`system`, `jakarta`, `manrope`, `outfit`, `editorial`) و ۵ پیش‌تنظیم RTL (`vazirmatn`, `noto-arabic`, `iransans`, `yekan-bakh`, `peyda`) |
+| `brand.ogFontPath` / `ogRtlFontPath` | مسیر فونت سفارشی مشتری (`.ttf`, `.otf`, `.woff2` داخل پروژه یا `public/`) برای رندر دقیق کارت‌های OG برنددار |
 | `brand.socialCardMode` | حالت کارت اجتماعی: `'branded'` (کارت PNG برنددار برای هر مسیر)، `'artwork'` (تصویر هر گروه)، `'default'` (`og-default.png`) |
 | `brand.themeColor` / `backgroundColor` | hex شش‌رقمی (`#4338ca`) |
 | `brand.darkThemeColor` | hex شش‌رقمی اختیاری برای تم تیره |
@@ -542,7 +544,7 @@ SITE_URL=https://example.com npm run build
 | `blog` | پرچم‌های بولین نمایش (`showReadingTime`, `showTableOfContents`, `showRelatedPosts`) |
 | `cookies` | تنظیمات رضایت کوکی (`enabled`, `consentVersion`, `storageKey`, `expirationDays`) |
 | `social` | آدرس‌های اختیاری شبکه‌های اجتماعی: `github`, `twitter`, `linkedin`, `instagram`, `telegram` (در فوتر و `sameAs` اسکیما) |
-| `api` | تنظیمات فرم بدون سرور (`provider`: `custom` \| `web3forms` \| `formspree` \| `basin` \| `webhook`, `accessKey` / `PUBLIC_WEB3FORMS_KEY`, `turnstileSiteKey` / `PUBLIC_TURNSTILE_SITE_KEY`, `baseUrl`, `timeoutMs`, `endpoints.contact`, `endpoints.newsletter`, `redirects.contact` / `redirects.newsletter`, `topics`) — همراه با الگوی آمادهٔ `docs/deploy/cloudflare-worker-webhook.js` و بازنویسی با متغیرهای `PUBLIC_*` |
+| `api` | تنظیمات فرم بدون سرور (`provider`: `custom` \| `web3forms` \| `formspree` \| `basin` \| `webhook`, `accessKey` / `PUBLIC_WEB3FORMS_KEY`, `turnstileSiteKey` / `PUBLIC_TURNSTILE_SITE_KEY`, `baseUrl`, `timeoutMs`, `endpoints.contact`, `endpoints.newsletter`, `redirects.contact` / `redirects.newsletter`, `topics`) — همراه با الگوهای آمادهٔ `docs/deploy/telegram-worker.js` (Cloudflare Worker) و `docs/deploy/contact-handler.php` (هاست PHP/cPanel) و بازنویسی با متغیرهای `PUBLIC_*` |
 | `server.port` | عدد صحیح بین ۱ و ۶۵۵۳۵ |
 | `server.host` | رشتهٔ غیرخالی (`0.0.0.0`) |
 
@@ -1133,7 +1135,8 @@ npm run doctor                       # سلامت بدون build، با دستو
 npm run content:status -- --write=docs/STATUS.md
 npm run link:check                   # خزش dist/، تست redirects و گزارش لینک/لنگر شکسته
 npm run qa:browser                   # رندر و تست واقعی چیدمان/RTL/تعامل‌ها در Playwright
-npm run preflight:full               # اجرای زنجیرهٔ preflight + qa:browser پیش از تحویل به کارفرما
+npm run qa:lighthouse                # ممیزی کارایی، دسترس‌پذیری و SEO با Lighthouse روی dist/
+npm run preflight:full               # اجرای زنجیرهٔ preflight + qa:browser + qa:lighthouse پیش از تحویل به کارفرما
 npm run starter:seed -- --blueprint=corporate # (اختیاری) تزریق دمو + اعمال بلوپرینت صنعتی
 npm run site:reset -- --yes          # بازگرداندن client/config.json و client/cms.json به وضعیت تمیز پایه
 npm run upstream:check               # کنترل قرارداد لایه‌های Core و client/
@@ -1939,7 +1942,7 @@ getReadingTime(body);   // ≈ ۲۰۰ کلمه بر دقیقه، حداقل ۱
 
 ### فرم تماس و خبرنامه (آداپتورهای بدون سرور و Turnstile)
 این استارتر **۱۰۰٪ استاتیک (SSG)** است و هیچ سرور بک‌اند داخلی ندارد. برای فرم تماس (`src/components/ContactForm.astro`) و بنر اشتراک خبرنامه (`src/components/NewsletterBanner.astro`)، داده‌ها مستقیماً از مرورگر از طریق آداپتور نوع‌امن `src/libs/api/client.ts` (`submitContactInquiry` / `submitNewsletterSubscription` و کمکی‌های `resolveFormEndpoint` / `resolveApiEndpoint` / `validateContactPayload` / `validateNewsletterPayload`) با محافظت تایم‌اوت (`AbortController`)، فیلتر ضداسپم Honeypot و پشتیبانی اختیاری از **Cloudflare Turnstile** (`turnstileSiteKey` / `PUBLIC_TURNSTILE_SITE_KEY`) ارسال می‌شوند:
-- **ارائه‌دهندگان آماده (`api.provider`)**: `custom`، `web3forms` (با `accessKey` / `PUBLIC_WEB3FORMS_KEY` به‌طور خودکار به `https://api.web3forms.com/submit` وصل می‌شود)، `formspree`، `basin` و `webhook` (مانند n8n / Make؛ الگوی آماده در `docs/deploy/cloudflare-worker-webhook.js`).
+- **ارائه‌دهندگان آماده (`api.provider`)**: `custom`، `web3forms` (با `accessKey` / `PUBLIC_WEB3FORMS_KEY` به‌طور خودکار به `https://api.web3forms.com/submit` وصل می‌شود)، `formspree`، `basin` و `webhook` (مانند n8n / Make؛ الگوهای آمادهٔ ارسال به تلگرام و ایمیل در `docs/deploy/telegram-worker.js` و `docs/deploy/contact-handler.php`).
 - **آنالیتیکس و Google Consent Mode v2 (`AnalyticsScripts.astro`)**: با پر کردن `analytics.ga4Id`، `analytics.gtmId`، `analytics.clarityId` یا Plausible/Umami، اسکریپت‌ها به‌طور امن در `BaseLayout.astro` رندر می‌شوند و با `requireConsent: true` (پیش‌فرض) همراه با `CookieConsent.astro` وضعیت `analytics_storage`/`ad_storage` را به‌روز می‌کنند (و در صورت تنظیم `requireConsent: false` یا حالت بدون کوکی `allowCookielessWithoutBanner`، بدون انتظار برای بنر کوکی نیز بارگذاری و ردیابی می‌شوند؛ `npm run doctor` نبودن بنر کوکی هنگام فعال‌بودن رضایت اجباری را گزارش می‌دهد).
 - نشانی API و ریدایرکت پس از ارسال را در متغیرهای محیطی `PUBLIC_CONTACT_API_URL`، `PUBLIC_NEWSLETTER_API_URL` (یا `PUBLIC_API_BASE_URL`) و یا در بخش `api` فایل `client/config.json` (`provider`, `accessKey`, `turnstileSiteKey`, `endpoints.contact`, `endpoints.newsletter`, `redirects.{contact,newsletter}`, `topics`) یا پراپ `redirectTo` روی فرم تنظیم کنید. ارسال موفق غیرهانی‌پات رویداد DOM (`astro-starter:contact-success` / `astro-starter:newsletter-success`) و رویداد تبدیل آنالیتیکس (`gtag`، `dataLayer`، `plausible`، `umami` در صورت رضایت یا حالت بدون کوکی) را نیز شلیک می‌کند.
 - **بخش تماس کامل (`ContactSplitSection.astro`)**: با پر کردن `business` در `client/config.json`، دکمه‌های اقدام سریع (تلفن، واتساپ، تلگرام) و باکس نقشهٔ تنبل (Click-to-Load با پشتیبانی از `mapEmbedUrl` یا مختصات `geo`) در کنار فرم تماس فعال می‌شوند.
@@ -1961,7 +1964,7 @@ getReadingTime(body);   // ≈ ۲۰۰ کلمه بر دقیقه، حداقل ۱
 - `<title>`، `description`، `canonical`
 - `rel="prev"` / `rel="next"` برای صفحات صفحه‌بندی‌شده
 - `rel="alternate" type="application/rss+xml"` برای فید همان زبان (با عنوان زبان)
-- `noindex, nofollow` برای صفحهٔ ۴۰۴ و هر ورودی محتوایی با `noindex: true` در فرانت‌متر (همراه با حذف خودکار از `sitemap.xml`، `/llms.txt`، فید Atom و جستجوی Pagefind/`search-dev`)
+- `noindex, nofollow` برای صفحهٔ ۴۰۴، هر ورودی محتوایی با `noindex: true` در فرانت‌متر (همراه با حذف خودکار از `sitemap.xml`، `/llms.txt`، فید Atom و جستجوی Pagefind/`search-dev`) و حالت پیش‌نمایش استیجینگ (`STAGING_NOINDEX=true` یا `site.robotsPolicy: "staging-noindex"` که `robots.txt` را هم روی `Disallow: /` می‌گذارد).
 - `hreflang` برای هر ترجمه + `x-default`
 - Open Graph کامل: `og:site_name`, `og:title`, `og:description`, `og:url`, `og:type`,
   `og:locale`, `og:locale:alternate`, `og:image`, `og:image:width`, `og:image:height`, `og:image:alt`
@@ -2204,7 +2207,7 @@ dist/
 └── _astro/             # JS/CSS/فونت/تصویرهای بهینه‌شده
 ```
 
-> میزبان باید `/about/` را از `/about/index.html` سرو کند (`public/_headers` قوانین کش و امنیت Cloudflare Pages/Netlify و `dist/_redirects` ریدایرکت‌ها را آماده می‌کند). برای **Nginx** فایل مرجع `docs/deploy/nginx.conf` (همراه با راهنمای `include` برای فایل بیرون از وب‌روت `deploy/nginx-redirects.conf`) و برای آپاچی `deploy/.htaccess-redirects` آماده است؛ همچنین الگوی `docs/deploy/cloudflare-worker-webhook.js` برای دریافت امن فرم‌ها در اختیار شماست.
+> میزبان باید `/about/` را از `/about/index.html` سرو کند (`public/_headers` قوانین کش و امنیت Cloudflare Pages/Netlify و `dist/_redirects` ریدایرکت‌ها را آماده می‌کند). برای **Nginx** فایل مرجع `docs/deploy/nginx.conf` (همراه با راهنمای `include` برای فایل بیرون از وب‌روت `deploy/nginx-redirects.conf`) و برای آپاچی `deploy/.htaccess-redirects` آماده است؛ همچنین الگوهای آمادهٔ `docs/deploy/telegram-worker.js` و `docs/deploy/contact-handler.php` برای دریافت امن فرم‌ها (با CORS محدود، Turnstile و ارسال تلگرام/ایمیل) و `npm run handoff:report` برای تهیهٔ گزارش تحویل نهایی (`HANDOFF-REPORT.md`) در اختیار شماست.
 
 ### ۵. نکات
 
@@ -2334,7 +2337,8 @@ dist/
 | `npm run content:enable` / `content:disable` | روشن/خاموش کردن یک نوع محتوا |
 | `npm run content:status` | ماتریس آمادگی گروه × زبان |
 | `npm run doctor` | بررسی سلامت پروژه بدون build |
-| `npm run doctor:handoff` | دروازهٔ سخت‌گیرانهٔ پیش از تحویل (`doctor --handoff`): با هشدار دمو یا نبود `SITE_URL` متوقف می‌شود |
+| `npm run doctor:handoff` | دروازهٔ سخت‌گیرانهٔ پیش از تحویل (`doctor --handoff`): با هشدار دمو، حالت `staging-noindex` یا نبود `SITE_URL` متوقف می‌شود |
+| `npm run handoff:report` | تولید گزارش آمادهٔ تحویل پروژه در `HANDOFF-REPORT.md` (با `--stdout` یا `--json`) |
 | `npm run link:check` | خزش `dist/`، تست ریدایرکت و گزارش لینک شکسته |
 | `npm run qa:browser` | تست مرورگر واقعی Playwright (CLS، بودجهٔ JS، `@axe-core` WCAG، RTL/LTR دسکتاپ و موبایل) |
 | `npm run qa:lighthouse` | ممیزی کارایی، دسترس‌پذیری و SEO با Lighthouse روی `dist/` |

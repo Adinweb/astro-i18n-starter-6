@@ -37,7 +37,16 @@ import {
   isExistingAssetRef,
 } from './lib/image-reference.mjs';
 import { findPlaceholderSlugs } from './lib/slug.mjs';
-import { isPlaceholderSiteUrl, isPlaceholderSocialUrl } from './lib/validate.mjs';
+import {
+  isDefaultSiteAuthor,
+  isPlaceholderSiteUrl,
+  isPlaceholderSocialUrl,
+  isStarterBrandName,
+  isTruthyEnvFlag,
+  readDotEnvValue,
+  VALID_ROBOTS_POLICIES,
+  validateCustomOgFontPath,
+} from './lib/validate.mjs';
 
 const wantsJson = process.argv.includes('--json');
 const isHandoff = process.argv.includes('--handoff') || process.argv.includes('--strict');
@@ -190,10 +199,7 @@ if (disabled.length > 0) {
 }
 
 if (appConfig) {
-  const templateBrand =
-    /starter|template/i.test(appConfig.site?.name ?? '') ||
-    appConfig.site?.name === 'Astro i18n Starter';
-  if (templateBrand) {
+  if (isStarterBrandName(appConfig.site?.name)) {
     add(
       strictLevel,
       `Site name is still the template default ("${appConfig.site?.name}").`,
@@ -203,10 +209,7 @@ if (appConfig) {
     add('ok', `Site identity is customised (${appConfig.site.name}).`);
   }
 
-  if (
-    isHandoff &&
-    (!appConfig.site?.author?.trim() || appConfig.site.author.trim() === 'Astro Starter Team')
-  ) {
+  if (isHandoff && isDefaultSiteAuthor(appConfig.site?.author)) {
     add(
       'error',
       `Default site author is still "${appConfig.site?.author || '(empty)'}" in handoff mode.`,
@@ -227,6 +230,37 @@ if (appConfig) {
         'Pass a valid asset path via `npm run site:init -- --logo=<path>` or remove the broken path.'
       );
     }
+  }
+
+  for (const fontField of ['ogFontPath', 'ogRtlFontPath']) {
+    const check = validateCustomOgFontPath(appConfig.brand?.[fontField], rootDir);
+    if (check.empty) continue;
+    if (!check.ok && check.reason === 'missing') {
+      add(
+        'error',
+        `brand.${fontField} ("${check.cleanFont}") does not exist inside the workspace.`,
+        'Place the client font (.ttf, .otf, or .woff2) under public/fonts/ or src/assets/ and update client/config.json.'
+      );
+    } else if (!check.ok && check.reason === 'format') {
+      add(
+        'error',
+        `brand.${fontField} ("${check.cleanFont}") uses unsupported format "${check.ext || 'none'}".`,
+        'Use a .ttf, .otf, or .woff2 font file for branded OG card generation.'
+      );
+    } else {
+      add('ok', `Custom OG font configured for brand.${fontField}: ${check.cleanFont}.`);
+    }
+  }
+
+  if (
+    appConfig.site?.robotsPolicy !== undefined &&
+    !VALID_ROBOTS_POLICIES.includes(appConfig.site.robotsPolicy)
+  ) {
+    add(
+      'error',
+      `Invalid site.robotsPolicy "${appConfig.site.robotsPolicy}".`,
+      'Use "index" or "staging-noindex".'
+    );
   }
 
   const presetsFile = path.join(rootDir, 'src', 'libs', 'config', 'theme-presets.json');
@@ -395,36 +429,7 @@ if (appConfig) {
   }
 }
 
-function readEnvFileValue(filePath, key) {
-  if (!fs.existsSync(filePath)) return undefined;
-  let result;
-  for (const rawLine of fs.readFileSync(filePath, 'utf-8').split(/\r?\n/)) {
-    const line = rawLine.trim();
-    if (!line || line.startsWith('#')) continue;
-    const match = line.match(/^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/);
-    if (!match || match[1] !== key) continue;
-    const value = match[2].trim();
-    const quote = value[0];
-    if (value.length > 1 && (quote === '"' || quote === "'") && value.endsWith(quote)) {
-      result = value.slice(1, -1);
-      continue;
-    }
-    const comment = value.indexOf(' #');
-    result = comment === -1 ? value : value.slice(0, comment).trim();
-  }
-  return result;
-}
-
-function readDotEnvValue(key) {
-  let value;
-  for (const file of ['.env', '.env.local', '.env.production', '.env.production.local']) {
-    const found = readEnvFileValue(path.join(rootDir, file), key);
-    if (found !== undefined) value = found;
-  }
-  return value;
-}
-
-const rawSiteUrl = (process.env.SITE_URL ?? readDotEnvValue('SITE_URL') ?? process.env.APP_URL ?? '').trim();
+const rawSiteUrl = (process.env.SITE_URL ?? readDotEnvValue(rootDir, 'SITE_URL') ?? process.env.APP_URL ?? '').trim();
 if (!rawSiteUrl) {
   add(
     strictLevel,
@@ -439,6 +444,16 @@ if (!rawSiteUrl) {
   );
 } else {
   add('ok', `SITE_URL is set (${rawSiteUrl}).`);
+}
+
+const envStagingNoindex = isTruthyEnvFlag(process.env.STAGING_NOINDEX ?? readDotEnvValue(rootDir, 'STAGING_NOINDEX'));
+const cfgStagingNoindex = appConfig?.site?.robotsPolicy === 'staging-noindex';
+if (envStagingNoindex || cfgStagingNoindex) {
+  add(
+    strictLevel,
+    `Staging noindex mode is active (${envStagingNoindex ? 'STAGING_NOINDEX' : 'site.robotsPolicy="staging-noindex"'}) — search engines are blocked across every route.`,
+    'Unset STAGING_NOINDEX and set site.robotsPolicy to "index" before production client handoff.'
+  );
 }
 
 // ------------------------------------------------------------- dictionaries ---

@@ -71,7 +71,8 @@ if (items) {
 
 const isHero = surface === 'hero';
 const listClass = [
-  'inline-flex flex-wrap items-center',
+  'inline-flex max-w-full min-w-0 items-center',
+  truncateLast ? 'flex-nowrap overflow-hidden' : 'flex-wrap',
   compact ? 'gap-1' : 'gap-1.5',
   size === 'xs' ? 'text-xs' : 'text-sm',
   isHero
@@ -84,7 +85,7 @@ const itemIconSize = size === 'xs' ? 13 : 14;
 
 <nav
   aria-label={resolvedLabel}
-  class:list={['not-prose', align === 'center' && 'flex justify-center', className]}
+  class:list={['not-prose max-w-full min-w-0', align === 'center' && 'flex justify-center', className]}
 >
   <ol class:list={listClass}>
     {
@@ -92,12 +93,17 @@ const itemIconSize = size === 'xs' ? 13 : 14;
         const isLast = idx === resolvedItems.length - 1;
         const iconName = item.icon ?? (idx === 0 && showHomeIcon ? 'home' : undefined);
         return (
-          <li class="inline-flex items-center gap-1.5">
+          <li
+            class:list={[
+              'inline-flex max-w-full items-center gap-1.5',
+              isLast ? 'min-w-0' : idx === 0 && truncateLast ? 'shrink-0' : 'min-w-0 shrink-0',
+            ]}
+          >
             {idx > 0 && (
               <span
                 aria-hidden="true"
                 class:list={[
-                  'inline-flex items-center',
+                  'inline-flex shrink-0 items-center',
                   isHero ? 'text-hero-fg/60' : 'text-muted/65',
                 ]}
               >
@@ -112,7 +118,7 @@ const itemIconSize = size === 'xs' ? 13 : 14;
               <a
                 href={item.href}
                 class:list={[
-                  'inline-flex items-center gap-1.5 font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+                  'inline-flex min-w-0 items-center gap-1.5 font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
                   compact ? 'rounded-md px-1.5 py-0.5' : 'rounded-lg px-2 py-1',
                   isHero
                     ? 'text-hero-fg/85 hover:bg-hero-fg/15 hover:text-hero-fg'
@@ -120,13 +126,16 @@ const itemIconSize = size === 'xs' ? 13 : 14;
                 ]}
               >
                 {iconName && <Icon name={iconName} size={itemIconSize} class="shrink-0" />}
-                <span>{item.label}</span>
+                <span class:list={[truncateLast && idx > 0 && 'max-w-24 truncate sm:max-w-none']}>
+                  {item.label}
+                </span>
               </a>
             ) : (
               <span
                 aria-current={isLast ? 'page' : undefined}
+                title={isLast && truncateLast ? item.label : undefined}
                 class:list={[
-                  'inline-flex items-center gap-1.5',
+                  'inline-flex min-w-0 max-w-full items-center gap-1.5',
                   compact ? 'rounded-md px-2 py-0.5' : 'rounded-lg px-2.5 py-1',
                   isLast
                     ? isHero
@@ -135,11 +144,13 @@ const itemIconSize = size === 'xs' ? 13 : 14;
                     : isHero
                       ? 'text-hero-fg/85'
                       : 'text-muted',
-                  isLast && truncateLast && 'max-w-xs truncate',
+                  isLast && truncateLast && 'sm:max-w-xs',
                 ]}
               >
                 {iconName && <Icon name={iconName} size={itemIconSize} class="shrink-0" />}
-                <span class:list={[isLast && truncateLast && 'truncate']}>{item.label}</span>
+                <span class:list={[isLast && truncateLast ? 'truncate' : 'wrap-break-word']}>
+                  {item.label}
+                </span>
               </span>
             )}
           </li>

@@ -58,7 +58,7 @@ Studio به دو روش قابل دسترسی است و هر دو روش دقی�
 ### الف) هویت پروژه، ریپازیتوری و متغیرهای `.env`
 - ویرایش **`package.json`**: نام پکیج (`name`)، نسخه (`version`)، لایسنس، نویسنده و توضیحات.
 - ویرایش **`metadata.json`**: نام و توضیحات اپلیکیشن.
-- ویرایش کلیدهای مجاز **`.env`**: مقادیری مانند `SITE_URL`، `PUBLIC_API_BASE_URL`، `PUBLIC_CONTACT_API_URL`، `PUBLIC_NEWSLETTER_API_URL`، `PUBLIC_TURNSTILE_SITE_KEY` و `PUBLIC_WEB3FORMS_KEY`.
+- ویرایش کلیدهای مجاز **`.env`**: مقادیری مانند `SITE_URL`، `STAGING_NOINDEX` (حالت پیش‌نمایش و مسدودسازی خزنده در `robots.txt` و `Seo.astro`)، `PUBLIC_API_BASE_URL`، `PUBLIC_CONTACT_API_URL`، `PUBLIC_NEWSLETTER_API_URL`، `PUBLIC_TURNSTILE_SITE_KEY` و `PUBLIC_WEB3FORMS_KEY`.
 - با دکمهٔ **«ذخیره هویت پروژه و .env»** این سه فایل به‌روزرسانی می‌شوند.
 
 ### ب) راه‌انداز سریع سایت مشتری (`site:apply`)
@@ -77,8 +77,8 @@ Studio به دو روش قابل دسترسی است و هر دو روش دقی�
 این تب مستقیماً فایل **`client/config.json`** را مدیریت می‌کند (پیکربندی سه‌لایه به ترتیب اولویت: `app.config.json` ← `client/config.json` ← `client/cms.json`). Studio فقط تفاوت‌های نسبت به `app.config.json` را به‌صورت **Sparse JSON** در `client/config.json` ذخیره می‌کند.
 
 زیرتب‌های این بخش:
-1. **هویت سایت و نویسندگان (`site`):** مشخصات عمومی سایت و مدیریت پروفایل نویسندگان (`site.authors`) برای وبلاگ و Schema.org.
-2. **برند، رنگ، فونت و لوگو (`brand`):** انتخاب پالت (`preset`)، تم پیش‌فرض (`system/light/dark`)، فونت، و آپلود/تنظیم لوگوی روشن و تیره (`brand.logo`).
+1. **هویت سایت و نویسندگان (`site`):** مشخصات عمومی سایت، سیاست ایندکس (`site.robotsPolicy`: `index` یا `staging-noindex`) و مدیریت پروفایل نویسندگان (`site.authors`) برای وبلاگ و Schema.org.
+2. **برند، رنگ، فونت و لوگو (`brand`):** انتخاب پالت (`preset`)، تم پیش‌فرض (`system/light/dark`)، فونت سایت و فونت‌های سفارشی `.ttf` / `.otf` / `.woff2` کارت اجتماعی (`brand.ogFontPath` و `brand.ogRtlFontPath`)، و آپلود/تنظیم لوگوی روشن و تیره (`brand.logo`).
 3. **رابط کاربری، نوبار و موشن (`ui`):** دکمهٔ CTA هدر (`ui.ctaPage`)، نمایش جستجو/سوییچر زبان/تغییر تم، تنظیمات چسبندگی نوبار (`ui.navbar`)، پارامترهای انیمیشن ChronoTrig/Lenis (`ui.motion`) و مدیریت سکشن‌های صفحه اصلی (`ui.homeSections`).
 4. **بنر اطلاع‌رسانی و تماس سریع (`banner`):** مدیریت `ui.topBanner` (زمان‌بندی، بنرهای چندگانه، متن به تفکیک زبان، مسیرهای مستثنا) و ویجت شناور `ui.quickContact` (تلفن، واتساپ، تلگرام).
 5. **کسب‌وکار، سوشال و وبلاگ (`business`):** نوع Schema.org (`Organization`, `LocalBusiness`, ...)، آدرس و مختصات نقشه، شبکه‌های اجتماعی و تنظیمات وبلاگ (`postsPerPage`, TOC و...).
@@ -291,7 +291,7 @@ npm run check:quick
 اجرای تمام ابزارهای خط فرمان پروژه با یک کلیک و مشاهدهٔ خروجی در کنسول پایین صفحه:
 
 - **تست، تایپ‌چک و ممیزی:** `check:quick`، `lint` (`astro check + tsc`)، `audit:i18n`، `upstream:check`، `doctor`، `doctor --handoff` و `knip`.
-- **بیلد استاتیک و بررسی خروجی:** `npm run build` (بیلد SSG + ایندکس جستجوی Pagefind)، `smoke` (تست سلامت `dist/`)، `link:check` (خزش لینک‌ها و ریدایرکت‌ها)، `content:status` و **`preflight (Full Gate)`**.
+- **بیلد استاتیک و بررسی خروجی:** `npm run build` (بیلد SSG + ایندکس جستجوی Pagefind)، `smoke` (تست سلامت `dist/`)، `link:check` (خزش لینک‌ها و ریدایرکت‌ها)، `content:status`، **`handoff:report`** (پیش‌نمایش یا تولید گزارش تحویل `HANDOFF-REPORT.md`) و **`preflight (Full Gate)`**.
 - **تولید فایل‌ها و همگام‌سازی:** `content:sync`، `messages:compile`، `blocks:catalog` و `assets:generate` (تولید آیکون‌ها و تصاویر OG برنددار).
 - **محتوای نمونه و ریست:** `starter:seed` (تزریق محتوای دمو)، `starter:seed --clean` (پاک‌سازی محتوای دمو پیش از تحویل به مشتری) و `site:reset` (بازنشانی تنظیمات کلاینت).
 - **پکیج انتقال پروژه مشتری (Client Bundle):** خروجی JSON یک‌جا از تمام لایهٔ `client/` (`locales.json`, `config.json`, `cms.json`, `messages/*.json`) و ایمپورت معتبرسازی‌شده در پروژه‌های مشابه.

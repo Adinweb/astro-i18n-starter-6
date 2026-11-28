@@ -2040,6 +2040,13 @@
                 <div class="field"><label>PUBLIC_TURNSTILE_SITE_KEY</label><input type="text" class="mono" data-pm="env.PUBLIC_TURNSTILE_SITE_KEY" value="${esc(pm.env.PUBLIC_TURNSTILE_SITE_KEY)}" /></div>
                 <div class="field"><label>PUBLIC_WEB3FORMS_KEY</label><input type="text" class="mono" data-pm="env.PUBLIC_WEB3FORMS_KEY" value="${esc(pm.env.PUBLIC_WEB3FORMS_KEY)}" /></div>
               </div>
+              <div class="field"><label>STAGING_NOINDEX (Block search engines on preview domains)</label>
+                <select class="mono" data-pm="env.STAGING_NOINDEX">
+                  <option value="" ${!pm.env.STAGING_NOINDEX ? 'selected' : ''}>Unset (production indexable)</option>
+                  <option value="true" ${['1','true','yes'].includes(String(pm.env.STAGING_NOINDEX || '').toLowerCase()) ? 'selected' : ''}>true (staging noindex active)</option>
+                  <option value="false" ${String(pm.env.STAGING_NOINDEX || '').toLowerCase() === 'false' ? 'selected' : ''}>false</option>
+                </select>
+              </div>
             </div>
           </div>
         </div>
@@ -2204,9 +2211,15 @@
               <div class="field"><label>site.shortName *</label><input type="text" data-cfg="site.shortName" value="${esc(cfg.site.shortName)}" /></div>
             </div>
             <div class="field"><label>site.description *</label><textarea data-cfg="site.description">${esc(cfg.site.description)}</textarea></div>
-            <div class="grid grid-2">
+            <div class="grid grid-3">
               <div class="field"><label>site.author</label><input type="text" data-cfg="site.author" value="${esc(cfg.site.author || '')}" /></div>
               <div class="field"><label>site.contactEmail (Mailto fallback)</label><input type="email" class="mono" data-cfg="site.contactEmail" value="${esc(cfg.site.contactEmail || '')}" /></div>
+              <div class="field"><label>site.robotsPolicy</label>
+                <select data-cfg="site.robotsPolicy">
+                  <option value="index" ${(cfg.site.robotsPolicy || 'index') === 'index' ? 'selected' : ''}>index (Production)</option>
+                  <option value="staging-noindex" ${cfg.site.robotsPolicy === 'staging-noindex' ? 'selected' : ''}>staging-noindex (Disallow all)</option>
+                </select>
+              </div>
             </div>
             ${renderLocalizedMapInputs(cfg.site.localizedNames, 'site.localizedNames', 'site.localizedNames (Brand name per locale)')}
             <div class="divider"></div>
@@ -2299,8 +2312,10 @@
               </div>
               <div class="field"><label>brand.fontPreset</label><select data-cfg="brand.fontPreset">${fontOpts}</select></div>
             </div>
-            <div class="grid grid-2">
+            <div class="grid grid-3">
               <div class="field"><label>brand.rtlFontPreset</label><select data-cfg="brand.rtlFontPreset">${rtlOpts}</select></div>
+              <div class="field"><label>brand.ogFontPath (.ttf/.otf/.woff2)</label><input type="text" class="mono" placeholder="public/fonts/CustomSans.ttf" data-cfg="brand.ogFontPath" value="${esc(cfg.brand.ogFontPath || '')}" /></div>
+              <div class="field"><label>brand.ogRtlFontPath (.ttf/.otf/.woff2)</label><input type="text" class="mono" placeholder="public/fonts/IRANSansX-Bold.ttf" data-cfg="brand.ogRtlFontPath" value="${esc(cfg.brand.ogRtlFontPath || '')}" /></div>
             </div>
             <div class="divider"></div>
             <h4 style="margin:0 0 8px; font-size:13.5px;">brand.logo</h4>
@@ -3616,6 +3631,8 @@
              <button type="button" class="btn" data-cli="upstream:check">upstream:check</button>
              <button type="button" class="btn" data-cli="doctor">doctor</button>
              <button type="button" class="btn" data-cli="doctor" data-cli-handoff="1">doctor --handoff</button>
+             <button type="button" class="btn" data-cli="handoff:report" data-cli-stdout="1">handoff:report (Preview)</button>
+             <button type="button" class="btn" data-cli="handoff:report">handoff:report (Write)</button>
              <button type="button" class="btn" data-cli="knip">knip</button>`
           )}
           ${card(
@@ -5461,6 +5478,7 @@
         if (btn.dataset.cliCode) payload.code = btn.dataset.cliCode;
         if (btn.dataset.cliDry) payload.dryRun = true;
         if (btn.dataset.cliHandoff) payload.handoff = true;
+        if (btn.dataset.cliStdout) payload.stdout = true;
         if (btn.dataset.cliBrand) payload.brandOnly = true;
         if (btn.dataset.cliForce) payload.force = true;
         if (btn.dataset.cliClean) payload.clean = true;

@@ -1506,6 +1506,70 @@ describe('Dev Studio API & UI (studio-api.mjs / studio-ui.mjs)', () => {
     expect(jalaliToIsoDate('۱۴۰۵/۰۹/۰۶')).toBe('2026-11-27');
     expect(isoToJalaliInput('2026-11-27')).toBe('1405/09/06');
   });
+
+  it('manages STAGING_NOINDEX, custom OG font validation, staging health warnings, and handoff:report in Studio API & UI', async () => {
+    const handler = createStudioHandler({ rootDir: tmpRoot });
+
+    // 1. Validate STAGING_NOINDEX persistence via /api/project-meta
+    const envSave = await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/project-meta',
+      body: { env: { STAGING_NOINDEX: 'true' } },
+    });
+    expect(envSave.status).toBe(200);
+    expect(fs.readFileSync(path.join(tmpRoot, '.env'), 'utf-8')).toContain('STAGING_NOINDEX=true');
+
+    // 2. Validate site.robotsPolicy and brand.ogFontPath / ogRtlFontPath in /api/config-save
+    const badPolicy = await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/config-save',
+      body: { patch: { site: { robotsPolicy: 'disallow-bots' } } },
+    });
+    expect(badPolicy.status).toBe(400);
+
+    const badFont = await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/config-save',
+      body: { patch: { brand: { ogFontPath: 'https://evil.example/font.ttf' } } },
+    });
+    expect(badFont.status).toBe(400);
+
+    fs.mkdirSync(path.join(tmpRoot, 'src/assets'), { recursive: true });
+    fs.writeFileSync(path.join(tmpRoot, 'src/assets/brand.woff2'), 'dummy-woff2');
+
+    const goodSave = await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/config-save',
+      body: {
+        patch: {
+          site: { robotsPolicy: 'staging-noindex' },
+          brand: { ogFontPath: 'src/assets/brand.woff2' },
+        },
+      },
+    });
+    expect(goodSave.status).toBe(200);
+
+    // 3. Health diagnostics report staging mode warning & missing custom OG font file warning
+    fs.rmSync(path.join(tmpRoot, 'src/assets/brand.woff2'));
+    const healthRes = await invokeStudio(handler, { method: 'GET', url: '/api/health' });
+    expect(healthRes.status).toBe(200);
+    const checkMessages = healthRes.json.checks.map((c: { message: string }) => c.message);
+    expect(checkMessages.some((m: string) => m.includes('Staging'))).toBe(true);
+    expect(checkMessages.some((m: string) => m.includes('brand.ogFontPath'))).toBe(true);
+
+    // 4. Studio UI contains controls for STAGING_NOINDEX, site.robotsPolicy, ogFontPath, ogRtlFontPath, and handoff:report
+    const uiRes = await invokeStudio(handler, { method: 'GET', url: '/' });
+    expect(uiRes.status).toBe(200);
+    const html = uiRes.text || '';
+    const script = html.match(/<script\b[^>]*>([\s\S]*?)<\/script>/)![1];
+    expect(() => new Function(script)).not.toThrow();
+    expect(html).toContain('env.STAGING_NOINDEX');
+    expect(html).toContain('site.robotsPolicy');
+    expect(html).toContain('brand.ogFontPath');
+    expect(html).toContain('brand.ogRtlFontPath');
+    expect(html).toContain('data-cli="handoff:report"');
+    expect(html).toContain('data-cli-stdout="1"');
+  });
 });
 
 

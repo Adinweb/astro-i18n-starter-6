@@ -1,20 +1,19 @@
 import type { APIRoute } from 'astro';
-import { absoluteUrl } from '@/libs/config/app';
+import { absoluteUrl, siteConfig } from '@/libs/config/app';
+import { buildRobotsTxt, isStagingNoindex } from '@/libs/content/seo';
 
 export const GET: APIRoute = async () => {
-  const sitemapUrl = absoluteUrl('/sitemap.xml');
-
-  const text = `User-agent: *
-Allow: /
-Disallow: /api/
-
-Sitemap: ${sitemapUrl}
-`;
+  const stagingNoindex = isStagingNoindex(siteConfig.robotsPolicy);
+  const text = buildRobotsTxt({
+    sitemapUrl: absoluteUrl('/sitemap.xml'),
+    stagingNoindex,
+  });
 
   return new Response(text, {
     headers: {
       'Content-Type': 'text/plain; charset=utf-8',
-      'Cache-Control': 'public, max-age=3600',
+      'Cache-Control': stagingNoindex ? 'no-store' : 'public, max-age=3600',
     },
   });
 };
+

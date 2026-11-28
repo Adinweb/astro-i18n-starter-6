@@ -173,6 +173,7 @@ export function bindSearchWidget(options: SearchWidgetOptions): SearchWidgetCont
     'input',
     () => {
       const value = input.value;
+      clearButton?.classList.toggle('hidden', !value.trim());
       if (searchTimeout) clearTimeout(searchTimeout);
       searchTimeout = setTimeout(() => {
         void search(value);

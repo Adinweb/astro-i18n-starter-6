@@ -35,6 +35,7 @@ import {
   writeClientMessages,
 } from './merge-messages.mjs';
 import { syncCollections } from '../content-sync.mjs';
+import { VALID_ROBOTS_POLICIES, validateCustomOgFontPath } from './validate.mjs';
 
 const defaultRootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -122,6 +123,14 @@ export function validateSiteSpec(spec, { rootDir = defaultRootDir } = {}) {
       ) {
         errors.push(`Invalid spec.site.contactEmail "${spec.site.contactEmail}".`);
       }
+      if (
+        spec.site.robotsPolicy !== undefined &&
+        !VALID_ROBOTS_POLICIES.includes(String(spec.site.robotsPolicy))
+      ) {
+        errors.push(
+          `Invalid spec.site.robotsPolicy "${spec.site.robotsPolicy}". Valid: index, staging-noindex.`
+        );
+      }
       if (spec.site.url !== undefined && String(spec.site.url).trim() !== '') {
         try {
           const parsedUrl = new URL(String(spec.site.url).trim());
@@ -159,6 +168,17 @@ export function validateSiteSpec(spec, { rootDir = defaultRootDir } = {}) {
       }
       if (b.defaultTheme !== undefined && !VALID_THEMES.has(b.defaultTheme)) {
         errors.push(`Invalid spec.brand.defaultTheme "${b.defaultTheme}". Valid: system, light, dark.`);
+      }
+      for (const fontPathKey of ['ogFontPath', 'ogRtlFontPath']) {
+        const check = validateCustomOgFontPath(b[fontPathKey], rootDir);
+        if (check.empty) continue;
+        if (!check.ok && check.reason === 'missing') {
+          errors.push(`Font file not found for spec.brand.${fontPathKey}: "${check.cleanFont}".`);
+        } else if (!check.ok && check.reason === 'format') {
+          errors.push(
+            `Unsupported font format for spec.brand.${fontPathKey}: "${check.ext || 'none'}". Use .ttf, .otf, or .woff2.`
+          );
+        }
       }
       if (b.logo !== undefined) {
         if (!isPlainObject(b.logo)) {

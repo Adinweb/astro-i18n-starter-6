@@ -35,3 +35,31 @@ export function formatDocumentTitle(title: string, siteName: string): string {
 
   return `${cleanTitle} | ${cleanSite}`;
 }
+
+export function isTruthyEnvFlag(value: unknown): boolean {
+  return ['1', 'true', 'yes'].includes(String(value ?? '').trim().toLowerCase());
+}
+
+export function isStagingNoindex(
+  robotsPolicy: 'index' | 'staging-noindex' = 'index',
+  envValue: unknown = typeof process !== 'undefined' ? process.env.STAGING_NOINDEX : undefined
+): boolean {
+  return robotsPolicy === 'staging-noindex' || isTruthyEnvFlag(envValue);
+}
+
+export function buildRobotsTxt(options: { sitemapUrl: string; stagingNoindex: boolean }): string {
+  if (options.stagingNoindex) {
+    return `# Staging noindex active: crawling disallowed across the entire site.
+User-agent: *
+Disallow: /
+`;
+  }
+
+  return `User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: ${options.sitemapUrl}
+`;
+}
+

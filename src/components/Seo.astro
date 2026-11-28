@@ -2,7 +2,7 @@
 import type { ContentImage } from '@/libs/content/media';
 import { absoluteUrl, siteConfig } from '@/libs/config/app';
 import { getRssFeedHref, isBlogFeedEnabled } from '@/libs/content/service';
-import { formatDocumentTitle } from '@/libs/content/seo';
+import { formatDocumentTitle, isStagingNoindex } from '@/libs/content/seo';
 import { getSocialCard, type SocialCardContext } from '@/libs/content/social';
 import { DEFAULT_LOCALE, LOCALES, getLocaleMeta, getOgLocale, type Locale } from '@/i18n/locales';
 import * as m from '@/paraglide/messages';
@@ -71,6 +71,7 @@ const jsonLd = schema
   ? JSON.stringify(schema).replace(/</g, '\\u003c')
   : undefined;
 const fullTitle = formatDocumentTitle(title, siteName);
+const effectiveNoindex = Boolean(noindex) || isStagingNoindex(siteConfig.robotsPolicy);
 ---
 
 <title>{fullTitle}</title>
@@ -88,7 +89,7 @@ const fullTitle = formatDocumentTitle(title, siteName);
     />
   )
 }
-{noindex && <meta name="robots" content="noindex, nofollow" />}
+{effectiveNoindex && <meta name="robots" content="noindex, nofollow" />}
 
 {/* Hreflang: one entry per available reciprocal translation + x-default when default locale exists. */}
 {

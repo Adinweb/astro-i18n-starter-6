@@ -1,0 +1,185 @@
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { afterEach, describe, expect, it } from 'vitest';
+import FaqAccordion from './FaqAccordion.astro';
+import ProductShowcaseGrid from './ProductShowcaseGrid.astro';
+import Seo from './Seo.astro';
+import Breadcrumbs from './ui/Breadcrumbs.astro';
+
+function extractJsonLd<T = Record<string, unknown>>(html: string): T[] {
+  const results: T[] = [];
+  for (const match of html.matchAll(
+    /<script[^>]+type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi
+  )) {
+    const raw = match[1].trim();
+    if (raw) results.push(JSON.parse(raw) as T);
+  }
+  return results;
+}
+
+describe('.astro component rendering (AstroContainer)', () => {
+  const originalStaging = process.env.STAGING_NOINDEX;
+
+  afterEach(() => {
+    if (originalStaging === undefined) delete process.env.STAGING_NOINDEX;
+    else process.env.STAGING_NOINDEX = originalStaging;
+  });
+
+  it('renders Seo.astro with canonical, hreflang alternates, and noindex toggle + STAGING_NOINDEX override', async () => {
+    delete process.env.STAGING_NOINDEX;
+    const container = await AstroContainer.create();
+
+    const indexableHtml = await container.renderToString(Seo, {
+      props: {
+        title: 'Pricing Plans',
+        description: 'Transparent client tiers.',
+        locale: 'en',
+        url: '/pricing/',
+        alternates: { en: '/pricing/', fa: '/fa/تعرفه/' },
+        siteName: 'Acme Corp',
+      },
+      request: new Request('http://localhost:3000/pricing/'),
+    });
+
+    expect(indexableHtml).toMatch(/<title\b[^>]*>Pricing Plans \| Acme Corp<\/title>/);
+    expect(indexableHtml).toContain('<link rel="canonical"');
+    expect(indexableHtml).toContain('hreflang="x-default"');
+    expect(indexableHtml).not.toContain('name="robots"');
+
+    const perPageNoindexHtml = await container.renderToString(Seo, {
+      props: {
+        title: 'Thank You',
+        locale: 'en',
+        url: '/thank-you/',
+        alternates: { en: '/thank-you/' },
+        noindex: true,
+      },
+      request: new Request('http://localhost:3000/thank-you/'),
+    });
+    expect(perPageNoindexHtml).toContain('<meta name="robots" content="noindex, nofollow"');
+
+    process.env.STAGING_NOINDEX = 'true';
+    const stagingHtml = await container.renderToString(Seo, {
+      props: {
+        title: 'Home',
+        locale: 'fa',
+        url: '/fa/',
+        alternates: { en: '/', fa: '/fa/' },
+        noindex: false,
+      },
+      request: new Request('http://localhost:3000/fa/'),
+    });
+    expect(stagingHtml).toContain('<meta name="robots" content="noindex, nofollow"');
+  });
+
+  it('renders FaqAccordion.astro HTML details elements and valid FAQPage JSON-LD', async () => {
+    const container = await AstroContainer.create();
+    const html = await container.renderToString(FaqAccordion, {
+      props: {
+        locale: 'fa',
+        heading: 'پرسش‌های متداول',
+        emitSchema: true,
+        openFirst: true,
+        items: [
+          {
+            question: 'زمان تحویل چقدر است؟',
+            answer: 'کمتر از ۵ روز کاری.',
+          },
+          {
+            question: 'آیا پشتیبانی راست‌به‌چپ دارد؟',
+            answer: 'بله، به‌صورت بومی.',
+          },
+        ],
+      },
+      request: new Request('http://localhost:3000/fa/'),
+    });
+
+    expect(html).toContain('پرسش‌های متداول');
+    expect(html).toContain('<details');
+    expect(html).toContain('زمان تحویل چقدر است؟');
+
+    const schemas = extractJsonLd<{ '@type': string; mainEntity: Array<{ name: string }> }>(html);
+    expect(schemas).toHaveLength(1);
+    expect(schemas[0]['@type']).toBe('FAQPage');
+    expect(schemas[0].mainEntity).toHaveLength(2);
+    expect(schemas[0].mainEntity[0].name).toBe('زمان تحویل چقدر است؟');
+  });
+
+  it('renders ProductShowcaseGrid.astro with category chips and IRT -> IRR x 10 Offer JSON-LD', async () => {
+    const container = await AstroContainer.create();
+    const html = await container.renderToString(ProductShowcaseGrid, {
+      props: {
+        locale: 'fa',
+        heading: 'پکیج‌های خدمات',
+        emitSchema: true,
+        items: [
+          {
+            title: 'بسته شرکتی',
+            description: 'وب‌سایت چندزبانه سریع و بهینه‌شده',
+            category: 'طراحی وب',
+            price: 15000000,
+            currencySuffix: ' تومان',
+            priceCurrency: 'IRT',
+            sku: 'PKG-CORP',
+            rating: 4.9,
+            reviewCount: 18,
+          },
+          {
+            title: 'بسته فروشگاهی',
+            description: 'کاتالوگ پیشرفته محصولات',
+            category: 'فروشگاه',
+            price: 25000000,
+            currencySuffix: ' تومان',
+            priceCurrency: 'IRT',
+          },
+        ],
+      },
+      request: new Request('http://localhost:3000/fa/'),
+    });
+
+    expect(html).toContain('پکیج‌های خدمات');
+    expect(html).toContain('data-product-filter="طراحی وب"');
+    expect(html).toContain('data-product-filter="فروشگاه"');
+
+    const schemas = extractJsonLd<{
+      '@type': string;
+      itemListElement: Array<{
+        item: {
+          '@type': string;
+          name: string;
+          offers: { price: number; priceCurrency: string };
+        };
+      }>;
+    }>(html);
+    expect(schemas).toHaveLength(1);
+    expect(schemas[0]['@type']).toBe('ItemList');
+    expect(schemas[0].itemListElement[0].item['@type']).toBe('Product');
+    expect(schemas[0].itemListElement[0].item.offers.priceCurrency).toBe('IRR');
+    expect(schemas[0].itemListElement[0].item.offers.price).toBe(150000000);
+  });
+
+  it('renders Breadcrumbs.astro with single-line flex-nowrap truncation and mobile width containment when truncateLast is enabled', async () => {
+    const container = await AstroContainer.create();
+    const longTitle = 'The GermanCert Trustmark: Demonstrating B2B Reliability with Verifiable Criteria';
+    const html = await container.renderToString(Breadcrumbs, {
+      props: {
+        locale: 'en',
+        surface: 'hero',
+        size: 'xs',
+        truncateLast: true,
+        items: [
+          { label: 'Home', href: '/', icon: 'home' },
+          { label: 'Blog', href: '/blog/' },
+          { label: longTitle },
+        ],
+      },
+      request: new Request('http://localhost:3000/blog/germancert-trustmark-standard/'),
+    });
+
+    expect(html).toContain('flex-nowrap');
+    expect(html).toContain('max-w-full');
+    expect(html).toContain('min-w-0');
+    expect(html).toContain('sm:max-w-xs');
+    expect(html).toContain('truncate');
+    expect(html).toContain(`title="${longTitle}"`);
+  });
+});

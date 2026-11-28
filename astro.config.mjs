@@ -248,6 +248,11 @@ try {
   throw new Error(`SITE_URL is not a valid absolute URL: "${site}"`);
 }
 
+const stagingNoindexEnv = process.env.STAGING_NOINDEX ?? readEnvValue('STAGING_NOINDEX');
+if (process.env.STAGING_NOINDEX === undefined && stagingNoindexEnv !== undefined) {
+  process.env.STAGING_NOINDEX = stagingNoindexEnv;
+}
+
 const disableHmr = ['1', 'true', 'yes'].includes(
   String(process.env.DISABLE_HMR ?? '').toLowerCase()
 );

@@ -247,13 +247,14 @@ npm run content:sync -- --dry-run # Print planned .pages.yml / folder updates wi
 
 ## 7. Health, Readiness & Link Checks
 
-### 7.1 `doctor` & Strict Pre-Handoff Gate (`doctor:handoff`)
+### 7.1 `doctor`, Strict Pre-Handoff Gate (`doctor:handoff`), & Handoff Report (`handoff:report`)
 ```bash
 npm run doctor
 npm run doctor:handoff       # same as `npm run doctor -- --handoff` (or `--strict`): exits 1 on warnings
 npm run doctor -- --json     # exit 1 only when a real error is found
+npm run handoff:report       # writes HANDOFF-REPORT.md (--stdout to print, --json for machine summary)
 ```
-Checks Node against `engines`, the pinned package manager and lockfile (`package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `bun.lock`/`bun.lockb`), `app.config.json` / `client/config.json` / `client/cms.json` parsing, `analytics` provider ID formats (`ga4Id`, `gtmId`, `clarityId`) and GDPR compliance warnings when consent-required analytics run with `cookies.enabled: false` (unless `analytics.requireConsent: false` or cookieless opt-out is set), `redirects` validity (including wildcard `/*` and `:splat`), content-type bases (empty, duplicate, reserved by the router or equal to a locale prefix), template branding/author defaults still in place, valid non-placeholder `SITE_URL`, dictionary parity and `[TODO: …]` values, `src/paraglide` freshness (compared against `src/paraglide/messages/_index.js`), missing group/locale files, broken `brand.logo` or frontmatter image references, and the presence of `dist/`. In `--handoff` / `--strict` mode every readiness warning escalates into a blocking `error`. Each finding prints the command that fixes it.
+Checks Node against `engines`, the pinned package manager and lockfile (`package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `bun.lock`/`bun.lockb`), `app.config.json` / `client/config.json` / `client/cms.json` parsing, `analytics` provider ID formats (`ga4Id`, `gtmId`, `clarityId`) and GDPR compliance warnings when consent-required analytics run with `cookies.enabled: false` (unless `analytics.requireConsent: false` or cookieless opt-out is set), `redirects` validity (including wildcard `/*` and `:splat`), content-type bases (empty, duplicate, reserved by the router or equal to a locale prefix), active staging noindex (`STAGING_NOINDEX=true` / `site.robotsPolicy: "staging-noindex"`), custom OG font paths (`brand.ogFontPath`, `brand.ogRtlFontPath`), template branding/author defaults still in place, valid non-placeholder `SITE_URL`, dictionary parity and `[TODO: …]` values, `src/paraglide` freshness (compared against `src/paraglide/messages/_index.js`), missing group/locale files, broken `brand.logo` or frontmatter image references, and the presence of `dist/`. In `--handoff` / `--strict` mode every readiness warning (including staging noindex) escalates into a blocking `error`. Each finding prints the command that fixes it.
 
 ### 7.2 `content:status` (readiness matrix)
 ```bash
@@ -270,9 +271,10 @@ npm run link:check -- --dir=dist --json --limit=100
 ```
 Walks every built HTML file and verifies `href`, `src`, `poster`, each `srcset` candidate, and configured non-wildcard redirect destination targets that point inside the site (wildcard `/*` / `:splat` rules are validated syntactically and skipped as concrete file targets). A path resolves when it maps to a real file, to `<path>/index.html`, or to `<path>.html`; `/pagefind/` is skipped because it is loaded at runtime. A `#fragment` must also exist as an `id`/`name` on the target page (the browser's built-in `#top`/`#` anchors and fragments into non-HTML assets are skipped), so renaming a section id breaks the build check instead of shipping a dead `#privacy` link. Exits 1 with `page → target#fragment` pairs.
 
-### 7.4 Browser Layout & Delivery Preflight (`qa:browser`, `preflight`, `preflight:full`)
+### 7.4 Browser Layout & Delivery Preflight (`qa:browser`, `qa:lighthouse`, `preflight`, `preflight:full`)
 ```bash
 npm run qa:browser      # Playwright Chromium layout, CLS/JS budgets & @axe-core/playwright WCAG audit on dist/
+npm run qa:lighthouse   # Lighthouse performance, accessibility & SEO audit on dist/
 npm run preflight       # compile -> upstream -> audit -> doctor -> vitest -> build -> smoke -> link:check
-npm run preflight:full  # Runs full preflight + Chromium Playwright layout, performance & Axe accessibility QA
+npm run preflight:full  # Runs full preflight + Playwright browser QA + Lighthouse audit
 ```

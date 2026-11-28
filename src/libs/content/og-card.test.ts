@@ -1,14 +1,19 @@
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
 import sharp from 'sharp';
 import { describe, it, expect } from 'vitest';
 import {
   buildOgRouteKey,
   escapeXml,
+  extractFontFamilyNames,
   getBrandedOgHref,
   loadDeterministicOgFonts,
   measureVisualWidth,
   needsSystemFontFallback,
   renderBrandedOgPng,
   renderBrandedOgSvg,
+  resolveCustomOgFontFile,
   wrapTextLines,
 } from './og-card';
 import { buildFaqSchema } from './faq';
@@ -200,6 +205,74 @@ describe('src/libs/content/og-card.ts & faq.ts', () => {
     expect(needsSystemFontFallback('Привет мир')).toBe(true);
     expect(needsSystemFontFallback('שלום עולם')).toBe(true);
     expect(needsSystemFontFallback('Fast 🚀 Launch')).toBe(true);
+  });
+
+  it('extracts OpenType family names, enforces path confinement, and rasterizes OG PNGs with custom client fonts', async () => {
+    const require = createRequire(import.meta.url);
+    const decompress = require('wawoff2/decompress') as (input: Buffer) => Promise<Uint8Array>;
+    const woff2Rel = 'node_modules/@fontsource-variable/vazirmatn/files/vazirmatn-arabic-wght-normal.woff2';
+    const latinWoff2Rel = 'node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2';
+
+    const tmpFontDir = path.join(process.cwd(), '.astro', 'tmp-og-font-test');
+    fs.mkdirSync(tmpFontDir, { recursive: true });
+    const ttfRel = '.astro/tmp-og-font-test/client-rtl.ttf';
+    const woff2CopyRel = '.astro/tmp-og-font-test/client-latin.woff2';
+
+    try {
+      const ttfBuf = Buffer.from(await decompress(fs.readFileSync(path.join(process.cwd(), woff2Rel))));
+      fs.writeFileSync(path.join(process.cwd(), ttfRel), ttfBuf);
+      fs.copyFileSync(path.join(process.cwd(), latinWoff2Rel), path.join(process.cwd(), woff2CopyRel));
+
+      const families = extractFontFamilyNames(ttfBuf);
+      expect(families.some((name) => /Vazirmatn/i.test(name))).toBe(true);
+
+      // Path confinement rejects traversal outside rootDir and remote URLs
+      expect(resolveCustomOgFontFile('../../etc/passwd')).toBeNull();
+      expect(resolveCustomOgFontFile('https://evil.example/font.ttf')).toBeNull();
+      expect(resolveCustomOgFontFile(ttfRel)).toBe(path.join(process.cwd(), ttfRel));
+      expect(resolveCustomOgFontFile(woff2CopyRel)).toBe(path.join(process.cwd(), woff2CopyRel));
+
+      const svg = renderBrandedOgSvg(
+        {
+          routeKey: 'pages/custom-font/fa',
+          title: 'تایپوگرافی اختصاصی برند',
+          locale: 'fa',
+        },
+        {
+          brand: {
+            themeColor: '#4f46e5',
+            ogRtlFontPath: ttfRel,
+          },
+        }
+      );
+      expect(svg).toMatch(/font-family="[^"]*Vazirmatn/);
+
+      const loadedCustomFonts = await loadDeterministicOgFonts({
+        ogFontPath: woff2CopyRel,
+        ogRtlFontPath: ttfRel,
+      });
+      expect(loadedCustomFonts.length).toBeGreaterThanOrEqual(4);
+
+      const png = await renderBrandedOgPng(
+        {
+          routeKey: 'pages/custom-font/fa',
+          title: 'فونت اختصاصی در کارت اجتماعی',
+          locale: 'fa',
+        },
+        {
+          cache: false,
+          brand: {
+            themeColor: '#4f46e5',
+            ogFontPath: woff2CopyRel,
+            ogRtlFontPath: ttfRel,
+          },
+        }
+      );
+      expect(png.readUInt32BE(16)).toBe(1200);
+      expect(png.readUInt32BE(20)).toBe(630);
+    } finally {
+      fs.rmSync(tmpFontDir, { recursive: true, force: true });
+    }
   });
 });
 

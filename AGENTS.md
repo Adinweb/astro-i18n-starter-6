@@ -59,9 +59,9 @@
 | `npm run i18n:add-lang\|remove-lang\|set-default\|solo\|add\|add-batch\|extract` | Manage locales and two-tier Paraglide dictionaries |
 | `npm run block:adapt` / `assets:generate` | Convert physical Tailwind to logical RTL / generate `--from-logo` & cover art |
 | `npm run lint` / `npm test` / `npm run knip` | Full Astro+TS check / Vitest suite / unused exports check |
-| `npm run audit:i18n` / `upstream:check` / `doctor` / `doctor:handoff` | Parity audit (`--quiet`, `--json`), 3-tier hygiene, pre-handoff check |
-| `npm run build` / `smoke` / `link:check` / `qa:browser` | SSG build + Pagefind / `dist/` smoke (`--quiet`, `--json`) / link crawl (`--quiet`) / Playwright |
-| `npm run preflight` / `preflight:full` / `verify:cli` | Complete delivery gate / + Chromium QA / sandbox CLI E2E check |
+| `npm run audit:i18n` / `upstream:check` / `doctor` / `doctor:handoff` / `handoff:report` | Parity audit (`--quiet`, `--json`), 3-tier hygiene, health & pre-handoff gate/report |
+| `npm run build` / `smoke` / `link:check` / `qa:browser` / `qa:lighthouse` | SSG build + Pagefind / `dist/` smoke / link crawl / Playwright & Lighthouse QA |
+| `npm run preflight` / `preflight:full` / `verify:cli` | Complete delivery gate / + Playwright & Lighthouse QA / sandbox CLI E2E check |
 
 ---
 

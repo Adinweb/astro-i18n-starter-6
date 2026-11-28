@@ -27,12 +27,13 @@ This document holds the full directory layout and step-by-step verified playbook
 ├── docs/
 │   ├── BLOCKS-API.md          # Auto-generated < 5 KB component & Props catalog (`npm run blocks:catalog`)
 │   ├── PLAYBOOKS.md           # This file: directory map + operational playbooks
-│   └── deploy/                # Production Nginx config (`nginx.conf`) & webhook starter (`cloudflare-worker-webhook.js`)
+│   └── deploy/                # Production Nginx config (`nginx.conf`), Cloudflare Worker (`telegram-worker.js`) & PHP (`contact-handler.php`) form receivers
 ├── messages/core/             # Upstream core UI dictionaries (en.json, fa.json)
 ├── starter-kit/               # Optional demo pages, blog posts, projects & 6 industry blueprints (`npm run starter:seed`)
 ├── public/                    # Static assets (_headers, chronotrig.min.js, favicons, manifest, default OG)
-├── scripts/                   # Developer CLI, QA, health check, sync, Pagefind indexing & upstream check scripts
+├── scripts/                   # Developer CLI, QA, health check, sync, handoff-report, Pagefind indexing & upstream check scripts
 │   ├── site-apply.mjs         # One-shot declarative site provisioner (`--spec=<path>`, `--dry-run`, `--skip-assets`, `--json`)
+│   ├── handoff-report.mjs     # Client delivery handoff markdown/JSON summary (`HANDOFF-REPORT.md`)
 │   ├── blocks-catalog.mjs     # Auto-generates `docs/BLOCKS-API.md` from TypeScript AST (`--check`, `--json`, `--quiet`)
 │   ├── i18n-sync-keys.mjs     # Scans static `m.*()`, `content.types`, nav & frontmatter to fill missing dictionary keys
 │   └── lib/                   # Shared modules (config, blueprints, blocks-catalog, site-apply, i18n-sync, frontmatter, redirects, ...)

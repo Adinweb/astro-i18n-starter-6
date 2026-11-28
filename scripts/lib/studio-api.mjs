@@ -61,7 +61,13 @@ import { applySiteSpec, validateSiteSpec } from './site-apply.mjs';
 import { findPlaceholderSlugs } from './slug.mjs';
 import { renderStudioHtml } from './studio-ui.mjs';
 import { assertSafeSvg } from './svg-sanitize.mjs';
-import { isPlaceholderSiteUrl, isPlaceholderSocialUrl } from './validate.mjs';
+import {
+  isPlaceholderSiteUrl,
+  isPlaceholderSocialUrl,
+  isTruthyEnvFlag,
+  VALID_ROBOTS_POLICIES,
+  validateCustomOgFontPath,
+} from './validate.mjs';
 import { syncCollections } from '../content-sync.mjs';
 import { upsertEnvContent } from '../client-bootstrap.mjs';
 
@@ -85,6 +91,7 @@ const SLUG_PART_RE = /^[\p{L}\p{N}\p{M}]+$/u;
 
 const ENV_ALLOWED_KEYS = [
   'SITE_URL',
+  'STAGING_NOINDEX',
   'PUBLIC_API_BASE_URL',
   'PUBLIC_CONTACT_API_URL',
   'PUBLIC_NEWSLETTER_API_URL',
@@ -604,6 +611,12 @@ function validateConfigObject(cfg, rootDir) {
       ) {
         errors.push(`Invalid site.contactEmail "${cfg.site.contactEmail}".`);
       }
+      if (
+        cfg.site.robotsPolicy !== undefined &&
+        !VALID_ROBOTS_POLICIES.includes(String(cfg.site.robotsPolicy))
+      ) {
+        errors.push(`Invalid site.robotsPolicy "${cfg.site.robotsPolicy}". Use "index" or "staging-noindex".`);
+      }
       if (cfg.site.localizedNames !== undefined) {
         if (!isPlainObject(cfg.site.localizedNames)) {
           errors.push('site.localizedNames must be an object.');
@@ -680,6 +693,15 @@ function validateConfigObject(cfg, rootDir) {
       }
       if (cfg.brand.socialCardMode !== undefined && !VALID_SOCIAL_CARD_MODES.has(cfg.brand.socialCardMode)) {
         errors.push(`Invalid brand.socialCardMode "${cfg.brand.socialCardMode}".`);
+      }
+      for (const fontKey of ['ogFontPath', 'ogRtlFontPath']) {
+        const check = validateCustomOgFontPath(cfg.brand[fontKey], rootDir);
+        if (check.empty) continue;
+        if (!check.ok && check.reason === 'missing') {
+          errors.push(`brand.${fontKey} ("${check.cleanFont}") does not exist inside the workspace.`);
+        } else if (!check.ok && check.reason === 'format') {
+          errors.push(`brand.${fontKey} ("${check.cleanFont}") must use .ttf, .otf, or .woff2.`);
+        }
       }
       for (const reqHexKey of ['themeColor', 'backgroundColor']) {
         if (reqHexKey in cfg.brand) {
@@ -1659,6 +1681,19 @@ export function getStudioHealth(rootDir = defaultRootDir) {
     );
   }
 
+  if (
+    isTruthyEnvFlag(envInfo.vars?.STAGING_NOINDEX || process.env.STAGING_NOINDEX) ||
+    mergedConfig.site?.robotsPolicy === 'staging-noindex'
+  ) {
+    pushCheck(
+      'warn',
+      'Staging noindex mode is active (search engines are blocked across all routes).',
+      'Disable STAGING_NOINDEX and set site.robotsPolicy to "index" before production launch.',
+      'config',
+      'site'
+    );
+  }
+
   const publicRoot = path.resolve(rootDir, 'public');
   const logoObj = mergedConfig.brand?.logo;
   for (const variant of ['light', 'dark']) {
@@ -2085,6 +2120,11 @@ function buildAllowListedCommand(action, payload, rootDir) {
     case 'doctor': {
       const args = [binScript('doctor.mjs')];
       if (payload.handoff) args.push('--handoff');
+      return { cmd: node, args };
+    }
+    case 'handoff:report': {
+      const args = [binScript('handoff-report.mjs')];
+      if (payload.stdout) args.push('--stdout');
       return { cmd: node, args };
     }
     case 'smoke':

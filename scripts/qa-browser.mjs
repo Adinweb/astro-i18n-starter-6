@@ -342,6 +342,42 @@ try {
       );
       record(modalOpen, 'Interactive: desktop Search modal opens on trigger click');
       if (modalOpen) {
+        await desktopPage.fill('#search-input', 'astro');
+        const inputBox = await desktopPage.locator('#search-input').boundingBox();
+        if (inputBox) {
+          await desktopPage.mouse.click(
+            inputBox.x + inputBox.width - 8,
+            inputBox.y + inputBox.height / 2
+          );
+        }
+        const searchModalState = await desktopPage.evaluate(() => {
+          const input = document.getElementById('search-input');
+          let hasHideRule = false;
+          for (const sheet of document.styleSheets) {
+            try {
+              for (const rule of sheet.cssRules) {
+                if (
+                  rule.selectorText?.includes('-webkit-search-cancel-button') &&
+                  rule.style?.display === 'none'
+                ) {
+                  hasHideRule = true;
+                  break;
+                }
+              }
+            } catch {
+              // ignore cross-origin stylesheets if any
+            }
+            if (hasHideRule) break;
+          }
+          return {
+            hasHideRule,
+            valuePreserved: input instanceof HTMLInputElement && input.value === 'astro',
+          };
+        });
+        record(
+          searchModalState.hasHideRule && searchModalState.valuePreserved,
+          'Interactive: SearchModal hides native ::-webkit-search-cancel-button'
+        );
         await desktopPage.locator('#search-close-btn').click();
         await desktopPage.waitForTimeout(80);
         const modalClosed = await desktopPage.evaluate(
@@ -366,6 +402,31 @@ try {
       );
       record(drawerOpen, 'Interactive: mobile drawer opens with .is-open');
       if (drawerOpen) {
+        const drawerSearchTab = mobilePage.locator('[data-drawer-tab="search"]').first();
+        if ((await drawerSearchTab.count()) > 0 && (await drawerSearchTab.isVisible())) {
+          await drawerSearchTab.click();
+          await mobilePage.fill('[data-drawer-search-input]', 'astro');
+          await mobilePage.waitForTimeout(60);
+          const clearVisibleBefore = await mobilePage.evaluate(() => {
+            const btn = document.querySelector('[data-drawer-search-clear]');
+            return Boolean(btn && !btn.classList.contains('hidden'));
+          });
+          await mobilePage.locator('[data-drawer-search-clear]').click();
+          await mobilePage.waitForTimeout(60);
+          const clearedCleanly = await mobilePage.evaluate(() => {
+            const input = document.querySelector('[data-drawer-search-input]');
+            const btn = document.querySelector('[data-drawer-search-clear]');
+            return (
+              input instanceof HTMLInputElement &&
+              input.value === '' &&
+              Boolean(btn && btn.classList.contains('hidden'))
+            );
+          });
+          record(
+            clearVisibleBefore && clearedCleanly,
+            'Interactive: DrawerSearch shows single custom clear icon and clears cleanly'
+          );
+        }
         await mobilePage.locator('[data-close-menu]').first().click();
         await mobilePage.waitForTimeout(120);
         const drawerClosed = await mobilePage.evaluate(
@@ -373,6 +434,35 @@ try {
         );
         record(drawerClosed, 'Interactive: mobile drawer closes cleanly');
       }
+    }
+
+    if (resolveDistFile(distDir, '/blog/germancert-trustmark-standard/')) {
+      await mobilePage.goto(`${origin}/blog/germancert-trustmark-standard/`, { waitUntil: 'load' });
+      await mobilePage.waitForTimeout(160);
+      const breadcrumbMetrics = await mobilePage.evaluate(() => {
+        const ol = document.querySelector('[data-page-hero] nav ol');
+        if (!ol) return null;
+        const r = ol.getBoundingClientRect();
+        return {
+          left: r.left,
+          right: r.right,
+          height: r.height,
+          innerWidth: window.innerWidth,
+          scrollWidth: document.documentElement.scrollWidth,
+        };
+      });
+      if (breadcrumbMetrics) {
+        record(
+          breadcrumbMetrics.left >= 0 &&
+            breadcrumbMetrics.right <= breadcrumbMetrics.innerWidth + 1 &&
+            breadcrumbMetrics.scrollWidth <= breadcrumbMetrics.innerWidth + 1 &&
+            breadcrumbMetrics.height <= 44,
+          'Interactive: long mobile hero breadcrumb stays single-line inside viewport',
+          `left=${Math.round(breadcrumbMetrics.left)} right=${Math.round(breadcrumbMetrics.right)} height=${Math.round(breadcrumbMetrics.height)} vw=${breadcrumbMetrics.innerWidth}`
+        );
+      }
+      await mobilePage.goto(`${origin}/`, { waitUntil: 'load' });
+      await mobilePage.waitForTimeout(120);
     }
 
     const hasQuickWidget = (await mobilePage.locator('[data-quick-contact-widget]').count()) > 0;
