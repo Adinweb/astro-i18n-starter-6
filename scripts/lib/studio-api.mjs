@@ -1421,6 +1421,7 @@ function listContentGroups(rootDir, collectionKey, locales) {
         slug: typeof data.slug === 'string' ? data.slug : '',
         description: typeof data.description === 'string' ? data.description : '',
         draft: Boolean(data.draft),
+        noindex: Boolean(data.noindex),
         hero: data.hero ?? 'none',
         container: data.container ?? 'canvas',
         flushTop: Boolean(data.flushTop),

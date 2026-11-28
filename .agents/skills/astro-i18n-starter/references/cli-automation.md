@@ -53,7 +53,7 @@ npm run site:init -- [--name="Acme Studio"] [--short-name="Acme"] [--desc="..."]
 
 ### 2.1 Static Pages (`new:page`)
 ```bash
-npm run new:page <page-key> -- [--title="<Title>"] [--desc="<Desc>"] [--title:<locale>="..."] [--desc:<locale>="..."] [--slug:<locale>="<native-slug>"] [--from=<locale>] [--preset=standard|landing] [--hero=none|minimal|default] [--container=canvas|contained|prose] [--image=<path>|none] [--data='{...}'|--file=copy.json] [--publish]
+npm run new:page <page-key> -- [--title="<Title>"] [--desc="<Desc>"] [--title:<locale>="..."] [--desc:<locale>="..."] [--slug:<locale>="<native-slug>"] [--from=<locale>] [--preset=standard|landing] [--hero=none|minimal|default] [--container=canvas|contained|prose] [--image=<path>|none] [--data='{...}'|--file=copy.json] [--publish] [--noindex|--no-noindex]
 ```
 * **Files Created**: `src/content/pages/<page-key>/<locale>.mdx` across all active locales in `client/locales.json` (`en.mdx`, `fa.mdx` out of the box) + `./<page-key>.png`.
 * **Three Presentation Layers**:
@@ -73,7 +73,7 @@ npm run new:page <page-key> -- [--title="<Title>"] [--desc="<Desc>"] [--title:<l
 
 ### 2.2 Blog Posts (`new:post`)
 ```bash
-npm run new:post <group-slug> -- [--title="<Title>"] [--desc="<Desc>"] [--title:<locale>="..."] [--desc:<locale>="..."] [--slug:<locale>="<native-slug>"] [--date="YYYY-MM-DD"] [--from=<locale>] [--category=<cat>] [--tags=<tags>] [--image=<path>|none] [--clone-from=<group>] [--data='{...}'|--file=copy.json] [--publish]
+npm run new:post <group-slug> -- [--title="<Title>"] [--desc="<Desc>"] [--title:<locale>="..."] [--desc:<locale>="..."] [--slug:<locale>="<native-slug>"] [--date="YYYY-MM-DD"] [--from=<locale>] [--category=<cat>] [--tags=<tags>] [--image=<path>|none] [--clone-from=<group>] [--data='{...}'|--file=copy.json] [--publish] [--noindex|--no-noindex]
 ```
 * **Files Created**: `src/content/blog/<group-slug>/<locale>.mdx` across all active locales + `./<group-slug>.png`.
 * **SEO-Ready Creation Pattern**: Pass localized `--title:<locale>`, `--desc:<locale>` (~140–160 chars), native `--slug:<locale>`, `--category`, and `--tags` immediately on scaffold, then add localized taxonomy labels via `npm run i18n:add-batch` (`blog_category_<key>`, `blog_tag_<key>`), write the prose body, and optionally set `author` / `updatedAt` in frontmatter.
@@ -226,7 +226,7 @@ npm run upstream:check               # Verify 3-tier config/CMS, messages, local
 ### 6.4 Scaffold any type (`content:new`)
 ```bash
 npm run content:new <type> <slug> -- [--title="<Title>"] [--desc="<Desc>"] \
-  [--from=<locale>] [--slug:<locale>="<native-slug>"] [--image=cover.png|none] [--publish]
+  [--from=<locale>] [--slug:<locale>="<native-slug>"] [--image=cover.png|none] [--publish] [--noindex]
 ```
 * `pages` and `blog` are forwarded to `new:page` / `new:post` (their frontmatter and taxonomy stay authoritative).
 * Other types get `src/content/<type>/<slug>/<locale>.mdx` for every active locale, plus a generated `./<slug>.png` cover.

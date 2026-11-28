@@ -32,6 +32,8 @@ export function runCli() {
   let customDate = '';
   let publishAll = false;
   let hasDraftArg = false;
+  let noindexOption;
+  let hasNoindexArg = false;
   let isUpdate = false;
   let isSyncFrontmatter = false;
   let syncAll = false;
@@ -135,6 +137,12 @@ export function runCli() {
     } else if (arg === '--draft=true' || arg === '--draft') {
       publishAll = false;
       hasDraftArg = true;
+    } else if (arg === '--noindex' || arg === '--noindex=true') {
+      noindexOption = true;
+      hasNoindexArg = true;
+    } else if (arg === '--noindex=false' || arg === '--no-noindex') {
+      noindexOption = false;
+      hasNoindexArg = true;
     } else if (arg === '--no-update-heading') {
       updateHeading = false;
     }
@@ -152,6 +160,7 @@ Creation Options:
   --from=<locale>              Source locale of the article (default: the base locale)
   --clone-from=<group>         Reuse the body of an existing article group
   --publish / --draft=false    Publish the source and locales with real titles/descriptions
+  --noindex / --no-noindex     Exclude/include post in robots, sitemap, Atom, llms.txt & search
   --category="a,b"             Blog category keys (repeatable, comma-separated)
   --tags="x,y"                 Blog tag keys (repeatable, comma-separated)
   --image=cover.png            Featured image, referenced relative to the content file
@@ -355,6 +364,15 @@ Update / Sync Options:
         fmData.draft = !publishAll || hasPlaceholder;
       }
 
+      // Noindex resolution
+      if (hasNoindexArg) {
+        if (noindexOption) fmData.noindex = true;
+        else delete fmData.noindex;
+      } else if (isSyncFrontmatter && sourceFmData && !isSource) {
+        if (sourceFmData.noindex === true) fmData.noindex = true;
+        else delete fmData.noindex;
+      }
+
       // Slug resolution
       if (slugsByLocale[loc]) {
         fmData.slug = slugsByLocale[loc];
@@ -494,6 +512,7 @@ Update / Sync Options:
       ...(customTags?.length ? { tags: customTags } : {}),
       publishedAt: dateValue,
       draft: isDraft,
+      ...(noindexOption === true ? { noindex: true } : {}),
     };
 
     const content = stringifyFrontmatter(fmRecord, `\n${bodyText.trimEnd()}\n`);

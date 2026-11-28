@@ -262,6 +262,56 @@ if (!opts.yes && process.stdin.isTTY) {
       const ans = await ask('Enable projects section? (y/n)', projCurrent ? 'y' : 'n');
       opts.projects = /^y(es)?$/i.test(ans);
     }
+    if (opts.businessType === undefined) {
+      opts.businessType = await ask(
+        `Business Schema.org type (${VALID_BUSINESS_TYPES.join(', ')})`,
+        config.business?.type ?? 'Organization'
+      );
+    }
+    const effectiveBizType = opts.businessType || config.business?.type || 'Organization';
+    const hasExistingLocalDetails = Boolean(
+      config.business?.phone || config.business?.address || config.business?.city || config.business?.geo
+    );
+    const bizPromptAns = await ask(
+      'Configure LocalBusiness contact & Geo coordinates? (y/n)',
+      effectiveBizType !== 'Organization' || hasExistingLocalDetails ? 'y' : 'n'
+    );
+    if (/^y(es)?$/i.test(bizPromptAns)) {
+      if (opts.legalName === undefined) {
+        opts.legalName = await askOptional('Legal business name ("-" to clear)', config.business?.legalName ?? '');
+      }
+      if (opts.phone === undefined) {
+        opts.phone = await askOptional('Business phone ("-" to clear)', config.business?.phone ?? '');
+      }
+      if (opts.whatsapp === undefined) {
+        opts.whatsapp = await askOptional('WhatsApp number/URL ("-" to clear)', config.business?.whatsapp ?? '');
+      }
+      if (opts.businessTelegram === undefined) {
+        opts.businessTelegram = await askOptional('Business Telegram handle/URL ("-" to clear)', config.business?.telegram ?? '');
+      }
+      if (opts.address === undefined) {
+        opts.address = await askOptional('Street address ("-" to clear)', config.business?.address ?? '');
+      }
+      if (opts.city === undefined) {
+        opts.city = await askOptional('City ("-" to clear)', config.business?.city ?? '');
+      }
+      if (opts.country === undefined) {
+        opts.country = await askOptional('Country code e.g. IR, DE, US ("-" to clear)', config.business?.country ?? '');
+      }
+      if (opts.workingHours === undefined) {
+        opts.workingHours = await askOptional('Working hours ("-" to clear)', config.business?.workingHours ?? '');
+      }
+      if (opts.mapEmbedUrl === undefined) {
+        opts.mapEmbedUrl = await askOptional('Map embed/location URL ("-" to clear)', config.business?.mapEmbedUrl ?? '');
+      }
+      if (opts.geo === undefined) {
+        const curGeo =
+          config.business?.geo && Number.isFinite(config.business.geo.lat) && Number.isFinite(config.business.geo.lng)
+            ? `${config.business.geo.lat},${config.business.geo.lng}`
+            : '';
+        opts.geo = await askOptional('Coordinates lat,lng e.g. 35.6892,51.3890 ("-" to clear)', curGeo);
+      }
+    }
   } finally {
     rl.close();
   }

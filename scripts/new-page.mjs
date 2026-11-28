@@ -31,6 +31,8 @@ export function runCli() {
   let fromLocale = '';
   let publishAll = false;
   let hasDraftArg = false;
+  let noindexOption;
+  let hasNoindexArg = false;
   let isUpdate = false;
   let isSyncFrontmatter = false;
   let syncAll = false;
@@ -100,6 +102,12 @@ export function runCli() {
     } else if (arg === '--draft=false' || arg === '--no-draft' || arg === '--publish') {
       publishAll = true;
       hasDraftArg = true;
+    } else if (arg === '--noindex' || arg === '--noindex=true') {
+      noindexOption = true;
+      hasNoindexArg = true;
+    } else if (arg === '--noindex=false' || arg === '--no-noindex') {
+      noindexOption = false;
+      hasNoindexArg = true;
     } else if (arg === '--no-update-heading') {
       updateHeading = false;
     } else if (arg === '--no-nav' || arg === '--skip-nav') {
@@ -159,6 +167,7 @@ Creation Options:
   --from=<locale>              Source locale to branch from (default: baseLocale / en)
   --publish / --draft=false    Publish the source and locales with real titles/descriptions
   --draft / --draft=true       Create every locale as a draft
+  --noindex / --no-noindex     Exclude/include page in robots, sitemap, llms.txt & search
   --preset=standard|landing    Page template preset (default: standard; "landing" scaffolds composable canvas blocks)
   --hero=none|minimal|default  Page hero presentation mode (default: default, or none for --preset=landing)
   --container=canvas|contained|prose  Page body container mode (default: contained, or canvas when --hero=none / --preset=landing)
@@ -317,6 +326,15 @@ Update / Sync Options:
           (value) => typeof value === 'string' && value.includes('[TODO')
         );
         fmData.draft = !publishAll || hasPlaceholder;
+      }
+
+      // Noindex resolution
+      if (hasNoindexArg) {
+        if (noindexOption) fmData.noindex = true;
+        else delete fmData.noindex;
+      } else if (isSyncFrontmatter && sourceFmData && !isSource) {
+        if (sourceFmData.noindex === true) fmData.noindex = true;
+        else delete fmData.noindex;
       }
 
       // Slug resolution
@@ -567,6 +585,7 @@ Update / Sync Options:
       container: resolvedLayout,
       ...(isLandingPreset ? { flushTop: true } : {}),
       draft: isDraft,
+      ...(noindexOption === true ? { noindex: true } : {}),
     };
 
     const content = stringifyFrontmatter(fmRecord, `\n${bodyMarkup}\n`);

@@ -183,6 +183,56 @@ export function validateSiteSpec(spec, { rootDir = defaultRootDir } = {}) {
     }
   }
 
+  if (spec.business !== undefined) {
+    if (!isPlainObject(spec.business)) {
+      errors.push('spec.business must be an object.');
+    } else {
+      const biz = spec.business;
+      const validBizTypes = new Set([
+        'Organization',
+        'LocalBusiness',
+        'ProfessionalService',
+        'MedicalBusiness',
+        'Store',
+      ]);
+      if (biz.type !== undefined && !validBizTypes.has(biz.type)) {
+        errors.push(
+          `Invalid spec.business.type "${biz.type}". Valid: ${[...validBizTypes].join(', ')}.`
+        );
+      }
+      if (biz.mapEmbedUrl !== undefined && String(biz.mapEmbedUrl).trim() !== '') {
+        try {
+          const parsedMapUrl = new URL(String(biz.mapEmbedUrl).trim());
+          if (!['http:', 'https:'].includes(parsedMapUrl.protocol)) {
+            errors.push(`Invalid spec.business.mapEmbedUrl "${biz.mapEmbedUrl}". Expected http:// or https:// URL.`);
+          }
+        } catch {
+          errors.push(`Invalid spec.business.mapEmbedUrl "${biz.mapEmbedUrl}". Expected valid URL.`);
+        }
+      }
+      if (biz.geo !== undefined && biz.geo !== null) {
+        if (!isPlainObject(biz.geo)) {
+          errors.push('spec.business.geo must be an object with numeric "lat" and "lng".');
+        } else {
+          const lat = Number(biz.geo.lat);
+          const lng = Number(biz.geo.lng);
+          if (
+            !Number.isFinite(lat) ||
+            !Number.isFinite(lng) ||
+            lat < -90 ||
+            lat > 90 ||
+            lng < -180 ||
+            lng > 180
+          ) {
+            errors.push(
+              'spec.business.geo must have finite lat in [-90, 90] and lng in [-180, 180].'
+            );
+          }
+        }
+      }
+    }
+  }
+
   if (spec.redirects !== undefined) {
     if (!Array.isArray(spec.redirects)) {
       errors.push('spec.redirects must be an array.');
@@ -667,6 +717,8 @@ function resolvePageLocalePayload(pageSpec, locale, defaultLocale) {
     locOverride.draft ??
     (pageSpec.publish === true ? false : pageSpec.publish === false ? true : pageSpec.draft);
 
+  const noindex = locOverride.noindex ?? pageSpec.noindex;
+
   return {
     hasExplicitLocale,
     title,
@@ -674,6 +726,7 @@ function resolvePageLocalePayload(pageSpec, locale, defaultLocale) {
     description,
     body,
     draft,
+    noindex,
     hero: locOverride.hero ?? pageSpec.hero,
     container: locOverride.container ?? pageSpec.container,
     flushTop: locOverride.flushTop ?? pageSpec.flushTop,
@@ -782,7 +835,8 @@ export function applySiteSpec(
           payload.template !== undefined ||
           imageRef !== undefined ||
           payload.sections !== undefined ||
-          payload.draft !== undefined;
+          payload.draft !== undefined ||
+          payload.noindex !== undefined;
 
         if (!payload.hasExplicitLocale && existingFile && !hasSharedUpdate) {
           continue;
@@ -833,6 +887,12 @@ export function applySiteSpec(
           data.draft = payload.draft;
         } else if (data.draft === undefined) {
           data.draft = typeof data.title === 'string' && data.title.includes('[TODO');
+        }
+
+        if (payload.noindex === true) {
+          data.noindex = true;
+        } else if (payload.noindex === false) {
+          delete data.noindex;
         }
 
         let body = parsedExisting.body;
@@ -927,6 +987,7 @@ export function applySiteSpec(
             }
           }
           Object.assign(data, locExtra);
+          if (data.noindex === false) delete data.noindex;
 
           const title =
             locOverride.title ??

@@ -10,7 +10,7 @@
  * Usage:
  *   pnpm run content:new <type> <slug> [--title="<Title>"] [--desc="<Desc>"]
  *     [--from=<locale>] [--slug:<locale>="<slug>"] [--image=cover.png|none]
- *     [--publish]
+ *     [--publish] [--noindex]
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -38,6 +38,7 @@ const options = {
   description: '',
   from: '',
   publish: false,
+  noindex: false,
   image: '',
   noImage: false,
 };
@@ -49,6 +50,8 @@ for (const arg of rawArgs) {
     options.description = arg.startsWith('--desc=') ? arg.slice(7) : arg.slice(14);
   } else if (arg.startsWith('--from=')) options.from = arg.slice(7);
   else if (arg === '--publish' || arg === '--draft=false') options.publish = true;
+  else if (arg === '--noindex' || arg === '--noindex=true') options.noindex = true;
+  else if (arg === '--noindex=false' || arg === '--no-noindex') options.noindex = false;
   else if (arg.startsWith('--image=')) {
     const resolved = resolveImageOption(arg.slice(8), '');
     if (resolved === null) {
@@ -149,7 +152,7 @@ function defaultFrontmatterValue(field) {
 }
 
 const configuredFields = Array.isArray(declared?.fields) ? declared.fields : [];
-const reservedKeys = new Set(['title', 'slug', 'description', 'image', 'draft']);
+const reservedKeys = new Set(['title', 'slug', 'description', 'image', 'draft', 'noindex']);
 
 const baseTitle = options.title || group.replace(/[-_]+/g, ' ');
 fs.mkdirSync(groupDir, { recursive: true });
@@ -178,6 +181,7 @@ for (const locale of locales) {
     // Only the source locale of a `--publish` run goes live; a placeholder
     // title must never be published as if it were translated copy.
     draft: !(isSource && options.publish),
+    ...(options.noindex ? { noindex: true } : {}),
   };
 
   fs.writeFileSync(

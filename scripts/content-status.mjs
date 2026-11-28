@@ -74,6 +74,7 @@ for (const type of readContentTypes()) {
       const words = countWords(body);
       localesReport[locale] = {
         state: data.draft === true ? 'draft' : 'published',
+        ...(data.noindex === true ? { noindex: true } : {}),
         title: String(data.title ?? ''),
         slug: String(data.slug ?? ''),
         words,
@@ -118,7 +119,15 @@ function row(entry) {
     (sum, value) => sum + (value.todos ?? 0),
     0
   );
-  const flags = [todos > 0 ? `${todos} TODO` : '', entry.enabled ? '' : 'type disabled']
+  const existingLocs = locales.filter((loc) => entry.locales[loc] && entry.locales[loc].state !== 'missing');
+  const noindexLocs = existingLocs.filter((loc) => entry.locales[loc]?.noindex === true);
+  const noindexNote =
+    noindexLocs.length === 0
+      ? ''
+      : noindexLocs.length === existingLocs.length
+        ? 'noindex'
+        : `noindex (${noindexLocs.join(',')})`;
+  const flags = [todos > 0 ? `${todos} TODO` : '', noindexNote, entry.enabled ? '' : 'type disabled']
     .filter(Boolean)
     .join(', ');
   return `  ${entry.type.padEnd(9)} ${entry.group.padEnd(26)} ${cells}  ${words.padEnd(13)} ${flags}`;
@@ -158,7 +167,15 @@ if (writeArg) {
     });
     const source = entry.locales[defaultLocale] ?? Object.values(entry.locales)[0];
     const todos = Object.values(entry.locales).reduce((sum, value) => sum + (value.todos ?? 0), 0);
-    const notes = [todos ? `${todos} TODO` : '', entry.enabled ? '' : 'type disabled']
+    const existingLocs = locales.filter((loc) => entry.locales[loc] && entry.locales[loc].state !== 'missing');
+    const noindexLocs = existingLocs.filter((loc) => entry.locales[loc]?.noindex === true);
+    const noindexNote =
+      noindexLocs.length === 0
+        ? ''
+        : noindexLocs.length === existingLocs.length
+          ? 'noindex'
+          : `noindex (${noindexLocs.join(',')})`;
+    const notes = [todos ? `${todos} TODO` : '', noindexNote, entry.enabled ? '' : 'type disabled']
       .filter(Boolean)
       .join(', ');
     lines.push(

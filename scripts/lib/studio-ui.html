@@ -3288,6 +3288,7 @@
                 <div style="margin-bottom:4px;"><strong>${esc(info.title || g.group)}</strong></div>
                 <div class="row" style="margin-bottom:4px;">
                   <span class="badge ${info.draft ? 'warn' : 'ok'}">${info.draft ? 'draft' : 'published'}</span>
+                  ${info.noindex ? `<span class="badge warn" title="${L('خارج از ایندکس گوگل، نقشه سایت و جستجو', 'Excluded from robots index, sitemap & search')}">noindex</span>` : ''}
                   <span class="muted mono">/${esc(info.slug || '')}</span>
                   <span class="muted">${info.words || 0}w</span>
                   ${info.todos ? `<span class="badge warn">${info.todos} TODO</span>` : ''}

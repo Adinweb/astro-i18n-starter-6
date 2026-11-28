@@ -1455,6 +1455,13 @@ describe('Dev Studio API & UI (studio-api.mjs / studio-ui.mjs)', () => {
     const mdxPath = path.join(tmpRoot, 'src/content/pages/campaign-landing/en.mdx');
     expect(fs.readFileSync(mdxPath, 'utf-8')).toContain('noindex: true');
 
+    const stateWithNoindex = await invokeStudio(handler, { method: 'GET', url: '/api/state' });
+    expect(stateWithNoindex.status).toBe(200);
+    const campGroup = stateWithNoindex.json.pages?.find(
+      (g: { group: string }) => g.group === 'campaign-landing'
+    );
+    expect(campGroup?.locales?.en?.noindex).toBe(true);
+
     const saveIndexed = await invokeStudio(handler, {
       method: 'POST',
       url: '/api/content-entry',
@@ -1479,6 +1486,7 @@ describe('Dev Studio API & UI (studio-api.mjs / studio-ui.mjs)', () => {
     expect(uiRes.status).toBe(200);
     const html = uiRes.text || '';
     expect(html).toContain('data-efm-bool="noindex"');
+    expect(html).toContain('info.noindex');
     expect(html).toContain('data-efm-jalali');
 
     const scriptMatch = html.match(/<script\b[^>]*>([\s\S]*?)<\/script>/);

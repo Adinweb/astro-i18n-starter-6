@@ -939,7 +939,103 @@ describe('site-init.mjs LocalBusiness/Geo flags & site-reset.mjs --clean-aistudi
     });
     expect(fs.existsSync(aistudioDir)).toBe(false);
   });
+
+  it('supports --noindex on new:page, new:post, content:status, and validates spec.business in site-apply.mjs', async () => {
+    const { execFileSync } = await import('node:child_process');
+    const { validateSiteSpec } = await import('../../../scripts/lib/site-apply.mjs');
+
+    expect(
+      validateSiteSpec(
+        { business: { type: 'InvalidOrg', geo: { lat: 95, lng: 200 }, mapEmbedUrl: 'ftp://bad' } },
+        { rootDir: sandboxDir }
+      ).length
+    ).toBe(3);
+
+    expect(
+      validateSiteSpec(
+        {
+          business: {
+            type: 'LocalBusiness',
+            geo: { lat: 35.6892, lng: 51.389 },
+            mapEmbedUrl: 'https://maps.google.com/?q=35.6892,51.3890',
+          },
+          pages: { promo: { title: 'Promo', noindex: true } },
+        },
+        { rootDir: sandboxDir }
+      )
+    ).toEqual([]);
+
+    fs.mkdirSync(path.join(sandboxDir, 'src', 'content', 'pages'), { recursive: true });
+    fs.mkdirSync(path.join(sandboxDir, 'src', 'content', 'blog'), { recursive: true });
+
+    execFileSync(
+      process.execPath,
+      [
+        path.join(sandboxDir, 'scripts', 'new-page.mjs'),
+        'vip-offer',
+        '--title=VIP Offer',
+        '--slug:fa=پیشنهاد-ویژه',
+        '--noindex',
+        '--skip-nav',
+      ],
+      { cwd: sandboxDir, stdio: 'pipe' }
+    );
+    const pageEn = fs.readFileSync(
+      path.join(sandboxDir, 'src', 'content', 'pages', 'vip-offer', 'en.mdx'),
+      'utf-8'
+    );
+    expect(pageEn).toContain('noindex: true');
+
+    execFileSync(
+      process.execPath,
+      [
+        path.join(sandboxDir, 'scripts', 'new-page.mjs'),
+        'vip-offer',
+        '--update',
+        '--no-noindex',
+        '--skip-nav',
+      ],
+      { cwd: sandboxDir, stdio: 'pipe' }
+    );
+    expect(
+      fs.readFileSync(
+        path.join(sandboxDir, 'src', 'content', 'pages', 'vip-offer', 'en.mdx'),
+        'utf-8'
+      )
+    ).not.toContain('noindex:');
+
+    execFileSync(
+      process.execPath,
+      [
+        path.join(sandboxDir, 'scripts', 'new-post.mjs'),
+        'internal-release',
+        '--title=Internal Release',
+        '--slug:fa=انتشار-داخلی',
+        '--noindex',
+      ],
+      { cwd: sandboxDir, stdio: 'pipe' }
+    );
+
+    const statusOut = execFileSync(
+      process.execPath,
+      [path.join(sandboxDir, 'scripts', 'content-status.mjs'), '--json'],
+      { cwd: sandboxDir, encoding: 'utf-8' }
+    );
+    const statusJson = JSON.parse(statusOut);
+    const postEntry = statusJson.entries.find(
+      (e: { type: string; group: string }) => e.type === 'blog' && e.group === 'internal-release'
+    );
+    expect(postEntry?.locales?.en?.noindex).toBe(true);
+
+    const statusText = execFileSync(
+      process.execPath,
+      [path.join(sandboxDir, 'scripts', 'content-status.mjs')],
+      { cwd: sandboxDir, encoding: 'utf-8' }
+    );
+    expect(statusText).toContain('noindex');
+  }, 20000);
 });
+
 
 
 
