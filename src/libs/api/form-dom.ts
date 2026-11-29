@@ -10,6 +10,7 @@ interface TurnstileApi {
   render: (container: HTMLElement, options: Record<string, unknown>) => string;
   reset: (widgetId?: string) => void;
   getResponse: (widgetId?: string) => string | undefined;
+  remove?: (widgetId?: string) => void;
 }
 
 export interface TurnstileController {
@@ -22,6 +23,10 @@ export interface FeedbackElements {
   box: HTMLElement | null;
   title: HTMLElement | null;
   body: HTMLElement | null;
+}
+
+function getActiveDocumentTheme(): 'light' | 'dark' {
+  return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
 }
 
 function ensureTurnstileLoaded(): Promise<TurnstileApi | null> {
@@ -56,22 +61,59 @@ export function createTurnstileController(form: HTMLFormElement): TurnstileContr
   const siteKey = form.dataset.turnstileSiteKey?.trim() ?? '';
   let widgetId: string | null = null;
   let callbackToken = '';
+  let activeTheme: 'light' | 'dark' = getActiveDocumentTheme();
+  let apiRef: TurnstileApi | null = null;
+  let themeObserver: MutationObserver | null = null;
+
+  const cleanupObserver = () => {
+    themeObserver?.disconnect();
+    themeObserver = null;
+  };
+
+  const renderWidget = (api: TurnstileApi, theme: 'light' | 'dark') => {
+    if (!container || !container.isConnected) return;
+    activeTheme = theme;
+    widgetId = api.render(container, {
+      sitekey: siteKey,
+      theme,
+      language: form.dataset.locale ?? 'auto',
+      callback: (token: string) => {
+        callbackToken = token;
+      },
+      'expired-callback': () => {
+        callbackToken = '';
+      },
+    });
+  };
 
   if (siteKey && container) {
     void ensureTurnstileLoaded().then((api) => {
       if (!api || !container.isConnected || widgetId !== null) return;
-      const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
-      widgetId = api.render(container, {
-        sitekey: siteKey,
-        theme,
-        language: form.dataset.locale ?? 'auto',
-        callback: (token: string) => {
-          callbackToken = token;
-        },
-        'expired-callback': () => {
+      apiRef = api;
+      renderWidget(api, getActiveDocumentTheme());
+
+      if (typeof MutationObserver === 'function' && typeof api.remove === 'function') {
+        themeObserver = new MutationObserver(() => {
+          if (!form.isConnected || !container.isConnected) {
+            cleanupObserver();
+            return;
+          }
+          const nextTheme = getActiveDocumentTheme();
+          if (nextTheme === activeTheme || widgetId === null || !apiRef) return;
+          const existingToken = callbackToken || apiRef.getResponse(widgetId) || '';
+          if (existingToken) return;
+          const prevId = widgetId;
+          widgetId = null;
           callbackToken = '';
-        },
-      });
+          apiRef.remove?.(prevId);
+          renderWidget(apiRef, nextTheme);
+        });
+        themeObserver.observe(document.documentElement, {
+          attributes: true,
+          attributeFilter: ['data-theme'],
+        });
+        document.addEventListener('astro:before-swap', cleanupObserver, { once: true });
+      }
     });
   }
 

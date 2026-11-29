@@ -267,6 +267,7 @@ const cardSurface = !contained && surface === 'surface' ? 'bg-bg' : 'bg-surface'
   import EmblaCarousel, { type EmblaCarouselType } from 'embla-carousel';
 
   const activeCarouselInstances: EmblaCarouselType[] = [];
+  const activeCarouselCleanups: Array<() => void> = [];
 
   function initCarousels() {
     const carousels = document.querySelectorAll<HTMLElement>('[data-carousel]');
@@ -283,6 +284,9 @@ const cardSurface = !contained && surface === 'surface' ? 'bg-bg' : 'bg-surface'
       const nextBtn = root.querySelector<HTMLButtonElement>('[data-carousel-next]');
 
       if (!viewport || slides.length <= 1) return;
+
+      const abortController = new AbortController();
+      const { signal } = abortController;
 
       const embla = EmblaCarousel(viewport, {
         loop: true,
@@ -309,56 +313,76 @@ const cardSurface = !contained && surface === 'surface' ? 'bg-bg' : 'bg-surface'
       embla.on('select', syncDots);
       syncDots();
 
-      prevBtn?.addEventListener('click', () => embla.scrollPrev());
-      nextBtn?.addEventListener('click', () => embla.scrollNext());
+      prevBtn?.addEventListener('click', () => embla.scrollPrev(), { signal });
+      nextBtn?.addEventListener('click', () => embla.scrollNext(), { signal });
 
       dots.forEach((dot, idx) => {
-        dot.addEventListener('click', () => embla.scrollTo(idx));
+        dot.addEventListener('click', () => embla.scrollTo(idx), { signal });
       });
 
-      root.addEventListener('keydown', (event) => {
-        const nextKey = isRtl ? 'ArrowLeft' : 'ArrowRight';
-        const prevKey = isRtl ? 'ArrowRight' : 'ArrowLeft';
+      root.addEventListener(
+        'keydown',
+        (event) => {
+          const nextKey = isRtl ? 'ArrowLeft' : 'ArrowRight';
+          const prevKey = isRtl ? 'ArrowRight' : 'ArrowLeft';
 
-        if (event.key === nextKey) {
-          event.preventDefault();
-          embla.scrollNext();
-        } else if (event.key === prevKey) {
-          event.preventDefault();
-          embla.scrollPrev();
-        } else if (event.key === 'Home') {
-          event.preventDefault();
-          embla.scrollTo(0);
-        } else if (event.key === 'End') {
-          event.preventDefault();
-          embla.scrollTo(slides.length - 1);
-        }
-      });
+          if (event.key === nextKey) {
+            event.preventDefault();
+            embla.scrollNext();
+          } else if (event.key === prevKey) {
+            event.preventDefault();
+            embla.scrollPrev();
+          } else if (event.key === 'Home') {
+            event.preventDefault();
+            embla.scrollTo(0);
+          } else if (event.key === 'End') {
+            event.preventDefault();
+            embla.scrollTo(slides.length - 1);
+          }
+        },
+        { signal }
+      );
 
       const autoplay = root.dataset.autoplay === 'true';
       const reducedMotion = document.documentElement.dataset.motion === 'reduced';
       const intervalMs = Math.max(2500, Number.parseInt(root.dataset.interval ?? '6000', 10) || 6000);
+      let timer: number | null = null;
 
       if (autoplay && !reducedMotion) {
-        let timer = window.setInterval(() => embla.scrollNext(), intervalMs);
         const pause = () => {
-          window.clearInterval(timer);
+          if (timer !== null) {
+            window.clearInterval(timer);
+            timer = null;
+          }
         };
         const resume = () => {
-          window.clearInterval(timer);
+          pause();
           timer = window.setInterval(() => embla.scrollNext(), intervalMs);
         };
-        root.addEventListener('mouseenter', pause);
-        root.addEventListener('focusin', pause);
-        root.addEventListener('mouseleave', resume);
-        root.addEventListener('focusout', resume);
+        resume();
+        root.addEventListener('mouseenter', pause, { signal });
+        root.addEventListener('focusin', pause, { signal });
+        root.addEventListener('mouseleave', resume, { signal });
+        root.addEventListener('focusout', resume, { signal });
         embla.on('pointerDown', pause);
         embla.on('pointerUp', resume);
       }
+
+      activeCarouselCleanups.push(() => {
+        if (timer !== null) {
+          window.clearInterval(timer);
+          timer = null;
+        }
+        abortController.abort();
+        delete root.dataset.bound;
+      });
     });
   }
 
   function destroyCarousels() {
+    while (activeCarouselCleanups.length > 0) {
+      activeCarouselCleanups.pop()?.();
+    }
     while (activeCarouselInstances.length > 0) {
       activeCarouselInstances.pop()?.destroy();
     }

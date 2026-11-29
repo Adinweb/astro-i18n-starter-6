@@ -58,10 +58,39 @@ import {
   readClientTemplateKeys,
 } from './handlers-content.mjs';
 import { listArchivedLocales } from './handlers-i18n.mjs';
+import { assertConfinedPath } from './http.mjs';
 import { loadThemePresets, validateConfigObject } from './validators.mjs';
 
 const execFileAsync = promisify(execFile);
 const defaultRootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+
+export function listBackupSnapshots(rootDir = defaultRootDir) {
+  const backupRoot = path.join(rootDir, '.backup');
+  if (!fs.existsSync(backupRoot)) return [];
+  return fs
+    .readdirSync(backupRoot, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => {
+      const fullPath = assertConfinedPath(backupRoot, path.join(backupRoot, entry.name));
+      const manifestPath = path.join(fullPath, 'backup-manifest.json');
+      let manifest = null;
+      if (fs.existsSync(manifestPath)) {
+        try {
+          manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
+        } catch {
+          manifest = null;
+        }
+      }
+      const stat = fs.statSync(fullPath);
+      return {
+        name: entry.name,
+        relPath: `.backup/${entry.name}`,
+        createdAt: manifest?.createdAt ?? stat.mtime.toISOString(),
+        backedUp: Array.isArray(manifest?.backedUp) ? manifest.backedUp : [],
+      };
+    })
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.name.localeCompare(a.name));
+}
 
 export function readAvailableIcons(rootDir = defaultRootDir) {
   const icons = new Set();
@@ -144,6 +173,7 @@ export function getStudioState(rootDir = defaultRootDir) {
     clientOverrides: clientConfig,
     cmsOverrides: cmsConfig,
     pagesYml: pagesYmlStatus,
+    backupSnapshots: listBackupSnapshots(rootDir),
     locales: {
       ...localeConfig,
       archived: listArchivedLocales(rootDir),
@@ -452,7 +482,7 @@ export function getStudioHealth(rootDir = defaultRootDir) {
     pushCheck(
       'warn',
       `${unoptimizedRasters.length} raster image(s) in public/uploads/ bypass build-time WebP optimization (${unoptimizedRasters.slice(0, 3).join(', ')}${unoptimizedRasters.length > 3 ? ', …' : ''}).`,
-      'Store uploads in src/assets/uploads/ (automatic WebP optimization on build) or pre-compress to .webp.',
+      'Run "npm run media:optimize" (or use Studio Tools -> media:optimize) to convert them to .webp and update references.',
       'tools',
       'assets'
     );
@@ -820,6 +850,41 @@ export function buildAllowListedCommand(action, payload, rootDir) {
       if (payload.cleanStarter) args.push('--clean-starter');
       if (payload.keepClientCode) args.push('--keep-client-code');
       if (payload.backup) args.push('--backup');
+      return { cmd: node, args };
+    }
+    case 'site:restore': {
+      const args = [binScript('site-restore.mjs')];
+      if (payload.list) {
+        args.push('--list');
+        return { cmd: node, args };
+      }
+      if (payload.from) {
+        const rawFrom = String(payload.from).trim();
+        const backupRoot = path.join(rootDir, '.backup');
+        const resolved = assertConfinedPath(backupRoot, path.resolve(rootDir, rawFrom));
+        const relFrom = path.relative(rootDir, resolved).replace(/\\/g, '/');
+        args.push(`--from=${relFrom}`);
+      } else {
+        args.push('--latest');
+      }
+      if (payload.dryRun) {
+        args.push('--dry-run');
+      } else {
+        args.push('--yes');
+      }
+      return { cmd: node, args };
+    }
+    case 'media:optimize': {
+      const args = [binScript('media-optimize.mjs')];
+      if (payload.dryRun) args.push('--dry-run');
+      if (payload.keep) args.push('--keep');
+      if (payload.quality !== undefined && payload.quality !== '') {
+        const q = Number(payload.quality);
+        if (!Number.isInteger(q) || q < 1 || q > 100) {
+          throw new Error('media:optimize quality must be an integer between 1 and 100.');
+        }
+        args.push(`--quality=${q}`);
+      }
       return { cmd: node, args };
     }
     case 'mode:status':

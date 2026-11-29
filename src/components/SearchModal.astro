@@ -85,6 +85,7 @@ const { locale } = Astro.props;
   function openSearchModal() {
     const current = getDialog();
     if (!current) return;
+    document.dispatchEvent(new CustomEvent('app:close-drawer'));
     current.showModal();
     requestAnimationFrame(() => {
       document.getElementById('search-input')?.focus();

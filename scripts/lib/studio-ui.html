@@ -1682,6 +1682,8 @@
 
     const DRAFT_RESETTING_CLI_ACTIONS = new Set([
       'site:reset',
+      'site:restore',
+      'media:optimize',
       'starter:seed',
       'content:enable',
       'content:disable',
@@ -1697,7 +1699,8 @@
           const res = await apiPost('api/run-cli', { action, payload });
           logConsole(label, res.output, true, res.durationMs);
           showToast(label + ' ✓');
-          await refreshState({ resetDrafts: DRAFT_RESETTING_CLI_ACTIONS.has(action) });
+          const shouldReset = DRAFT_RESETTING_CLI_ACTIONS.has(action) && !payload.dryRun && !payload.list;
+          await refreshState({ resetDrafts: shouldReset });
           return res;
         } catch (err) {
           logConsole(label, [err.message, err.output].filter(Boolean).join('\n'), false);
@@ -4115,28 +4118,43 @@
              <button type="button" class="btn btn-primary" data-cli="preflight">preflight (Full Gate)</button>`
           )}
           ${card(
-            L('تولید فایل‌ها و همگام‌سازی', 'Sync & Generators'),
-            L('همگام‌سازی .pages.yml، کامپایل Paraglide و تولید آیکون‌ها/OG.', 'Sync .pages.yml & collections, compile Paraglide messages, regenerate brand assets.'),
+            L('تولید فایل‌ها، بهینه‌سازی رسانه و همگام‌سازی', 'Sync, Media Optimization & Generators'),
+            L('همگام‌سازی .pages.yml، کامپایل Paraglide، تبدیل تصاویر public/uploads به WebP و تولید آیکون‌ها/OG.', 'Sync .pages.yml & collections, compile Paraglide messages, convert public/uploads PNG/JPG to WebP, regenerate brand assets.'),
             `<button type="button" class="btn" data-cli="content:sync">content:sync</button>
              <button type="button" class="btn" data-cli="messages:compile">messages:compile</button>
              <button type="button" class="btn" data-cli="blocks:catalog">blocks:catalog</button>
+             <button type="button" class="btn" data-cli="media:optimize" data-cli-dry="1">media:optimize --dry-run</button>
+             <button type="button" class="btn btn-warn" data-cli="media:optimize">${L('تبدیل public/uploads به WebP (media:optimize)', 'media:optimize (WebP)')}</button>
              <button type="button" class="btn" data-cli="assets:generate" data-cli-brand="1">assets:generate --brand-only</button>
              <button type="button" class="btn" data-cli="assets:generate" data-cli-force="1">assets:generate --force</button>`
           )}
-          ${card(
-            L('محتوای نمونه (Starter Kit) و ریست', 'Starter Kit & Reset'),
-            L('تزریق یا پاک‌سازی محتوای نمونه برای تحویل پروژه به مشتری.', 'Seed or clean starter-kit sample content, or reset client overrides.'),
-            `${state.starterAvailable ? `
-               <button type="button" class="btn" data-cli="starter:seed">starter:seed</button>
-               <button type="button" class="btn btn-warn" data-cli="starter:seed" data-cli-clean="1">starter:seed --clean</button>
-             ` : `<span class="badge">starter-kit not present</span>`}
-             <button type="button" class="btn btn-warn" data-cli="site:reset" data-cli-backup="1">${L('بکاپ + ریست یک‌کلیکی (site:reset --backup)', 'Backup & Reset (--backup)')}</button>
-             ${confirmTarget === 'tools:reset'
-               ? `<button type="button" class="btn btn-danger" data-cli="site:reset">${L('تأیید ریست کامل کانفیگ', 'Confirm site:reset')}</button>
-                  <button type="button" class="btn btn-sm" data-confirm-cancel="1">✕</button>`
-               : `<button type="button" class="btn btn-danger" data-confirm-arm="tools:reset">site:reset</button>`
-             }`
-          )}
+          ${(() => {
+            const snaps = state.backupSnapshots || [];
+            const latestSnap = snaps[0] || null;
+            return card(
+              L('محتوای نمونه، ریست و بازیابی بکاپ', 'Starter Kit, Reset & Restore'),
+              L('تزریق یا پاک‌سازی محتوای نمونه، بکاپ‌گیری و ریست کانفیگ، یا بازیابی آخرین اسنپ‌شات از .backup/.', 'Seed or clean starter-kit content, create timestamped backups before reset, or restore from .backup/.'),
+              `${state.starterAvailable ? `
+                 <button type="button" class="btn" data-cli="starter:seed">starter:seed</button>
+                 <button type="button" class="btn btn-warn" data-cli="starter:seed" data-cli-clean="1">starter:seed --clean</button>
+               ` : `<span class="badge">starter-kit not present</span>`}
+               <button type="button" class="btn btn-warn" data-cli="site:reset" data-cli-backup="1">${L('بکاپ + ریست یک‌کلیکی (site:reset --backup)', 'Backup & Reset (--backup)')}</button>
+               ${confirmTarget === 'tools:reset'
+                 ? `<button type="button" class="btn btn-danger" data-cli="site:reset">${L('تأیید ریست کامل کانفیگ', 'Confirm site:reset')}</button>
+                    <button type="button" class="btn btn-sm" data-confirm-cancel="1">✕</button>`
+                 : `<button type="button" class="btn btn-danger" data-confirm-arm="tools:reset">site:reset</button>`
+               }
+               <span class="badge ${snaps.length ? 'ok' : ''}">${snaps.length ? L(`${snaps.length} بکاپ (آخرین: ${esc(latestSnap.name)})`, `${snaps.length} backup(s) · ${esc(latestSnap.name)}`) : L('بدون بکاپ در .backup/', 'No backups in .backup/')}</span>
+               ${snaps.length ? `
+                 <button type="button" class="btn" data-cli="site:restore" data-cli-dry="1">site:restore --dry-run</button>
+                 ${confirmTarget === 'tools:restore'
+                   ? `<button type="button" class="btn btn-primary" data-cli="site:restore">${L('تأیید بازیابی آخرین بکاپ', 'Confirm site:restore --latest')}</button>
+                      <button type="button" class="btn btn-sm" data-confirm-cancel="1">✕</button>`
+                   : `<button type="button" class="btn btn-warn" data-confirm-arm="tools:restore">${L('بازیابی آخرین بکاپ (site:restore)', 'site:restore --latest')}</button>`
+                 }
+               ` : ''}`
+            );
+          })()}
           ${card(
             L('پکیج انتقال پروژه مشتری (Client Bundle)', 'Client Tier Export / Import'),
             L('خروجی گرفتن یا ایمپورت یک‌جا از لایه client/ (تنظیمات، CMS، زبان‌ها و ترجمه‌ها) برای پروژه‌های مشابه.', 'Export or import the portable client/ layer (config, cms, locales, messages) across client projects.'),
@@ -4663,6 +4681,15 @@
               <input id="asset-upload-input" type="file" accept="image/svg+xml,image/png,image/webp,image/jpeg,image/avif" />
             </div>
           </div>
+          ${(() => {
+            const unoptimizedUploads = (d.assets || []).filter((a) => /^\/uploads\/.+\.(?:png|jpe?g)$/i.test(String(a.path || '')));
+            return unoptimizedUploads.length > 0 ? `
+              <div class="between" style="margin-bottom:10px; padding:8px 10px; border:1px solid var(--warn, #d97706); border-radius:8px;">
+                <span class="muted">${L(`${unoptimizedUploads.length} تصویر PNG/JPG در public/uploads/ بدون بهینه‌سازی WebP یافت شد.`, `${unoptimizedUploads.length} unoptimized PNG/JPG file(s) found in public/uploads/.`)}</span>
+                <button type="button" class="btn btn-sm btn-warn" data-action="optimize-public-uploads">${L('تبدیل خودکار به WebP', 'Optimize to WebP')}</button>
+              </div>
+            ` : '';
+          })()}
           ${d.error ? `<p style="color:var(--danger);">${esc(d.error)}</p>` : ''}
           <div class="asset-grid">
             ${list.map((a) => {
@@ -6191,6 +6218,8 @@
         if (btn.dataset.cliType) payload.type = btn.dataset.cliType;
         if (btn.dataset.cliCode) payload.code = btn.dataset.cliCode;
         if (btn.dataset.cliDry) payload.dryRun = true;
+        if (btn.dataset.cliList) payload.list = true;
+        if (btn.dataset.cliKeep) payload.keep = true;
         if (btn.dataset.cliHandoff) payload.handoff = true;
         if (btn.dataset.cliStrict) payload.strict = true;
         if (btn.dataset.cliBackup) payload.backup = true;
@@ -6441,6 +6470,15 @@
             logConsole('cms-save', err.message, false);
           }
         });
+      } else if (act === 'optimize-public-uploads') {
+        const cliRes = await runCliAction('media:optimize', {}, 'media:optimize');
+        if (cliRes && modalState?.type === 'assets') {
+          try {
+            const listRes = await apiGet('api/assets');
+            modalState.data.assets = listRes.assets || [];
+            renderModal();
+          } catch {}
+        }
       } else if (act === 'cms-reset') {
         confirmTarget = '';
         await withBusy('cms-reset', async () => {
