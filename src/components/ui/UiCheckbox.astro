@@ -83,7 +83,7 @@ const attributes = rest as Record<string, string | number | boolean | undefined>
     aria-hidden="true"
     data-ui-checkbox-box
     class:list={[
-      'mt-0.5 inline-flex shrink-0 items-center justify-center rounded-md border transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary',
+      'mt-0.5 inline-flex shrink-0 items-center justify-center rounded-md border transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary peer-aria-[invalid=true]:border-error',
       isSmall ? 'size-4' : 'size-5',
       checked || indeterminate
         ? 'border-primary bg-primary text-primary-fg'
@@ -148,6 +148,12 @@ const attributes = rest as Record<string, string | number | boolean | undefined>
       input.addEventListener('change', () => {
         input.indeterminate = false;
         syncBox();
+      });
+      input.form?.addEventListener('reset', () => {
+        queueMicrotask(() => {
+          input.indeterminate = wrapper.dataset.indeterminate === 'true';
+          syncBox();
+        });
       });
     });
   }

@@ -13,6 +13,7 @@ import type { Locale } from '@/i18n/locales';
 import { BUSINESS_CONFIG, siteConfig } from '@/libs/config/app';
 import {
   buildNativeMapLinks,
+  resolveSafeHttpUrl,
   toTelHref,
   toTelegramHref,
   toWhatsappHref,
@@ -40,6 +41,8 @@ interface Props {
   mapEmbedUrl?: string;
   showQuickActions?: boolean;
   showMap?: boolean;
+  requirePrivacyConsent?: boolean;
+  privacyHref?: string;
   contained?: boolean;
   surface?: 'default' | 'surface' | 'subtle';
   spacing?: 'sm' | 'md' | 'lg';
@@ -58,6 +61,8 @@ const {
   mapEmbedUrl,
   showQuickActions = true,
   showMap = true,
+  requirePrivacyConsent,
+  privacyHref,
   contained = false,
   surface = 'default',
   spacing = 'md',
@@ -102,7 +107,9 @@ const resolvedHours =
 const geoEmbedUrl = BUSINESS_CONFIG.geo
   ? `https://www.openstreetmap.org/export/embed.html?bbox=${BUSINESS_CONFIG.geo.lng - 0.01},${BUSINESS_CONFIG.geo.lat - 0.01},${BUSINESS_CONFIG.geo.lng + 0.01},${BUSINESS_CONFIG.geo.lat + 0.01}&layer=mapnik&marker=${BUSINESS_CONFIG.geo.lat},${BUSINESS_CONFIG.geo.lng}`
   : '';
-const resolvedMapUrl = (mapEmbedUrl ?? BUSINESS_CONFIG.mapEmbedUrl ?? geoEmbedUrl).trim();
+const resolvedMapUrl = resolveSafeHttpUrl(
+  mapEmbedUrl?.trim() || BUSINESS_CONFIG.mapEmbedUrl?.trim() || geoEmbedUrl
+);
 const nativeMapLinks = BUSINESS_CONFIG.geo ? buildNativeMapLinks(BUSINESS_CONFIG.geo) : null;
 
 const defaultChannels: ContactChannel[] = [
@@ -198,35 +205,43 @@ const cardSurface = !contained && surface === 'surface' ? 'bg-bg' : 'bg-surface'
       {
         resolvedChannels.length > 0 && (
           <ul class="mt-8 space-y-3">
-            {resolvedChannels.map((item) => (
-              <li
-                class:list={[
-                  'flex items-start gap-3.5 rounded-2xl border border-border p-4 transition-colors hover:border-primary/40',
-                  cardSurface,
-                ]}
-              >
-                <IconBox
-                  icon={item.icon ?? 'mail'}
-                  size="md"
-                  radius="xl"
-                  tone="primary"
-                  iconSize={18}
-                />
-                <div class="min-w-0">
-                  <p class="text-xs font-semibold text-muted">{item.label}</p>
-                  {item.href ? (
-                    <a
-                      href={item.href}
-                      class="mt-0.5 block truncate text-sm font-bold text-fg transition-colors hover:text-primary"
-                    >
-                      {item.value}
-                    </a>
-                  ) : (
-                    <p class="mt-0.5 text-sm font-semibold text-fg">{item.value}</p>
-                  )}
-                </div>
-              </li>
-            ))}
+            {resolvedChannels.map((item) => {
+              const isLtrValue =
+                Boolean(item.href && /^(?:tel|mailto):/i.test(item.href)) ||
+                item.icon === 'phone' ||
+                item.icon === 'mail';
+              return (
+                <li
+                  class:list={[
+                    'flex items-start gap-3.5 rounded-2xl border border-border p-4 transition-colors hover:border-primary/40',
+                    cardSurface,
+                  ]}
+                >
+                  <IconBox
+                    icon={item.icon ?? 'mail'}
+                    size="md"
+                    radius="xl"
+                    tone="primary"
+                    iconSize={18}
+                  />
+                  <div class="min-w-0">
+                    <p class="text-xs font-semibold text-muted">{item.label}</p>
+                    {item.href ? (
+                      <a
+                        href={item.href}
+                        class="mt-0.5 block truncate text-sm font-bold text-fg transition-colors hover:text-primary"
+                      >
+                        {isLtrValue ? <bdi dir="ltr">{item.value}</bdi> : item.value}
+                      </a>
+                    ) : (
+                      <p class="mt-0.5 text-sm font-semibold text-fg">
+                        {isLtrValue ? <bdi dir="ltr">{item.value}</bdi> : item.value}
+                      </p>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         )
       }
@@ -370,7 +385,12 @@ const cardSurface = !contained && surface === 'surface' ? 'bg-bg' : 'bg-surface'
         cardSurface,
       ]}
     >
-      <ContactForm locale={activeLocale} embedded />
+      <ContactForm
+        locale={activeLocale}
+        embedded
+        requirePrivacyConsent={requirePrivacyConsent}
+        privacyHref={privacyHref}
+      />
     </div>
   </div>
 </PageSection>
@@ -389,8 +409,18 @@ const cardSurface = !contained && surface === 'surface' ? 'bg-bg' : 'bg-surface'
 
       loadBtn?.addEventListener('click', () => {
         if (!mapSrc || !frameSlot) return;
+        let safeUrl = '';
+        try {
+          const parsed = new URL(mapSrc, window.location.origin);
+          if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+            safeUrl = parsed.href;
+          }
+        } catch {
+          safeUrl = '';
+        }
+        if (!safeUrl) return;
         const iframe = document.createElement('iframe');
-        iframe.src = mapSrc;
+        iframe.src = safeUrl;
         iframe.title = mapTitle;
         iframe.loading = 'lazy';
         iframe.referrerPolicy = 'no-referrer-when-downgrade';

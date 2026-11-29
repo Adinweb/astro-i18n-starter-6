@@ -15,9 +15,12 @@ export interface ContactInquiryPayload {
   topic: string;
   message: string;
   locale: string;
+  privacyConsent?: boolean;
   honeypot?: string;
   turnstileToken?: string;
 }
+
+export type ContactInvalidField = 'name' | 'email' | 'topic' | 'message' | 'privacyConsent';
 
 export type ContactSubmissionErrorCode =
   | 'validation'
@@ -37,6 +40,7 @@ export interface SubmitContactOptions {
   endpoint?: string;
   accessKey?: string;
   requireTurnstile?: boolean;
+  requirePrivacyConsent?: boolean;
   timeoutMs?: number;
   fetchImpl?: typeof fetch;
 }
@@ -46,6 +50,23 @@ const WEB3FORMS_DEFAULT_URL = 'https://api.web3forms.com/submit';
 
 function isAbsoluteHttpUrl(value: string): boolean {
   return /^https?:\/\/.+/i.test(value);
+}
+
+function isSafeRootRelativePath(value: string): boolean {
+  if (!value.startsWith('/')) return false;
+  if (value.startsWith('//') || value.startsWith('/\\')) return false;
+  if (/[\u0000-\u001F\u007F]/.test(value)) return false;
+  return true;
+}
+
+function joinBaseAndEndpoint(cleanBase: string, cleanEndpoint: string): string {
+  if (!cleanEndpoint) return cleanBase;
+  const baseWithoutTrailing = cleanBase.replace(/\/+$/, '');
+  const endpointWithoutLeading = cleanEndpoint.replace(/^\/+/, '');
+  if (!endpointWithoutLeading) return baseWithoutTrailing || '/';
+  return baseWithoutTrailing
+    ? `${baseWithoutTrailing}/${endpointWithoutLeading}`
+    : `/${endpointWithoutLeading}`;
 }
 
 /**
@@ -66,11 +87,7 @@ export function resolveApiEndpoint(endpoint: string, baseUrl = ''): string | nul
     return null;
   }
 
-  if (!cleanEndpoint) {
-    return cleanBase;
-  }
-
-  return `${cleanBase.replace(/\/+$/, '')}/${cleanEndpoint.replace(/^\/+/, '')}`;
+  return joinBaseAndEndpoint(cleanBase, cleanEndpoint);
 }
 
 function hasNonRootUrlPath(url: string): boolean {
@@ -83,7 +100,9 @@ function hasNonRootUrlPath(url: string): boolean {
 }
 
 /**
- * Resolves the target submission URL taking serverless form providers into account.
+ * Resolves the target submission URL taking serverless form providers and safe
+ * same-origin reverse-proxy paths (`baseUrl` starting with `/`, such as `/api`)
+ * into account.
  * For `web3forms`, automatically defaults to `https://api.web3forms.com/submit` when an
  * `accessKey` is present and no custom endpoint overrides it.
  * For `formspree`, `basin`, and `webhook`, if `baseUrl` already carries a concrete form/webhook
@@ -102,6 +121,7 @@ export function resolveFormEndpoint(
   if (provider === 'web3forms') {
     if (isAbsoluteHttpUrl(cleanEndpoint)) return cleanEndpoint;
     if (isAbsoluteHttpUrl(cleanBase)) return resolveApiEndpoint(cleanEndpoint, cleanBase);
+    if (isSafeRootRelativePath(cleanBase)) return joinBaseAndEndpoint(cleanBase, cleanEndpoint);
     return accessKey.trim() ? WEB3FORMS_DEFAULT_URL : null;
   }
 
@@ -113,30 +133,51 @@ export function resolveFormEndpoint(
       }
       return resolveApiEndpoint(cleanEndpoint, cleanBase);
     }
+    if (provider === 'webhook' && isSafeRootRelativePath(cleanBase)) {
+      if ((!cleanEndpoint || cleanEndpoint === '/contact') && cleanBase !== '/') {
+        return cleanBase;
+      }
+      return joinBaseAndEndpoint(cleanBase, cleanEndpoint);
+    }
     return null;
+  }
+
+  if (isAbsoluteHttpUrl(cleanEndpoint)) {
+    return cleanEndpoint;
+  }
+
+  if (isSafeRootRelativePath(cleanBase)) {
+    return joinBaseAndEndpoint(cleanBase, cleanEndpoint);
   }
 
   return resolveApiEndpoint(cleanEndpoint, cleanBase);
 }
 
 export function getInvalidContactFields(
-  payload: ContactInquiryPayload
-): Array<'name' | 'email' | 'topic' | 'message'> {
-  const invalid: Array<'name' | 'email' | 'topic' | 'message'> = [];
+  payload: ContactInquiryPayload,
+  options: { requirePrivacyConsent?: boolean } = {}
+): ContactInvalidField[] {
+  const invalid: ContactInvalidField[] = [];
   if (payload.name.trim().length < 2) invalid.push('name');
   if (!EMAIL_PATTERN.test(payload.email.trim())) invalid.push('email');
   if (payload.topic.trim().length < 1) invalid.push('topic');
   if (payload.message.trim().length < 10) invalid.push('message');
+  if (options.requirePrivacyConsent && payload.privacyConsent !== true) {
+    invalid.push('privacyConsent');
+  }
   return invalid;
 }
 
-export function validateContactPayload(payload: ContactInquiryPayload): boolean {
-  return getInvalidContactFields(payload).length === 0;
+export function validateContactPayload(
+  payload: ContactInquiryPayload,
+  options: { requirePrivacyConsent?: boolean } = {}
+): boolean {
+  return getInvalidContactFields(payload, options).length === 0;
 }
 
 function formatContactRequestBody(
   payload: ContactInquiryPayload,
-  options: { provider?: FormProvider; accessKey?: string } = {}
+  options: { provider?: FormProvider; accessKey?: string; requirePrivacyConsent?: boolean } = {}
 ): Record<string, unknown> {
   const provider = options.provider ?? 'custom';
   const name = payload.name.trim();
@@ -144,6 +185,9 @@ function formatContactRequestBody(
   const topic = payload.topic.trim();
   const message = payload.message.trim();
   const turnstileToken = payload.turnstileToken?.trim();
+  const consentField = options.requirePrivacyConsent
+    ? { privacyConsent: Boolean(payload.privacyConsent) }
+    : {};
 
   switch (provider) {
     case 'web3forms':
@@ -155,6 +199,7 @@ function formatContactRequestBody(
         message,
         locale: payload.locale,
         botcheck: false,
+        ...consentField,
         ...(turnstileToken ? { 'cf-turnstile-response': turnstileToken } : {}),
       };
     case 'formspree':
@@ -166,6 +211,7 @@ function formatContactRequestBody(
         _subject: topic,
         message,
         locale: payload.locale,
+        ...consentField,
         ...(turnstileToken ? { 'cf-turnstile-response': turnstileToken } : {}),
       };
     case 'webhook':
@@ -178,6 +224,7 @@ function formatContactRequestBody(
           topic,
           message,
           locale: payload.locale,
+          ...consentField,
           ...(turnstileToken ? { turnstileToken } : {}),
         },
       };
@@ -189,6 +236,7 @@ function formatContactRequestBody(
         topic,
         message,
         locale: payload.locale,
+        ...consentField,
         ...(turnstileToken ? { cfTurnstileToken: turnstileToken } : {}),
       };
   }
@@ -243,7 +291,7 @@ export async function submitContactInquiry(
     return { ok: true, status: 200 };
   }
 
-  if (!validateContactPayload(payload)) {
+  if (!validateContactPayload(payload, { requirePrivacyConsent: options.requirePrivacyConsent })) {
     return { ok: false, errorCode: 'validation' };
   }
 
@@ -271,6 +319,7 @@ export async function submitContactInquiry(
     formatContactRequestBody(payload, {
       provider,
       accessKey: options.accessKey,
+      requirePrivacyConsent: options.requirePrivacyConsent,
     }),
     payload.locale,
     options
@@ -364,7 +413,7 @@ export async function submitNewsletterSubscription(
     provider === 'webhook'
       ? resolveFormEndpoint(provider, endpoint, options.baseUrl ?? '', options.accessKey ?? '')
       : endpoint
-        ? resolveApiEndpoint(endpoint, options.baseUrl ?? '')
+        ? resolveFormEndpoint(provider, endpoint, options.baseUrl ?? '', options.accessKey ?? '')
         : null;
   if (!targetUrl) {
     return { ok: false, errorCode: 'unconfigured' };

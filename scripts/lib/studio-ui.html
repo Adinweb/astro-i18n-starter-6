@@ -228,6 +228,17 @@
     }
     .menu-preview-ul { list-style: none; margin: 4px 0 0; padding: 0; padding-inline-start: 16px; border-inline-start: 1px solid var(--border); }
     .menu-preview-li { margin: 4px 0; }
+    .serp-card {
+      border: 1px solid var(--border); border-radius: 10px; padding: 11px 13px; margin-bottom: 12px;
+      background: color-mix(in srgb, var(--surface-2) 45%, var(--bg));
+    }
+    .serp-card.is-noindex { opacity: 0.68; border-style: dashed; }
+    .serp-url { font-size: 11.5px; color: var(--muted); word-break: break-all; margin-bottom: 2px; }
+    .serp-title { font-size: 15px; font-weight: 700; color: var(--primary); margin: 0 0 3px; line-height: 1.35; }
+    .serp-desc { font-size: 12.5px; color: var(--text); opacity: 0.88; margin: 0; line-height: 1.5; }
+    .serp-counter { font-size: 11px; font-weight: 600; color: var(--muted); }
+    .serp-counter.ok { color: var(--accent); }
+    .serp-counter.warn { color: var(--warn); }
     .workspace-split {
       display: grid;
       grid-template-columns: 1fr;
@@ -1467,6 +1478,79 @@
       const base = String(ct.base || collection).replace(/^\/+|\/+$/g, '');
       if (!cleanSlug) return `${prefix}/${base}/`;
       return `${prefix}/${base}/${cleanSlug}/`;
+    }
+
+    function resolveEntrySerpData(collection, group, locale, fm = {}, stateObj = state) {
+      const siteOrigin = String(
+        stateObj?.projectMeta?.env?.SITE_URL || 'https://example.com'
+      )
+        .trim()
+        .replace(/\/+$/, '');
+      const relPath =
+        buildEntryPreviewUrl(collection, group, locale, fm?.slug || '') || '/';
+      const cfg = stateObj?.coreAndClientConfig || {};
+      const siteName = String(
+        cfg?.site?.localizedNames?.[locale] || cfg?.site?.name || ''
+      ).trim();
+      const rawTitle = String(fm?.title || '').trim();
+      const rawDesc = String(fm?.description || '').trim();
+      const fullTitle = rawTitle
+        ? siteName && !(collection === 'pages' && group === 'home')
+          ? `${rawTitle} — ${siteName}`
+          : rawTitle
+        : siteName || 'Untitled';
+      return {
+        url: `${siteOrigin}${relPath}`,
+        title: fullTitle,
+        rawTitle,
+        rawDesc,
+        titleLen: rawTitle.length,
+        fullTitleLen: fullTitle.length,
+        descLen: rawDesc.length,
+        noindex: Boolean(fm?.noindex),
+      };
+    }
+
+    function updateEntrySerpPreviewDom() {
+      if (modalState?.type !== 'entry') return;
+      const root = document.getElementById('modal-card');
+      if (!root) return;
+      const d = modalState.data;
+      const serp = resolveEntrySerpData(
+        modalState.collection,
+        d.group,
+        d.locale,
+        d.frontmatter || {}
+      );
+      const cardEl = root.querySelector('[data-serp-preview]');
+      if (cardEl) cardEl.classList.toggle('is-noindex', serp.noindex);
+      const urlEl = root.querySelector('[data-serp-url]');
+      if (urlEl) urlEl.textContent = serp.url;
+      const titleEl = root.querySelector('[data-serp-title]');
+      if (titleEl) titleEl.textContent = serp.title;
+      const descEl = root.querySelector('[data-serp-desc]');
+      if (descEl) {
+        descEl.textContent =
+          serp.rawDesc ||
+          L(
+            'توضیح سئو (meta description) برای نمایش در نتایج گوگل هنوز تنظیم نشده است.',
+            'No meta description yet — add 70–160 characters for clearer search snippets.'
+          );
+      }
+      const noindexBadge = root.querySelector('[data-serp-noindex]');
+      if (noindexBadge) noindexBadge.classList.toggle('hidden', !serp.noindex);
+      const titleCounter = root.querySelector('[data-serp-title-count]');
+      if (titleCounter) {
+        titleCounter.textContent = `${serp.titleLen} / 60`;
+        titleCounter.classList.toggle('warn', serp.titleLen > 60);
+        titleCounter.classList.toggle('ok', serp.titleLen > 0 && serp.titleLen <= 60);
+      }
+      const descCounter = root.querySelector('[data-serp-desc-count]');
+      if (descCounter) {
+        descCounter.textContent = `${serp.descLen} / 160`;
+        descCounter.classList.toggle('warn', serp.descLen > 160 || (serp.descLen > 0 && serp.descLen < 50));
+        descCounter.classList.toggle('ok', serp.descLen >= 50 && serp.descLen <= 160);
+      }
     }
 
     function navigatePreviewTo(targetPath) {
@@ -2996,12 +3080,13 @@
               <div class="field"><label>api.provider</label>
                 <select data-cfg="api.provider">${API_PROVIDERS.map((v) => `<option value="${v}" ${api.provider === v ? 'selected' : ''}>${v}</option>`).join('')}</select>
               </div>
-              <div class="field"><label>api.baseUrl</label><input type="url" class="mono" data-cfg="api.baseUrl" value="${esc(api.baseUrl || '')}" /></div>
+              <div class="field"><label>api.baseUrl</label><input type="text" class="mono" placeholder="https://api.example.com or /api" data-cfg="api.baseUrl" value="${esc(api.baseUrl || '')}" /></div>
               <div class="field"><label>api.timeoutMs</label><input type="number" class="mono" data-cfg-num="api.timeoutMs" value="${esc(api.timeoutMs ?? 10000)}" /></div>
             </div>
-            <div class="grid grid-2">
+            <div class="grid grid-3">
               <div class="field"><label>api.accessKey (Web3Forms)</label><input type="text" class="mono" data-cfg="api.accessKey" value="${esc(api.accessKey || '')}" /></div>
               <div class="field"><label>api.turnstileSiteKey</label><input type="text" class="mono" data-cfg="api.turnstileSiteKey" value="${esc(api.turnstileSiteKey || '')}" /></div>
+              <div class="field"><label>${L('رضایت حریم خصوصی', 'GDPR Consent Checkbox')}</label><label class="check-pill"><input type="checkbox" data-cfg-bool="api.requirePrivacyConsent" ${api.requirePrivacyConsent ? 'checked' : ''} /><span>requirePrivacyConsent</span></label></div>
             </div>
             <div class="grid grid-4">
               <div class="field"><label>endpoints.contact</label><input type="text" class="mono" data-cfg="api.endpoints.contact" value="${esc(api.endpoints?.contact || '/contact')}" /></div>
@@ -4268,11 +4353,38 @@
               </details>
             </div>
           ` : ''}
-          <div class="grid grid-2">
-            <div class="field"><label>title *</label><input type="text" data-efm="title" value="${esc(fm.title || '')}" /></div>
-            <div class="field"><label>slug ${col === 'pages' && d.group === 'home' ? '(empty for home)' : '*'}</label><input type="text" class="mono" data-efm="slug" value="${esc(fm.slug ?? '')}" /></div>
-          </div>
-          <div class="field"><label>description</label><textarea style="min-height:60px;" data-efm="description">${esc(fm.description || '')}</textarea></div>
+          ${(() => {
+            const serp = resolveEntrySerpData(col, d.group, d.locale, fm);
+            const titleTone = serp.titleLen > 60 ? 'warn' : serp.titleLen > 0 ? 'ok' : '';
+            const descTone =
+              serp.descLen > 160 || (serp.descLen > 0 && serp.descLen < 50)
+                ? 'warn'
+                : serp.descLen >= 50
+                  ? 'ok'
+                  : '';
+            return `
+              <div class="grid grid-2">
+                <div class="field">
+                  <div class="between"><label style="margin:0;">title *</label><span class="serp-counter ${titleTone}" data-serp-title-count>${serp.titleLen} / 60</span></div>
+                  <input type="text" data-efm="title" value="${esc(fm.title || '')}" />
+                </div>
+                <div class="field"><label>slug ${col === 'pages' && d.group === 'home' ? '(empty for home)' : '*'}</label><input type="text" class="mono" data-efm="slug" value="${esc(fm.slug ?? '')}" /></div>
+              </div>
+              <div class="field">
+                <div class="between"><label style="margin:0;">description</label><span class="serp-counter ${descTone}" data-serp-desc-count>${serp.descLen} / 160</span></div>
+                <textarea style="min-height:60px;" data-efm="description">${esc(fm.description || '')}</textarea>
+              </div>
+              <div class="serp-card ${serp.noindex ? 'is-noindex' : ''}" data-serp-preview>
+                <div class="between" style="margin-bottom:4px;">
+                  <span class="muted" style="font-size:11px; font-weight:600;">${L('پیش‌نمایش نتیجه جستجو (SERP)', 'Search Snippet Preview (Google SERP)')}</span>
+                  <span class="badge warn ${serp.noindex ? '' : 'hidden'}" data-serp-noindex>noindex</span>
+                </div>
+                <div class="serp-url mono" data-serp-url>${esc(serp.url)}</div>
+                <div class="serp-title" data-serp-title>${esc(serp.title)}</div>
+                <p class="serp-desc" data-serp-desc>${esc(serp.rawDesc || L('توضیح سئو (meta description) برای نمایش در نتایج گوگل هنوز تنظیم نشده است.', 'No meta description yet — add 70–160 characters for clearer search snippets.'))}</p>
+              </div>
+            `;
+          })()}
           <div class="grid grid-2">
             <div class="field"><label>image (path relative to group or /assets)</label>
               <div class="row" style="flex-wrap:nowrap;">
@@ -5325,6 +5437,9 @@
           }
         } else if (el.dataset.efm) {
           fm[el.dataset.efm] = el.value;
+          if (el.dataset.efm === 'title' || el.dataset.efm === 'slug' || el.dataset.efm === 'description') {
+            updateEntrySerpPreviewDom();
+          }
           if (el.type === 'date') {
             const jEl = document.getElementById('modal-card')?.querySelector(`[data-efm-jalali="efm:${CSS.escape(el.dataset.efm)}"]`);
             if (jEl) {
@@ -5556,7 +5671,10 @@
         render();
       } else if (modalState?.type === 'entry' && (el.dataset.efmBool || el.dataset.efmCustomBool)) {
         const fm = modalState.data.frontmatter;
-        if (el.dataset.efmBool) fm[el.dataset.efmBool] = el.checked;
+        if (el.dataset.efmBool) {
+          fm[el.dataset.efmBool] = el.checked;
+          if (el.dataset.efmBool === 'noindex') updateEntrySerpPreviewDom();
+        }
         else if (el.dataset.efmCustomBool) fm[el.dataset.efmCustomBool] = el.checked;
       } else if (modalState?.type === 'sections' && el.dataset.psecBool) {
         modalState.data[el.dataset.psecBool] = el.checked;

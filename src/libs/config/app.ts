@@ -64,6 +64,25 @@ const scheduleDateSchema = z
   .trim()
   .refine(isValidScheduleString, 'Use a valid ISO date ("YYYY-MM-DD") or ISO datetime ("YYYY-MM-DDTHH:mm:ssZ").');
 
+function isValidHttpUrl(value: string): boolean {
+  try {
+    const parsed = new URL(value.trim());
+    return (parsed.protocol === 'http:' || parsed.protocol === 'https:') && Boolean(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
+
+const httpUrlSchema = z
+  .string()
+  .trim()
+  .refine(isValidHttpUrl, 'Use a valid http:// or https:// URL.');
+
+const optionalHttpUrlSchema = z
+  .string()
+  .trim()
+  .refine((val) => val === '' || isValidHttpUrl(val), 'Use a valid http:// or https:// URL.');
+
 const brandIconSchema = z.object({
   file: z.string().min(1),
   size: z.number().int().positive(),
@@ -636,7 +655,7 @@ export const businessConfigSchema = z.object({
   city: z.string().optional().default(''),
   country: z.string().optional().default(''),
   workingHours: z.string().optional().default(''),
-  mapEmbedUrl: z.string().optional().default(''),
+  mapEmbedUrl: optionalHttpUrlSchema.optional().default(''),
   geo: z
     .object({
       lat: z
@@ -685,12 +704,12 @@ export const analyticsConfigSchema = z
       ])
       .optional()
       .default(ANALYTICS_CONFIG_DEFAULTS.plausibleDomain),
-    plausibleSrc: z.url().optional().default(ANALYTICS_CONFIG_DEFAULTS.plausibleSrc),
+    plausibleSrc: httpUrlSchema.optional().default(ANALYTICS_CONFIG_DEFAULTS.plausibleSrc),
     umamiWebsiteId: z
       .union([z.literal(''), z.uuid('Use a valid Umami website UUID.')])
       .optional()
       .default(ANALYTICS_CONFIG_DEFAULTS.umamiWebsiteId),
-    umamiSrc: z.union([z.literal(''), z.url()]).optional().default(ANALYTICS_CONFIG_DEFAULTS.umamiSrc),
+    umamiSrc: optionalHttpUrlSchema.optional().default(ANALYTICS_CONFIG_DEFAULTS.umamiSrc),
     clarityId: z
       .union([
         z.literal(''),
@@ -766,6 +785,7 @@ export const apiConfigSchema = z.object({
     .default(10000),
   endpoints: apiEndpointsSchema.default({ contact: '/contact' }),
   redirects: apiRedirectsSchema.optional().default({ contact: '', newsletter: '' }),
+  requirePrivacyConsent: z.boolean().optional().default(false),
   topics: z.array(contactTopicSchema).optional(),
 });
 export type ApiConfig = z.infer<typeof apiConfigSchema>;
@@ -808,6 +828,7 @@ export const defaultApiConfig: ApiConfig = {
     contact: '',
     newsletter: '',
   },
+  requirePrivacyConsent: false,
 };
 
 export const authorProfileSchema = z.object({
@@ -989,6 +1010,7 @@ export const siteConfig = siteConfigSchema.parse({
         : {}),
     },
     redirects: appConfig.api.redirects,
+    requirePrivacyConsent: appConfig.api.requirePrivacyConsent,
     ...(appConfig.api.topics ? { topics: appConfig.api.topics } : {}),
   },
 });

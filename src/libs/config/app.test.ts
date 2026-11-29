@@ -309,6 +309,9 @@ describe('src/libs/config/app.ts', () => {
         contact: '/thank-you/',
         newsletter: '/subscribed/',
       });
+      expect(apiConfigSchema.parse({ requirePrivacyConsent: true }).requirePrivacyConsent).toBe(
+        true
+      );
     });
   });
 
@@ -340,6 +343,9 @@ describe('src/libs/config/app.ts', () => {
       expect(parsed.type).toBe('MedicalBusiness');
       expect(parsed.geo?.lat).toBe(48.1351);
       expect(BUSINESS_CONFIG).toEqual(siteConfig.business);
+      expect(() =>
+        businessConfigSchema.parse({ mapEmbedUrl: 'javascript:alert(1)' })
+      ).toThrow();
     });
 
     it('validates light/dark logo configuration', () => {
@@ -553,6 +559,12 @@ describe('src/libs/config/app.ts', () => {
       expect(() => analyticsConfigSchema.parse({ gtmId: 'GTM-1' })).toThrow();
       expect(() =>
         analyticsConfigSchema.parse({ umamiWebsiteId: '550e8400-e29b-41d4-a716-446655440000' })
+      ).toThrow();
+      expect(() =>
+        analyticsConfigSchema.parse({ plausibleSrc: 'javascript:alert(1)' })
+      ).toThrow();
+      expect(() =>
+        analyticsConfigSchema.parse({ umamiSrc: 'data:text/javascript,alert(1)' })
       ).toThrow();
 
       expect(

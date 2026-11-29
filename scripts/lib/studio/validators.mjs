@@ -634,6 +634,12 @@ export function validateConfigObject(cfg, rootDir) {
         errors
       );
     }
+    if (
+      cfg.api.requirePrivacyConsent !== undefined &&
+      typeof cfg.api.requirePrivacyConsent !== 'boolean'
+    ) {
+      errors.push('api.requirePrivacyConsent must be a boolean.');
+    }
     if (Array.isArray(cfg.api.topics)) {
       cfg.api.topics.forEach((tp, idx) => {
         if (!isPlainObject(tp) || !String(tp.value ?? '').trim()) {

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   buildNativeMapLinks,
+  resolveSafeHttpUrl,
   toTelHref,
   toTelegramHref,
   toWhatsappHref,
@@ -20,5 +21,15 @@ describe('Direct Contact & Map Link Helpers (src/libs/ui/contact.ts)', () => {
     expect(links.google).toBe('https://maps.google.com/?q=35.6892,51.389');
     expect(links.neshan).toBe('https://neshan.org/maps/@35.6892,51.389,15z');
     expect(links.balad).toBe('https://balad.ir/location?latitude=35.6892&longitude=51.389&zoom=15');
+  });
+
+  it('sanitizes embed URLs to http/https schemes only', () => {
+    expect(resolveSafeHttpUrl('https://www.openstreetmap.org/export/embed.html')).toBe(
+      'https://www.openstreetmap.org/export/embed.html'
+    );
+    expect(resolveSafeHttpUrl('')).toBe('');
+    expect(resolveSafeHttpUrl('javascript:alert(1)')).toBe('');
+    expect(resolveSafeHttpUrl('data:text/html,<svg onload=alert(1)>')).toBe('');
+    expect(resolveSafeHttpUrl('not a url')).toBe('');
   });
 });

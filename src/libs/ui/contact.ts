@@ -32,6 +32,23 @@ export function toTelegramHref(value: string): string {
   return `https://t.me/${trimmed.replace(/^@/, '')}`;
 }
 
+export function resolveSafeHttpUrl(rawUrl: string | undefined): string {
+  const trimmed = rawUrl?.trim() ?? '';
+  if (!trimmed) return '';
+  try {
+    const parsed = new URL(trimmed);
+    if (
+      (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+      Boolean(parsed.hostname)
+    ) {
+      return parsed.href;
+    }
+  } catch {
+    return '';
+  }
+  return '';
+}
+
 export function buildNativeMapLinks(geo: GeoCoordinates): NativeMapLinks {
   const lat = Number(geo.lat);
   const lng = Number(geo.lng);

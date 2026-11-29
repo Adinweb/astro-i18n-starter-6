@@ -3,6 +3,7 @@ import {
   dispatchFormConversion,
   getInvalidContactFields,
   resolveApiEndpoint,
+  resolveFormEndpoint,
   resolvePostSubmitRedirect,
   submitContactInquiry,
   submitNewsletterSubscription,
@@ -283,6 +284,58 @@ describe('src/libs/api/client.ts', () => {
       expect(JSON.parse(fetchSpy.mock.calls[0]![1].body).cfTurnstileToken).toBe(
         'cf-token-123'
       );
+    });
+
+    it('resolves safe same-origin reverse-proxy baseUrl paths for custom and webhook forms while rejecting protocol-relative URLs', async () => {
+      expect(resolveFormEndpoint('custom', '/contact', '/api')).toBe('/api/contact');
+      expect(resolveFormEndpoint('custom', '/contact', '/')).toBe('/contact');
+      expect(resolveFormEndpoint('custom', '/newsletter', '/.netlify/functions/')).toBe(
+        '/.netlify/functions/newsletter'
+      );
+      expect(resolveFormEndpoint('webhook', '/contact', '/api/webhook')).toBe('/api/webhook');
+      expect(resolveFormEndpoint('custom', '/contact', '//evil.example/api')).toBeNull();
+      expect(resolveFormEndpoint('custom', '/contact', '/\\evil.example')).toBeNull();
+      expect(resolveFormEndpoint('custom', '/contact', '')).toBeNull();
+
+      const nlFetch = vi.fn().mockResolvedValue({ ok: true, status: 200 });
+      const nlRes = await submitNewsletterSubscription(
+        { email: 'proxy@example.com', locale: 'fa', source: 'footer' },
+        {
+          provider: 'custom',
+          baseUrl: '/api',
+          endpoint: '/newsletter',
+          fetchImpl: nlFetch as unknown as typeof fetch,
+        }
+      );
+      expect(nlRes).toEqual({ ok: true, status: 200 });
+      expect(nlFetch.mock.calls[0]![0]).toBe('/api/newsletter');
+    });
+
+    it('enforces privacyConsent only when requirePrivacyConsent is enabled and includes it in the submitted body', async () => {
+      expect(getInvalidContactFields(validPayload, { requirePrivacyConsent: true })).toEqual([
+        'privacyConsent',
+      ]);
+      expect(validateContactPayload(validPayload, { requirePrivacyConsent: true })).toBe(false);
+
+      const fetchSpy = vi.fn().mockResolvedValue({ ok: true, status: 200 });
+      const missingConsent = await submitContactInquiry(validPayload, {
+        endpoint: 'https://api.example.com/contact',
+        requirePrivacyConsent: true,
+        fetchImpl: fetchSpy as unknown as typeof fetch,
+      });
+      expect(missingConsent).toEqual({ ok: false, errorCode: 'validation' });
+      expect(fetchSpy).not.toHaveBeenCalled();
+
+      const withConsent = await submitContactInquiry(
+        { ...validPayload, privacyConsent: true },
+        {
+          endpoint: 'https://api.example.com/contact',
+          requirePrivacyConsent: true,
+          fetchImpl: fetchSpy as unknown as typeof fetch,
+        }
+      );
+      expect(withConsent).toEqual({ ok: true, status: 200 });
+      expect(JSON.parse(fetchSpy.mock.calls[0]![1].body).privacyConsent).toBe(true);
     });
   });
 

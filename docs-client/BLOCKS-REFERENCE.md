@@ -242,7 +242,7 @@ sections:
 
 ### ContactSplitSection
 Split inquiry section pairing direct contact channels + lazy map with ContactForm.
-- **Props**: `eyebrow?: string|null`, `heading?: string|null`, `subheading?: string|null`, `channels?: ContactChannel[]`, `phone?: string`, `whatsapp?: string`, `telegram?: string`, `mapEmbedUrl?: string`, `showQuickActions?: boolean = true`, `showMap?: boolean = true`
+- **Props**: `eyebrow?: string|null`, `heading?: string|null`, `subheading?: string|null`, `channels?: ContactChannel[]`, `phone?: string`, `whatsapp?: string`, `telegram?: string`, `mapEmbedUrl?: string`, `showQuickActions?: boolean = true`, `showMap?: boolean = true`, `requirePrivacyConsent?: boolean`, `privacyHref?: string`
 - **`channels` item fields**: `label`: `string` · `value`: `string` · `href?`: `string` · `icon?`: `string` (icon)
 ```yaml
 sections:

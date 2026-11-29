@@ -128,4 +128,71 @@ describe('Template Audit Fixes & Agency CLI Guards', () => {
       buildAllowListedCommand('media:optimize', { quality: 999 }, rootDir)
     ).toThrow();
   });
+
+  it('ContactSplitSection avoids empty-string shadowing of business.geo embed URL, isolates LTR phone/email values, and guards map iframe URLs', () => {
+    const src = fs.readFileSync(
+      path.join(rootDir, 'src/components/ContactSplitSection.astro'),
+      'utf-8'
+    );
+    expect(src).toContain(
+      "mapEmbedUrl?.trim() || BUSINESS_CONFIG.mapEmbedUrl?.trim() || geoEmbedUrl"
+    );
+    expect(src).toContain('<bdi dir="ltr">{item.value}</bdi>');
+    expect(src).toContain("parsed.protocol === 'http:' || parsed.protocol === 'https:'");
+  });
+
+  it('CollectionBrowser guards chip divider with showSearchInput instead of searchEnabled', () => {
+    const src = fs.readFileSync(
+      path.join(rootDir, 'src/components/CollectionBrowser.astro'),
+      'utf-8'
+    );
+    expect(src).toContain('{(showSearchInput || compactControls.length > 0 || idx > 0) && (');
+    expect(src).not.toContain('{(searchEnabled || compactControls.length > 0 || idx > 0) && (');
+  });
+
+  it('ContactForm wires optional requirePrivacyConsent and UiCheckbox resets cleanly with parent forms', () => {
+    const formSrc = fs.readFileSync(path.join(rootDir, 'src/components/ContactForm.astro'), 'utf-8');
+    const checkboxSrc = fs.readFileSync(
+      path.join(rootDir, 'src/components/ui/UiCheckbox.astro'),
+      'utf-8'
+    );
+    expect(formSrc).toContain("name=\"privacyConsent\"");
+    expect(formSrc).toContain('data-field-error="privacyConsent"');
+    expect(checkboxSrc).toContain("input.form?.addEventListener('reset'");
+  });
+
+  it('Studio UI supports relative api.baseUrl input, exposes api.requirePrivacyConsent, and computes live Google SERP snippets', () => {
+    const html = fs.readFileSync(path.join(rootDir, 'scripts/lib/studio-ui.html'), 'utf-8');
+    expect(html).toContain('data-cfg="api.baseUrl"');
+    expect(html).not.toContain('<input type="url" class="mono" data-cfg="api.baseUrl"');
+    expect(html).toContain('data-cfg-bool="api.requirePrivacyConsent"');
+    expect(html).toContain('data-serp-preview');
+    expect(html).toContain('updateEntrySerpPreviewDom');
+
+    const fnMatch = html.match(
+      /function buildEntryPreviewUrl[\s\S]*?\n    \}\s*\n\s*function resolveEntrySerpData[\s\S]*?\n    \}/
+    );
+    expect(fnMatch).toBeTruthy();
+    const resolveEntrySerpData = new Function(
+      'state',
+      `${fnMatch![0]}\nreturn resolveEntrySerpData;`
+    )({
+      locales: { defaultLocale: 'en', locales: ['en', 'fa'] },
+      contentTypes: [{ key: 'blog', base: 'blog', enabled: true }],
+      projectMeta: { env: { SITE_URL: 'https://acme.example/' } },
+      coreAndClientConfig: {
+        site: { name: 'Acme', localizedNames: { fa: 'آکمه' } },
+      },
+    });
+    const serp = resolveEntrySerpData('blog', 'launch', 'fa', {
+      title: 'معرفی محصول',
+      slug: 'product-launch',
+      description: 'توضیح آزمایشی برای بررسی پیش‌نمایش نتیجه جستجو',
+      noindex: true,
+    });
+    expect(serp.url).toBe('https://acme.example/fa/blog/product-launch/');
+    expect(serp.title).toBe('معرفی محصول — آکمه');
+    expect(serp.titleLen).toBe(11);
+    expect(serp.noindex).toBe(true);
+  });
 });
