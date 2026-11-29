@@ -37,7 +37,7 @@ npm run site:init -- [--name="Acme Studio"] [--short-name="Acme"] [--desc="..."]
   npm run site:apply -- --spec=site-spec.json [--dry-run] [--skip-assets] [--json]
   ```
   Validates (`scripts/schemas/site-spec.schema.json`; preset examples in `scripts/schemas/examples/`: `corporate`, `agency`, `medical`, `legal`) and applies a complete JSON spec cleanly without modifying core `src/` or `app.config.json`:
-  - **Interactive Preset Setup Wizard (`site:wizard`)**: `npm run site:wizard [-- --list] [--spec=legal|path.json] [--name="..."] [--email="..."] [--default-locale=fa] [--solo] [--dry-run] [--skip-assets] [--yes]` — interactive terminal (or headless `--yes`) setup wizard that picks from `scripts/schemas/examples/*.site-spec.json` or a custom blueprint, merges overrides, validates, and executes `applySiteSpec()`.
+  - **Interactive Preset Setup Wizard (`site:wizard`)**: `npm run site:wizard [-- --list] [--spec=legal|path.json] [--name="..."] [--email="..."] [--font=<latin>] [--rtl-font=<rtl>] [--robots-policy=index|staging-noindex] [--default-locale=fa] [--solo] [--dry-run] [--skip-assets] [--yes]` — interactive terminal (or headless `--yes`) setup wizard that picks from `scripts/schemas/examples/*.site-spec.json` or a custom blueprint, merges overrides, validates, and executes `applySiteSpec()`.
   - **Top-level spec keys**: `blueprint`, `site`, `brand` (copies local `logo.light`/`logo.dark` to `public/brand/`), `business`, `social`, `analytics`, `cookies`, `api`, `redirects`, `ui` (`navigation`, `homeSections`, `topBanner`, `quickContact`, `navbar`, `motion`, `ctaPage`, `showLanguageSwitcher`, etc.), `content.types` (invokes `content:sync`), `messages`, `pages` (with `nav` merge + `sections`), `entries` (across built-in or custom collections), and `locale` (`defaultLocale`, `solo`). Automatically runs `i18n:sync-keys` + Paraglide compile and refreshes brand/cover assets (unless `--skip-assets`). Always preview with `--dry-run` first on complex specs.
 * **Dual-Mode Documentation Switcher (`mode:client`, `mode:template`, `mode:status`)**:
   ```bash
@@ -263,7 +263,7 @@ npm run doctor:handoff       # same as `npm run doctor -- --handoff` (or `--stri
 npm run doctor -- --json     # exit 1 only when a real error is found
 npm run handoff:report       # writes HANDOFF-REPORT.md (--stdout to print, --json for machine summary)
 ```
-Checks Node against `engines`, the pinned package manager and lockfile (`package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `bun.lock`/`bun.lockb`), `app.config.json` / `client/config.json` / `client/cms.json` parsing, `analytics` provider ID formats (`ga4Id`, `gtmId`, `clarityId`) and GDPR compliance warnings when consent-required analytics run with `cookies.enabled: false` (unless `analytics.requireConsent: false` or cookieless opt-out is set), `redirects` validity (including wildcard `/*` and `:splat`), content-type bases (empty, duplicate, reserved by the router or equal to a locale prefix), active staging noindex (`STAGING_NOINDEX=true` / `site.robotsPolicy: "staging-noindex"`), custom OG font paths (`brand.ogFontPath`, `brand.ogRtlFontPath`), template branding/author defaults still in place, valid non-placeholder `SITE_URL`, dictionary parity and `[TODO: …]` values, `src/paraglide` freshness (compared against `src/paraglide/messages/_index.js`), missing group/locale files, broken `brand.logo` or frontmatter image references, and the presence of `dist/`. In `--handoff` / `--strict` mode every readiness warning (including staging noindex) escalates into a blocking `error`. Each finding prints the command that fixes it.
+Checks Node against `engines`, the pinned package manager and lockfile (`package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `bun.lock`/`bun.lockb`), `app.config.json` / `client/config.json` / `client/cms.json` parsing, `analytics` provider ID formats (`ga4Id`, `gtmId`, `clarityId`) and GDPR compliance warnings when consent-required analytics run with `cookies.enabled: false` (unless `analytics.requireConsent: false` or cookieless opt-out is set), `redirects` validity (including wildcard `/*` and `:splat`), content-type bases (empty, duplicate, reserved by the router or equal to a locale prefix), active staging noindex (`STAGING_NOINDEX=true` / `site.robotsPolicy: "staging-noindex"`), custom OG font paths (`brand.ogFontPath`, `brand.ogRtlFontPath`), commercial Persian font `@font-face` / `public/fonts/` setup (`iransans`, `yekan-bakh`, `peyda`), template branding/author defaults still in place, valid non-placeholder `SITE_URL`, dictionary parity and `[TODO: …]` values, `src/paraglide` freshness (compared against `src/paraglide/messages/_index.js`), missing group/locale files, broken `brand.logo` or frontmatter image references, and the presence of `dist/`. In `--handoff` / `--strict` mode every readiness warning (including staging noindex) escalates into a blocking `error`. Each finding prints the command that fixes it.
 
 ### 7.2 `content:status` (readiness matrix)
 ```bash
@@ -282,8 +282,9 @@ Walks every built HTML file and verifies `href`, `src`, `poster`, each `srcset` 
 
 ### 7.4 Browser Layout & Delivery Preflight (`qa:browser`, `qa:lighthouse`, `preflight`, `preflight:full`)
 ```bash
-npm run qa:browser      # Playwright Chromium layout, CLS/JS budgets & @axe-core/playwright WCAG audit on dist/
-npm run qa:lighthouse   # Lighthouse performance, accessibility & SEO audit on dist/
-npm run preflight       # compile -> upstream -> audit -> doctor -> vitest -> build -> smoke -> link:check
+npm run qa:browser                 # Playwright Chromium layout, CLS/JS budgets & @axe-core/playwright WCAG audit on dist/
+npm run qa:browser -- --quick      # Fast home-only (default + secondary locale, mobile & desktop light) Playwright check
+npm run qa:lighthouse              # Lighthouse performance, accessibility & SEO audit on dist/
+npm run preflight       # compile -> blocks:catalog --check -> content:sync --check -> upstream -> audit -> doctor -> vitest -> build -> smoke -> link:check
 npm run preflight:full  # Runs full preflight + Playwright browser QA + Lighthouse audit
 ```

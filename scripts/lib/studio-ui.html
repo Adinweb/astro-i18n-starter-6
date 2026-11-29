@@ -1458,7 +1458,8 @@
       const prefix = locale === defLoc ? '' : '/' + locale;
       const cleanSlug = String(slug || '').trim().replace(/^\/+|\/+$/g, '');
       if (collection === 'pages') {
-        if (group === 'home' || !cleanSlug) return prefix ? prefix + '/' : '/';
+        if (group === 'home') return prefix ? prefix + '/' : '/';
+        if (!cleanSlug) return '';
         return `${prefix}/${cleanSlug}/`;
       }
       const ct = (state.contentTypes || []).find((x) => x.key === collection);
@@ -1831,6 +1832,7 @@
     function getIconTargetValue(target, parentModal = null) {
       if (!target) return '';
       if (target.startsWith('cfg:')) return String(getPath(configDraft, target.slice(4), '') || '');
+      if (target.startsWith('cms:')) return String(getPath(cmsDraft, target.slice(4), '') || '');
       if (target.startsWith('menuNode:')) {
         const [, miStr, pathStr, field] = target.split(':');
         const ref = resolveMenuNodeRef(Number(miStr), pathStr);
@@ -1848,6 +1850,8 @@
       if (!target) return;
       if (target.startsWith('cfg:')) {
         setPath(configDraft, target.slice(4), val);
+      } else if (target.startsWith('cms:')) {
+        setPath(cmsDraft, target.slice(4), val);
       } else if (target.startsWith('menuNode:')) {
         const [, miStr, pathStr, field] = target.split(':');
         const ref = resolveMenuNodeRef(Number(miStr), pathStr);
@@ -2913,8 +2917,8 @@
             </div>
             <div class="grid grid-3">
               <div class="field"><label>business.mapEmbedUrl</label><input type="url" class="mono" data-cfg="business.mapEmbedUrl" value="${esc(biz.mapEmbedUrl || '')}" /></div>
-              <div class="field"><label>business.geo.lat</label><input type="text" class="mono" data-cfg="business.geo.lat" value="${esc(biz.geo?.lat ?? '')}" /></div>
-              <div class="field"><label>business.geo.lng</label><input type="text" class="mono" data-cfg="business.geo.lng" value="${esc(biz.geo?.lng ?? '')}" /></div>
+              <div class="field"><label>business.geo.lat</label><input type="number" step="any" class="mono" data-cfg-num-opt="business.geo.lat" value="${esc(biz.geo?.lat ?? '')}" /></div>
+              <div class="field"><label>business.geo.lng</label><input type="number" step="any" class="mono" data-cfg-num-opt="business.geo.lng" value="${esc(biz.geo?.lng ?? '')}" /></div>
             </div>
 
             <div class="divider"></div>
@@ -3640,7 +3644,12 @@
                 ${BANNER_VARIANTS.map((v) => `<option value="${v}" ${tb.variant === v ? 'selected' : ''}>${v}</option>`).join('')}
               </select>
             </div>
-            <div class="field"><label>topBanner.icon</label><input type="text" class="mono" data-cms="ui.topBanner.icon" value="${esc(tb.icon || '')}" /></div>
+            <div class="field"><label>topBanner.icon</label>
+              <div class="row" style="flex-wrap:nowrap;">
+                <input type="text" class="mono" data-cms="ui.topBanner.icon" value="${esc(tb.icon || '')}" />
+                <button type="button" class="btn btn-sm" data-pick-icon="cms:ui.topBanner.icon">🎨</button>
+              </div>
+            </div>
             <div class="field"><label>dismissMode</label>
               <select data-cms="ui.topBanner.dismissMode">
                 <option value="">(inherit)</option>
@@ -6016,6 +6025,10 @@
         const [collection, group, locale] = btn.dataset.entryEdit.split('|');
         try {
           const res = await apiGet(`api/content-entry?collection=${encodeURIComponent(collection)}&group=${encodeURIComponent(group)}&locale=${encodeURIComponent(locale)}`);
+          if (previewOpen && res?.exists) {
+            const targetPreview = buildEntryPreviewUrl(collection, group, locale, res.frontmatter?.slug || '');
+            if (targetPreview) navigatePreviewTo(targetPreview);
+          }
           openModal('entry', res);
         } catch (err) {
           showToast(err.message);
@@ -6027,6 +6040,10 @@
         const pGroup = state.pages.find((p) => p.group === group);
         const info = pGroup?.locales?.[locale];
         if (info) {
+          if (previewOpen) {
+            const targetPreview = buildEntryPreviewUrl('pages', group, locale, info.slug || '');
+            if (targetPreview) navigatePreviewTo(targetPreview);
+          }
           openModal('sections', {
             group, locale, hero: info.hero === false ? 'none' : info.hero === true ? 'default' : (info.hero || 'none'),
             container: info.container || 'canvas', flushTop: Boolean(info.flushTop), sections: deepClone(info.sections || []),

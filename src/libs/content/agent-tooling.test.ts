@@ -681,12 +681,18 @@ describe('Nested YAML Frontmatter & Agent DX Automation Tools', () => {
       const listed = listSpecExamples(repoRoot);
       expect(listed.map((e) => e.id)).toContain('legal');
       const resolvedLegal = resolveSpecExampleOrFile('legal', repoRoot);
-      const wizardSpec = buildWizardSpecFromChoices({
+      const wizardSpec: Record<string, any> = buildWizardSpecFromChoices({
         baseSpec: resolvedLegal.spec,
         name: 'Amini Law Partners',
         contactEmail: 'info@amini-law.example',
+        robotsPolicy: 'staging-noindex',
+        fontPreset: 'jakarta',
+        rtlFontPreset: 'vazirmatn',
         defaultLocale: 'fa',
       });
+      expect(wizardSpec.site.robotsPolicy).toBe('staging-noindex');
+      expect(wizardSpec.brand.fontPreset).toBe('jakarta');
+      expect(wizardSpec.brand.rtlFontPreset).toBe('vazirmatn');
       expect(validateSiteSpec(wizardSpec, { rootDir: tmpRoot })).toEqual([]);
       const legalRes = applySiteSpec(wizardSpec, { rootDir: tmpRoot, dryRun: false, skipAssets: true });
       expect(legalRes.ok).toBe(true);
@@ -700,3 +706,4 @@ describe('Nested YAML Frontmatter & Agent DX Automation Tools', () => {
     }, 25000);
   });
 });
+

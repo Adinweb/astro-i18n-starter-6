@@ -155,3 +155,92 @@ export function injectFontPreloadsIntoDist(outDir, presets, brand) {
   return updatedCount;
 }
 
+export const COMMERCIAL_RTL_FONT_SPECS = /** @type {const} */ ({
+  iransans: {
+    label: 'IRANSansX',
+    families: ['IRANSansX', 'IRANSans'],
+    sampleFiles: ['public/fonts/IRANSansXVF.woff2', 'public/fonts/IRANSansX-Regular.woff2'],
+  },
+  'yekan-bakh': {
+    label: 'Yekan Bakh',
+    families: ['Yekan Bakh', 'YekanBakh'],
+    sampleFiles: ['public/fonts/YekanBakh-VF.woff2', 'public/fonts/YekanBakh-Regular.woff2'],
+  },
+  peyda: {
+    label: 'Peyda',
+    families: ['Peyda', 'PeydaWeb'],
+    sampleFiles: ['public/fonts/PeydaWebVF.woff2', 'public/fonts/PeydaWeb-Regular.woff2'],
+  },
+});
+
+/**
+ * Inspects whether a commercial Persian font preset (`iransans`, `yekan-bakh`,
+ * `peyda`) has an active `@font-face` declaration in `client/styles.css` and
+ * whether any local `/fonts/...` assets referenced in that block exist in `public/`.
+ *
+ * @param {string} rootDir
+ * @param {string | undefined} rtlFontPreset
+ */
+export function inspectCommercialRtlFontSetup(rootDir, rtlFontPreset) {
+  const key = typeof rtlFontPreset === 'string' ? rtlFontPreset.trim() : '';
+  const spec = key && Object.prototype.hasOwnProperty.call(COMMERCIAL_RTL_FONT_SPECS, key)
+    ? COMMERCIAL_RTL_FONT_SPECS[/** @type {keyof typeof COMMERCIAL_RTL_FONT_SPECS} */ (key)]
+    : null;
+
+  if (!spec) {
+    return {
+      isCommercial: false,
+      preset: key,
+      label: '',
+      hasFontFace: true,
+      missingFiles: /** @type {string[]} */ ([]),
+      ok: true,
+    };
+  }
+
+  const stylesPath = path.join(rootDir, 'client', 'styles.css');
+  const rawCss = fs.existsSync(stylesPath) ? fs.readFileSync(stylesPath, 'utf-8') : '';
+  const uncommentedCss = rawCss.replace(/\/\*[\s\S]*?\*\//g, '');
+  const expectedFamilies = new Set(spec.families.map((f) => f.toLowerCase()));
+  const publicRoot = path.resolve(rootDir, 'public');
+
+  let hasFontFace = false;
+  const referencedLocalFiles = new Set();
+
+  for (const match of uncommentedCss.matchAll(/@font-face\s*\{([^}]*)\}/gi)) {
+    const block = match[1] || '';
+    const familyMatch = block.match(/font-family\s*:\s*(['"]?)([^;'"]+)\1/i);
+    if (!familyMatch) continue;
+    const family = familyMatch[2].trim().toLowerCase();
+    if (!expectedFamilies.has(family)) continue;
+    hasFontFace = true;
+
+    for (const urlMatch of block.matchAll(/url\(\s*(['"]?)([^)'"]+)\1\s*\)/gi)) {
+      const urlRef = urlMatch[2].trim();
+      if (!urlRef || /^(?:https?:|data:|blob:)/i.test(urlRef)) continue;
+      if (urlRef.startsWith('/') && !urlRef.startsWith('//')) {
+        referencedLocalFiles.add(urlRef);
+      }
+    }
+  }
+
+  const missingFiles = [];
+  for (const ref of referencedLocalFiles) {
+    const cleanRel = ref.replace(/^\/+/, '').split('?')[0].split('#')[0];
+    const abs = path.resolve(publicRoot, cleanRel);
+    if (!abs.startsWith(publicRoot + path.sep) || !fs.existsSync(abs) || !fs.statSync(abs).isFile()) {
+      missingFiles.push(ref);
+    }
+  }
+
+  return {
+    isCommercial: true,
+    preset: key,
+    label: spec.label,
+    hasFontFace,
+    missingFiles,
+    ok: hasFontFace && missingFiles.length === 0,
+  };
+}
+
+

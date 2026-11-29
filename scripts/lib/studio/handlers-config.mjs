@@ -239,6 +239,17 @@ export function saveCmsConfig(rootDir, body) {
     fs.writeFileSync(cmsPath, '{}\n', 'utf-8');
     return { ok: true, cmsOverrides: {} };
   }
+  if (isPlainObject(rawCms.business?.geo)) {
+    const g = rawCms.business.geo;
+    const isBlank = (v) =>
+      v === undefined || v === null || (typeof v === 'string' && v.trim() === '');
+    if (!(isBlank(g.lat) && isBlank(g.lng))) {
+      const geoErrors = validateConfigObject({ business: { geo: g } }, rootDir);
+      if (geoErrors.length > 0) {
+        throw Object.assign(new Error(geoErrors.join('\n')), { statusCode: 400 });
+      }
+    }
+  }
   const cleaned = pruneEmptyCmsObjects(sanitizeCmsConfig(rawCms));
   if (isPlainObject(cleaned.ui?.topBanner)) {
     const coerceBannerNums = (target) => {

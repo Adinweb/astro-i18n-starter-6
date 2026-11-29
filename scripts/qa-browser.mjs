@@ -26,6 +26,7 @@ if (!fs.existsSync(distDir)) {
   process.exit(1);
 }
 
+const isQuick = process.argv.includes('--quick');
 const localeConfig = readLocaleConfig(rootDir);
 const mergedConfig = readMergedConfig(rootDir);
 const defaultLocale = localeConfig.defaultLocale || 'en';
@@ -49,27 +50,29 @@ if (secondaryLocale && resolveDistFile(distDir, `/${secondaryLocale}/`)) {
   candidateRoutes.push(`/${secondaryLocale}/`);
 }
 
-for (const [typeKey, typeCfg] of Object.entries(mergedConfig.content?.types ?? {})) {
-  if (typeKey === 'pages' || typeCfg?.enabled === false || typeCfg?.index === false) continue;
-  const base = typeCfg?.base || typeKey;
-  const defaultPath = `/${base}/`;
-  if (resolveDistFile(distDir, defaultPath)) {
-    candidateRoutes.push(defaultPath);
-  }
-  if (secondaryLocale) {
-    const secPath = `/${secondaryLocale}/${base}/`;
-    if (resolveDistFile(distDir, secPath)) {
-      candidateRoutes.push(secPath);
+if (!isQuick) {
+  for (const [typeKey, typeCfg] of Object.entries(mergedConfig.content?.types ?? {})) {
+    if (typeKey === 'pages' || typeCfg?.enabled === false || typeCfg?.index === false) continue;
+    const base = typeCfg?.base || typeKey;
+    const defaultPath = `/${base}/`;
+    if (resolveDistFile(distDir, defaultPath)) {
+      candidateRoutes.push(defaultPath);
+    }
+    if (secondaryLocale) {
+      const secPath = `/${secondaryLocale}/${base}/`;
+      if (resolveDistFile(distDir, secPath)) {
+        candidateRoutes.push(secPath);
+      }
     }
   }
-}
 
-for (const group of ['contact']) {
-  const defRoute = resolvePageRoute(group, defaultLocale);
-  if (defRoute && !candidateRoutes.includes(defRoute)) candidateRoutes.push(defRoute);
-  if (secondaryLocale) {
-    const secRoute = resolvePageRoute(group, secondaryLocale);
-    if (secRoute && !candidateRoutes.includes(secRoute)) candidateRoutes.push(secRoute);
+  for (const group of ['contact']) {
+    const defRoute = resolvePageRoute(group, defaultLocale);
+    if (defRoute && !candidateRoutes.includes(defRoute)) candidateRoutes.push(defRoute);
+    if (secondaryLocale) {
+      const secRoute = resolvePageRoute(group, secondaryLocale);
+      if (secRoute && !candidateRoutes.includes(secRoute)) candidateRoutes.push(secRoute);
+    }
   }
 }
 
@@ -77,7 +80,7 @@ const VIEWPORTS = [
   { name: 'mobile', width: 375, height: 812 },
   { name: 'desktop', width: 1440, height: 900 },
 ];
-const THEMES = ['light', 'dark'];
+const THEMES = isQuick ? ['light'] : ['light', 'dark'];
 
 let checks = 0;
 const failures = [];
@@ -91,7 +94,7 @@ function record(ok, label, detail = '') {
 }
 
 console.log(
-  `🌐 Running Playwright Layout QA across ${candidateRoutes.length} route(s), ${VIEWPORTS.length} viewports, ${THEMES.length} themes...\n`
+  `🌐 Running Playwright Layout QA${isQuick ? ' (--quick)' : ''} across ${candidateRoutes.length} route(s), ${VIEWPORTS.length} viewports, ${THEMES.length} theme(s)...\n`
 );
 
 const { server, origin } = await startDistStaticServer(distDir);
@@ -327,7 +330,7 @@ try {
   }
 
   // Interactive flows (Search modal, Mobile Drawer, QuickContact vs CookieConsent, ImageGallery lightbox)
-  {
+  if (!isQuick) {
     const desktopCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const desktopPage = await desktopCtx.newPage();
     await desktopPage.goto(`${origin}/`, { waitUntil: 'load' });

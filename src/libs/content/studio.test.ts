@@ -622,6 +622,21 @@ describe('Dev Studio API & UI (studio-api.mjs / studio-ui.mjs)', () => {
     expect(cmsRes.json.cmsOverrides.ui.topBanner.dismissVersion).toBe(3);
     expect(cmsRes.json.cmsOverrides.business.geo).toEqual({ lat: 35.6892, lng: 51.389 });
     expect(cmsRes.json.cmsOverrides.redirects[0].status).toBe(301);
+
+    const partialCmsGeo = await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/cms-save',
+      body: { cms: { business: { geo: { lat: '35.6892', lng: '' } } } },
+    });
+    expect(partialCmsGeo.status).toBe(400);
+
+    const blankCmsGeo = await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/cms-save',
+      body: { cms: { business: { geo: { lat: '', lng: '' } } } },
+    });
+    expect(blankCmsGeo.status).toBe(200);
+    expect(blankCmsGeo.json.cmsOverrides.business?.geo).toBeUndefined();
   });
 
   it('supports replace:true deletion in config-save while preserving content.types and enforcing strict schema rules', async () => {
@@ -686,6 +701,8 @@ describe('Dev Studio API & UI (studio-api.mjs / studio-ui.mjs)', () => {
       { ui: { navbar: { initialTopOffset: 999 } } },
       { ui: { motion: { revealDurationMs: 50 } } },
       { business: { geo: { lat: 120, lng: 50 } } },
+      { business: { geo: { lat: 35.7, lng: '' } } },
+      { business: { geo: { lat: '', lng: 51.4 } } },
       { ui: { topBanner: { startsAt: '2026-05-01T00:00:00Z', endsAt: '2026-04-01T00:00:00Z' } } },
       { ui: { topBanner: { items: [{ id: 'p', ctaHref: 'javascript:alert(1)' }] } } },
       { ui: { quickContact: { channels: ['telegram', 'icq'] } } },
@@ -1631,6 +1648,8 @@ describe('Dev Studio API & UI (studio-api.mjs / studio-ui.mjs)', () => {
     expect(html).toContain('data-cms-num-opt="ui.topBanner.heightPx"');
     expect(html).toContain('data-cms-list="ui.topBanner.excludePaths"');
     expect(html).toContain('data-cms-json="ui.topBanner.items"');
+    expect(html).toContain('data-pick-icon="cms:ui.topBanner.icon"');
+    expect(html).toContain('data-cfg-num-opt="business.geo.lat"');
     expect(html).toContain('data-ctf-map=');
     expect(html).toContain('data-ctf-optlabel=');
 
@@ -1703,8 +1722,39 @@ describe('Dev Studio API & UI (studio-api.mjs / studio-ui.mjs)', () => {
     expect(html).toContain('data-wiz-step');
     expect(html).toContain('data-wiz-import-spec');
     expect(html).toContain('wiz-download-spec');
+
+    // Commercial RTL font health warning in /api/health
+    await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/config-save',
+      body: { patch: { brand: { rtlFontPreset: 'iransans' } } },
+    });
+    const fontHealth = await invokeStudio(handler, { method: 'GET', url: '/api/health' });
+    expect(fontHealth.status).toBe(200);
+    expect(
+      fontHealth.json.checks.some(
+        (c: { level: string; tab: string; message: string }) =>
+          c.level === 'warn' && c.tab === 'config' && c.message.includes('iransans')
+      )
+    ).toBe(true);
+
+    // Split-screen preview URL helper must only resolve root '/' when group === 'home'
+    const previewFnMatch = script.match(/function buildEntryPreviewUrl[\s\S]*?\n    \}/);
+    expect(previewFnMatch).toBeTruthy();
+    const buildEntryPreviewUrl = new Function(
+      'state',
+      `${previewFnMatch![0]}\nreturn buildEntryPreviewUrl;`
+    )({
+      locales: { defaultLocale: 'en', locales: ['en', 'fa'] },
+      contentTypes: [{ key: 'blog', base: 'blog', enabled: true }],
+    });
+    expect(buildEntryPreviewUrl('pages', 'home', 'en', '')).toBe('/');
+    expect(buildEntryPreviewUrl('pages', 'home', 'fa', '')).toBe('/fa/');
+    expect(buildEntryPreviewUrl('pages', 'about', 'en', '')).toBe('');
+    expect(buildEntryPreviewUrl('pages', 'about', 'fa', 'درباره-ما')).toBe('/fa/درباره-ما/');
   });
 });
+
 
 
 

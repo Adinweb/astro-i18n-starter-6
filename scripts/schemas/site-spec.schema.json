@@ -206,7 +206,7 @@
         "baseUrl": { "type": "string" },
         "accessKey": { "type": "string" },
         "turnstileSiteKey": { "type": "string" },
-        "timeoutMs": { "type": "integer", "minimum": 100 },
+        "timeoutMs": { "type": "integer", "minimum": 1000, "maximum": 60000 },
         "endpoints": {
           "type": "object",
           "additionalProperties": false,
@@ -295,11 +295,11 @@
         "navbar": {
           "type": "object",
           "properties": {
-            "initialTopOffset": { "type": "number" },
-            "stickyScrollThreshold": { "type": "number" },
-            "stickyTopOffset": { "type": "number" },
+            "initialTopOffset": { "type": "number", "minimum": 0, "maximum": 400 },
+            "stickyScrollThreshold": { "type": "number", "minimum": 0, "maximum": 2000 },
+            "stickyTopOffset": { "type": "number", "minimum": 0, "maximum": 400 },
             "autoBannerOffset": { "type": "boolean" },
-            "manualBannerOffset": { "type": "number" }
+            "manualBannerOffset": { "type": "number", "minimum": 0, "maximum": 600 }
           }
         },
         "quickContact": {
@@ -316,16 +316,16 @@
         "motion": {
           "type": "object",
           "properties": {
-            "revealDelayMs": { "type": "number", "minimum": 0 },
-            "revealDurationMs": { "type": "number", "minimum": 0 },
-            "revealDistancePx": { "type": "number", "minimum": 0 },
-            "revealSmallDistancePx": { "type": "number", "minimum": 0 },
-            "revealEasing": { "type": "string" },
-            "staggerStepMs": { "type": "number", "minimum": 0 },
-            "rootMargin": { "type": "string" },
+            "revealDelayMs": { "type": "number", "minimum": 0, "maximum": 5000 },
+            "revealDurationMs": { "type": "number", "minimum": 100, "maximum": 5000 },
+            "revealDistancePx": { "type": "number", "minimum": 0, "maximum": 240 },
+            "revealSmallDistancePx": { "type": "number", "minimum": 0, "maximum": 120 },
+            "revealEasing": { "type": "string", "minLength": 1, "pattern": "^[^;\\n{}]+$" },
+            "staggerStepMs": { "type": "number", "minimum": 0, "maximum": 1000 },
+            "rootMargin": { "type": "string", "minLength": 1 },
             "mobileBehavior": { "type": "string", "enum": ["lightweight", "disable", "full"] },
             "smoothScroll": { "type": "boolean" },
-            "smoothScrollLerp": { "type": "number", "minimum": 0.01, "maximum": 1 }
+            "smoothScrollLerp": { "type": "number", "minimum": 0.02, "maximum": 1 }
           }
         },
         "navigation": {

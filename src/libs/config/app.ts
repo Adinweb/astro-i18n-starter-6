@@ -27,10 +27,16 @@ import {
   API_PROVIDERS,
   BUSINESS_TYPES,
   CLARITY_ID_RE,
+  CONFIG_NUMERIC_BOUNDS,
   COOKIE_KEY_RE,
+  CSS_TIMING_FN_RE,
+  FILTER_PARAM_RE,
   GA4_ID_RE,
   GTM_ID_RE,
   HEX_COLOR_RE,
+  HOSTNAME_RE,
+  SAFE_FIELD_NAME_RE,
+  SAFE_MENU_ID_RE,
   THEME_MODES,
   TOP_BANNER_DISMISS_MODES,
   TOP_BANNER_VARIANTS,
@@ -78,22 +84,30 @@ export type ThemeMode = z.infer<typeof themeModeSchema>;
 
 export const navbarConfigSchema = z.object({
   /** Initial distance (px) from the top of the page (or below the top banner region when autoBannerOffset is true). */
-  initialTopOffset: z.number().min(0).max(400).default(NAVBAR_CONFIG_DEFAULTS.initialTopOffset),
+  initialTopOffset: z
+    .number()
+    .min(CONFIG_NUMERIC_BOUNDS.navbar.initialTopOffset.min)
+    .max(CONFIG_NUMERIC_BOUNDS.navbar.initialTopOffset.max)
+    .default(NAVBAR_CONFIG_DEFAULTS.initialTopOffset),
   /** Scroll distance (px) after which the navbar switches to sticky (fixed) positioning. */
   stickyScrollThreshold: z
     .number()
-    .min(0)
-    .max(2000)
+    .min(CONFIG_NUMERIC_BOUNDS.navbar.stickyScrollThreshold.min)
+    .max(CONFIG_NUMERIC_BOUNDS.navbar.stickyScrollThreshold.max)
     .default(NAVBAR_CONFIG_DEFAULTS.stickyScrollThreshold),
   /** Distance (px) from the top of the viewport when the navbar is in sticky state. */
-  stickyTopOffset: z.number().min(0).max(400).default(NAVBAR_CONFIG_DEFAULTS.stickyTopOffset),
+  stickyTopOffset: z
+    .number()
+    .min(CONFIG_NUMERIC_BOUNDS.navbar.stickyTopOffset.min)
+    .max(CONFIG_NUMERIC_BOUNDS.navbar.stickyTopOffset.max)
+    .default(NAVBAR_CONFIG_DEFAULTS.stickyTopOffset),
   /** Automatically measure top banner(s) height via ResizeObserver so the navbar never overlaps them. */
   autoBannerOffset: z.boolean().default(NAVBAR_CONFIG_DEFAULTS.autoBannerOffset),
   /** Manual top banner height offset (px) applied when autoBannerOffset is false. */
   manualBannerOffset: z
     .number()
-    .min(0)
-    .max(600)
+    .min(CONFIG_NUMERIC_BOUNDS.navbar.manualBannerOffset.min)
+    .max(CONFIG_NUMERIC_BOUNDS.navbar.manualBannerOffset.max)
     .default(NAVBAR_CONFIG_DEFAULTS.manualBannerOffset),
 });
 export type NavbarConfig = z.infer<typeof navbarConfigSchema>;
@@ -139,11 +153,25 @@ const topBannerItemSchema = z
     external: z.boolean().default(false),
     dismissible: z.boolean().default(true),
     dismissMode: topBannerDismissModeSchema.default('session'),
-    dismissTtlDays: z.number().int().min(1).max(365).optional(),
-    dismissVersion: z.number().int().min(1).default(1),
+    dismissTtlDays: z
+      .number()
+      .int()
+      .min(CONFIG_NUMERIC_BOUNDS.topBanner.dismissTtlDays.min)
+      .max(CONFIG_NUMERIC_BOUNDS.topBanner.dismissTtlDays.max)
+      .optional(),
+    dismissVersion: z
+      .number()
+      .int()
+      .min(CONFIG_NUMERIC_BOUNDS.topBanner.dismissVersion.min)
+      .default(1),
     startsAt: scheduleDateSchema.optional(),
     endsAt: scheduleDateSchema.optional(),
-    heightPx: z.number().int().min(24).max(160).optional(),
+    heightPx: z
+      .number()
+      .int()
+      .min(CONFIG_NUMERIC_BOUNDS.topBanner.heightPx.min)
+      .max(CONFIG_NUMERIC_BOUNDS.topBanner.heightPx.max)
+      .optional(),
     excludePaths: z.array(z.string()).optional().default([]),
   })
   .superRefine(topBannerScheduleRefinement);
@@ -166,11 +194,25 @@ export const topBannerConfigSchema = z
     external: z.boolean().default(false),
     dismissible: z.boolean().default(true),
     dismissMode: topBannerDismissModeSchema.default(TOP_BANNER_CONFIG_DEFAULTS.dismissMode),
-    dismissTtlDays: z.number().int().min(1).max(365).optional(),
-    dismissVersion: z.number().int().min(1).default(TOP_BANNER_CONFIG_DEFAULTS.dismissVersion),
+    dismissTtlDays: z
+      .number()
+      .int()
+      .min(CONFIG_NUMERIC_BOUNDS.topBanner.dismissTtlDays.min)
+      .max(CONFIG_NUMERIC_BOUNDS.topBanner.dismissTtlDays.max)
+      .optional(),
+    dismissVersion: z
+      .number()
+      .int()
+      .min(CONFIG_NUMERIC_BOUNDS.topBanner.dismissVersion.min)
+      .default(TOP_BANNER_CONFIG_DEFAULTS.dismissVersion),
     startsAt: scheduleDateSchema.optional(),
     endsAt: scheduleDateSchema.optional(),
-    heightPx: z.number().int().min(24).max(160).optional(),
+    heightPx: z
+      .number()
+      .int()
+      .min(CONFIG_NUMERIC_BOUNDS.topBanner.heightPx.min)
+      .max(CONFIG_NUMERIC_BOUNDS.topBanner.heightPx.max)
+      .optional(),
     excludePaths: z.array(z.string()).optional().default([]),
     items: z.array(topBannerItemSchema).optional().default([]),
   })
@@ -189,26 +231,42 @@ export type QuickContactConfig = z.infer<typeof quickContactConfigSchema>;
 
 export const motionConfigSchema = z.object({
   /** Global pre-reveal delay (ms) before ChronoTrig reveal animations begin. */
-  revealDelayMs: z.number().min(0).max(5000).default(MOTION_CONFIG_DEFAULTS.revealDelayMs),
+  revealDelayMs: z
+    .number()
+    .min(CONFIG_NUMERIC_BOUNDS.motion.revealDelayMs.min)
+    .max(CONFIG_NUMERIC_BOUNDS.motion.revealDelayMs.max)
+    .default(MOTION_CONFIG_DEFAULTS.revealDelayMs),
   /** Duration (ms) of standard ChronoTrig reveal entrance animations. */
-  revealDurationMs: z.number().min(100).max(5000).default(MOTION_CONFIG_DEFAULTS.revealDurationMs),
+  revealDurationMs: z
+    .number()
+    .min(CONFIG_NUMERIC_BOUNDS.motion.revealDurationMs.min)
+    .max(CONFIG_NUMERIC_BOUNDS.motion.revealDurationMs.max)
+    .default(MOTION_CONFIG_DEFAULTS.revealDurationMs),
   /** Slide travel distance (px) for standard vertical and directional reveals. */
-  revealDistancePx: z.number().min(0).max(240).default(MOTION_CONFIG_DEFAULTS.revealDistancePx),
+  revealDistancePx: z
+    .number()
+    .min(CONFIG_NUMERIC_BOUNDS.motion.revealDistancePx.min)
+    .max(CONFIG_NUMERIC_BOUNDS.motion.revealDistancePx.max)
+    .default(MOTION_CONFIG_DEFAULTS.revealDistancePx),
   /** Subtle slide travel distance (px) for `.fadeInUpSm` and `.blurIn` reveals. */
   revealSmallDistancePx: z
     .number()
-    .min(0)
-    .max(120)
+    .min(CONFIG_NUMERIC_BOUNDS.motion.revealSmallDistancePx.min)
+    .max(CONFIG_NUMERIC_BOUNDS.motion.revealSmallDistancePx.max)
     .default(MOTION_CONFIG_DEFAULTS.revealSmallDistancePx),
   /** CSS easing curve used by ChronoTrig entrance animations (`--trig-ease`). */
   revealEasing: z
     .string()
     .trim()
     .min(1)
-    .regex(/^[^;\n{}]+$/, 'Use a valid CSS timing function without semicolons or braces.')
+    .regex(CSS_TIMING_FN_RE, 'Use a valid CSS timing function without semicolons or braces.')
     .default(MOTION_CONFIG_DEFAULTS.revealEasing),
   /** Default delay step (ms) between `[data-trig-stagger]` children when not overridden per container. */
-  staggerStepMs: z.number().min(0).max(1000).default(MOTION_CONFIG_DEFAULTS.staggerStepMs),
+  staggerStepMs: z
+    .number()
+    .min(CONFIG_NUMERIC_BOUNDS.motion.staggerStepMs.min)
+    .max(CONFIG_NUMERIC_BOUNDS.motion.staggerStepMs.max)
+    .default(MOTION_CONFIG_DEFAULTS.staggerStepMs),
   /** Default IntersectionObserver rootMargin applied to ChronoTrig triggers. */
   rootMargin: z.string().trim().min(1).default(MOTION_CONFIG_DEFAULTS.rootMargin),
   /** ChronoTrig behavior on mobile/tablet viewports. */
@@ -220,8 +278,8 @@ export const motionConfigSchema = z.object({
   /** Lenis wheel interpolation factor (`0.02`–`1`). */
   smoothScrollLerp: z
     .number()
-    .min(0.02)
-    .max(1)
+    .min(CONFIG_NUMERIC_BOUNDS.motion.smoothScrollLerp.min)
+    .max(CONFIG_NUMERIC_BOUNDS.motion.smoothScrollLerp.max)
     .default(MOTION_CONFIG_DEFAULTS.smoothScrollLerp),
 });
 export type MotionConfig = z.infer<typeof motionConfigSchema>;
@@ -326,7 +384,7 @@ const uiNavigationMenuSchema = z.object({
     .string()
     .trim()
     .min(1)
-    .regex(/^[a-zA-Z0-9_-]+$/, 'Menu ID must use ASCII letters, digits, "_" or "-".'),
+    .regex(SAFE_MENU_ID_RE, 'Menu ID must use ASCII letters, digits, "_" or "-".'),
   title: z.string().optional(),
   titles: localizedStringMapSchema.optional(),
   displayMode: navDisplayModeSchema.optional().default('dropdown'),
@@ -427,7 +485,7 @@ const collectionFilterSchema = z.object({
     .string()
     .trim()
     .min(1)
-    .regex(/^[a-zA-Z0-9_-]+$/, 'Filter query param must use ASCII letters, digits, "_" or "-".')
+    .regex(FILTER_PARAM_RE, 'Filter query param must use ASCII letters, digits, "_" or "-".')
     .optional(),
   label: z.string().optional(),
   labels: localizedStringMapSchema.optional(),
@@ -441,7 +499,7 @@ export const collectionFieldSchema = z
       .string()
       .trim()
       .min(1)
-      .regex(/^[a-zA-Z_][a-zA-Z0-9_]*$/, 'Field name must be a valid frontmatter identifier.'),
+      .regex(SAFE_FIELD_NAME_RE, 'Field name must be a valid frontmatter identifier.'),
     type: collectionFieldTypeSchema,
     required: z.boolean().default(false),
     default: z.union([z.string(), z.number(), z.boolean(), z.array(z.string())]).optional(),
@@ -477,7 +535,12 @@ const collectionCardSchema = z.object({
   layout: z.enum(['grid', 'gallery', 'compact']).default('grid'),
   aspectRatio: z.enum(['video', 'square', 'portrait', 'auto']).default('video'),
   badgeField: z.string().min(1).optional(),
-  badgeLimit: z.number().int().min(0).max(10).default(3),
+  badgeLimit: z
+    .number()
+    .int()
+    .min(CONFIG_NUMERIC_BOUNDS.contentCard.badgeLimit.min)
+    .max(CONFIG_NUMERIC_BOUNDS.contentCard.badgeLimit.max)
+    .default(3),
   metaFields: z.array(z.string().min(1)).optional(),
 });
 
@@ -532,7 +595,11 @@ const contentConfigSchema = z.object({
 
 export const cookieConfigSchema = z.object({
   enabled: z.boolean().default(true),
-  consentVersion: z.number().int().positive().default(1),
+  consentVersion: z
+    .number()
+    .int()
+    .min(CONFIG_NUMERIC_BOUNDS.cookies.consentVersion.min)
+    .default(1),
   storageKey: z
     .string()
     .min(1)
@@ -541,7 +608,12 @@ export const cookieConfigSchema = z.object({
       'Storage key must contain only ASCII letters, digits, hyphens, or underscores.'
     )
     .default('cookie_consent'),
-  expirationDays: z.number().int().positive().max(400).default(180),
+  expirationDays: z
+    .number()
+    .int()
+    .min(CONFIG_NUMERIC_BOUNDS.cookies.expirationDays.min)
+    .max(CONFIG_NUMERIC_BOUNDS.cookies.expirationDays.max)
+    .default(180),
 });
 export type CookieConfig = z.infer<typeof cookieConfigSchema>;
 
@@ -567,8 +639,14 @@ export const businessConfigSchema = z.object({
   mapEmbedUrl: z.string().optional().default(''),
   geo: z
     .object({
-      lat: z.number(),
-      lng: z.number(),
+      lat: z
+        .number()
+        .min(CONFIG_NUMERIC_BOUNDS.businessGeo.lat.min)
+        .max(CONFIG_NUMERIC_BOUNDS.businessGeo.lat.max),
+      lng: z
+        .number()
+        .min(CONFIG_NUMERIC_BOUNDS.businessGeo.lng.min)
+        .max(CONFIG_NUMERIC_BOUNDS.businessGeo.lng.max),
     })
     .optional(),
 });
@@ -603,7 +681,7 @@ export const analyticsConfigSchema = z
           .string()
           .trim()
           .min(1)
-          .regex(/^[^\s/]+$/, 'Use a hostname such as "example.com".'),
+          .regex(HOSTNAME_RE, 'Use a hostname such as "example.com".'),
       ])
       .optional()
       .default(ANALYTICS_CONFIG_DEFAULTS.plausibleDomain),
@@ -680,7 +758,12 @@ export const apiConfigSchema = z.object({
   baseUrl: z.string().default(''),
   accessKey: z.string().optional().default(''),
   turnstileSiteKey: z.string().optional().default(''),
-  timeoutMs: z.number().int().min(1000).max(60000).default(10000),
+  timeoutMs: z
+    .number()
+    .int()
+    .min(CONFIG_NUMERIC_BOUNDS.api.timeoutMs.min)
+    .max(CONFIG_NUMERIC_BOUNDS.api.timeoutMs.max)
+    .default(10000),
   endpoints: apiEndpointsSchema.default({ contact: '/contact' }),
   redirects: apiRedirectsSchema.optional().default({ contact: '', newsletter: '' }),
   topics: z.array(contactTopicSchema).optional(),
@@ -790,7 +873,11 @@ export const appConfigSchema = z.object({
   api: apiConfigSchema.default(defaultApiConfig),
   server: z.object({
     host: z.string().min(1),
-    port: z.number().int().min(1).max(65535),
+    port: z
+      .number()
+      .int()
+      .min(CONFIG_NUMERIC_BOUNDS.server.port.min)
+      .max(CONFIG_NUMERIC_BOUNDS.server.port.max),
   }),
 });
 

@@ -788,4 +788,72 @@ describe('src/libs/config/app.ts', () => {
       expect(uiParsed.homeSections).toHaveLength(1);
     });
   });
+
+  describe('SSOT bounds parity (schema-rules.mjs <-> app.ts <-> site-spec.schema.json)', () => {
+    it('enforces valid geographic coordinate bounds in businessConfigSchema.geo', () => {
+      const ok = businessConfigSchema.parse({ geo: { lat: 35.6892, lng: 51.389 } });
+      expect(ok.geo).toEqual({ lat: 35.6892, lng: 51.389 });
+
+      expect(() => businessConfigSchema.parse({ geo: { lat: 95, lng: 51 } })).toThrow();
+      expect(() => businessConfigSchema.parse({ geo: { lat: -91, lng: 51 } })).toThrow();
+      expect(() => businessConfigSchema.parse({ geo: { lat: 35, lng: 185 } })).toThrow();
+      expect(() => businessConfigSchema.parse({ geo: { lat: 35, lng: -181 } })).toThrow();
+    });
+
+    it('keeps CONFIG_NUMERIC_BOUNDS synchronized with scripts/schemas/site-spec.schema.json', async () => {
+      const { CONFIG_NUMERIC_BOUNDS } = await import('../../../scripts/lib/schema-rules.mjs');
+      const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+      const specSchema = JSON.parse(
+        fs.readFileSync(path.join(repoRoot, 'scripts', 'schemas', 'site-spec.schema.json'), 'utf-8')
+      );
+
+      // navbar
+      const navProps = specSchema.properties.ui.properties.navbar.properties;
+      for (const [k, bound] of Object.entries(CONFIG_NUMERIC_BOUNDS.navbar)) {
+        expect(navProps[k].minimum).toBe(bound.min);
+        expect(navProps[k].maximum).toBe(bound.max);
+      }
+
+      // topBanner & topBannerItem
+      const tbProps = specSchema.properties.ui.properties.topBanner.properties;
+      const tbItemProps = specSchema.definitions.topBannerItem.properties;
+      for (const [k, bound] of Object.entries(CONFIG_NUMERIC_BOUNDS.topBanner)) {
+        expect(tbProps[k].minimum).toBe(bound.min);
+        expect(tbItemProps[k].minimum).toBe(bound.min);
+        if ('max' in bound) {
+          expect(tbProps[k].maximum).toBe(bound.max);
+          expect(tbItemProps[k].maximum).toBe(bound.max);
+        }
+      }
+
+      // motion
+      const motionProps = specSchema.properties.ui.properties.motion.properties;
+      for (const [k, bound] of Object.entries(CONFIG_NUMERIC_BOUNDS.motion)) {
+        expect(motionProps[k].minimum).toBe(bound.min);
+        expect(motionProps[k].maximum).toBe(bound.max);
+      }
+
+      // cookies & api
+      const cookieProps = specSchema.properties.cookies.properties;
+      expect(cookieProps.expirationDays.minimum).toBe(CONFIG_NUMERIC_BOUNDS.cookies.expirationDays.min);
+      expect(cookieProps.expirationDays.maximum).toBe(CONFIG_NUMERIC_BOUNDS.cookies.expirationDays.max);
+      expect(cookieProps.consentVersion.minimum).toBe(CONFIG_NUMERIC_BOUNDS.cookies.consentVersion.min);
+
+      const apiProps = specSchema.properties.api.properties;
+      expect(apiProps.timeoutMs.minimum).toBe(CONFIG_NUMERIC_BOUNDS.api.timeoutMs.min);
+      expect(apiProps.timeoutMs.maximum).toBe(CONFIG_NUMERIC_BOUNDS.api.timeoutMs.max);
+
+      // business.geo & content card badgeLimit
+      const geoProps = specSchema.properties.business.properties.geo.properties;
+      expect(geoProps.lat.minimum).toBe(CONFIG_NUMERIC_BOUNDS.businessGeo.lat.min);
+      expect(geoProps.lat.maximum).toBe(CONFIG_NUMERIC_BOUNDS.businessGeo.lat.max);
+      expect(geoProps.lng.minimum).toBe(CONFIG_NUMERIC_BOUNDS.businessGeo.lng.min);
+      expect(geoProps.lng.maximum).toBe(CONFIG_NUMERIC_BOUNDS.businessGeo.lng.max);
+
+      const cardProps =
+        specSchema.properties.content.properties.types.additionalProperties.properties.card.properties;
+      expect(cardProps.badgeLimit.minimum).toBe(CONFIG_NUMERIC_BOUNDS.contentCard.badgeLimit.min);
+    });
+  });
 });
+

@@ -80,7 +80,7 @@ Studio به دو روش قابل دسترسی است و هر دو روش دقی�
 2. **برند، رنگ، فونت و لوگو (`brand`):** انتخاب پالت (`preset`)، تم پیش‌فرض (`system/light/dark`)، فونت سایت و فونت‌های سفارشی `.ttf` / `.otf` / `.woff2` کارت اجتماعی (`brand.ogFontPath` و `brand.ogRtlFontPath`)، و آپلود/تنظیم لوگوی روشن و تیره (`brand.logo`).
 3. **رابط کاربری، نوبار و موشن (`ui`):** دکمهٔ CTA هدر (`ui.ctaPage`)، نمایش جستجو/سوییچر زبان/تغییر تم، تنظیمات چسبندگی نوبار (`ui.navbar`)، پارامترهای انیمیشن ChronoTrig/Lenis (`ui.motion`) و مدیریت سکشن‌های صفحه اصلی (`ui.homeSections`).
 4. **بنر اطلاع‌رسانی و تماس سریع (`banner`):** مدیریت `ui.topBanner` (ارتفاع `heightPx`، لینک خارجی `external`، زمان‌بندی، بنرهای چندگانه، متن به تفکیک زبان، مسیرهای مستثنا) و ویجت شناور `ui.quickContact` (تنظیم `enabled`، `mobileOnly` و انتخاب کانال‌های `phone` / `whatsapp` / `telegram`).
-5. **کسب‌وکار، سوشال و وبلاگ (`business`):** نوع Schema.org (`Organization`, `LocalBusiness`, ...)، آدرس و مختصات نقشه، شبکه‌های اجتماعی و تنظیمات وبلاگ (`postsPerPage`, `showReadingTime`, `showTableOfContents`, `showRelatedPosts`).
+5. **کسب‌وکار، سوشال و وبلاگ (`business`):** نوع Schema.org (`Organization`, `LocalBusiness`, ...)، آدرس و مختصات نقشه (`business.geo.lat` و `business.geo.lng` عددی معتبر)، شبکه‌های اجتماعی و تنظیمات وبلاگ (`postsPerPage`, `showReadingTime`, `showTableOfContents`, `showRelatedPosts`).
 6. **آنالیتیکس، کوکی و API فرم‌ها (`analytics`):** شناسهٔ GA4 / GTM / Clarity / Plausible / Umami، تنظیمات بنر کوکی (`cookies`) و انتخاب ارائه‌دهندهٔ فرم‌ها (`custom`, `web3forms`, `formspree`, `basin`, `webhook` به‌همراه `accessKey`، کلید Turnstile، `endpoints`، مسیرهای `api.redirects.{contact,newsletter}` و `api.topics`).
 7. **منوها، ناوبری و سرور (`nav`):** مدیریت منوهای درختی با آیدی یکتا، اتصال به جایگاه‌ها (`ui.navigation.slots`)، تنظیمات آکاردئونی `pages`/`footerColumns`، ریدایرکت‌ها (`redirects`) و تنظیمات هاست/پورت سرور.
 
@@ -250,7 +250,7 @@ npm run check:quick
 2. **همگام‌سازی Pages CMS (`.pages.yml`):**
    - نمایش وضعیت همگام‌سازی `.pages.yml` و پوشه‌های محتوا، مشاهدهٔ متن کامل `.pages.yml` و اجرای تک‌کلیکی `content:sync`.
 3. **لایه سوم تنظیمات کارفرما (`client/cms.json`):**
-   - فیلدهایی که کارفرما می‌تواند در Pages CMS تغییر دهد (ایمیل تماس، تلفن، واتساپ، تلگرام، آدرس، ساعت کاری، شبکه‌های اجتماعی، وضعیت/ارتفاع/مسیرهای مستثنا/متن/بنرهای چندگانهٔ `items[]` در بنر اطلاع‌رسانی، ویجت تماس سریع و ریدایرکت‌های CMS). ذخیرهٔ این بخش فقط در `client/cms.json` انجام می‌شود و `client/config.json` را دست‌کاری نمی‌کند.
+   - فیلدهایی که کارفرما می‌تواند در Pages CMS تغییر دهد (ایمیل تماس، تلفن، واتساپ، تلگرام، آدرس، ساعت کاری، مختصات `business.geo`، شبکه‌های اجتماعی، وضعیت/ارتفاع/انتخابگر بصری آیکون `🎨` (`ui.topBanner.icon`)/مسیرهای مستثنا/متن/بنرهای چندگانهٔ `items[]` در بنر اطلاع‌رسانی، ویجت تماس سریع و ریدایرکت‌های CMS). ذخیرهٔ این بخش فقط در `client/cms.json` انجام می‌شود و `client/config.json` را دست‌کاری نمی‌کند.
 
 ---
 

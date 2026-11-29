@@ -17,7 +17,7 @@ Designed for high performance, strict type safety, zero route collisions, and ef
 * **Compile-Time i18n via Paraglide**: Strongly typed translations with native ICU plurals and ordinals, compiled directly from `messages/core/` + `client/messages/` into tree-shakeable JS functions without runtime overhead.
 * **Symmetrical Content Collections & Schema-Driven `<CollectionBrowser />`**: Folder-per-entry content pipeline (`src/content/{collection}/{group}/{locale}.mdx`) with localized slugs, cross-language alternate linking, and config-driven declarative fields & auto-generated filter forms (`single`, `multi`, `select`, `toggle`, `range`, keyword search) via reusable `<CollectionBrowser collection="..." />` (`CollectionIndexView.astro` + embeddable anywhere).
 * **Manageable Content Types, 3-Tier CMS Config & Pages CMS (`content:sync`)**: `pages`, `blog`, `projects`, and any declarative client collections (e.g. `gallery`, `products`, `services`) can be declared directly in `client/config.json` → `content.types` (or extended via `client/content.ts`). `.pages.yml` syncs automatically via `npm run content:sync`, writes non-technical client settings cleanly into `client/cms.json`, and `npm run content:enable|disable <type>` toggles a type's routes, sitemap entries and navigation links without touching content files.
-* **64 Guarded Composable Blocks & UI Primitives + 4 Interactive Showcases**: **29 section blocks** (**7 hero sections**: `LandingHeroSplit`, `HeroCenteredEditorial`, `HeroDashboardShowcase`, `HeroCommandCli`, `HeroInteractivePrompt`, `HeroProofMarquee`, `HeroFloatingOrbSplit`, and **22 content/feature sections**: `PromoBanner`, `PartnerLogos`, `AboutSplitSection`, `BentoCapabilities`, `FeatureTabsSection`, `ProcessSteps`, `FeatureCardGrid`, `ProofStatsRow`, `ComparisonTable`, `PricingSection`, `TestimonialGrid`, `ImageGallerySection` with multi-slide `<dialog>` lightbox, `LatestPostsSection`, `TeamSection`, `FaqAccordion`, `ContactSplitSection` with phone/WhatsApp/Telegram quick actions and click-to-load lazy map embed, `NewsletterBanner`, `CtaBanner`, `CarouselSection`, `ProductShowcaseGrid` with `currencyPrefix`/`currencySuffix` & automatic `Product` JSON-LD, `AuthFormCard`, `ParallaxSection`), **35 UI primitives** in `src/components/ui/`, **4 interactive/motion showcase blocks** (`BentoGrid`, `LatestPostsCarousel`, `SwipeableTabs` with `variant="pills"|"underline"`, `TestimonialMarquee`), `QuickContactWidget.astro` (collapsible mobile/desktop quick-contact corner button with automatic overlap avoidance), and 6 industry onboarding blueprints (`--blueprint=corporate|agency|portfolio|medical|catalog|legal`).
+* **64 Guarded Composable Blocks & UI Primitives + 4 Interactive Showcases**: **29 section blocks** (**7 hero sections**: `LandingHeroSplit`, `HeroCenteredEditorial`, `HeroDashboardShowcase`, `HeroCommandCli`, `HeroInteractivePrompt`, `HeroProofMarquee`, `HeroFloatingOrbSplit`, and **22 content/feature sections**: `PromoBanner`, `PartnerLogos`, `AboutSplitSection`, `BentoCapabilities`, `FeatureTabsSection`, `ProcessSteps`, `FeatureCardGrid`, `ProofStatsRow`, `ComparisonTable`, `PricingSection`, `TestimonialGrid`, `ImageGallerySection` with multi-slide `<dialog>` lightbox, `LatestPostsSection`, `TeamSection`, `FaqAccordion`, `ContactSplitSection` with phone/WhatsApp/Telegram quick actions and click-to-load lazy map embed, `NewsletterBanner`, `CtaBanner`, `CarouselSection`, `ProductShowcaseGrid` with `currencyPrefix`/`currencySuffix` & automatic `Product` JSON-LD, `AuthFormCard`, `ParallaxSection`) orchestrated optionally by `<SectionComposer />`, **35 guarded UI primitives** (+ 3 shared form/image helpers `FormFallbackCard`, `FormFeedbackBox`, `ResponsiveImage` — 38 files total in `src/components/ui/`), **4 interactive/motion showcase blocks** (`BentoGrid`, `LatestPostsCarousel`, `SwipeableTabs` with `variant="pills"|"underline"`, `TestimonialMarquee`), `QuickContactWidget.astro` (collapsible mobile/desktop quick-contact corner button with automatic overlap avoidance), and 6 industry onboarding blueprints (`--blueprint=corporate|agency|portfolio|medical|catalog|legal`).
 * **Configurable, Dead-Link-Free Navigation**: `CLIENT_PAGE_ITEMS` in `client/navigation.ts` feeds both the desktop header **and** the mobile drawer from a single builder, `ui.ctaPage` in config picks the header/drawer CTA target, and any entry whose page (or `#anchor`) no longer exists hides itself — `npm run link:check` fails the pipeline if an internal link or fragment resolves to nothing.
 * **Paginated Blog Index & Collapsible Cross-Page Filtering**: Static paginated route set — one URL per page per locale (`/blog/`, `/blog/page/2/`, `/fa/blog/page/2/`) — with reciprocal `hreflang`, `rel="prev"` / `rel="next"`, and `BlogIndexView.astro` delegating to `<CollectionBrowser collection="blog" />` with a collapsible `<details open>` filter accordion (expanded by default) and progressive cross-page search/taxonomy filtering backed by `/api/collections/blog/<locale>.json` (alongside `/api/blog-posts/<locale>.json`).
 * **Persian-Aware Search Built-In**: Production static indexing with **Pagefind** (`scripts/index-pagefind.mjs`) enhanced with Perso-Arabic character normalization (`ي`/`ك` → `ی`/`ک`), punctuation token boundary isolation (`«...»`, `،`), client-side ZWNJ/space compound & numeral query expansion (`src/libs/search/persian.ts`), and per-locale JSON fallbacks (`/api/search-dev/<locale>.json`).
@@ -119,7 +119,7 @@ This merges and compiles Paraglide messages, runs `audit:i18n`, builds all stati
 ├── src/
 │   ├── assets/hero/hero-0.jpg # Shared hero photograph (no page image of its own)
 │   ├── components/            # Reusable UI components & section blocks
-│   │   ├── ui/                # 35 UI primitives (`Button`, `Icon`, `IconButton`, `Breadcrumbs`, `SectionHeader`, `UiBadge`, `UiAlert`, `UiModal`, `UiProgress`, `HeroHeadline`, …)
+│   │   ├── ui/                # 35 guarded UI primitives (`Button`, `Icon`, `IconButton`, `Breadcrumbs`, `SectionHeader`, `UiBadge`, `UiAlert`, `UiModal`, `UiProgress`, `HeroHeadline`, …) + 3 shared form/image helpers (38 files)
 │   │   ├── DrawerNavLink.astro # Drawer menu row: icon + label (tile box only at depth 0)
 │   │   ├── ThemeToggle.astro  # Accessible light/dark mode toggle
 │   │   ├── LanguageSwitcher.astro # Dropdown with translated alternate links
@@ -252,6 +252,7 @@ All automation scripts run from the terminal using `npm run <command>` (or `pnpm
 | :--- | :--- | :--- |
 | `npm run studio` | Launches the bilingual Dev & Setup Studio control panel (also at `/__studio/` during `npm run dev`) | `npm run studio` |
 | `npm run site:apply` | One-shot declarative provisioning from a JSON site spec (`--dry-run`, `--skip-assets`, `--json`) | `npm run site:apply -- --spec=site-spec.json` |
+| `npm run site:wizard` | Interactive (or headless `--yes`) preset wizard supporting `--font`, `--rtl-font`, `--robots-policy`, and `site:apply` | `npm run site:wizard -- --spec=legal --yes` |
 | `npm run client:bootstrap` | One-step reset/seed + `site:init` + `.env` + logo asset suite + `doctor` wizard | `npm run client:bootstrap -- --blueprint=agency --logo=logo.svg --site-url=https://client.com --yes` |
 | `npm run site:init` | Interactive/headless branding, `--blueprint` (`corporate`/`agency`/`portfolio`/`medical`/`catalog`/`legal`), `--business-type`/`--geo` Local SEO flags, `--logo`, palette, fonts & OG wizard | `npm run site:init -- --name="Acme" --blueprint=agency --logo=logo.svg --yes` |
 | `npm run blocks:catalog` | Generates `< 5 KB` `docs/BLOCKS-API.md` & `docs-client/BLOCKS-REFERENCE.md` component catalogs (`--check`, `--json`) | `npm run blocks:catalog` |
@@ -275,13 +276,13 @@ All automation scripts run from the terminal using `npm run <command>` (or `pnpm
 | `npm run content:new` | Scaffolds an entry group in any content type (auto-populating configured `default`/`required` fields) | `npm run content:new projects atlas -- --title="Atlas" --publish` |
 | `npm run content:enable` / `content:disable` | Toggles a content type override in `client/config.json` without editing core | `npm run content:disable projects` |
 | `npm run content:status` | Prints the per-locale readiness matrix (published/draft/missing, words, TODOs) | `npm run content:status -- --write=docs/STATUS.md` |
-| `npm run doctor` | No-build health check (runtime, 3-tier config, analytics/GDPR, custom OG fonts, staging flag, redirects, content types, dictionaries) with fix hints | `npm run doctor` |
+| `npm run doctor` | No-build health check (runtime, 3-tier config, analytics/GDPR, custom OG & commercial RTL fonts, staging flag, redirects, content types, dictionaries) with fix hints | `npm run doctor` |
 | `npm run doctor:handoff` | Strict handoff gate (`doctor --handoff`): exits 1 if demo copy, staging noindex, placeholder URLs, or missing `SITE_URL` remain | `npm run doctor:handoff` |
 | `npm run handoff:report` | Generates `HANDOFF-REPORT.md` (`--stdout`, `--json`) summarizing `SITE_URL`, locales, routes, forms, analytics & blockers | `npm run handoff:report` |
 | `npm run link:check` | Crawls built HTML and verifies internal links, `#anchor` fragments & exact redirect targets | `npm run link:check` |
 | `npm run audit:i18n` | Audits locale-config parity, placeholders, used keys, content and route collisions | `npm run audit:i18n` |
 | `npm run smoke` | Runs HTML, SEO, feed, `/llms.txt`, redirect, manifest and H1 assertions on `dist/` | `npm run smoke` |
-| `npm run qa:browser` | Runs headless Chromium Playwright layout, CLS/JS budgets, Axe WCAG 2A/2AA & UI QA on `dist/` | `npm run qa:browser` |
+| `npm run qa:browser` | Runs headless Chromium Playwright layout, CLS/JS budgets, Axe WCAG 2A/2AA & UI QA on `dist/` (supports `-- --quick`) | `npm run qa:browser` |
 | `npm run preflight` / `preflight:full` | Unified delivery gate (`preflight:full` appends `qa:browser` + `qa:lighthouse`) | `npm run preflight:full` |
 | `npm run knip` | Finds dead files, exports and dependencies | `npm run knip` |
 | `npm run starter:seed` | Seeds (or `--clean`s) optional `starter-kit/` demo content & `--blueprint` overrides | `npm run starter:seed -- --blueprint=corporate` |
@@ -497,7 +498,7 @@ npm run upstream:check
 # 2. TypeScript Strict Check
 npm run lint
 
-# 3. Vitest Unit & .astro Container Tests (37 files, 388 tests: paths, ICU, routes, declarative collection schemas/filters, redirects, cookies, blocks, theme, schema, SEO/robots, OG, API/conversions, Navbar, ChronoTrig, TopLoadingBar, Studio API/UI, CLI/QA helpers, and AstroContainer .astro rendering)
+# 3. Vitest Unit & .astro Container Tests (37 files, 389 tests: paths, ICU, routes, declarative collection schemas/filters, redirects, cookies, blocks, theme, schema, SEO/robots, OG, API/conversions, Navbar, ChronoTrig, TopLoadingBar, Studio API/UI, CLI/QA helpers, and AstroContainer .astro rendering)
 npm test
 
 # 4. i18n Parity, Placeholder, Content & Route Audit
@@ -514,7 +515,7 @@ npm run smoke
 # 7. No-Build Health Check, Internal Link Crawl, Playwright & Lighthouse QA
 npm run doctor
 npm run link:check
-npm run qa:browser
+npm run qa:browser            # full suite (or `npm run qa:browser -- --quick` for fast LTR/RTL home checks)
 npm run qa:lighthouse
 
 # Or run steps 1, 3, 4, 5, 6, 7 in one shot:

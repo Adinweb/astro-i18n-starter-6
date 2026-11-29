@@ -12,12 +12,15 @@ import { validateRedirects } from '../redirects.mjs';
 import { isValidScheduleString, parseScheduleBound } from '../schedule.mjs';
 import {
   CLARITY_ID_RE,
+  CONFIG_NUMERIC_BOUNDS,
   COOKIE_KEY_RE,
+  CSS_TIMING_FN_RE,
   EMAIL_RE,
   FILTER_PARAM_RE,
   GA4_ID_RE,
   GTM_ID_RE,
   HEX_COLOR_RE,
+  HOSTNAME_RE,
   SAFE_FIELD_NAME_RE,
   SAFE_KEY_RE,
   SAFE_MENU_ID_RE,
@@ -42,6 +45,7 @@ import {
   assertSafeKey,
   assertSafeLocale,
   collectHttpUrlError,
+  collectNumericBoundError,
   isPlainObject,
   isUnsafeProtocolHref,
 } from '../schema-rules.mjs';
@@ -78,27 +82,39 @@ export function validateTopBannerNode(tb, prefix, errors) {
     errors.push(`${prefix}.dismissMode "${tb.dismissMode}" must be "session" or "persistent".`);
   }
   if (tb.dismissTtlDays !== undefined) {
-    const ttl = Number(tb.dismissTtlDays);
     if (typeof tb.dismissTtlDays === 'string' && tb.dismissTtlDays.trim() === '') {
       errors.push(`${prefix}.dismissTtlDays cannot be blank (omit to clear).`);
-    } else if (!Number.isInteger(ttl) || ttl < 1 || ttl > 365) {
-      errors.push(`${prefix}.dismissTtlDays must be an integer between 1 and 365.`);
+    } else {
+      collectNumericBoundError(
+        tb.dismissTtlDays,
+        `${prefix}.dismissTtlDays`,
+        CONFIG_NUMERIC_BOUNDS.topBanner.dismissTtlDays,
+        errors
+      );
     }
   }
   if (tb.dismissVersion !== undefined) {
-    const ver = Number(tb.dismissVersion);
     if (typeof tb.dismissVersion === 'string' && tb.dismissVersion.trim() === '') {
       errors.push(`${prefix}.dismissVersion cannot be blank.`);
-    } else if (!Number.isInteger(ver) || ver < 1) {
-      errors.push(`${prefix}.dismissVersion must be a positive integer.`);
+    } else {
+      collectNumericBoundError(
+        tb.dismissVersion,
+        `${prefix}.dismissVersion`,
+        CONFIG_NUMERIC_BOUNDS.topBanner.dismissVersion,
+        errors
+      );
     }
   }
   if (tb.heightPx !== undefined) {
-    const h = Number(tb.heightPx);
     if (typeof tb.heightPx === 'string' && tb.heightPx.trim() === '') {
       errors.push(`${prefix}.heightPx cannot be blank (omit to clear).`);
-    } else if (!Number.isInteger(h) || h < 24 || h > 160) {
-      errors.push(`${prefix}.heightPx must be an integer between 24 and 160.`);
+    } else {
+      collectNumericBoundError(
+        tb.heightPx,
+        `${prefix}.heightPx`,
+        CONFIG_NUMERIC_BOUNDS.topBanner.heightPx,
+        errors
+      );
     }
   }
   if (tb.ctaHref !== undefined && isUnsafeProtocolHref(tb.ctaHref)) {
@@ -275,18 +291,9 @@ export function validateConfigObject(cfg, rootDir) {
     }
     if (isPlainObject(cfg.ui.navbar)) {
       const nb = cfg.ui.navbar;
-      const nbRanges = [
-        ['initialTopOffset', 0, 400],
-        ['stickyScrollThreshold', 0, 2000],
-        ['stickyTopOffset', 0, 400],
-        ['manualBannerOffset', 0, 600],
-      ];
-      for (const [k, min, max] of nbRanges) {
+      for (const [k, bound] of Object.entries(CONFIG_NUMERIC_BOUNDS.navbar)) {
         if (nb[k] !== undefined) {
-          const val = nb[k] === '' ? NaN : Number(nb[k]);
-          if (!Number.isFinite(val) || val < min || val > max) {
-            errors.push(`ui.navbar.${k} must be between ${min} and ${max}.`);
-          }
+          collectNumericBoundError(nb[k], `ui.navbar.${k}`, bound, errors);
         }
       }
     }
@@ -315,26 +322,15 @@ export function validateConfigObject(cfg, rootDir) {
     }
     if (isPlainObject(cfg.ui.motion)) {
       const mt = cfg.ui.motion;
-      const motionRanges = [
-        ['revealDelayMs', 0, 5000],
-        ['revealDurationMs', 100, 5000],
-        ['revealDistancePx', 0, 240],
-        ['revealSmallDistancePx', 0, 120],
-        ['staggerStepMs', 0, 1000],
-        ['smoothScrollLerp', 0.02, 1],
-      ];
-      for (const [k, min, max] of motionRanges) {
+      for (const [k, bound] of Object.entries(CONFIG_NUMERIC_BOUNDS.motion)) {
         if (mt[k] !== undefined) {
-          const n = mt[k] === '' ? NaN : Number(mt[k]);
-          if (!Number.isFinite(n) || n < min || n > max) {
-            errors.push(`ui.motion.${k} must be between ${min} and ${max}.`);
-          }
+          collectNumericBoundError(mt[k], `ui.motion.${k}`, bound, errors);
         }
       }
       if (mt.rootMargin !== undefined && !String(mt.rootMargin).trim()) {
         errors.push('ui.motion.rootMargin cannot be empty.');
       }
-      if (mt.revealEasing !== undefined && (!String(mt.revealEasing).trim() || /[;\n{}]/.test(String(mt.revealEasing)))) {
+      if (mt.revealEasing !== undefined && (!String(mt.revealEasing).trim() || !CSS_TIMING_FN_RE.test(String(mt.revealEasing)))) {
         errors.push('ui.motion.revealEasing must be a valid CSS timing function without semicolons or braces.');
       }
       if (mt.mobileBehavior !== undefined && !VALID_MOBILE_BEHAVIORS.has(mt.mobileBehavior)) {
@@ -535,18 +531,23 @@ export function validateConfigObject(cfg, rootDir) {
         collectHttpUrlError(cfg.business.mapEmbedUrl, 'business.mapEmbedUrl', errors);
       }
       if (cfg.business.geo !== undefined) {
-        const lat = Number(cfg.business.geo?.lat);
-        const lng = Number(cfg.business.geo?.lng);
+        const g = cfg.business.geo;
+        const { lat: latBound, lng: lngBound } = CONFIG_NUMERIC_BOUNDS.businessGeo;
+        const isBlank = (v) =>
+          v === undefined || v === null || (typeof v === 'string' && v.trim() === '');
+        const lat = !isPlainObject(g) || isBlank(g.lat) || typeof g.lat === 'boolean' ? NaN : Number(g.lat);
+        const lng = !isPlainObject(g) || isBlank(g.lng) || typeof g.lng === 'boolean' ? NaN : Number(g.lng);
         if (
-          !isPlainObject(cfg.business.geo) ||
           !Number.isFinite(lat) ||
           !Number.isFinite(lng) ||
-          lat < -90 ||
-          lat > 90 ||
-          lng < -180 ||
-          lng > 180
+          lat < latBound.min ||
+          lat > latBound.max ||
+          lng < lngBound.min ||
+          lng > lngBound.max
         ) {
-          errors.push('business.geo must have valid numeric lat (-90..90) and lng (-180..180).');
+          errors.push(
+            `business.geo must have valid numeric lat (${latBound.min}..${latBound.max}) and lng (${lngBound.min}..${lngBound.max}).`
+          );
         }
       }
     }
@@ -573,7 +574,7 @@ export function validateConfigObject(cfg, rootDir) {
     if (a.clarityId && !CLARITY_ID_RE.test(String(a.clarityId).trim())) {
       errors.push(`Invalid analytics.clarityId "${a.clarityId}".`);
     }
-    if (a.plausibleDomain && /[\s/]/.test(String(a.plausibleDomain).trim())) {
+    if (a.plausibleDomain && !HOSTNAME_RE.test(String(a.plausibleDomain).trim())) {
       errors.push(`Invalid analytics.plausibleDomain "${a.plausibleDomain}" (expected hostname like example.com).`);
     }
     if (a.umamiWebsiteId && !UUID_RE.test(String(a.umamiWebsiteId).trim())) {
@@ -598,16 +599,20 @@ export function validateConfigObject(cfg, rootDir) {
   if (cfg.cookies !== undefined && isPlainObject(cfg.cookies)) {
     const ck = cfg.cookies;
     if (ck.expirationDays !== undefined) {
-      const days = ck.expirationDays === '' ? NaN : Number(ck.expirationDays);
-      if (!Number.isInteger(days) || days < 1 || days > 400) {
-        errors.push('cookies.expirationDays must be an integer between 1 and 400.');
-      }
+      collectNumericBoundError(
+        ck.expirationDays,
+        'cookies.expirationDays',
+        CONFIG_NUMERIC_BOUNDS.cookies.expirationDays,
+        errors
+      );
     }
     if (ck.consentVersion !== undefined) {
-      const ver = ck.consentVersion === '' ? NaN : Number(ck.consentVersion);
-      if (!Number.isInteger(ver) || ver < 1) {
-        errors.push('cookies.consentVersion must be a positive integer.');
-      }
+      collectNumericBoundError(
+        ck.consentVersion,
+        'cookies.consentVersion',
+        CONFIG_NUMERIC_BOUNDS.cookies.consentVersion,
+        errors
+      );
     }
     if (ck.storageKey !== undefined && !COOKIE_KEY_RE.test(String(ck.storageKey))) {
       errors.push('cookies.storageKey must contain only ASCII letters, digits, hyphens, or underscores.');
@@ -622,10 +627,12 @@ export function validateConfigObject(cfg, rootDir) {
       collectHttpUrlError(cfg.api.baseUrl, 'api.baseUrl', errors, { allowRelative: true });
     }
     if (cfg.api.timeoutMs !== undefined) {
-      const ms = cfg.api.timeoutMs === '' ? NaN : Number(cfg.api.timeoutMs);
-      if (!Number.isInteger(ms) || ms < 1000 || ms > 60000) {
-        errors.push('api.timeoutMs must be an integer between 1000 and 60000.');
-      }
+      collectNumericBoundError(
+        cfg.api.timeoutMs,
+        'api.timeoutMs',
+        CONFIG_NUMERIC_BOUNDS.api.timeoutMs,
+        errors
+      );
     }
     if (Array.isArray(cfg.api.topics)) {
       cfg.api.topics.forEach((tp, idx) => {
@@ -657,10 +664,12 @@ export function validateConfigObject(cfg, rootDir) {
       errors.push('server.host cannot be empty.');
     }
     if (cfg.server.port !== undefined) {
-      const port = cfg.server.port === '' ? NaN : Number(cfg.server.port);
-      if (!Number.isInteger(port) || port < 1 || port > 65535) {
-        errors.push('server.port must be an integer between 1 and 65535.');
-      }
+      collectNumericBoundError(
+        cfg.server.port,
+        'server.port',
+        CONFIG_NUMERIC_BOUNDS.server.port,
+        errors
+      );
     }
   }
 
@@ -780,18 +789,18 @@ export function cleanConfigBeforeWrite(cfg) {
   if (isPlainObject(next.business?.geo)) {
     const lat = next.business.geo.lat;
     const lng = next.business.geo.lng;
-    if (
-      lat === '' ||
-      lat === null ||
-      lat === undefined ||
-      lng === '' ||
-      lng === null ||
-      lng === undefined ||
-      !Number.isFinite(Number(lat)) ||
-      !Number.isFinite(Number(lng))
-    ) {
+    const isBlank = (v) =>
+      v === '' || v === null || v === undefined || (typeof v === 'string' && v.trim() === '');
+    if (isBlank(lat) && isBlank(lng)) {
       delete next.business.geo;
-    } else {
+    } else if (
+      !isBlank(lat) &&
+      !isBlank(lng) &&
+      typeof lat !== 'boolean' &&
+      typeof lng !== 'boolean' &&
+      Number.isFinite(Number(lat)) &&
+      Number.isFinite(Number(lng))
+    ) {
       next.business.geo = { lat: Number(lat), lng: Number(lng) };
     }
   }
@@ -1124,9 +1133,10 @@ export function validateAndNormalizeContentType(payload, existingMergedConfig, r
       card.badgeField = String(payload.card.badgeField).trim();
     }
     if (payload.card.badgeLimit !== undefined && payload.card.badgeLimit !== '' && payload.card.badgeLimit !== null) {
+      const badgeBound = CONFIG_NUMERIC_BOUNDS.contentCard.badgeLimit;
       const bl = Number(payload.card.badgeLimit);
-      if (!Number.isInteger(bl) || bl < 0 || bl > 10) {
-        throw new Error('card.badgeLimit must be an integer between 0 and 10.');
+      if (!Number.isInteger(bl) || bl < badgeBound.min || bl > badgeBound.max) {
+        throw new Error(`card.badgeLimit must be an integer between ${badgeBound.min} and ${badgeBound.max}.`);
       }
       card.badgeLimit = bl;
     }

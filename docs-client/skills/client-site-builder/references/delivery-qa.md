@@ -38,12 +38,14 @@ npm run lint               # full astro check + tsc --noEmit
 
 Optional full browser & Lighthouse audit (when Chromium is available):
 ```bash
-npm run preflight:full     # preflight + Playwright CLS/WCAG QA + Lighthouse audit
+npm run qa:browser -- --quick # fast mobile/desktop LTR & RTL home check
+npm run preflight:full        # preflight + Playwright CLS/WCAG QA + Lighthouse audit
 ```
 
 ## Common Handoff Blockers Caught by `doctor:handoff`
 - Residual `starter-kit/` demo posts or placeholder brand name/author.
 - Missing `SITE_URL` in `.env` or `STAGING_NOINDEX=true` left enabled.
 - Unoptimized `public/uploads/*.png|jpg` images (prefer `.webp` or `src/assets/`).
+- Commercial RTL font preset (`iransans`, `yekan-bakh`, `peyda`) without active `@font-face` or missing `public/fonts/` files.
 - Placeholder slugs (`-fa`, `-en`) or missing `description` on published entries.
 - Missing `client/messages/*.json` keys or `[TODO: ...]` untranslated strings.

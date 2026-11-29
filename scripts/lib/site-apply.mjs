@@ -37,18 +37,28 @@ import {
 import { syncCollections } from '../content-sync.mjs';
 import { validateRedirects } from './redirects.mjs';
 import {
+  collectNumericBoundError,
+  CONFIG_NUMERIC_BOUNDS,
+  CSS_TIMING_FN_RE,
   EMAIL_RE,
   HEX_COLOR_RE,
   isPlainObject,
+  isUnsafeProtocolHref,
+  VALID_API_PROVIDERS,
+  VALID_BANNER_DISMISS_MODES,
+  VALID_BANNER_VARIANTS,
   VALID_BUSINESS_TYPES,
   VALID_CONTAINER_VALUES,
   VALID_HERO_VALUES,
   VALID_ITEM_CHILDREN_DISPLAY,
   VALID_LOGO_EXTS,
   VALID_MENU_DISPLAY_MODES,
+  VALID_MOBILE_BEHAVIORS,
+  VALID_QUICK_CONTACT_CHANNELS,
   VALID_SOCIAL_CARD_MODES,
   VALID_THEME_MODES,
 } from './schema-rules.mjs';
+import { isValidScheduleString, parseScheduleBound } from './schedule.mjs';
 import { entryKeyError, VALID_ROBOTS_POLICIES, validateCustomOgFontPath } from './validate.mjs';
 
 const defaultRootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -228,21 +238,63 @@ export function validateSiteSpec(spec, { rootDir = defaultRootDir } = {}) {
         if (!isPlainObject(biz.geo)) {
           errors.push('spec.business.geo must be an object with numeric "lat" and "lng".');
         } else {
-          const lat = Number(biz.geo.lat);
-          const lng = Number(biz.geo.lng);
+          const { lat: latBound, lng: lngBound } = CONFIG_NUMERIC_BOUNDS.businessGeo;
+          const lat = typeof biz.geo.lat === 'boolean' || biz.geo.lat === '' ? NaN : Number(biz.geo.lat);
+          const lng = typeof biz.geo.lng === 'boolean' || biz.geo.lng === '' ? NaN : Number(biz.geo.lng);
           if (
             !Number.isFinite(lat) ||
             !Number.isFinite(lng) ||
-            lat < -90 ||
-            lat > 90 ||
-            lng < -180 ||
-            lng > 180
+            lat < latBound.min ||
+            lat > latBound.max ||
+            lng < lngBound.min ||
+            lng > lngBound.max
           ) {
             errors.push(
-              'spec.business.geo must have finite lat in [-90, 90] and lng in [-180, 180].'
+              `spec.business.geo must have finite lat in [${latBound.min}, ${latBound.max}] and lng in [${lngBound.min}, ${lngBound.max}].`
             );
           }
         }
+      }
+    }
+  }
+
+  if (spec.cookies !== undefined) {
+    if (!isPlainObject(spec.cookies)) {
+      errors.push('spec.cookies must be an object.');
+    } else {
+      if (spec.cookies.expirationDays !== undefined) {
+        collectNumericBoundError(
+          spec.cookies.expirationDays,
+          'spec.cookies.expirationDays',
+          CONFIG_NUMERIC_BOUNDS.cookies.expirationDays,
+          errors
+        );
+      }
+      if (spec.cookies.consentVersion !== undefined) {
+        collectNumericBoundError(
+          spec.cookies.consentVersion,
+          'spec.cookies.consentVersion',
+          CONFIG_NUMERIC_BOUNDS.cookies.consentVersion,
+          errors
+        );
+      }
+    }
+  }
+
+  if (spec.api !== undefined) {
+    if (!isPlainObject(spec.api)) {
+      errors.push('spec.api must be an object.');
+    } else {
+      if (spec.api.provider !== undefined && !VALID_API_PROVIDERS.has(spec.api.provider)) {
+        errors.push(`Invalid spec.api.provider "${spec.api.provider}".`);
+      }
+      if (spec.api.timeoutMs !== undefined) {
+        collectNumericBoundError(
+          spec.api.timeoutMs,
+          'spec.api.timeoutMs',
+          CONFIG_NUMERIC_BOUNDS.api.timeoutMs,
+          errors
+        );
       }
     }
   }
@@ -259,6 +311,109 @@ export function validateSiteSpec(spec, { rootDir = defaultRootDir } = {}) {
     } else {
       if (spec.ui.ctaPage !== undefined && spec.ui.ctaPage !== '' && entryKeyError(String(spec.ui.ctaPage), 'spec.ui.ctaPage')) {
         errors.push(`Invalid spec.ui.ctaPage "${spec.ui.ctaPage}". Expected safe group key.`);
+      }
+      if (spec.ui.navbar !== undefined) {
+        if (!isPlainObject(spec.ui.navbar)) {
+          errors.push('spec.ui.navbar must be an object.');
+        } else {
+          for (const [k, bound] of Object.entries(CONFIG_NUMERIC_BOUNDS.navbar)) {
+            if (spec.ui.navbar[k] !== undefined) {
+              collectNumericBoundError(spec.ui.navbar[k], `spec.ui.navbar.${k}`, bound, errors);
+            }
+          }
+        }
+      }
+      if (spec.ui.motion !== undefined) {
+        if (!isPlainObject(spec.ui.motion)) {
+          errors.push('spec.ui.motion must be an object.');
+        } else {
+          const mt = spec.ui.motion;
+          for (const [k, bound] of Object.entries(CONFIG_NUMERIC_BOUNDS.motion)) {
+            if (mt[k] !== undefined) {
+              collectNumericBoundError(mt[k], `spec.ui.motion.${k}`, bound, errors);
+            }
+          }
+          if (mt.revealEasing !== undefined && (!String(mt.revealEasing).trim() || !CSS_TIMING_FN_RE.test(String(mt.revealEasing)))) {
+            errors.push('spec.ui.motion.revealEasing must be a valid CSS timing function without semicolons or braces.');
+          }
+          if (mt.mobileBehavior !== undefined && !VALID_MOBILE_BEHAVIORS.has(mt.mobileBehavior)) {
+            errors.push(`Invalid spec.ui.motion.mobileBehavior "${mt.mobileBehavior}".`);
+          }
+        }
+      }
+      if (spec.ui.quickContact !== undefined) {
+        if (!isPlainObject(spec.ui.quickContact)) {
+          errors.push('spec.ui.quickContact must be an object.');
+        } else if (spec.ui.quickContact.channels !== undefined) {
+          if (!Array.isArray(spec.ui.quickContact.channels)) {
+            errors.push('spec.ui.quickContact.channels must be an array.');
+          } else {
+            for (const ch of spec.ui.quickContact.channels) {
+              if (!VALID_QUICK_CONTACT_CHANNELS.has(ch)) {
+                errors.push(`Invalid spec.ui.quickContact.channels entry "${ch}".`);
+              }
+            }
+          }
+        }
+      }
+      if (spec.ui.topBanner !== undefined) {
+        const validateBannerNode = (tb, prefix) => {
+          if (!isPlainObject(tb)) {
+            errors.push(`${prefix} must be an object.`);
+            return;
+          }
+          if (tb.variant !== undefined && !VALID_BANNER_VARIANTS.has(tb.variant)) {
+            errors.push(`Invalid ${prefix}.variant "${tb.variant}".`);
+          }
+          if (tb.dismissMode !== undefined && !VALID_BANNER_DISMISS_MODES.has(tb.dismissMode)) {
+            errors.push(`Invalid ${prefix}.dismissMode "${tb.dismissMode}".`);
+          }
+          if (tb.heightPx !== undefined) {
+            collectNumericBoundError(tb.heightPx, `${prefix}.heightPx`, CONFIG_NUMERIC_BOUNDS.topBanner.heightPx, errors);
+          }
+          if (tb.dismissTtlDays !== undefined) {
+            collectNumericBoundError(
+              tb.dismissTtlDays,
+              `${prefix}.dismissTtlDays`,
+              CONFIG_NUMERIC_BOUNDS.topBanner.dismissTtlDays,
+              errors
+            );
+          }
+          if (tb.dismissVersion !== undefined) {
+            collectNumericBoundError(
+              tb.dismissVersion,
+              `${prefix}.dismissVersion`,
+              CONFIG_NUMERIC_BOUNDS.topBanner.dismissVersion,
+              errors
+            );
+          }
+          if (tb.ctaHref !== undefined && isUnsafeProtocolHref(tb.ctaHref)) {
+            errors.push(`${prefix}.ctaHref uses a disallowed URL scheme.`);
+          }
+          if (tb.startsAt !== undefined && tb.startsAt !== '' && !isValidScheduleString(tb.startsAt)) {
+            errors.push(`Invalid ${prefix}.startsAt "${tb.startsAt}".`);
+          }
+          if (tb.endsAt !== undefined && tb.endsAt !== '' && !isValidScheduleString(tb.endsAt)) {
+            errors.push(`Invalid ${prefix}.endsAt "${tb.endsAt}".`);
+          }
+          if (tb.startsAt && tb.endsAt) {
+            const sMs = parseScheduleBound(tb.startsAt, 'start');
+            const eMs = parseScheduleBound(tb.endsAt, 'end');
+            if (sMs !== null && eMs !== null && eMs < sMs) {
+              errors.push(`${prefix}.endsAt must not be earlier than startsAt.`);
+            }
+          }
+        };
+        validateBannerNode(spec.ui.topBanner, 'spec.ui.topBanner');
+        if (isPlainObject(spec.ui.topBanner) && spec.ui.topBanner.items !== undefined) {
+          if (!Array.isArray(spec.ui.topBanner.items)) {
+            errors.push('spec.ui.topBanner.items must be an array.');
+          } else {
+            spec.ui.topBanner.items.forEach((item, idx) =>
+              validateBannerNode(item, `spec.ui.topBanner.items[${idx}]`)
+            );
+          }
+        }
       }
       if (spec.ui.homeSections !== undefined) {
         validateSectionArray(spec.ui.homeSections, 'spec.ui.homeSections', errors);

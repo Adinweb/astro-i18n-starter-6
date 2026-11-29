@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { syncCollections } from '../../content-sync.mjs';
 import { BLUEPRINTS } from '../blueprints.mjs';
+import { inspectCommercialRtlFontSetup } from '../brand-fonts.mjs';
 import {
   readClientConfig,
   readCmsConfig,
@@ -232,6 +233,27 @@ export function getStudioHealth(rootDir = defaultRootDir) {
         'warn',
         `brand.logo.${variant} ("${rawLogo}") does not exist in public/.`,
         'Upload a brand logo or update Brand Logos in Config & Branding.',
+        'config',
+        'brand'
+      );
+    }
+  }
+
+  const commercialRtlCheck = inspectCommercialRtlFontSetup(rootDir, mergedConfig.brand?.rtlFontPreset);
+  if (commercialRtlCheck.isCommercial) {
+    if (!commercialRtlCheck.hasFontFace) {
+      pushCheck(
+        'warn',
+        `brand.rtlFontPreset "${commercialRtlCheck.preset}" has no active @font-face in client/styles.css (falling back to Vazirmatn).`,
+        'Place licensed .woff2 files in public/fonts/ and uncomment the matching @font-face rule in client/styles.css.',
+        'config',
+        'brand'
+      );
+    } else if (commercialRtlCheck.missingFiles.length > 0) {
+      pushCheck(
+        'error',
+        `@font-face for "${commercialRtlCheck.preset}" references missing file(s): ${commercialRtlCheck.missingFiles.join(', ')}.`,
+        'Upload the missing font file(s) under public/ or fix the url(...) paths in client/styles.css.',
         'config',
         'brand'
       );

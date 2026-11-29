@@ -1,8 +1,8 @@
 # راهنمای جامع Astro i18n Starter
 
 > استارتر چندزبانهٔ تولیدی و **۱۰۰٪ استاتیک (Pure SSG بدون نیاز به بک‌اند)** بر پایهٔ **Astro v7**
-> با پشتیبانی بومی **RTL/LTR**، ۶۴ بلوک آماده تحت پوشش `blocks.test.ts` (۲۹ بلوک سکشن شامل ۷ هیرو سکشن + ۲۲ سکشن محتوا و ۳۵ پریمیتیو رابط کاربری در `src/components/ui/`) به‌همراه ۴ بلوک تعاملی/حرکتی (`BentoGrid`، `LatestPostsCarousel`، `SwipeableTabs`، `TestimonialMarquee`)، دسته‌بندی و فیلتر وبلاگ و نمونه‌کارها،
-> جستجوی **Pagefind** بهینه‌شده برای زبان فارسی، آداپتور فرم‌های بدون سرور (Web3Forms، Formspree، Basin، Webhook + Turnstile)، ویجت تماس سریع موبایل، آنالیتیکس و Google Consent Mode v2، پیکربندی سه‌لایه با `client/cms.json` و Pages CMS، ریدایرکت‌های Wildcard، ۶ بلوپرینت صنعتی، استودیوی زندهٔ تم و Dev Studio (`/__studio/`)، تست مرورگر واقعی Playwright + Lighthouse و ۵۲ فرمان npm (۳۹ اسکریپت CLI).
+> با پشتیبانی بومی **RTL/LTR**، ۶۴ بلوک آماده تحت پوشش `blocks.test.ts` (۲۹ بلوک سکشن شامل ۷ هیرو سکشن + ۲۲ سکشن محتوا و ۳۵ پریمیتیو رابط کاربری در `src/components/ui/` در کنار ۳ کامپوننت کمکی فرم/تصویر؛ ۳۸ فایل در `ui/`) به‌همراه ۴ بلوک تعاملی/حرکتی (`BentoGrid`، `LatestPostsCarousel`، `SwipeableTabs`، `TestimonialMarquee`) و `SectionComposer`، دسته‌بندی و فیلتر وبلاگ و نمونه‌کارها،
+> جستجوی **Pagefind** بهینه‌شده برای زبان فارسی، آداپتور فرم‌های بدون سرور (Web3Forms، Formspree، Basin، Webhook + Turnstile)، ویجت تماس سریع موبایل، آنالیتیکس و Google Consent Mode v2، پیکربندی سه‌لایه با `client/cms.json` و Pages CMS، ریدایرکت‌های Wildcard، ۶ بلوپرینت صنعتی، استودیوی زندهٔ تم و Dev Studio (`/__studio/`)، تست مرورگر واقعی Playwright + Lighthouse و ۵۳ فرمان npm (۴۰ اسکریپت CLI).
 
 نسخهٔ ۶٫۰ — مرجع فنی کامل و راهنمای عملیاتی.
 
@@ -67,7 +67,7 @@
 | **معماری Pure SSG و فرم بدون سرور** | خروجی ۱۰۰٪ استاتیک بدون سرور بک‌اند؛ فرم تماس (`ContactForm.astro`) و خبرنامه (`NewsletterBanner.astro`) از طریق `src/libs/api/client.ts` از ارائه‌دهندگان `custom`، `web3forms`، `formspree`، `basin` و `webhook` به‌همراه Cloudflare Turnstile و Honeypot پشتیبانی می‌کنند + مدیریت رضایت کوکی (`CookieConsent.astro`) |
 | **زبان‌ها و حالت تک‌زبانه** | انگلیسی (`en`) و فارسی (`fa`) به‌صورت پیش‌فرض فعال + آمادگی کامل فونت/فرمت و افزودن تک‌فرمانی زبان‌های دیگر (`ar`, `de`, `fr`, …) با `i18n:add-lang`؛ برای سایت تک‌زبانه، صرفاً `ui.showLanguageSwitcher: false` (+ در صورت نیاز `i18n:set-default`) کافی است (و `i18n:solo` به‌صورت اختیاری مسیرهای اضافی را حذف می‌کند) |
 | **مسیریابی** | دیسپچر تک‌فایلی `[...path].astro` — بدون هیچ فایل مسیر پویا در `src/pages/` |
-| **محتوا، کالکشن‌های اعلان‌محور و CMS** | کالکشن‌های `pages`، `blog`، `projects` و هر کالکشن سفارشی تعریف‌شده در `client/config.json` با قرارداد `گروه/زبان.mdx`؛ ۲۹ بلوک سکشن (۷ هیرو + ۲۲ سکشن شرکتی/لندینگ) + ۳۵ پریمیتیو `src/components/ui/` + ۴ بلوک تعاملی/حرکتی، کامپوننت فیلتر خودکار `<CollectionBrowser collection="..." />` (نوار فیلتر آکاردئونی بازشونده با `<details open>` به‌صورت پیش‌فرض باز، فیلتر تک‌انتخابی، چندانتخابی، کشویی، کلیدی، بازهٔ عددی و جستجوی فارسی در `BlogIndexView.astro` و `CollectionIndexView.astro` و قابل جاسازی در هر صفحه)، گالری تصویر با لایت‌باکس `<dialog>`، همگام‌سازی `.pages.yml` با `npm run content:sync` و لایهٔ امن `client/cms.json` |
+| **محتوا، کالکشن‌های اعلان‌محور و CMS** | کالکشن‌های `pages`، `blog`، `projects` و هر کالکشن سفارشی تعریف‌شده در `client/config.json` با قرارداد `گروه/زبان.mdx`؛ ۲۹ بلوک سکشن (۷ هیرو + ۲۲ سکشن شرکتی/لندینگ) + ۳۵ پریمیتیو رابط کاربری (+ ۳ کامپوننت کمکی فرم/تصویر؛ ۳۸ فایل در `src/components/ui/`) + ۴ بلوک تعاملی/حرکتی + `SectionComposer`، کامپوننت فیلتر خودکار `<CollectionBrowser collection="..." />` (نوار فیلتر آکاردئونی بازشونده با `<details open>` به‌صورت پیش‌فرض باز، فیلتر تک‌انتخابی، چندانتخابی، کشویی، کلیدی، بازهٔ عددی و جستجوی فارسی در `BlogIndexView.astro` و `CollectionIndexView.astro` و قابل جاسازی در هر صفحه)، گالری تصویر با لایت‌باکس `<dialog>`، همگام‌سازی `.pages.yml` با `npm run content:sync` و لایهٔ امن `client/cms.json` |
 | **RTL و فونت‌های تجاری فارسی** | خواص منطقی CSS (`ms-`, `pe-`, `start-`), ۵ پیش‌تنظیم فونت RTL (`vazirmatn`, `noto-arabic`, `iransans`, `yekan-bakh`, `peyda` با ساختار `@font-face` در `client/styles.css`)، جداسازی `pre/code` به LTR، چرخاندن آیکون پیجر |
 | **وبلاگ** | ارجاع فهرست مطالب از `BlogIndexView.astro` به `<CollectionBrowser collection="blog" />` با نوار فیلتر آکاردئونی جمع‌شو (پیش‌فرض باز)، جستجو، دسته‌بندی، برچسب، فیلتر فراصفحه‌ای (`/api/collections/blog/<locale>.json` در کنار `/api/blog-posts/<locale>.json`)، صفحه‌بندی استاتیک، فهرست مطالب خودکار (TOC)، مقالات مرتبط و ناوبری مقالهٔ قبلی/بعدی، دکمهٔ کپی کد، زمان مطالعه و تاریخ به‌روزرسانی، استایل چاپ (`@media print`) |
 | **برندینگ، لوگو، بلوپرینت و DEV Studio** | راه‌اندازی سریع با `site:init --blueprint=corporate\|agency\|portfolio\|medical\|catalog\|legal` و `--logo`، پشتیبانی از لوگوی تصویر/SVG روشن و تیره (`brand.logo`)، ۶ پالت OKLCH آماده و فونت‌های variable نصب‌شده + **استودیوی زندهٔ تم در DEV (`DevThemePreview.astro` با خروجی صفر بایت در بیلد نهایی)** |
@@ -75,7 +75,7 @@
 | **جستجوی فارسی بهینه‌شده** | ایندکس Pagefind با نرمال‌سازی حروف و علائم فارسی (`scripts/index-pagefind.mjs`) + بازسازی نیم‌فاصله، همزه و ارقام در سمت کاربر (`src/libs/search/persian.ts`) + فهرست `/api/search-dev/<locale>.json` به‌عنوان fallback، میان‌بر ⌘K/Ctrl+K |
 | **SEO شرکتی، `/llms.txt` و ریدایرکت** | canonical، hreflang + `x-default`، کارت PNG برنددار زمان بیلد (`/og/[...slug].png.ts`) با شکل‌دهی صحیح حروف RTL، `/llms.txt` برای خزنده‌های هوش مصنوعی، اسکیماهای JSON-LD، ریدایرکت‌های دقیق و Wildcard (`/*` → `:splat` در `dist/_redirects` و `deploy/`) |
 | **۴۰۴** | صفحهٔ locale-aware با تشخیص زبان از پیشوند URL و لینک بازگشت به نسخهٔ زبان پیش‌فرض |
-| **CLI** | ۵۲ فرمان npm و ۳۹ اسکریپت CLI (+ ۴۰ ماژول کمکی در `scripts/lib/` و `scripts/lib/studio/`) برای راه‌اندازی یک‌مرحله‌ای و اعلان‌محور (`client:bootstrap`, `site:init`, `site:apply`, `site:reset`)، سوئیچ حالت مستندات (`mode:client`, `mode:template`, `mode:status`)، استودیوی بصری (`studio`)، تولید کاتالوگ بلوک‌ها (`blocks:catalog`)، گزارش آمادهٔ تحویل پروژه (`handoff:report`)، همگام‌سازی کلیدهای ترجمه (`i18n:sync-keys`)، ساخت/حذف صفحه و مقاله، مدیریت انواع محتوا، تزریق/پاک‌سازی دمو (`starter:seed`)، کنترل معماری (`upstream:check`)، بررسی سلامت (`doctor` / `doctor:handoff`)، خزش لینک و ریدایرکت (`link:check`)، QA مرورگر (`qa:browser`, `qa:lighthouse`) و `preflight` |
+| **CLI** | ۵۳ فرمان npm و ۴۰ اسکریپت CLI (+ ۴۱ ماژول کمکی شامل ۳۴ ماژول در `scripts/lib/` و ۷ ماژول در `scripts/lib/studio/`) برای راه‌اندازی یک‌مرحله‌ای، ویزارد تعاملی و اعلان‌محور (`client:bootstrap`, `site:init`, `site:apply`, `site:wizard`, `site:reset`)، سوئیچ حالت مستندات (`mode:client`, `mode:template`, `mode:status`)، استودیوی بصری (`studio`)، تولید کاتالوگ بلوک‌ها (`blocks:catalog`)، گزارش آمادهٔ تحویل پروژه (`handoff:report`)، همگام‌سازی کلیدهای ترجمه (`i18n:sync-keys`)، ساخت/حذف صفحه و مقاله، مدیریت انواع محتوا، تزریق/پاک‌سازی دمو (`starter:seed`)، کنترل معماری (`upstream:check`)، بررسی سلامت (`doctor` / `doctor:handoff`)، خزش لینک و ریدایرکت (`link:check`)، QA مرورگر (`qa:browser`, `qa:lighthouse`) و `preflight` |
 | **کیفیت و استقرار** | TypeScript strict، `astro check`، تست‌های واحد Vitest و تست مستقیم کامپوننت‌های `.astro` با `AstroContainer`، تست سرتاسری CLI، ممیزی i18n شش‌مرحله‌ای، تست دود روی `dist/`، تست رگرسیون مرورگر Playwright (CLS، بودجهٔ JS، `@axe-core`) و ممیزی Lighthouse (`qa:lighthouse`)، Knip و فایل‌های امنیتی و کش `public/_headers` + خروجی خودکار `deploy/` (`nginx-headers.conf`, `.htaccess-headers`, `nginx-redirects.conf`, `.htaccess-redirects`) |
 | **کارایی** | خروجی کاملاً استاتیک، تصاویر WebP با `srcset` و `loading="lazy"` زیر خط دید، فونت‌های variable خودمیزبان، `transition:persist`، `compressHTML` |
 | **حرکت و اسکرول** | اسکرول نرم با **Lenis** (`setExternalScroll` + `sync`) + موتور **ChronoTrig v6.2.0** (`data-trig` + `data-trig-once="true"`) بدون خواندن چیدمان در فریم اسکرول، پشتیبانی خودکار RTL (`data-trig-direction="start"`/`"end"`)، پلکانی‌سازی گروهی (`data-trig-stagger`) و بهینه‌سازی خودکار GPU با `IntersectionObserver` |
@@ -101,7 +101,7 @@ npm run build         # کامپایل پیام‌ها + ممیزی i18n + بی�
 npm run preview       # پیش‌نمایش خروجی بیلدشده
 ```
 
-> سرور توسعه روی `0.0.0.0:3000` گوش می‌دهد؛ هر دو مقدار از پیکربندی ادغام‌شده (`app.config.json` + `client/config.json`)
+> سرور توسعه روی `0.0.0.0:3000` گوش می‌دهد؛ هر دو مقدار از پیکربندی ادغام‌شده (`app.config.json` ← `client/config.json` ← `client/cms.json`)
 > خوانده می‌شوند، پس سرور و اپ همیشه روی یک پورت هستند.
 >
 > مخزن به‌طور پیش‌فرض در **وضعیت پایهٔ تمیز** قرار دارد تا سریع برای پروژهٔ مشتری آماده شود. برای تست یا دیدن نمونهٔ کامل کافی است `npm run starter:seed` را بزنید و هر زمان خواستید با `npm run starter:seed -- --clean --yes` به پایهٔ تمیز برگردید.
@@ -161,7 +161,7 @@ npx astro dev stop           # توقف سرور
 | `npm run check` | کامپایل پیام‌ها + `astro check` |
 | `npm run check:quick` | حلقهٔ سریع: کامپایل پیام‌ها + `tsc --noEmit` + `vitest run --no-isolate` |
 | `npm run lint` | کامپایل پیام‌ها + `astro check` + `tsc --noEmit` |
-| `npm test` | کامپایل پیام‌ها + `vitest run` (۳۷ فایل، ۳۸۸ تست) |
+| `npm test` | کامپایل پیام‌ها + `vitest run` (۳۷ فایل، ۳۸۹ تست) |
 | `npm run build` | کامپایل پیام‌ها + ممیزی i18n + `astro build` + `node scripts/index-pagefind.mjs` |
 | `npm run preview` | `astro preview` روی خروجی `dist/` |
 | `npm run smoke` | تست دود روی `dist/` |
@@ -176,6 +176,7 @@ npx astro dev stop           # توقف سرور
 | `npm run client:bootstrap` | راه‌اندازی تک‌مرحله‌ای (`site:reset`، `starter:seed`، `site:init`، `.env`، تولید آیکون‌های لوگو و `doctor`) |
 | `npm run site:init` | راه‌اندازی سریع برند، لوگوی `--logo`/`--logo-dark`، بلوپرینت، پالت و ایمیل در `client/config.json` |
 | `npm run site:apply` | اعمال یک‌پارچهٔ مشخصات سایت از فایل JSON (`--spec=<file>`، `--dry-run`, `--skip-assets`, `--json`) |
+| `npm run site:wizard` | ویزارد تعاملی (یا `--yes`) ساخت پروژهٔ مشتری بر پایهٔ presetهای آماده و اجرای `site:apply` |
 | `npm run site:reset` | بازنشانی کامل لایهٔ مشتری (`config.json`, `cms.json`, دارایی‌های برند + `--clean-starter` اختیاری با `--yes`) |
 | `npm run mode:client` / `mode:template` / `mode:status` | جابه‌جایی `AGENTS.md`، `docs/` و مهارت‌های ایجنت بین حالت توسعهٔ تمپلیت و بستهٔ `/docs-client` |
 | `npm run studio` | اجرای سرور مستقل رابط کاربری بصری Dev Studio (در `npm run dev` نیز روی `/__studio/` در دسترس است) |
@@ -203,7 +204,7 @@ npx astro dev stop           # توقف سرور
 | `npm run link:check` | خزش `dist/`، اعتبارسنجی `redirects` و گزارش لینک‌های داخلی شکسته (از جمله `#anchor`) |
 | `npm run qa:browser` | تست چیدمان، بودجهٔ CLS/JS و دسترس‌پذیری Axe WCAG در مرورگر واقعی (Playwright LTR/RTL روی `dist/`) |
 | `npm run qa:lighthouse` | ممیزی کارایی، دسترس‌پذیری و SEO با Lighthouse روی `dist/` |
-| `npm run preflight` | چک کامل پیش از انتشار (`messages:compile` → `upstream:check` → `audit:i18n` → `doctor` → `test` → `build` → `smoke` → `link:check`) |
+| `npm run preflight` | چک کامل پیش از انتشار (`messages:compile` → `blocks:catalog --check` → `content:sync --check` → `upstream:check` → `audit:i18n` → `doctor` → `vitest run` → `build` → `smoke` → `link:check`) |
 | `npm run preflight:full` | اجرای `preflight` + `qa:browser` + `qa:lighthouse` |
 
 ### ساخت برای انتشار
@@ -247,10 +248,10 @@ SITE_URL=https://example.com npm run build
 ├── .npmrc                   # تنظیمات npm/pnpm
 ├── .env.example             # متغیرهای محیطی (SITE_URL, STAGING_NOINDEX, PUBLIC_API_BASE_URL, PUBLIC_CONTACT_API_URL, PUBLIC_NEWSLETTER_API_URL, PUBLIC_WEB3FORMS_KEY, PUBLIC_TURNSTILE_SITE_KEY)
 ├── public/                  # _headers، chronotrig.min.js، favicon، آیکون‌ها، کارت OG پیش‌فرض
-├── scripts/                 # ۳۹ اسکریپت CLI (از جمله handoff-report.mjs و mode-switch.mjs)، بررسی سلامت، sync، تست مرورگر qa:browser/qa:lighthouse، Studio، Pagefind و upstream:check
-│   └── lib/                 # ۴۰ ماژول مشترک (شامل ۷ ماژول در studio/) + studio-ui.html: config, blueprints, merge-messages, locales, locale-mutations,
+├── scripts/                 # ۴۰ اسکریپت CLI (از جمله site-wizard.mjs، handoff-report.mjs و mode-switch.mjs)، بررسی سلامت، sync، تست مرورگر qa:browser/qa:lighthouse، Studio، Pagefind و upstream:check
+│   └── lib/                 # ۴۱ ماژول مشترک (۳۴ ماژول در lib/ + ۷ ماژول در lib/studio/) + studio-ui.html: config, blueprints, merge-messages, locales, locale-mutations,
 │                            # frontmatter, image-reference, content-stub, slug, validate, content-types, redirects, site-apply, studio/*, ...
-├── .github/workflows/ci.yml # CI: audit → lint → test → audit:i18n → upstream:check → doctor → build → smoke → link:check → qa:browser → qa:lighthouse → knip → verify:cli
+├── .github/workflows/ci.yml # CI: audit → lint → test → audit:i18n → blocks:catalog --check → content:sync --check → upstream:check → doctor → build → smoke → link:check → qa:browser → qa:lighthouse → knip → verify:cli
 ├── .agents/skills/         # مهارت عملیاتی برای عامل‌های AI
 │   └── astro-i18n-starter/  # SKILL.md + references/
 ├── docs/                    # مستندات مخصوص ایجنت هوش مصنوعی (`BLOCKS-API.md`, `PLAYBOOKS.md`)
@@ -258,7 +259,7 @@ SITE_URL=https://example.com npm run build
 ├── docs-human/              # مستندات راهنمای انسان و تاریخچهٔ پروژه (`GUIDE-FA.md`, `GUIDE-HOMEPAGE-FA.md`, `CONTENT-TYPES-FA.md`, `STUDIO-GUIDE-FA.md`, `ChronoTrig-GUIDE.en.md`, `TEMPLATE-AUDIT-FA.md`, `PRD.md`, `SPIKE_RESULTS.md`)
 └── src/
     ├── assets/hero/hero-0.jpg  # عکس مشترک هیرو (پس‌زمینهٔ پیش‌فرض)
-    ├── components/          # کامپوننت‌های هسته (`SectionComposer`, `CollectionBrowser`, `NavMenu`, `SiteTopBanner`, `QuickContactWidget`, `AnalyticsScripts`, `DevThemePreview` فقط در DEV، `TopLoadingBar`)، ۳۵ پریمیتیو ui/
+    ├── components/          # کامپوننت‌های هسته (`SectionComposer`, `CollectionBrowser`, `NavMenu`, `SiteTopBanner`, `QuickContactWidget`, `AnalyticsScripts`, `DevThemePreview` فقط در DEV، `TopLoadingBar`)، ۳۵ پریمیتیو ui/ (+ ۳ کامپوننت کمکی فرم/تصویر؛ ۳۸ فایل در ui/)
     │                        # و ۲۹ بلوک سکشن (۷ هیرو + ۲۲ سکشن محتوا) به‌همراه ۴ بلوک تعاملی/حرکتی (BentoGrid, LatestPostsCarousel, SwipeableTabs, TestimonialMarquee)
     ├── content/
     │   ├── pages/<گروه>/    # صفحات ایستا: <locale>.mdx + <گروه>.png
@@ -550,29 +551,36 @@ npm run site:init -- \
   "extends": "astro/tsconfigs/strict",
   "compilerOptions": {
     "types": ["node"],
-    "paths": { "@/*": ["./src/*"] }
+    "paths": {
+      "@/*": ["./src/*"],
+      "@client/*": ["./client/*"]
+    }
   },
-  "include": [".astro/types.d.ts", "**/*"],
-  "exclude": ["dist"]
+  "include": [".astro/types.d.ts", "**/*", "public/chronotrig.min.js"],
+  "exclude": ["dist", ".paraglide-work", "starter-kit"]
 }
 ```
 
 - `astro/tsconfigs/strict` حالت سخت‌گیرانهٔ TypeScript را روشن می‌کند.
-- alias `@/*` → `src/*` است و همان مسیر در `astro.config.mjs` و `vitest.config.ts`
-  هم تعریف شده، تا مسیرها در همه‌جا یکی باشند.
-- در Vitest ماژول `astro:content` با `src/test/astro-content-mock.ts` جایگزین
-  می‌شود تا تست‌های واحد بدون بیلد Astro اجرا شوند:
+- aliasهای `@/*` → `src/*` و `@client/*` → `client/*` در `astro.config.mjs` و `vitest.config.ts` نیز تعریف شده‌اند تا مسیرها در همه‌جا یکسان باشند.
+- Vitest تست‌ها را به دو پروژه تقسیم می‌کند: پروژهٔ `unit` (`*.test.ts`) که در آن `astro:content` به `src/test/astro-content-mock.ts` نگاشت می‌شود تا تست‌های واحد سریع و بدون بیلد Astro اجرا شوند، و پروژهٔ `astro` (`*.astro.test.ts`) که با `getViteConfig` و `AstroContainer` کامپوننت‌های واقعی `.astro` را رندر و بررسی می‌کند:
 
 `vitest.config.ts`:
 
 ```ts
-resolve: {
-  alias: {
-    '@': path.resolve(__dirname, './src'),
-    'astro:content': path.resolve(__dirname, './src/test/astro-content-mock.ts'),
+projects: [
+  {
+    resolve: {
+      alias: {
+        '@': path.resolve(__dirname, './src'),
+        '@client': path.resolve(__dirname, './client'),
+        'astro:content': path.resolve(__dirname, './src/test/astro-content-mock.ts'),
+      },
+    },
+    test: { name: 'unit', environment: 'node', include: ['src/**/*.test.ts'], exclude: ['src/**/*.astro.test.ts', 'node_modules/**'] },
   },
-},
-test: { environment: 'node' },
+  { /* پروژهٔ `astro` با `getViteConfig` برای `src/**/*.astro.test.ts` */ },
+]
 ```
 
 ---
@@ -694,10 +702,12 @@ npm run content:new projects atlas -- --title="Atlas" --publish
 | `categories` | string[] | — | پیش‌فرض `[]`؛ کلیدها فقط `a-z0-9` با خط تیرهٔ تک |
 | `tags` | string[] | — | همان قاعده |
 | `draft` | boolean | — | پیش‌فرض `false`؛ `true` یعنی منتشر نمی‌شود |
+| `noindex` | boolean | — | پیش‌فرض `false`؛ با `true` مسیر ساخته می‌شود اما متا `noindex, nofollow` می‌گیرد و از `sitemap.xml`، `/llms.txt`، فید Atom و جستجوی Pagefind حذف می‌شود |
 | `hero` | `'none' \| 'minimal' \| 'default'` | — (فقط `pages`) | پیش‌فرض `'none'` (بدون هیروی تحمیلی)؛ `'minimal'` = هدر تایپوگرافیک `PageHeader.astro`؛ `'default'` = بنر اتمسفریک `PageHero.astro` |
 | `container` | `'canvas' \| 'contained' \| 'prose'` | — (فقط `pages`) | پیش‌فرض `'canvas'` (تمام‌عرض آزاد)؛ `'contained'` = ظرف استاندارد `1280px` (`.layout-container` + `.prose-wide`)؛ `'prose'` = ستون خوانایی `72ch`. از نام `layout` استفاده نمی‌شود چون در `@astrojs/mdx` رزرو شده است |
 | `flushTop` | boolean | — (فقط `pages`) | پیش‌فرض `false`؛ در حالت `hero: 'none'` فاصلهٔ بالای `<main>` را برمی‌دارد تا بخش سفارشی زیر هدر شیشه‌ای قرار گیرد |
-| `template` | string (اختیاری) | — (فقط `pages`) | واگذاری رندر صفحه به یک نمای اختصاصی `.astro` ثبت‌شده در `CLIENT_PAGE_TEMPLATES` (`client/templates/index.ts`) یا `src/views/pages/` |
+| `template` | string (اختیاری) | — | واگذاری رندر به یک نمای اختصاصی `.astro` ثبت‌شده در `CLIENT_PAGE_TEMPLATES` / `CLIENT_COLLECTION_TEMPLATES` (`client/templates/index.ts`) یا `src/views/` |
+| `sections` | `Array<{ block, props }>` (اختیاری) | — (فقط `pages`) | آرایهٔ اعلان‌محور بلوک‌های سکشن که توسط `SectionComposer.astro` رندر می‌شوند |
 
 \* برای صفحهٔ `home` اسلاگ خالی مجاز است.
 
@@ -1231,7 +1241,7 @@ ar: { dir: 'rtl', htmlLang: 'ar', name: 'العربية', fontFamily: 'var(--fon
 این قاعده دوطرفه کار می‌کند: یک پاراگراف لاتین (`lang="en"`) داخل صفحهٔ فارسی
 فونت لاتین می‌گیرد، و یک نقل‌قول فارسی (`lang="fa"`) داخل صفحهٔ انگلیسی فونت فارسی.
 
-فونت‌های بازمتن **variable** و خودمیزبان‌اند (`@fontsource-variable/vazirmatn`، `@fontsource-variable/noto-sans-arabic` و ۵ فونت لاتین `jakarta`, `manrope`, `outfit`, `dm-sans`, `fraunces`). همچنین برای پروژه‌های ایرانی، پیش‌تنظیم‌های آمادهٔ `iransans`، `yekan-bakh` و `peyda` در `theme-presets.json` تعریف شده‌اند و بلوک آمادهٔ `@font-face` آن‌ها برای قرار دادن فایل‌های `.woff2` در `public/fonts/` درون `client/styles.css` قرار دارد.
+فونت‌های بازمتن **variable** و خودمیزبان‌اند (`@fontsource-variable/vazirmatn`، `@fontsource-variable/noto-sans-arabic` و ۵ فونت لاتین `jakarta`, `manrope`, `outfit`, `dm-sans`, `fraunces`). همچنین برای پروژه‌های ایرانی، پیش‌تنظیم‌های آمادهٔ `iransans`، `yekan-bakh` و `peyda` در `theme-presets.json` تعریف شده‌اند و بلوک آمادهٔ `@font-face` آن‌ها برای قرار دادن فایل‌های `.woff2` در `public/fonts/` درون `client/styles.css` قرار دارد (`npm run doctor` و استودیو وضعیت فعال‌سازی `@font-face` و وجود فایل‌های `.woff2` آن‌ها را به‌طور خودکار بررسی می‌کنند).
 
 ### جداسازی کد
 
@@ -1685,6 +1695,7 @@ export interface NavigationSlots {
   - **ستون ۲ (صفحات / Pages)**: دقیقاً از `CLIENT_PAGE_ITEMS` (`client/navigation.ts`) ساخته می‌شود، پس افزودن/حذف صفحه در فوتر هم اثر می‌کند. خانه تنها لینکی است که حتی بدون صفحهٔ خانهٔ همان زبان (با `getHomeHref`) زنده می‌ماند.
   - **ستون ۳ (منابع / Resources)**: فقط یک لینک برای هر نوع محتوای قابل‌ناوبری (`getContentTypeNavItems`: وبلاگ، پروژه‌ها). لنگرهای `#rtl`/`#design` و «نمای کلی» متعلق به منوی هدر/کشو هستند، نه فوتر. هیچ لینک خارجی/قالبی در فوتر نیست.
   - **ستون ۴ (شرکت / Company)**: شبکه‌های اجتماعی `social.github`، `social.twitter`، `social.linkedin`، `social.instagram` و `social.telegram` از پیکربندی ادغام‌شده؛ هر کدام فقط وقتی مقدار داشته باشند. ستون خالی کلاً حذف می‌شود.
+  - علاوه بر ستون‌های پیش‌فرض بالا و توابع `client/navigation.ts`، با `ui.navigation.slots.footer` و `slots.footerMode` (`'append'` یا `'replace'`) در `client/config.json` می‌توانید منوهای درختی سفارشی را مستقیماً به فوتر اضافه یا جایگزین ستون‌های پیش‌فرض کنید.
 - **نوار پایین فوتر (Bottom Bar)**:
   - درج سال کپی‌رایت خودکار با تقویم هجری شمسی برای فارسی (`formatYear(currentYear, locale)`) و متن همه‌حقوق محفوظ است (`common_all_rights_reserved`).
   - پیوندهای حقوقی ثانویه (`legalNav`) شامل حریم خصوصی (`footer_legal_privacy`) و شرایط استفاده (`footer_legal_terms`) که از `getClientLegalNavigation()` در `client/navigation.ts` خوانده می‌شوند و بدون صفحهٔ هدفِ منتشرشده لینک مرده نمی‌سازند.
@@ -2001,13 +2012,13 @@ canonical و `hreflang` آن روی زبان پیش‌فرض (`/`) می‌مان
 ```bash
 npm run upstream:check # بررسی جداسازی لایهٔ هسته و client/
 npm run lint           # کامپایل پیام‌ها + astro check + tsc --noEmit
-npm test               # ۳۷ فایل تست واحد Vitest (۳۸۵ تست)
+npm test               # ۳۷ فایل تست (۳۹۲ تست Vitest در دو پروژهٔ unit و astro)
 npm run audit:i18n
 npm run doctor:handoff # گیت سخت‌گیرانهٔ پیش از تحویل به مشتری
 SITE_URL=https://example.com npm run build
 npm run smoke          # تست دود روی dist/
 npm run link:check     # خزش dist/، اعتبارسنجی redirects و گزارش لینک‌های شکسته
-npm run qa:browser     # تست مرورگر واقعی Playwright (CLS/JS، @axe-core/playwright WCAG، کشو، جستجو، گالری)
+npm run qa:browser     # تست مرورگر واقعی Playwright (CLS/JS، @axe-core/playwright WCAG، کشو، جستجو، گالری؛ یا `-- --quick` برای بررسی سریع صفحه اصلی)
 npm run qa:lighthouse  # ممیزی کارایی، دسترس‌پذیری و SEO با Lighthouse روی dist/
 npm run knip
 npm run verify:cli     # تست سرتاسری گردش‌کارهای CLI
@@ -2035,7 +2046,7 @@ npm run verify:cli     # تست سرتاسری گردش‌کارهای CLI
 | `src/libs/content/seo.test.ts` | متاتگ‌های سئو، canonical، hreflang و OG برای صفحات و مجموعه‌ها |
 | `src/libs/content/scripts.test.ts` | توابع فرانت‌متر، CLI helperها، پارسر زبان |
 | `src/libs/content/agent-tooling.test.ts` | کاتالوگ بلوک‌ها، هم‌خوانی `SectionComposer`، همگام‌سازی کلیدهای i18n و `site:apply` |
-| `src/libs/content/studio.test.ts` | API و UI استودیوی بصری (`/__studio/`)، احراز CSRF/Origin، پاک‌سازی SVG و اعمال تنظیمات |
+| `src/libs/content/studio.test.ts` | API و UI استودیوی بصری (`/__studio/`)، احراز CSRF/Origin، اعتبارسنجی دقیق فیلدها و `business.geo`، پاک‌سازی SVG و اعمال تنظیمات |
 | `src/libs/config/app.test.ts` | اعتبارسنجی ادغام سه‌لایه (`app.config.json` ← `client/config.json` ← `client/cms.json`) و `sanitizeCmsConfig()`، آنالیتیکس و بنر زمان‌بندی‌شده |
 | `src/libs/config/schedule.test.ts` | منطق بازهٔ زمانی `startsAt`/`endsAt` و زمان‌بندی بنرها |
 | `src/libs/config/theme.test.ts` | پالت‌های OKLCH، رنگ‌های hex سفارشی، ۵ پیش‌تنظیم فونت RTL و کنتراست AA |
@@ -2052,11 +2063,10 @@ npm run verify:cli     # تست سرتاسری گردش‌کارهای CLI
 | `src/libs/ui/contact.test.ts` | منطق ویجت تماس سریع (`QuickContactWidget`)، لینک‌های تلگرام/واتساپ/تلفن و پنهان‌سازی هوشمند |
 | `src/components/TopLoadingBar.test.ts` | پیشرفت یکنواخت، محو شدن و ریست سریع نوار بارگذاری بالای صفحه (`#nprogress`)، جداسازی View Transitions و حالت `data-motion="reduced"` |
 | `src/libs/ui/icons.test.ts` | یکتایی و kebab-case بودن `SITE_ICONS` (۶۹ آیکون هسته)، `resolveIconName`، آیکون‌های جهت‌دار RTL و پوشش آیکون‌های ناوبری |
-| `src/libs/ui/blocks.test.ts` | ۶۴ بلوک آماده (۲۹ بلوک سکشن شامل ۷ هیرو + ۳۵ پریمیتیو رابط در `src/components/ui/`)؛ خواص منطقی، نبود `<svg>` خام، کلیدهای Paraglide و توکن‌های معنایی |
+| `src/libs/ui/blocks.test.ts` | ۶۴ بلوک آماده (۲۹ بلوک سکشن شامل ۷ هیرو + ۲۲ سکشن محتوا و ۳۵ پریمیتیو رابط در `src/components/ui/`؛ به‌همراه ۳ کامپوننت کمکی فرم/تصویر در `ui/`)؛ خواص منطقی، نبود `<svg>` خام، کلیدهای Paraglide و توکن‌های معنایی |
 
-> **۳۷ فایل تست واحد (۳۸۵ تست).** ماژول `astro:content` در Vitest با
-> `src/test/astro-content-mock.ts` جایگزین می‌شود، پس تست‌های واحد بدون بیلد
-> Astro و بدون دست‌زدن به فایل‌های محتوا اجرا می‌شوند.
+> **۳۷ فایل تست (۳۸۹ تست در پروژه‌های `unit` و `astro`).** در پروژهٔ `unit`، ماژول `astro:content` با
+> `src/test/astro-content-mock.ts` جایگزین می‌شود و در پروژهٔ `astro` کامپوننت‌های واقعی با `AstroContainer` رندر می‌شوند.
 
 ### ممیزی i18n — ۶ بخش
 
@@ -2069,7 +2079,7 @@ npm run verify:cli     # تست سرتاسری گردش‌کارهای CLI
 | ۵. اسکنر متن هاردکد | هشدار دربارهٔ رشته‌های ترجمه‌نشده در قالب‌ها (هشدار، نه خطا) |
 | ۶. نگهبان RTL | نبود کلاس جهت‌دار فیزیکی (`ml-`, `pr-`, `text-left`, `left/right`) و بردارهای فیزیکی انیمیشن |
 
-خروجی واقعی روی وضعیت فعلی مخزن: ۲ زبان (`en`, `fa`)، ۶۵۲ کلید پایه در فرهنگ‌های هسته (۶۷۳ کلید پس از ادغام با `client/messages/`) با placeholder یکسان، بدون برخورد مسیر و صفر تخلف RTL.
+خروجی واقعی روی وضعیت فعلی مخزن: ۲ زبان (`en`, `fa`)، ۶۵۳ کلید پایه در فرهنگ‌های هسته (۶۷۴ کلید پس از ادغام با `client/messages/`) با placeholder یکسان، بدون برخورد مسیر و صفر تخلف RTL.
 
 ### تست دود — ۷ بخش روی `dist/`
 
@@ -2100,7 +2110,7 @@ npm run verify:cli     # تست سرتاسری گردش‌کارهای CLI
 - Node 22 + Bun با نصب تکرارپذیر (`bun install --frozen-lockfile`) و ممیزی امنیتی (`bun audit`)
 - `SITE_URL: https://example.com` به‌عنوان env
 - `timeout-minutes: 15`
-- ترتیب: `lint` → `test` → `audit:i18n` → `upstream:check` → `doctor` → `build` → `smoke` → `link:check` → `qa:browser` → `qa:lighthouse` → `knip` → `verify:cli`
+- ترتیب: `lint` → `test` → `audit:i18n` → `blocks:catalog --check` → `content:sync --check` → `upstream:check` → `doctor` → `build` → `smoke` → `link:check` → `qa:browser` → `qa:lighthouse` → `knip` → `verify:cli`
 
 ---
 
@@ -2262,7 +2272,7 @@ dist/
 | `npm run check` | `astro check` |
 | `npm run check:quick` | کامپایل پیام‌ها + `tsc --noEmit` + `vitest run --no-isolate` |
 | `npm run lint` | کامپایل پیام‌ها + astro check + tsc |
-| `npm test` | تست‌های Vitest (۳۷ فایل، ۳۸۸ تست) |
+| `npm test` | تست‌های Vitest (۳۷ فایل، ۳۸۹ تست) |
 | `npm run build` | بیلد تولیدی + Pagefind |
 | `npm run preview` | پیش‌نمایش خروجی |
 | `npm run smoke` | تست دود روی `dist/` |
@@ -2277,6 +2287,7 @@ dist/
 | `npm run client:bootstrap` | راه‌اندازی یک‌مرحله‌ای مشتری (`site:reset`/`starter:seed` + `site:init` + `.env` + آیکون‌های لوگو + `doctor`) |
 | `npm run site:init` | راه‌اندازی سریع برند، لوگوی `--logo`، `--blueprint` صنعتی، اطلاعات `LocalBusiness`/`--geo`، پالت و ایمیل در `client/config.json` |
 | `npm run site:apply` | اعمال یک‌بارهٔ فایل مشخصات JSON روی سایت (`--spec=<file>`) |
+| `npm run site:wizard` | ویزارد تعاملی (یا `--yes`) برای انتخاب preset و اعمال `site:apply` |
 | `npm run site:reset` | بازنشانی لایهٔ مشتری (`--yes`، `--clean-starter` و `--clean-aistudio`) |
 | `npm run mode:client` / `mode:template` / `mode:status` | جابه‌جایی مستندات و مهارت‌ها بین حالت توسعهٔ تمپلیت و بستهٔ ساخت سایت مشتری (`/docs-client`) |
 | `npm run studio` | اجرای سرور مستقل رابط کاربری Dev Studio (در `dev` روی `/__studio/`) |
@@ -2319,7 +2330,7 @@ dist/
 
 ### `block_*` (۴۳۳ کلید) و `doc_*` (۱۲ کلید)
 
-- `block_*`: متن‌های بومی‌پیش‌فرض ۶۴ بلوک آماده (۲۹ بلوک سکشن شامل ۷ هیرو و ۲۲ سکشن محتوا + ۳۵ پریمیتیو رابط در `src/components/ui/`) به‌همراه ۴ بلوک تعاملی/حرکتی (`LandingHeroSplit`، `PricingSection`، `ProductShowcaseGrid`، `TestimonialGrid`، `FaqAccordion`، `ContactSplitSection`، `SwipeableTabs`، `ParallaxSection` و…).
+- `block_*`: متن‌های بومی‌پیش‌فرض ۶۴ بلوک آماده (۲۹ بلوک سکشن شامل ۷ هیرو و ۲۲ سکشن محتوا + ۳۵ پریمیتیو رابط در `src/components/ui/` در کنار ۳ کامپوننت کمکی فرم/تصویر) به‌همراه ۴ بلوک تعاملی/حرکتی و `SectionComposer` (`LandingHeroSplit`، `PricingSection`، `ProductShowcaseGrid`، `TestimonialGrid`، `FaqAccordion`، `ContactSplitSection`، `SwipeableTabs`، `ParallaxSection` و…).
 - `doc_*`: برچسب‌های مستندسازی درون‌خطی برای `ComponentDoc.astro`.
 
 ### `common_*` (۲۵ کلید)

@@ -16,11 +16,10 @@ import path from 'node:path';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { VALID_BLUEPRINTS } from './lib/blueprints.mjs';
+import { inspectCommercialRtlFontSetup } from './lib/brand-fonts.mjs';
 import { readLocaleConfig } from './lib/locales.mjs';
 import { applySiteSpec, validateSiteSpec } from './lib/site-apply.mjs';
 import { listSpecExamples, resolveSpecExampleOrFile } from './lib/spec-examples.mjs';
-
-const defaultRootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 function loadThemePresets(rootDir) {
   const target = path.join(rootDir, 'src', 'libs', 'config', 'theme-presets.json');
@@ -35,7 +34,10 @@ export function buildWizardSpecFromChoices({
   description = '',
   contactEmail = '',
   author = '',
+  robotsPolicy = '',
   preset = '',
+  fontPreset = '',
+  rtlFontPreset = '',
   defaultLocale = '',
   solo = false,
   allowDraft = false,
@@ -58,9 +60,15 @@ export function buildWizardSpecFromChoices({
   if (description) spec.site.description = description;
   if (contactEmail !== '') spec.site.contactEmail = contactEmail;
   if (author) spec.site.author = author;
+  if (robotsPolicy) spec.site.robotsPolicy = robotsPolicy;
 
-  if (preset) {
-    spec.brand = { ...(spec.brand ?? {}), preset };
+  if (preset || fontPreset || rtlFontPreset) {
+    spec.brand = {
+      ...(spec.brand ?? {}),
+      ...(preset ? { preset } : {}),
+      ...(fontPreset ? { fontPreset } : {}),
+      ...(rtlFontPreset ? { rtlFontPreset } : {}),
+    };
   }
 
   if (defaultLocale || solo || allowDraft) {
@@ -99,7 +107,10 @@ function parseWizardArgs(argv) {
     else if (key === 'desc' || key === 'description') opts.description = val;
     else if (key === 'email') opts.contactEmail = val;
     else if (key === 'author') opts.author = val;
+    else if (key === 'robots-policy') opts.robotsPolicy = val;
     else if (key === 'preset') opts.preset = val;
+    else if (key === 'font' || key === 'font-preset') opts.fontPreset = val;
+    else if (key === 'rtl-font' || key === 'rtl-font-preset') opts.rtlFontPreset = val;
     else if (key === 'default-locale') opts.defaultLocale = val;
     else if (key === 'write-spec') opts.writeSpec = val;
   }
@@ -138,7 +149,10 @@ Options:
   --email="<email>"          Override site.contactEmail
   --author="<Author>"        Override site.author
   --desc="<Description>"     Override site.description
+  --robots-policy=<mode>     Set site.robotsPolicy (index|staging-noindex)
   --preset=<palette>         Override brand.preset
+  --font=<latinFont>         Override brand.fontPreset
+  --rtl-font=<rtlFont>       Override brand.rtlFontPreset (vazirmatn|noto-arabic|iransans|yekan-bakh|peyda)
   --default-locale=<code>    Set default locale (e.g. en, fa)
   --solo / --single-lang     Enable single-language mode
   --allow-draft              Allow switching default locale to a draft home page
@@ -173,6 +187,7 @@ Options:
   const localeConfig = readLocaleConfig(rootDir);
   const themePresets = loadThemePresets(rootDir);
   const validPalettes = Object.keys(themePresets.palettes || {});
+  const validRtlFonts = Object.keys(themePresets.rtlFonts || {});
 
   let baseSpec = null;
   let chosenSourceLabel = 'custom';
@@ -182,7 +197,10 @@ Options:
   let description = opts.description || '';
   let contactEmail = opts.contactEmail ?? '';
   let author = opts.author || '';
+  let robotsPolicy = opts.robotsPolicy || '';
   let preset = opts.preset || '';
+  let fontPreset = opts.fontPreset || '';
+  let rtlFontPreset = opts.rtlFontPreset || '';
   let defaultLocale = opts.defaultLocale || localeConfig.defaultLocale || 'en';
   let solo = Boolean(opts.solo);
   let dryRun = Boolean(opts.dryRun);
@@ -245,6 +263,10 @@ Options:
         `Brand Palette (${validPalettes.join('/')})`,
         preset || baseSpec?.brand?.preset || 'indigo'
       );
+      rtlFontPreset = await ask(
+        `RTL Font Preset (${validRtlFonts.join('/')})`,
+        rtlFontPreset || baseSpec?.brand?.rtlFontPreset || 'vazirmatn'
+      );
       defaultLocale = await ask(
         `Default Locale (${localeConfig.locales.join('/')})`,
         defaultLocale
@@ -269,7 +291,10 @@ Options:
     description,
     contactEmail,
     author,
+    robotsPolicy,
     preset,
+    fontPreset,
+    rtlFontPreset,
     defaultLocale,
     solo,
     allowDraft: opts.allowDraft,
@@ -300,6 +325,12 @@ Options:
   console.log(`   - Pages affected: ${result.pages.length}`);
   console.log(`   - Collection entries affected: ${result.entries.length}`);
   console.log(`   - Default locale: ${result.locale.defaultLocale} (${result.locale.locales.join(', ')})`);
+  const rtlFontCheck = inspectCommercialRtlFontSetup(rootDir, finalSpec.brand?.rtlFontPreset);
+  if (rtlFontCheck.isCommercial && !rtlFontCheck.ok) {
+    console.log(
+      `   Note: Commercial RTL font "${rtlFontCheck.preset}" (${rtlFontCheck.label}) requires placing licensed .woff2 files in public/fonts/ and uncommenting @font-face in client/styles.css.`
+    );
+  }
   if (!dryRun) {
     console.log('   Next: run `npm run studio` to refine content or `npm run check:quick && npm run build`.');
   }

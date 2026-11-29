@@ -24,6 +24,7 @@ import {
   coreConfigPathFor,
   mergeLayeredConfig,
 } from './lib/config.mjs';
+import { inspectCommercialRtlFontSetup } from './lib/brand-fonts.mjs';
 import { validateRedirects } from './lib/redirects.mjs';
 import { localeConfigPathFor, readLocaleConfig } from './lib/locales.mjs';
 import {
@@ -295,6 +296,25 @@ if (appConfig) {
         `Unknown brand.rtlFontPreset "${brand.rtlFontPreset}".`,
         `Use one of: ${Object.keys(themePresets.rtlFonts).join(', ')}.`
       );
+    } else if (brand.rtlFontPreset) {
+      const commercialFont = inspectCommercialRtlFontSetup(rootDir, brand.rtlFontPreset);
+      if (commercialFont.isCommercial) {
+        if (!commercialFont.hasFontFace) {
+          add(
+            'warn',
+            `brand.rtlFontPreset is "${brand.rtlFontPreset}" (${commercialFont.label}), which has no active @font-face rule in client/styles.css (currently falling back to Vazirmatn).`,
+            'Place licensed .woff2 files in public/fonts/ and uncomment the matching @font-face rule in client/styles.css.'
+          );
+        } else if (commercialFont.missingFiles.length > 0) {
+          add(
+            'error',
+            `Active @font-face for "${brand.rtlFontPreset}" in client/styles.css references missing file(s): ${commercialFont.missingFiles.join(', ')}.`,
+            'Place the missing .woff2 font file(s) under public/ or fix the url(...) paths in client/styles.css.'
+          );
+        } else {
+          add('ok', `Commercial RTL font "${brand.rtlFontPreset}" (${commercialFont.label}) is configured with valid font assets.`);
+        }
+      }
     }
     if (brand.socialCardMode && !VALID_SOCIAL_CARD_MODES.has(brand.socialCardMode)) {
       add(

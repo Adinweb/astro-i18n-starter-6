@@ -1267,7 +1267,96 @@ describe('site-init.mjs LocalBusiness/Geo flags & site-reset.mjs --clean-aistudi
     });
     expect(fs.readFileSync(customHook, 'utf-8')).not.toContain('Dirty hook');
   });
+
+  it('inspects commercial RTL font @font-face setup, flags missing assets in doctor.mjs, and enforces extended site-apply.mjs bounds', async () => {
+    const { execFileSync } = await import('node:child_process');
+    const { inspectCommercialRtlFontSetup } = await import('../../../scripts/lib/brand-fonts.mjs');
+    const { validateSiteSpec } = await import('../../../scripts/lib/site-apply.mjs');
+
+    // 1. Open-source built-in presets pass without local @font-face checks
+    expect(inspectCommercialRtlFontSetup(sandboxDir, 'vazirmatn')).toEqual({
+      isCommercial: false,
+      preset: 'vazirmatn',
+      label: '',
+      hasFontFace: true,
+      missingFiles: [],
+      ok: true,
+    });
+
+    // 2. Default commented scaffolding in client/styles.css warns when commercial preset is selected
+    const commentedCheck = inspectCommercialRtlFontSetup(sandboxDir, 'iransans');
+    expect(commentedCheck.isCommercial).toBe(true);
+    expect(commentedCheck.hasFontFace).toBe(false);
+    expect(commentedCheck.ok).toBe(false);
+
+    // 3. Uncommented @font-face without font file detects missing local asset path
+    const stylesPath = path.join(sandboxDir, 'client', 'styles.css');
+    fs.writeFileSync(
+      stylesPath,
+      `@font-face {\n  font-family: 'IRANSansX';\n  src: url('/fonts/IRANSansXVF.woff2') format('woff2');\n  font-display: swap;\n}\n`,
+      'utf-8'
+    );
+    const missingAssetCheck = inspectCommercialRtlFontSetup(sandboxDir, 'iransans');
+    expect(missingAssetCheck.hasFontFace).toBe(true);
+    expect(missingAssetCheck.missingFiles).toEqual(['/fonts/IRANSansXVF.woff2']);
+    expect(missingAssetCheck.ok).toBe(false);
+
+    // doctor.mjs --json flags the missing local commercial font file as an error
+    const cfgPath = path.join(sandboxDir, 'client', 'config.json');
+    const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf-8'));
+    cfg.brand = { ...(cfg.brand || {}), rtlFontPreset: 'iransans' };
+    fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2));
+
+    let doctorRes: { ok?: boolean; findings?: Array<{ level: string; title: string }> } = {};
+    try {
+      execFileSync(process.execPath, [path.join(sandboxDir, 'scripts', 'doctor.mjs'), '--json'], {
+        cwd: sandboxDir,
+        encoding: 'utf-8',
+      });
+    } catch (err: any) {
+      doctorRes = JSON.parse(err.stdout || '{}');
+    }
+    expect(doctorRes.ok).toBe(false);
+    expect(
+      doctorRes.findings?.some((f) => f.level === 'error' && f.title.includes('IRANSansX'))
+    ).toBe(true);
+
+    // 4. Placing the referenced .woff2 file inside public/fonts/ passes both inspector and doctor
+    fs.mkdirSync(path.join(sandboxDir, 'public', 'fonts'), { recursive: true });
+    fs.writeFileSync(path.join(sandboxDir, 'public', 'fonts', 'IRANSansXVF.woff2'), 'dummy-woff2');
+    const okCheck = inspectCommercialRtlFontSetup(sandboxDir, 'iransans');
+    expect(okCheck.ok).toBe(true);
+    expect(okCheck.missingFiles).toEqual([]);
+
+    // 5. validateSiteSpec enforces bounds on cookies, api, navbar, motion, topBanner, and quickContact
+    const invalidErrors = validateSiteSpec(
+      {
+        cookies: { expirationDays: 999, consentVersion: 0 },
+        api: { provider: 'unknown', timeoutMs: 200 },
+        ui: {
+          navbar: { initialTopOffset: -5 },
+          motion: { revealDurationMs: 50, smoothScrollLerp: 1.5 },
+          topBanner: {
+            heightPx: 10,
+            dismissMode: 'never',
+            startsAt: '2026-05-10',
+            endsAt: '2026-05-01',
+            items: [{ id: 'bad', ctaHref: 'javascript:alert(1)' }],
+          },
+          quickContact: { channels: ['phone', 'icq'] },
+        },
+      },
+      { rootDir: sandboxDir }
+    );
+    expect(invalidErrors.length).toBeGreaterThanOrEqual(8);
+    expect(invalidErrors.some((e: string) => e.includes('cookies.expirationDays'))).toBe(true);
+    expect(invalidErrors.some((e: string) => e.includes('api.timeoutMs'))).toBe(true);
+    expect(invalidErrors.some((e: string) => e.includes('ui.motion.revealDurationMs'))).toBe(true);
+    expect(invalidErrors.some((e: string) => e.includes('ui.topBanner.heightPx'))).toBe(true);
+    expect(invalidErrors.some((e: string) => e.includes('ui.quickContact.channels'))).toBe(true);
+  }, 20000);
 });
+
 
 
 

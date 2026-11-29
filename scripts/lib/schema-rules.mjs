@@ -27,6 +27,8 @@ export const GTM_ID_RE = /^GTM-[A-Z0-9]{4,16}$/i;
 export const CLARITY_ID_RE = /^[a-z0-9]{6,20}$/i;
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const COOKIE_KEY_RE = /^[a-zA-Z0-9_-]+$/;
+export const CSS_TIMING_FN_RE = /^[^;\n{}]+$/;
+export const HOSTNAME_RE = /^[^\s/]+$/;
 
 export const PLACEHOLDER_SOCIAL_URL_PATTERN =
   /(?:example\.com|(?:github|twitter|x|instagram|linkedin|youtube|facebook)\.com(?:\/in)?\/?$|t\.me\/?$|your[-_]?handle|username)/i;
@@ -288,3 +290,87 @@ export function collectHttpUrlError(raw, label, errors, { allowRelative = false 
     );
   }
 }
+
+// ------------------------------------------------------------ numeric bounds ---
+
+export const CONFIG_NUMERIC_BOUNDS = /** @type {const} */ ({
+  navbar: {
+    initialTopOffset: { min: 0, max: 400 },
+    stickyScrollThreshold: { min: 0, max: 2000 },
+    stickyTopOffset: { min: 0, max: 400 },
+    manualBannerOffset: { min: 0, max: 600 },
+  },
+  topBanner: {
+    heightPx: { min: 24, max: 160, int: true },
+    dismissTtlDays: { min: 1, max: 365, int: true },
+    dismissVersion: { min: 1, int: true },
+  },
+  motion: {
+    revealDelayMs: { min: 0, max: 5000 },
+    revealDurationMs: { min: 100, max: 5000 },
+    revealDistancePx: { min: 0, max: 240 },
+    revealSmallDistancePx: { min: 0, max: 120 },
+    staggerStepMs: { min: 0, max: 1000 },
+    smoothScrollLerp: { min: 0.02, max: 1 },
+  },
+  cookies: {
+    expirationDays: { min: 1, max: 400, int: true },
+    consentVersion: { min: 1, int: true },
+  },
+  api: {
+    timeoutMs: { min: 1000, max: 60000, int: true },
+  },
+  server: {
+    port: { min: 1, max: 65535, int: true },
+  },
+  businessGeo: {
+    lat: { min: -90, max: 90 },
+    lng: { min: -180, max: 180 },
+  },
+  contentCard: {
+    badgeLimit: { min: 0, max: 10, int: true },
+  },
+});
+
+/**
+ * Validates an optional numeric config value against `{ min, max?, int? }`.
+ * Returns `true` when valid; otherwise pushes a descriptive message and returns `false`.
+ *
+ * @param {unknown} rawValue
+ * @param {string} label
+ * @param {{ min: number; max?: number; int?: boolean }} bound
+ * @param {string[]} errors
+ * @returns {boolean}
+ */
+export function collectNumericBoundError(rawValue, label, bound, errors) {
+  if (rawValue === '' || rawValue === null || typeof rawValue === 'boolean') {
+    errors.push(`${label} must be a valid number.`);
+    return false;
+  }
+  const num = Number(rawValue);
+  if (!Number.isFinite(num)) {
+    errors.push(`${label} must be a finite number.`);
+    return false;
+  }
+  if (bound.int && !Number.isInteger(num)) {
+    errors.push(
+      bound.max !== undefined
+        ? `${label} must be an integer between ${bound.min} and ${bound.max}.`
+        : `${label} must be an integer >= ${bound.min}.`
+    );
+    return false;
+  }
+  if (bound.max !== undefined) {
+    if (num < bound.min || num > bound.max) {
+      errors.push(
+        `${label} must be ${bound.int ? 'an integer ' : ''}between ${bound.min} and ${bound.max}.`
+      );
+      return false;
+    }
+  } else if (num < bound.min) {
+    errors.push(`${label} must be ${bound.int ? 'an integer ' : ''}>= ${bound.min}.`);
+    return false;
+  }
+  return true;
+}
+
