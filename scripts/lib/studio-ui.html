@@ -6320,7 +6320,7 @@
       } else if (act === 'reset-config-confirm') {
         if (confirmTarget === 'cfg:reset') {
           confirmTarget = '';
-          await runCliAction('site:reset', {}, 'site:reset');
+          await runCliAction('site:reset', { keepClientCode: true }, 'site:reset');
         } else {
           confirmTarget = 'cfg:reset';
           showToast(L('برای تایید ریست دوباره کلیک کنید', 'Click again to confirm site:reset'));

@@ -517,7 +517,20 @@ export function saveContentEntry(rootDir, payload) {
   }
 
   for (const field of typeFields) {
-    if (!field?.name || reservedFieldKeys.has(field.name)) continue;
+    if (!field?.name) continue;
+    if (reservedFieldKeys.has(field.name)) {
+      if (
+        (field.name === 'categories' || field.name === 'tags' || field.name === 'stack') &&
+        field.required &&
+        field.default === undefined
+      ) {
+        const val = fm[field.name];
+        if (!Array.isArray(val) || val.length === 0) {
+          throw new Error(`Required field "${field.name}" must contain at least one item.`);
+        }
+      }
+      continue;
+    }
     const rawVal = fm[field.name];
     const isArrayField = field.type === 'string[]' || field.type === 'taxonomy[]';
     const isEmpty =

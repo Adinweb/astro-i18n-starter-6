@@ -260,11 +260,29 @@ export function getStudioHealth(rootDir = defaultRootDir) {
     }
   }
 
+  const web3formsKey = String(
+    mergedConfig.api?.accessKey ||
+      envInfo.vars?.PUBLIC_WEB3FORMS_KEY ||
+      process.env.PUBLIC_WEB3FORMS_KEY ||
+      ''
+  ).trim();
+  const contactEndpoint = String(mergedConfig.api?.endpoints?.contact || '').trim();
+  if (mergedConfig.api?.provider === 'web3forms' && !web3formsKey) {
+    pushCheck(
+      'warn',
+      'api.provider is "web3forms" but neither api.accessKey nor PUBLIC_WEB3FORMS_KEY is set.',
+      'Set api.accessKey in Config & Branding or PUBLIC_WEB3FORMS_KEY in Project & Wizard -> .env.',
+      'config',
+      'analytics'
+    );
+  }
+
   const hasEndpoint = Boolean(
     String(mergedConfig.api?.baseUrl || '').trim() ||
+      /^https?:\/\//i.test(contactEndpoint) ||
       String(envInfo.vars?.PUBLIC_API_BASE_URL || process.env.PUBLIC_API_BASE_URL || '').trim() ||
       String(envInfo.vars?.PUBLIC_CONTACT_API_URL || process.env.PUBLIC_CONTACT_API_URL || '').trim() ||
-      mergedConfig.api?.provider === 'web3forms'
+      (mergedConfig.api?.provider === 'web3forms' && Boolean(web3formsKey))
   );
   const contactEmail = String(mergedConfig.site?.contactEmail || '').trim();
   if (!hasEndpoint && !contactEmail) {
@@ -669,6 +687,7 @@ export function buildAllowListedCommand(action, payload, rootDir) {
     case 'site:reset': {
       const args = [binScript('site-reset.mjs'), '--yes'];
       if (payload.cleanStarter) args.push('--clean-starter');
+      if (payload.keepClientCode) args.push('--keep-client-code');
       return { cmd: node, args };
     }
     case 'mode:status':

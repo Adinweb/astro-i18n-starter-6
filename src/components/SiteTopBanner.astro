@@ -10,7 +10,7 @@
 import Icon from '@/components/ui/Icon.astro';
 import IconButton from '@/components/ui/IconButton.astro';
 import type { Locale } from '@/i18n/locales';
-import { getPathname, stripLocale } from '@/i18n/paths';
+import { isRoutePrefixExcluded } from '@/i18n/paths';
 import { siteConfig, type TopBannerItemConfig, type TopBannerVariant } from '@/libs/config/app';
 import { parseScheduleBound } from '@/libs/config/schedule';
 import { getHomeHref, getPageUrl } from '@/libs/content/service';
@@ -32,24 +32,8 @@ function pickLocalized(map: Record<string, string> | undefined, fallback: string
   return fallback?.trim() ?? '';
 }
 
-function normalizeRoutePath(rawPath: string): string {
-  const stripped = stripLocale(getPathname(rawPath)).pathname;
-  if (stripped === '/') return '/';
-  return stripped.replace(/\/+$/, '') || '/';
-}
-
 function isExcluded(item: Pick<TopBannerItemConfig, 'excludePaths'>): boolean {
-  if (!item.excludePaths || item.excludePaths.length === 0) return false;
-  const currentPath = normalizeRoutePath(url);
-  return item.excludePaths.some((prefix) => {
-    const trimmed = prefix.trim();
-    if (!trimmed) return false;
-    const normalizedPrefix = normalizeRoutePath(trimmed);
-    if (normalizedPrefix === '/') {
-      return currentPath === '/';
-    }
-    return currentPath === normalizedPrefix || currentPath.startsWith(`${normalizedPrefix}/`);
-  });
+  return isRoutePrefixExcluded(url, item.excludePaths);
 }
 
 const buildNowMs = Date.now();

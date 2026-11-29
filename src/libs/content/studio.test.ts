@@ -1863,6 +1863,57 @@ Hello
     });
     expect(validSaveRes.status).toBe(200);
     expect(validSaveRes.json.frontmatter.tags).toEqual([]);
+
+    // Reserved taxonomy arrays (categories/tags/stack) configured as required must also reject []
+    const reqTaxSave = await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/content-type-save',
+      body: {
+        key: 'services',
+        base: 'services',
+        enabled: true,
+        fields: [{ name: 'categories', type: 'taxonomy[]', required: true }],
+      },
+    });
+    expect(reqTaxSave.status).toBe(200);
+
+    const emptyCategoryRes = await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/content-entry',
+      body: {
+        collection: 'services',
+        group: 'audit',
+        locale: 'en',
+        frontmatter: {
+          title: 'Audit Service',
+          slug: 'audit',
+          categories: [],
+        },
+        body: 'Body copy',
+      },
+    });
+    expect(emptyCategoryRes.status).toBe(400);
+
+    // Studio Config reset must preserve client extension code via keepClientCode: true
+    const resetSpec = buildAllowListedCommand('site:reset', { keepClientCode: true }, tmpRoot);
+    expect('args' in resetSpec && resetSpec.args).toContain('--keep-client-code');
+    const html = await invokeStudio(handler, { method: 'GET', url: '/', originalUrl: '/__studio/' });
+    expect(html.text).toContain("runCliAction('site:reset', { keepClientCode: true }, 'site:reset')");
+
+    // Studio health flags web3forms without accessKey / PUBLIC_WEB3FORMS_KEY
+    await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/config-save',
+      body: { patch: { api: { provider: 'web3forms' } } },
+    });
+    const healthRes = await invokeStudio(handler, { method: 'GET', url: '/api/health' });
+    expect(healthRes.status).toBe(200);
+    expect(
+      healthRes.json.checks.some(
+        (c: { level: string; message: string }) =>
+          c.level === 'warn' && c.message.includes('PUBLIC_WEB3FORMS_KEY')
+      )
+    ).toBe(true);
   });
 });
 

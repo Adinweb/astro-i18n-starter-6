@@ -90,3 +90,27 @@ export function localeHref(
   const { pathname: barePath } = stripLocale(currentPath);
   return localizeHref(barePath, targetLocale);
 }
+
+/**
+ * Checks whether a URL matches any route prefix in an exclusion list after
+ * normalizing trailing slashes and stripping the locale prefix.
+ * Root `/` matches only `/` (not every route); `/blog` matches `/blog` and
+ * `/blog/...` without matching `/blog-archive`.
+ */
+export function isRoutePrefixExcluded(
+  url: string,
+  excludePrefixes?: readonly string[]
+): boolean {
+  if (!excludePrefixes || excludePrefixes.length === 0) return false;
+  const currentPath = stripLocale(getPathname(url)).pathname;
+  return excludePrefixes.some((prefix) => {
+    const trimmed = prefix.trim();
+    if (!trimmed) return false;
+    const normalizedPrefix = stripLocale(getPathname(trimmed)).pathname;
+    if (normalizedPrefix === '/') {
+      return currentPath === '/';
+    }
+    return currentPath === normalizedPrefix || currentPath.startsWith(`${normalizedPrefix}/`);
+  });
+}
+

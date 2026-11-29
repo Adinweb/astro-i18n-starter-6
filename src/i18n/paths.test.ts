@@ -4,6 +4,7 @@ import {
   localizeHref,
   localeHref,
   getPathname,
+  isRoutePrefixExcluded,
   withTrailingSlash,
 } from './paths';
 import { DEFAULT_LOCALE, LOCALES, type Locale } from './locales';
@@ -115,4 +116,18 @@ describe('src/i18n/paths.ts', () => {
       ).toBe('/blog/first-post/');
     });
   });
+
+  describe('isRoutePrefixExcluded', () => {
+    it('strips locale prefixes and matches exact or nested route segments', () => {
+      expect(isRoutePrefixExcluded('/blog/', ['/blog'])).toBe(true);
+      expect(isRoutePrefixExcluded('/blog/my-post/?ref=1', ['/blog'])).toBe(true);
+      expect(isRoutePrefixExcluded(`/${testLoc1}/blog/my-post/`, ['/blog/'])).toBe(true);
+      expect(isRoutePrefixExcluded('/blog-archive/', ['/blog'])).toBe(false);
+      expect(isRoutePrefixExcluded('/', ['/'])).toBe(true);
+      expect(isRoutePrefixExcluded(`/${testLoc1}/`, ['/'])).toBe(true);
+      expect(isRoutePrefixExcluded('/about/', ['/'])).toBe(false);
+      expect(isRoutePrefixExcluded('/about/', [])).toBe(false);
+    });
+  });
 });
+

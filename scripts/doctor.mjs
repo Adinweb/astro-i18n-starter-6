@@ -336,12 +336,31 @@ if (appConfig) {
     );
   }
 
-  const hasEndpoint = Boolean(
+  const web3formsKey =
+    appConfig.api?.accessKey ||
+    process.env.PUBLIC_WEB3FORMS_KEY ||
+    readDotEnvValue(rootDir, 'PUBLIC_WEB3FORMS_KEY');
+  const apiBaseUrl =
     appConfig.api?.baseUrl ||
-      /^https?:\/\//i.test(appConfig.api?.endpoints?.contact ?? '') ||
-      (appConfig.api?.provider === 'web3forms' && (appConfig.api?.accessKey || process.env.PUBLIC_WEB3FORMS_KEY)) ||
-      process.env.PUBLIC_API_BASE_URL ||
-      process.env.PUBLIC_CONTACT_API_URL
+    process.env.PUBLIC_API_BASE_URL ||
+    readDotEnvValue(rootDir, 'PUBLIC_API_BASE_URL');
+  const contactEndpoint = appConfig.api?.endpoints?.contact ?? '';
+  const contactEnvUrl =
+    process.env.PUBLIC_CONTACT_API_URL || readDotEnvValue(rootDir, 'PUBLIC_CONTACT_API_URL');
+
+  if (appConfig.api?.provider === 'web3forms' && !web3formsKey) {
+    add(
+      strictLevel,
+      'api.provider is "web3forms" but neither api.accessKey nor PUBLIC_WEB3FORMS_KEY is set.',
+      'Set api.accessKey in client/config.json or PUBLIC_WEB3FORMS_KEY in .env.'
+    );
+  }
+
+  const hasEndpoint = Boolean(
+    apiBaseUrl ||
+      /^https?:\/\//i.test(contactEndpoint) ||
+      (appConfig.api?.provider === 'web3forms' && web3formsKey) ||
+      contactEnvUrl
   );
   const contactEmail = appConfig.site?.contactEmail ?? '';
 
