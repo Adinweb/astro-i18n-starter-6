@@ -85,6 +85,16 @@ if (wantsBackup) {
     path.join('public', 'brand'),
     'deploy',
     '.pages.yml',
+    ...[
+      'favicon.ico',
+      'favicon.svg',
+      'apple-touch-icon.png',
+      'icon-192.png',
+      'icon-512.png',
+      'og-default.png',
+    ]
+      .map((name) => path.join('public', name))
+      .filter((rel) => fs.existsSync(path.join(resolvedRoot, rel))),
     ...(cleanStarter ? [path.join('src', 'content')] : []),
   ];
 

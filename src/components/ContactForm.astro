@@ -19,6 +19,7 @@ interface Props {
 }
 
 const { id, locale, embedded = false, redirectTo } = Astro.props;
+const instancePrefix = id ?? `contact-${crypto.randomUUID().slice(0, 6)}`;
 
 const resolvedEndpoint = resolveFormEndpoint(
   API_CONFIG.provider,
@@ -170,7 +171,7 @@ const topicOptions = API_CONFIG.topics?.length
 
         <div class="grid gap-5 sm:grid-cols-2">
           <UiInput
-            id={`contact-name-${locale}`}
+            id={`${instancePrefix}-name-${locale}`}
             name="name"
             locale={locale}
             type="text"
@@ -181,12 +182,12 @@ const topicOptions = API_CONFIG.topics?.length
             showRequiredMark={false}
             minlength={2}
             autocomplete="name"
-            errorId={`contact-name-error-${locale}`}
+            errorId={`${instancePrefix}-name-error-${locale}`}
             fieldErrorName="name"
           />
 
           <UiInput
-            id={`contact-email-${locale}`}
+            id={`${instancePrefix}-email-${locale}`}
             name="email"
             locale={locale}
             type="email"
@@ -196,20 +197,20 @@ const topicOptions = API_CONFIG.topics?.length
             required
             showRequiredMark={false}
             autocomplete="email"
-            errorId={`contact-email-error-${locale}`}
+            errorId={`${instancePrefix}-email-error-${locale}`}
             fieldErrorName="email"
           />
         </div>
 
         <div>
           <label
-            for={`contact-topic-${locale}`}
+            for={`${instancePrefix}-topic-${locale}`}
             class="block text-xs font-semibold text-fg"
           >
             {copy.topicLabel}
           </label>
           <select
-            id={`contact-topic-${locale}`}
+            id={`${instancePrefix}-topic-${locale}`}
             name="topic"
             class="mt-1.5 w-full rounded-xl border border-border bg-bg px-3.5 py-2.5 text-sm text-fg shadow-xs transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 aria-[invalid=true]:border-error"
           >
@@ -218,7 +219,7 @@ const topicOptions = API_CONFIG.topics?.length
             ))}
           </select>
           <p
-            id={`contact-topic-error-${locale}`}
+            id={`${instancePrefix}-topic-error-${locale}`}
             data-field-error="topic"
             hidden
             class="mt-1.5 text-xs text-error"
@@ -226,7 +227,7 @@ const topicOptions = API_CONFIG.topics?.length
         </div>
 
         <UiInput
-          id={`contact-message-${locale}`}
+          id={`${instancePrefix}-message-${locale}`}
           name="message"
           locale={locale}
           type="textarea"
@@ -237,7 +238,7 @@ const topicOptions = API_CONFIG.topics?.length
           required
           showRequiredMark={false}
           minlength={10}
-          errorId={`contact-message-error-${locale}`}
+          errorId={`${instancePrefix}-message-error-${locale}`}
           fieldErrorName="message"
         />
 

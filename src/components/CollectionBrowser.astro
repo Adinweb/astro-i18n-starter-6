@@ -223,9 +223,9 @@ if (showFilters && published.length > 0) {
   }
 }
 
+const showSearchInput = searchEnabled && published.length > 1;
 const hasAnyFilterUi =
-  published.length > 0 &&
-  ((searchEnabled && published.length > 1) || builtControls.length > 0);
+  published.length > 0 && (showSearchInput || builtControls.length > 0);
 
 const pageStatus = m.blog_pagination_status(
   {
@@ -340,12 +340,12 @@ const GridTag = isBlog ? 'div' : 'ul';
               <div
                 class:list={[
                   'flex flex-col gap-3 sm:flex-row sm:items-center',
-                  searchEnabled
+                  showSearchInput
                     ? 'sm:justify-between'
                     : 'sm:justify-end [&:has([data-collection-clear][hidden])]:hidden',
                 ]}
               >
-                {searchEnabled && (
+                {showSearchInput && (
                   <div class="relative flex-1 sm:max-w-sm">
                     <Icon
                       name="search"
@@ -375,7 +375,7 @@ const GridTag = isBlog ? 'div' : 'ul';
 
               {compactControls.length > 0 && (
                 <>
-                  {searchEnabled && <Divider locale={activeLocale} />}
+                  {showSearchInput && <Divider locale={activeLocale} />}
                   <div class="flex flex-wrap items-center gap-3">
                     {compactControls.map((ctrl) => {
                       if (ctrl.mode === 'select') {
@@ -1236,6 +1236,22 @@ const GridTag = isBlog ? 'div' : 'ul';
         }
       };
 
+      let inputDebounceTimer: number | undefined;
+      const cancelPendingFilterDebounce = () => {
+        if (inputDebounceTimer !== undefined) {
+          window.clearTimeout(inputDebounceTimer);
+          inputDebounceTimer = undefined;
+        }
+      };
+      const scheduleFilterApply = () => {
+        cancelPendingFilterDebounce();
+        inputDebounceTimer = window.setTimeout(() => {
+          inputDebounceTimer = undefined;
+          void applyFilters({ updateUrl: true });
+        }, 160);
+      };
+      abortController.signal.addEventListener('abort', cancelPendingFilterDebounce, { once: true });
+
       chipButtons.forEach((btn) => {
         btn.addEventListener(
           'click',
@@ -1245,6 +1261,7 @@ const GridTag = isBlog ? 'div' : 'ul';
             const value = btn.dataset.filterChipValue ?? '';
             if (!applyCollectionChipClick(state, fieldName, mode, value)) return;
 
+            cancelPendingFilterDebounce();
             filterPage = 1;
             syncUiFromState();
             void applyFilters({ updateUrl: true });
@@ -1265,6 +1282,7 @@ const GridTag = isBlog ? 'div' : 'ul';
             } else {
               delete state.values[fieldName];
             }
+            cancelPendingFilterDebounce();
             filterPage = 1;
             void applyFilters({ updateUrl: true });
           },
@@ -1284,6 +1302,7 @@ const GridTag = isBlog ? 'div' : 'ul';
             } else {
               delete state.values[fieldName];
             }
+            cancelPendingFilterDebounce();
             filterPage = 1;
             syncUiFromState();
             void applyFilters({ updateUrl: true });
@@ -1314,7 +1333,7 @@ const GridTag = isBlog ? 'div' : 'ul';
           state.values[fieldName] = current;
         }
         filterPage = 1;
-        void applyFilters({ updateUrl: true });
+        scheduleFilterApply();
       };
 
       rangeMinInputs.forEach((input) => {
@@ -1338,7 +1357,7 @@ const GridTag = isBlog ? 'div' : 'ul';
         () => {
           state.query = searchInput.value;
           filterPage = 1;
-          void applyFilters({ updateUrl: true });
+          scheduleFilterApply();
         },
         { signal: abortController.signal }
       );
@@ -1346,6 +1365,7 @@ const GridTag = isBlog ? 'div' : 'ul';
       clearBtn?.addEventListener(
         'click',
         () => {
+          cancelPendingFilterDebounce();
           state = { query: '', values: {} };
           filterPage = 1;
           syncUiFromState();
@@ -1366,6 +1386,7 @@ const GridTag = isBlog ? 'div' : 'ul';
           const nextPage = Number(target.dataset.dynamicPage);
           if (!Number.isInteger(nextPage) || nextPage < 1 || nextPage === filterPage) return;
 
+          cancelPendingFilterDebounce();
           filterPage = nextPage;
           void applyFilters({ updateUrl: true });
           scrollToElement(grid);
@@ -1377,6 +1398,7 @@ const GridTag = isBlog ? 'div' : 'ul';
         document.addEventListener(
           'collection:filters-restore',
           () => {
+            cancelPendingFilterDebounce();
             state = parseGenericCollectionFilters(window.location.search, filterDefs);
             filterPage = parseCollectionFilterPage(window.location.search);
             syncUiFromState();

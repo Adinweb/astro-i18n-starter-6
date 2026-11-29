@@ -906,6 +906,9 @@ const structuredData = schema ?? [
       }
 
       function setupDesktopDropdowns() {
+        const docAbort = new AbortController();
+        document.addEventListener('astro:before-swap', () => docAbort.abort(), { once: true });
+
         const bindMenuUnit = (
           wrapper: HTMLElement,
           triggerSelector: string,
@@ -918,29 +921,47 @@ const structuredData = schema ?? [
           const menu = wrapper.querySelector<HTMLElement>(menuSelector);
           if (!trigger || !menu) return;
 
-          const setOpen = (open: boolean) => {
+          let openReason: 'hover' | 'focus' | 'click' | null = null;
+          let lastAutoOpenAt = 0;
+          let lastPointerType = '';
+
+          const setOpen = (open: boolean, reason: 'hover' | 'focus' | 'click' | null = open ? 'hover' : null) => {
             trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+            openReason = open ? reason : null;
             if (open) {
               delete menu.dataset.forceClosed;
             }
           };
 
-          wrapper.addEventListener('mouseenter', () => setOpen(true));
+          trigger.addEventListener('pointerdown', (event) => {
+            lastPointerType = event.pointerType || '';
+          });
+
+          wrapper.addEventListener('mouseenter', () => {
+            if (menu.dataset.forceClosed === 'true') return;
+            if (trigger.getAttribute('aria-expanded') !== 'true') {
+              lastAutoOpenAt = Date.now();
+            }
+            setOpen(true, openReason === 'click' ? 'click' : 'hover');
+          });
           wrapper.addEventListener('mouseleave', () => {
             delete menu.dataset.forceClosed;
-            trigger.setAttribute('aria-expanded', 'false');
+            setOpen(false);
           });
 
           wrapper.addEventListener('focusin', () => {
             if (menu.dataset.forceClosed !== 'true') {
-              setOpen(true);
+              if (trigger.getAttribute('aria-expanded') !== 'true') {
+                lastAutoOpenAt = Date.now();
+              }
+              setOpen(true, openReason === 'click' ? 'click' : 'focus');
             }
           });
           wrapper.addEventListener('focusout', (event) => {
             const next = event.relatedTarget as Node | null;
             if (!next || !wrapper.contains(next)) {
               delete menu.dataset.forceClosed;
-              trigger.setAttribute('aria-expanded', 'false');
+              setOpen(false);
             }
           });
 
@@ -948,23 +969,41 @@ const structuredData = schema ?? [
             const currentlyClosed =
               menu.dataset.forceClosed === 'true' ||
               trigger.getAttribute('aria-expanded') !== 'true';
-            if (currentlyClosed) {
-              setOpen(true);
+            const openedJustNowByTapOrFocus =
+              (openReason === 'hover' || openReason === 'focus') &&
+              (lastPointerType === 'touch' || Date.now() - lastAutoOpenAt < 300);
+
+            if (currentlyClosed || openedJustNowByTapOrFocus) {
+              setOpen(true, 'click');
             } else {
               menu.dataset.forceClosed = 'true';
-              trigger.setAttribute('aria-expanded', 'false');
+              setOpen(false);
             }
+            lastPointerType = '';
           });
+
+          document.addEventListener(
+            'pointerdown',
+            (event) => {
+              if (openReason !== 'click') return;
+              const target = event.target as Node | null;
+              if (target && !wrapper.contains(target)) {
+                delete menu.dataset.forceClosed;
+                setOpen(false);
+              }
+            },
+            { signal: docAbort.signal }
+          );
 
           wrapper.addEventListener('keydown', (event) => {
             if (event.key === 'Escape') {
               event.stopPropagation();
               menu.dataset.forceClosed = 'true';
-              trigger.setAttribute('aria-expanded', 'false');
+              setOpen(false);
               trigger.focus();
             } else if (event.key === 'ArrowDown' && document.activeElement === trigger) {
               event.preventDefault();
-              setOpen(true);
+              setOpen(true, 'click');
               const firstItem = menu.querySelector<HTMLElement>('a[href], button');
               firstItem?.focus();
             }
@@ -1016,7 +1055,7 @@ const structuredData = schema ?? [
         const setBackgroundInert = (active: boolean) => {
           document
             .querySelectorAll<HTMLElement>(
-              '[data-site-top-banner-region], header, main, footer, [data-search-modal], [data-cookie-root]'
+              '[data-site-top-banner-region], header, main, footer, [data-search-modal], [data-cookie-banner], [data-cookie-modal], [data-quick-contact-widget]'
             )
             .forEach((el) => {
               el.inert = active;

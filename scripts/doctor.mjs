@@ -646,7 +646,23 @@ if (!fs.existsSync(compiledMessages)) {
 }
 
 // ------------------------------------------------------------------ content ---
-for (const type of types.filter((candidate) => knownTypes.includes(candidate.key))) {
+const HERO_SECTION_SET = new Set([
+  'LandingHeroSplit',
+  'HeroCenteredEditorial',
+  'HeroDashboardShowcase',
+  'HeroCommandCli',
+  'HeroInteractivePrompt',
+  'HeroProofMarquee',
+  'HeroFloatingOrbSplit',
+]);
+const BODY_H1_PATTERN =
+  /(?:<h1[\s>]|<(?:PageHeader|HeroCopy|HomeHero|LandingHeroSplit|HeroCenteredEditorial|HeroDashboardShowcase|HeroCommandCli|HeroInteractivePrompt|HeroProofMarquee|HeroFloatingOrbSplit)\b|^\s*#\s+\S)/m;
+
+for (const type of types.filter(
+  (candidate) =>
+    knownTypes.includes(candidate.key) &&
+    (candidate.key === 'pages' || candidate.enabled !== false)
+)) {
   const groups = groupDirs(type.key);
   if (groups.length === 0) {
     if (type.enabled && type.key !== 'pages') {
@@ -674,7 +690,7 @@ for (const type of types.filter((candidate) => knownTypes.includes(candidate.key
         continue;
       }
       const source = fs.readFileSync(file, 'utf-8');
-      const { data } = parseFrontmatter(source);
+      const { data, body } = parseFrontmatter(source);
       if (source.includes('[TODO:')) todoEntries += 1;
       if (typeof data.image === 'string' && !isExistingAssetRef(data.image, rootDir, groupDir)) {
         brokenImageRefs.push(data.image);
@@ -682,6 +698,26 @@ for (const type of types.filter((candidate) => knownTypes.includes(candidate.key
       if (Array.isArray(data.sections)) {
         for (const ref of collectSectionAssetRefs(data.sections)) {
           if (!isExistingAssetRef(ref, rootDir, groupDir)) brokenImageRefs.push(ref);
+        }
+      }
+      if (
+        type.key === 'pages' &&
+        data.draft !== true &&
+        !data.template &&
+        (data.hero === undefined || data.hero === 'none' || data.hero === false)
+      ) {
+        const hasSectionHero =
+          Array.isArray(data.sections) &&
+          data.sections.some((sec) => sec && HERO_SECTION_SET.has(sec.block));
+        const hasBodyHeading = BODY_H1_PATTERN.test(
+          body.replace(/^import\s.+$/gm, '').trim()
+        );
+        if (!hasSectionHero && !hasBodyHeading) {
+          add(
+            strictLevel,
+            `pages/${group}/${locale} has hero="none" with no hero section or <h1> heading in its body.`,
+            'Set hero: "minimal" | "default", include a Hero block in sections, or add an <h1> / PageHeader so every page emits exactly one <h1>.'
+          );
         }
       }
     }
@@ -732,7 +768,7 @@ if (unoptimizedRasters.length > 0) {
   add(
     'warn',
     `${unoptimizedRasters.length} raster image(s) in public/uploads/ bypass build-time WebP optimization (${unoptimizedRasters.slice(0, 3).join(', ')}${unoptimizedRasters.length > 3 ? ', …' : ''}).`,
-    'Move them to src/assets/uploads/ (automatic WebP optimization on build) or pre-compress to .webp.'
+    'Run `npm run media:optimize` to convert them to .webp in place, or move them to src/assets/uploads/.'
   );
 }
 

@@ -556,7 +556,7 @@ export function getStudioHealth(rootDir = defaultRootDir) {
           : 'Custom brand favicon & OG image ready.',
       tab: 'tools',
       subTab: 'assets',
-      cli: starterAssets.unchangedOg.length > 0 ? 'assets:generate' : 'assets:generate',
+      cli: 'assets:generate',
       cliForce: starterAssets.unchangedOg.length > 0,
       cliBrandOnly: starterAssets.unchangedOg.length === 0,
     },

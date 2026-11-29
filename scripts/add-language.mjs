@@ -12,6 +12,7 @@ import {
 } from './lib/content-constants.mjs';
 import { readContentTypes } from './lib/content-types.mjs';
 import { syncCollections } from './content-sync.mjs';
+import { syncDictionaryKeys } from './lib/i18n-sync.mjs';
 import { localeCodeError } from './lib/validate.mjs';
 import { parseFrontmatter, stringifyFrontmatter } from './lib/frontmatter.mjs';
 import { readLocaleConfig, writeLocaleConfig } from './lib/locales.mjs';
@@ -318,6 +319,7 @@ for (const [key, val] of Object.entries(sourceMergedDict)) {
 }
 
 const archivedDictPath = path.join(rootDir, '.locale-archive', langCode, 'messages.json');
+let restoredArchivedDict = false;
 if (fs.existsSync(targetDictPath)) {
   console.log(
     `⏭️  client/messages/${langCode}.json already exists — keeping its existing translations.`
@@ -326,6 +328,7 @@ if (fs.existsSync(targetDictPath)) {
 } else if (fs.existsSync(archivedDictPath)) {
   fs.mkdirSync(path.dirname(targetDictPath), { recursive: true });
   fs.renameSync(archivedDictPath, targetDictPath);
+  restoredArchivedDict = true;
   console.log(
     `✅ Restored client/messages/${langCode}.json from .locale-archive/${langCode}/messages.json`
   );
@@ -337,6 +340,14 @@ if (fs.existsSync(targetDictPath)) {
         ? ` (core keys served from messages/core/${langCode}.json)`
         : ` (derived from "${sourceLocale}")`)
   );
+}
+
+if (restoredArchivedDict) {
+  const syncRes = syncDictionaryKeys(rootDir, { compile: false });
+  const addedCount = syncRes.addedByLocale[langCode]?.length ?? 0;
+  if (addedCount > 0) {
+    console.log(`  ↺ Backfilled ${addedCount} missing key(s) into restored client/messages/${langCode}.json.`);
+  }
 }
 
 // 3. Populate missing content collection files
