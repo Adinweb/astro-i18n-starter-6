@@ -91,7 +91,10 @@ try {
       process.exit(0);
     }
 
-    if (!dryRun && !(await confirmPrompt('⚠️  Switch repo docs & skills to client-build mode?'))) {
+    const promptMsg = pruneSource
+      ? '⚠️  Switch to client-build mode AND permanently delete /docs-client (--prune-source)?'
+      : '⚠️  Switch repo docs & skills to client-build mode?';
+    if (!dryRun && !(await confirmPrompt(promptMsg))) {
       console.error('❌ Mode switch cancelled. Pass --yes to confirm non-interactively.');
       process.exit(1);
     }

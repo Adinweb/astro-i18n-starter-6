@@ -48,6 +48,12 @@ jobs:
       - name: i18n audit
         run: npm run audit:i18n
 
+      - name: Blocks catalog sync check
+        run: npm run blocks:catalog -- --check --quiet
+
+      - name: Content & .pages.yml sync check
+        run: npm run content:sync -- --check
+
       - name: Upstream contract check
         run: npm run upstream:check
 

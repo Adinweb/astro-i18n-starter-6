@@ -1665,6 +1665,32 @@ describe('Dev Studio API & UI (studio-api.mjs / studio-ui.mjs)', () => {
     expect(cmsSave.json.cmsOverrides.ui.topBanner.items[0].heightPx).toBe(44);
     expect(cmsSave.json.cmsOverrides.ui.topBanner.items[0].dismissTtlDays).toBe(14);
     expect(cmsSave.json.cmsOverrides.ui.topBanner.items[0].dismissVersion).toBe(2);
+
+    const stateRes = await invokeStudio(handler, { method: 'GET', url: '/api/state' });
+    expect(stateRes.status).toBe(200);
+    expect(stateRes.json.docsMode.mode).toBe('template-dev');
+    expect(html).toContain('data-cli="mode:status"');
+
+    const opsMod = await import('../../../scripts/lib/studio/handlers-ops.mjs');
+    const modeStatusCmd = opsMod.buildAllowListedCommand('mode:status', {}, tmpRoot) as { cmd: string; args: string[] };
+    const modeClientCmd = opsMod.buildAllowListedCommand('mode:client', {}, tmpRoot) as { cmd: string; args: string[] };
+    const modeTemplateCmd = opsMod.buildAllowListedCommand('mode:template', {}, tmpRoot) as { cmd: string; args: string[] };
+    expect(modeStatusCmd.args).toContain('status');
+    expect(modeClientCmd.args).toContain('client');
+    expect(modeTemplateCmd.args).toContain('template');
+    const preflightCmd = opsMod.buildAllowListedCommand('preflight', {}, tmpRoot) as { chain: { args: string[] }[] };
+    expect(preflightCmd.chain.some((s) => s.args.some((a) => a.includes('blocks-catalog.mjs')))).toBe(true);
+    expect(preflightCmd.chain.some((s) => s.args.some((a) => a.includes('content-sync.mjs')))).toBe(true);
+
+    // Client-Safe Simple Mode & Section Editor Undo/Redo UI
+    expect(html).toContain('id="btn-simple-mode"');
+    expect(html).toContain('SIMPLE_TABS');
+    expect(html).toContain('sectionHistory');
+    expect(html).toContain('data-sec-undo="${scope}"');
+    expect(html).toContain('data-sec-redo="${scope}"');
+    expect(html).toContain('btn.dataset.secUndo');
+    expect(html).toContain('btn.dataset.secRedo');
+    expect(html).toContain('renderSectionHistoryButtons');
   });
 });
 

@@ -1,0 +1,109 @@
+{
+  "$schema": "../site-spec.schema.json",
+  "blueprint": "medical",
+  "site": {
+    "name": "Mehr Specialty Clinic",
+    "localizedNames": {
+      "en": "Mehr Specialty Clinic",
+      "fa": "کلینیک تخصصی مهر"
+    },
+    "shortName": "Mehr Clinic",
+    "description": "Specialized outpatient medical care, diagnostics, and patient-first booking.",
+    "author": "Mehr Medical Board",
+    "contactEmail": "appointments@mehr-clinic.example",
+    "robotsPolicy": "index"
+  },
+  "brand": {
+    "preset": "emerald",
+    "fontPreset": "manrope",
+    "rtlFontPreset": "vazirmatn",
+    "socialCardMode": "branded",
+    "defaultTheme": "light"
+  },
+  "business": {
+    "type": "MedicalBusiness",
+    "legalName": "Mehr Specialty Medical Center",
+    "phone": "+98 21 2200 4500",
+    "workingHours": "Sat-Thu 08:00-20:00",
+    "city": "Tehran",
+    "country": "IR"
+  },
+  "pages": {
+    "home": {
+      "locales": {
+        "en": {
+          "title": "Home",
+          "slug": "",
+          "description": "Evidence-based care across specialized medical departments.",
+          "hero": "none",
+          "container": "canvas",
+          "flushTop": true,
+          "sections": [
+            {
+              "block": "LandingHeroSplit",
+              "props": {
+                "eyebrow": "Specialized Healthcare",
+                "title": "Trusted Care for Every Family",
+                "description": "Board-certified specialists, modern diagnostics, and streamlined appointment scheduling.",
+                "primaryCta": { "label": "Book Visit", "href": "/contact/" },
+                "secondaryCta": { "label": "Medical Services", "href": "/services/" }
+              }
+            },
+            {
+              "block": "FaqAccordion",
+              "props": {
+                "surface": "surface",
+                "heading": "Patient Frequently Asked Questions",
+                "items": [
+                  { "question": "How do I book an appointment?", "answer": "Use our contact form or call reception directly during clinic hours." },
+                  { "question": "Do you accept insurance?", "answer": "We support major supplemental health insurance plans." }
+                ]
+              }
+            }
+          ]
+        },
+        "fa": {
+          "title": "خانه",
+          "slug": "",
+          "description": "خدمات تخصصی درمانی و تشخیصی با حضور پزشکان مجرب.",
+          "hero": "none",
+          "container": "canvas",
+          "flushTop": true,
+          "sections": [
+            {
+              "block": "LandingHeroSplit",
+              "props": {
+                "eyebrow": "مراقبت تخصصی سلامت",
+                "title": "درمان مطمئن در کنار شما و خانواده",
+                "description": "پزشکان متخصص، تجهیزات تشخیصی مدرن و نوبت‌دهی سریع و بدون اتلاف وقت.",
+                "primaryCta": { "label": "رزرو نوبت", "href": "/fa/تماس-با-ما/" },
+                "secondaryCta": { "label": "خدمات درمانی", "href": "/fa/خدمات/" }
+              }
+            },
+            {
+              "block": "FaqAccordion",
+              "props": {
+                "surface": "surface",
+                "heading": "سوالات متداول مراجعین",
+                "items": [
+                  { "question": "نحوه دریافت نوبت چگونه است؟", "answer": "از طریق فرم تماس آنلاین یا تماس تلفنی با پذیرش کلینیک در ساعات کاری." },
+                  { "question": "آیا بیمه‌های تکمیلی پذیرفته می‌شوند؟", "answer": "بله، کلینیک با اکثر بیمه‌های پایه و تکمیلی معتبر طرف قرارداد است." }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "about": {
+      "publish": true,
+      "titles": { "en": "About the Clinic", "fa": "درباره کلینیک" },
+      "slugs": { "en": "about", "fa": "درباره-کلینیک" }
+    },
+    "contact": {
+      "publish": true,
+      "titles": { "en": "Appointments & Contact", "fa": "نوبت‌دهی و تماس" },
+      "slugs": { "en": "contact", "fa": "تماس-با-ما" }
+    }
+  }
+}

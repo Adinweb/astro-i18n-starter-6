@@ -248,6 +248,23 @@ describe('src/libs/content/schema-config.ts & collection browser integration', (
     expect(withGerman).toContain('- name: de');
     expect(withGerman).toContain('label: German (de)');
     expect(withGerman).toContain('- name: items');
+
+    // Labels containing YAML-special tokens (colons, hashes, keywords) are quoted safely
+    const withSpecialLabel = buildSyncedPagesYml(existingPagesYml, [
+      { key: 'pages', enabled: true },
+      { key: 'blog', enabled: true },
+      { key: 'projects', enabled: true },
+      {
+        key: 'catalog',
+        enabled: true,
+        labels: { en: 'Catalog: Pro #1' },
+        fields: [
+          { name: 'price', type: 'number', label: 'Price: Base #1' },
+        ],
+      },
+    ]);
+    expect(withSpecialLabel).toContain('label: "Catalog: Pro #1"');
+    expect(withSpecialLabel).toContain('label: "Price: Base #1"');
   });
 
   it('unifies BlogIndexView onto CollectionBrowser engine with full catalog totals and deterministic sorting', () => {

@@ -345,6 +345,7 @@
       <button id="btn-preview-split" type="button" class="btn btn-sm hidden">Live Preview</button>
       <a id="ui-preview-link" class="btn btn-sm hidden" target="_blank" rel="noopener">Preview ↗</a>
       <button id="btn-refresh" type="button" class="btn btn-sm">↻ Refresh</button>
+      <button id="btn-simple-mode" type="button" class="btn btn-sm">Simple Mode</button>
       <button id="btn-lang" type="button" class="btn btn-sm">EN / فا</button>
       <button id="btn-theme" type="button" class="btn btn-sm">☀ / ☾</button>
     </div>
@@ -735,6 +736,23 @@
     let entryShowRef = false;
     let entryRefData = null;
     let entryCursorPos = { start: 0, end: 0 };
+
+    // Client-Safe Simple Mode (?simple=1 or persisted toggle)
+    const urlSimpleParam = new URLSearchParams(window.location.search).get('simple');
+    let simpleMode = urlSimpleParam === '1'
+      ? true
+      : urlSimpleParam === '0'
+        ? false
+        : localStorage.getItem('studio_simple_mode') === '1';
+    const SIMPLE_TABS = new Set(['content', 'cms', 'i18n']);
+
+    // Local Undo/Redo history stacks per section editor scope
+    const sectionHistory = {
+      wizard: { undo: [], redo: [] },
+      config: { undo: [], redo: [] },
+      modal: { undo: [], redo: [] },
+    };
+    let pendingSecUndo = null;
 
     function isFa() { return uiLang === 'fa'; }
     function L(faText, enText) { return isFa() ? faText : enText; }
@@ -1139,6 +1157,13 @@
       const splitBtn = document.getElementById('btn-preview-split');
       const mediaBtn = document.getElementById('btn-media');
       if (mediaBtn) mediaBtn.textContent = L('🖼 رسانه', '🖼 Media');
+      const simpleBtn = document.getElementById('btn-simple-mode');
+      if (simpleBtn) {
+        simpleBtn.textContent = simpleMode
+          ? L('حالت کامل', 'Full Mode')
+          : L('حالت ساده', 'Simple Mode');
+        simpleBtn.classList.toggle('btn-accent', simpleMode);
+      }
       const href = String(BOOT.sitePreviewHref || '');
       if (href.startsWith('/') || href.startsWith('http://') || href.startsWith('https://')) {
         preview.href = href;
@@ -1456,10 +1481,14 @@
         projectDraft = buildProjectDraft(state);
         projectBaselineJson = JSON.stringify(projectDraft);
       }
-      if (!wizardDraft || resetDrafts) wizardDraft = buildDefaultWizardDraft(state);
+      if (!wizardDraft || resetDrafts) {
+        wizardDraft = buildDefaultWizardDraft(state);
+        resetSectionHistory('wizard');
+      }
       if (!configDraft || resetDrafts) {
         configDraft = buildConfigDraft(state);
         configBaselineJson = JSON.stringify(configDraft);
+        resetSectionHistory('config');
       }
       if (!cmsDraft || resetDrafts) {
         cmsDraft = buildCmsDraft(state);
@@ -1533,6 +1562,8 @@
         entryShowPreview = false;
         entryShowRef = false;
         entryRefData = null;
+      } else if (type === 'sections') {
+        resetSectionHistory('modal');
       } else if (type === 'iconPicker') {
         iconSearch = '';
       } else if (type === 'assets') {
@@ -1560,6 +1591,65 @@
         ? parentModal.data.sections
         : resolveSectionArray(scope);
       return arr?.[Number(idxStr)] || null;
+    }
+
+    function resetSectionHistory(scope) {
+      if (sectionHistory[scope]) {
+        sectionHistory[scope].undo = [];
+        sectionHistory[scope].redo = [];
+      }
+      if (pendingSecUndo?.scope === scope) pendingSecUndo = null;
+    }
+
+    function setSectionsTarget(scope, nextArr) {
+      if (scope === 'wizard') wizardDraft.homeSections = nextArr;
+      else if (scope === 'config') configDraft.ui.homeSections = nextArr;
+      else if (modalState?.type === 'sections') modalState.data.sections = nextArr;
+    }
+
+    function pushSectionHistory(scope, preSerializedSnap = null) {
+      const bucket = sectionHistory[scope];
+      const cur = resolveSectionArray(scope);
+      if (!bucket || !Array.isArray(cur)) return;
+      const snap = preSerializedSnap ?? JSON.stringify(cur);
+      if (bucket.undo.length > 0 && bucket.undo[bucket.undo.length - 1] === snap) return;
+      bucket.undo.push(snap);
+      if (bucket.undo.length > 25) bucket.undo.shift();
+      bucket.redo = [];
+    }
+
+    function flushPendingSecUndo(scope) {
+      if (!pendingSecUndo || pendingSecUndo.scope !== scope) return;
+      pushSectionHistory(scope, pendingSecUndo.snap);
+      pendingSecUndo = null;
+    }
+
+    function undoSectionHistory(scope) {
+      const bucket = sectionHistory[scope];
+      const cur = resolveSectionArray(scope);
+      if (!bucket || !bucket.undo.length || !Array.isArray(cur)) return false;
+      bucket.redo.push(JSON.stringify(cur));
+      setSectionsTarget(scope, JSON.parse(bucket.undo.pop()));
+      pendingSecUndo = null;
+      return true;
+    }
+
+    function redoSectionHistory(scope) {
+      const bucket = sectionHistory[scope];
+      const cur = resolveSectionArray(scope);
+      if (!bucket || !bucket.redo.length || !Array.isArray(cur)) return false;
+      bucket.undo.push(JSON.stringify(cur));
+      setSectionsTarget(scope, JSON.parse(bucket.redo.pop()));
+      pendingSecUndo = null;
+      return true;
+    }
+
+    function renderSectionHistoryButtons(scope) {
+      const bucket = sectionHistory[scope] || { undo: [], redo: [] };
+      return `
+        <button type="button" class="btn btn-sm" data-sec-undo="${scope}" ${bucket.undo.length === 0 ? 'disabled' : ''} title="${L('بازگردانی تغییر قبلی سکشن', 'Undo section change')}">↶ ${L('بازگشت', 'Undo')}</button>
+        <button type="button" class="btn btn-sm" data-sec-redo="${scope}" ${bucket.redo.length === 0 ? 'disabled' : ''} title="${L('انجام مجدد تغییر سکشن', 'Redo section change')}">↷ ${L('جلو', 'Redo')}</button>
+      `;
     }
 
     function syncSectionJsonUi(scope, idxStr) {
@@ -1605,6 +1695,7 @@
         const sec = resolveScopedSection(scope, idxStr, parentModal);
         const ii = Number(itemIdxStr);
         if (sec) {
+          pushSectionHistory(scope);
           sec.props = sec.props || {};
           if (Array.isArray(sec.props[prop]) && sec.props[prop][ii] && typeof sec.props[prop][ii] === 'object') {
             if (val === '') delete sec.props[prop][ii][field];
@@ -1652,6 +1743,7 @@
         const [, scope, idxStr, prop] = target.split(':');
         const sec = resolveScopedSection(scope, idxStr, parentModal);
         if (sec) {
+          pushSectionHistory(scope);
           sec.props = sec.props || {};
           sec.props[prop] = assetPath;
         }
@@ -1662,6 +1754,7 @@
         const sec = resolveScopedSection(scope, idxStr, parentModal);
         const ii = Number(itemIdxStr);
         if (sec) {
+          pushSectionHistory(scope);
           sec.props = sec.props || {};
           sec.props[prop] = Array.isArray(sec.props[prop]) ? sec.props[prop] : [];
           sec.props[prop][ii] = sec.props[prop][ii] && typeof sec.props[prop][ii] === 'object' ? sec.props[prop][ii] : {};
@@ -2159,6 +2252,7 @@
           <div class="between" style="margin-bottom:8px;">
             <strong style="font-size:13.5px;">${L('۵. ترکیب‌بندی سکشن‌های صفحه اصلی (ui.homeSections)', '5. Declarative Homepage Sections (ui.homeSections)')}</strong>
             <div class="row">
+              ${renderSectionHistoryButtons('wizard')}
               ${wizardDraft.homeSections.length > 0 ? `<button type="button" class="btn btn-sm btn-danger" data-action="wiz-clear-sec">${L('پاک‌سازی سکشن‌ها', 'Clear All')}</button>` : ''}
               <select id="wiz-add-block-sel" style="width:auto;">${blockOpts}</select>
               <button type="button" class="btn btn-sm btn-primary" data-action="wiz-add-sec">+ ${L('افزودن سکشن', 'Add Section')}</button>
@@ -2395,6 +2489,7 @@
             <div class="between" style="margin-bottom:8px;">
               <h4 style="margin:0; font-size:13.5px;">ui.homeSections (${(cfg.ui.homeSections || []).length})</h4>
               <div class="row">
+                ${renderSectionHistoryButtons('config')}
                 <select id="cfg-add-block-sel" style="width:auto;">${blockOpts}</select>
                 <button type="button" class="btn btn-sm btn-primary" data-action="cfg-add-sec">+ ${L('افزودن سکشن', 'Add Section')}</button>
               </div>
@@ -3090,42 +3185,48 @@
       }).join('');
 
       return `
-        <div class="card">
-          <div class="between">
-            <div>
-              <h2>${L('انواع محتوا و اسکیمای کالکشن‌ها (content.types)', 'Content Types & Collection Schema Builder')}</h2>
-              <p class="card-sub">${L('ایجاد کالکشن جدید بدون کدنویسی (Schema-Driven) با فیلدها و فیلترهای اختصاصی، همگام‌سازی خودکار با .pages.yml و داشبورد.', 'Create schema-driven collections with custom fields/filters, auto-synced to .pages.yml and CollectionBrowser.')}</p>
+        ${simpleMode ? `
+          <div class="wiz-health-strip">
+            <span class="badge ok">${L('حالت ساده ویرایشگر فعال است (بدون تغییرات فنی اسکیما/کانفیگ)', 'Client-Safe Simple Mode Active (Technical Schema & Config Hidden)')}</span>
+          </div>
+        ` : `
+          <div class="card">
+            <div class="between">
+              <div>
+                <h2>${L('انواع محتوا و اسکیمای کالکشن‌ها (content.types)', 'Content Types & Collection Schema Builder')}</h2>
+                <p class="card-sub">${L('ایجاد کالکشن جدید بدون کدنویسی (Schema-Driven) با فیلدها و فیلترهای اختصاصی، همگام‌سازی خودکار با .pages.yml و داشبورد.', 'Create schema-driven collections with custom fields/filters, auto-synced to .pages.yml and CollectionBrowser.')}</p>
+              </div>
+              <button type="button" class="btn btn-primary" data-ct-new="1">+ ${L('ایجاد نوع محتوای جدید', 'Create Content Type')}</button>
             </div>
-            <button type="button" class="btn btn-primary" data-ct-new="1">+ ${L('ایجاد نوع محتوای جدید', 'Create Content Type')}</button>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Key</th><th>Source</th><th>Base URL</th><th>Status</th><th>Flags</th><th>Fields</th><th>Actions</th></tr>
+                </thead>
+                <tbody>${typeRows}</tbody>
+              </table>
+            </div>
           </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr><th>Key</th><th>Source</th><th>Base URL</th><th>Status</th><th>Flags</th><th>Fields</th><th>Actions</th></tr>
-              </thead>
-              <tbody>${typeRows}</tbody>
-            </table>
-          </div>
-        </div>
 
-        <div class="card">
-          <div class="between">
-            <div>
-              <h2>${L('همگام‌سازی Pages CMS (.pages.yml)', '.pages.yml Sync Status')}</h2>
-              <p class="card-sub">
-                ${syncedOk
-                  ? `<span class="badge ok">${L('کاملاً همگام است', 'In sync')}</span>`
-                  : `<span class="badge warn">${L('نیاز به همگام‌سازی دارد', 'Out of sync')} ${(state.pagesYml?.missingDirs || []).join(', ')}</span>`
-                }
-              </p>
+          <div class="card">
+            <div class="between">
+              <div>
+                <h2>${L('همگام‌سازی Pages CMS (.pages.yml)', '.pages.yml Sync Status')}</h2>
+                <p class="card-sub">
+                  ${syncedOk
+                    ? `<span class="badge ok">${L('کاملاً همگام است', 'In sync')}</span>`
+                    : `<span class="badge warn">${L('نیاز به همگام‌سازی دارد', 'Out of sync')} ${(state.pagesYml?.missingDirs || []).join(', ')}</span>`
+                  }
+                </p>
+              </div>
+              <div class="row">
+                <button type="button" class="btn btn-sm" data-action="toggle-pagesyml">${showPagesYmlRaw ? L('بستن .pages.yml', 'Hide .pages.yml') : L('مشاهده .pages.yml', 'View .pages.yml')}</button>
+                <button type="button" class="btn btn-primary btn-sm" data-cli="content:sync">${L('اجرای content:sync', 'Run content:sync')}</button>
+              </div>
             </div>
-            <div class="row">
-              <button type="button" class="btn btn-sm" data-action="toggle-pagesyml">${showPagesYmlRaw ? L('بستن .pages.yml', 'Hide .pages.yml') : L('مشاهده .pages.yml', 'View .pages.yml')}</button>
-              <button type="button" class="btn btn-primary btn-sm" data-cli="content:sync">${L('اجرای content:sync', 'Run content:sync')}</button>
-            </div>
+            ${showPagesYmlRaw ? `<pre class="console-pre" style="max-height:320px; overflow:auto;">${esc(state.pagesYml?.raw || '')}</pre>` : ''}
           </div>
-          ${showPagesYmlRaw ? `<pre class="console-pre" style="max-height:320px; overflow:auto;">${esc(state.pagesYml?.raw || '')}</pre>` : ''}
-        </div>
+        `}
 
         <div class="card">
           <div class="between">
@@ -3696,6 +3797,18 @@
             `<button type="button" class="btn btn-primary" data-action="bundle-export">${L('دانلود پکیج JSON', 'Download Client Bundle')}</button>
              <button type="button" class="btn" data-action="bundle-import-modal">${L('ایمپورت پکیج JSON', 'Import Client Bundle')}</button>`
           )}
+          ${card(
+            L('حالت مستندات و Skillها (Docs Mode)', 'Documentation & Skills Mode'),
+            L('سوییچ بین مستندات توسعه استارتر (template-dev) و مستندات بهینه ساخت سایت مشتری (client).', 'Switch root AGENTS.md, .agents/skills/, and docs/ between template-dev and lean client-build mode.'),
+            `<span class="badge ${state.docsMode?.mode === 'client' ? 'ok' : ''}">${L('حالت فعلی:', 'Mode:')} ${esc(state.docsMode?.mode || 'template-dev')}</span>
+             <button type="button" class="btn" data-cli="mode:status">mode:status</button>
+             ${state.docsMode?.mode !== 'client' && state.docsMode?.hasClientSource
+               ? `<button type="button" class="btn btn-primary" data-cli="mode:client">mode:client</button>`
+               : ''}
+             ${state.docsMode?.mode === 'client' && state.docsMode?.hasBackup
+               ? `<button type="button" class="btn btn-warn" data-cli="mode:template">mode:template</button>`
+               : ''}`
+          )}
         </div>
       `;
     }
@@ -3904,6 +4017,7 @@
           <div class="between" style="margin:8px 0;">
             <strong>Sections (${d.sections.length})</strong>
             <div class="row">
+              ${renderSectionHistoryButtons('modal')}
               <select id="modal-add-block-sel" style="width:auto;">${blockOpts}</select>
               <button type="button" class="btn btn-sm btn-primary" data-action="modal-add-sec">+ Add Section</button>
             </div>
@@ -4221,7 +4335,11 @@
 
     function render() {
       const c = t();
-      const navHtml = Object.entries(c.tabs).map(([k, lbl]) =>
+      const visibleTabs = Object.entries(c.tabs).filter(([k]) => !simpleMode || SIMPLE_TABS.has(k));
+      if (simpleMode && !SIMPLE_TABS.has(activeTab)) {
+        activeTab = 'content';
+      }
+      const navHtml = visibleTabs.map(([k, lbl]) =>
         `<button type="button" class="tab-btn ${activeTab === k ? 'active' : ''}" data-tab="${esc(k)}">${esc(lbl)}</button>`
       ).join('');
       document.getElementById('tabs-nav').innerHTML = navHtml;
@@ -4322,6 +4440,13 @@
       refreshState({ resetDrafts: true }).then(() => showToast(L('به‌روزرسانی شد', 'Refreshed')));
     });
 
+    document.getElementById('btn-simple-mode')?.addEventListener('click', () => {
+      simpleMode = !simpleMode;
+      localStorage.setItem('studio_simple_mode', simpleMode ? '1' : '0');
+      updateChrome();
+      render();
+    });
+
     document.getElementById('btn-lang').addEventListener('click', () => {
       uiLang = uiLang === 'fa' ? 'en' : 'fa';
       localStorage.setItem('studio_lang', uiLang);
@@ -4393,7 +4518,28 @@
       setConsoleOpen(false);
     });
 
+    document.addEventListener('focusin', (e) => {
+      const el = e.target;
+      if (!el?.dataset) return;
+      const secVal = el.dataset.secProp || el.dataset.secPropNum || el.dataset.secNested ||
+        el.dataset.secStrItem || el.dataset.secItem || el.dataset.secItemNum ||
+        el.dataset.secItemList || el.dataset.secItemSub || el.dataset.secItemJson ||
+        el.dataset.secItemBool || el.dataset.secJson;
+      if (!secVal) return;
+      const scope = secVal.split(':')[0];
+      const cur = resolveSectionArray(scope);
+      if (Array.isArray(cur)) {
+        pendingSecUndo = { scope, snap: JSON.stringify(cur) };
+      }
+    });
+
     function syncScalarField(el, isChange = false) {
+      const secDataAttr = el.dataset?.secProp || el.dataset?.secPropNum || el.dataset?.secNested ||
+        el.dataset?.secStrItem || el.dataset?.secItem || el.dataset?.secItemNum ||
+        el.dataset?.secItemList || el.dataset?.secItemSub || el.dataset?.secItemJson || el.dataset?.secJson;
+      if (secDataAttr) {
+        flushPendingSecUndo(secDataAttr.split(':')[0]);
+      }
       if (el.dataset.pm) {
         setPath(projectDraft, el.dataset.pm, el.value);
       } else if (el.dataset.wiz) {
@@ -5008,6 +5154,7 @@
         const sec = arr?.[Number(idxStr)];
         const ii = Number(iiStr);
         if (sec && Array.isArray(sec.props?.[prop])) {
+          pushSectionHistory(scope);
           sec.props[prop][ii] = sec.props[prop][ii] && typeof sec.props[prop][ii] === 'object' ? sec.props[prop][ii] : {};
           if (el.checked) sec.props[prop][ii][field] = true;
           else delete sec.props[prop][ii][field];
@@ -5091,14 +5238,32 @@
         render();
         return;
       }
+      if (btn.dataset.secUndo) {
+        const scope = btn.dataset.secUndo;
+        if (undoSectionHistory(scope)) {
+          if (scope === 'modal') renderModal(); else render();
+          updateDirtyUi();
+        }
+        return;
+      }
+      if (btn.dataset.secRedo) {
+        const scope = btn.dataset.secRedo;
+        if (redoSectionHistory(scope)) {
+          if (scope === 'modal') renderModal(); else render();
+          updateDirtyUi();
+        }
+        return;
+      }
       if (btn.dataset.secMove) {
         const [scope, idxStr, deltaStr] = btn.dataset.secMove.split(':');
         const arr = resolveSectionArray(scope);
         const i = Number(idxStr), d = Number(deltaStr);
         const j = i + d;
         if (arr && j >= 0 && j < arr.length) {
+          pushSectionHistory(scope);
           [arr[i], arr[j]] = [arr[j], arr[i]];
           if (scope === 'modal') renderModal(); else render();
+          updateDirtyUi();
         }
         return;
       }
@@ -5106,8 +5271,10 @@
         const [scope, idxStr] = btn.dataset.secDel.split(':');
         const arr = resolveSectionArray(scope);
         if (arr) {
+          pushSectionHistory(scope);
           arr.splice(Number(idxStr), 1);
           if (scope === 'modal') renderModal(); else render();
+          updateDirtyUi();
         }
         return;
       }
@@ -5150,6 +5317,7 @@
         const arr = resolveSectionArray(scope);
         const sec = arr?.[Number(idxStr)];
         if (sec) {
+          pushSectionHistory(scope);
           sec.props = sec.props || {};
           const meta = state.sectionBlocks.find((b) => b.name === sec.block);
           const schema = meta?.arraySchemas?.[prop];
@@ -5167,6 +5335,7 @@
         const items = sec?.props?.[prop];
         const i = Number(iiStr), d = Number(deltaStr), j = i + d;
         if (Array.isArray(items) && j >= 0 && j < items.length) {
+          pushSectionHistory(scope);
           [items[i], items[j]] = [items[j], items[i]];
           if (scope === 'modal') renderModal(); else render();
           updateDirtyUi();
@@ -5179,6 +5348,7 @@
         const sec = arr?.[Number(idxStr)];
         const items = sec?.props?.[prop];
         if (Array.isArray(items)) {
+          pushSectionHistory(scope);
           items.splice(Number(iiStr), 1);
           if (items.length === 0) delete sec.props[prop];
           if (scope === 'modal') renderModal(); else render();
@@ -5582,13 +5752,16 @@
         });
       } else if (act === 'wiz-add-sec') {
         const block = document.getElementById('wiz-add-block-sel')?.value || 'LandingHeroSplit';
+        pushSectionHistory('wizard');
         wizardDraft.homeSections.push({ block, props: deepClone(DEFAULT_BLOCK_PROPS[block] || {}) });
         render();
       } else if (act === 'wiz-clear-sec') {
+        pushSectionHistory('wizard');
         wizardDraft.homeSections = [];
         render();
       } else if (act === 'cfg-add-sec') {
         const block = document.getElementById('cfg-add-block-sel')?.value || 'LandingHeroSplit';
+        pushSectionHistory('config');
         configDraft.ui.homeSections = configDraft.ui.homeSections || [];
         configDraft.ui.homeSections.push({ block, props: deepClone(DEFAULT_BLOCK_PROPS[block] || {}) });
         render();
@@ -5877,6 +6050,7 @@
         });
       } else if (act === 'modal-add-sec' && modalState?.type === 'sections') {
         const block = document.getElementById('modal-add-block-sel')?.value || 'LandingHeroSplit';
+        pushSectionHistory('modal');
         modalState.data.sections.push({ block, props: deepClone(DEFAULT_BLOCK_PROPS[block] || {}) });
         renderModal();
       } else if (act === 'save-page-sections' && modalState?.type === 'sections') {

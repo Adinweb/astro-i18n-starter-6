@@ -4,7 +4,7 @@ All project configuration overrides live in `client/config.json` (developer/CLI 
 
 ## 1. One-Shot Provisioning (`npm run site:apply`)
 
-Write a JSON spec (validated against `scripts/schemas/site-spec.schema.json`) and run:
+Write a JSON spec (validated against `scripts/schemas/site-spec.schema.json`; ready bilingual presets live under `scripts/schemas/examples/`) and run:
 ```bash
 npm run site:apply -- --spec=site-spec.json --dry-run
 npm run site:apply -- --spec=site-spec.json

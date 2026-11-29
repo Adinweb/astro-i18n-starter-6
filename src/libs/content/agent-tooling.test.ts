@@ -642,5 +642,37 @@ describe('Nested YAML Frontmatter & Agent DX Automation Tools', () => {
       expect(schema.properties.ui.properties.navigation.properties.slots.properties.drawer).toBeDefined();
       expect(schema.properties.ui.properties.navigation.properties.slots.properties.legal).toBeDefined();
     });
+
+    it('validates all preset examples under scripts/schemas/examples/*.site-spec.json and applies cleanly', () => {
+      const examplesDir = path.join(repoRoot, 'scripts', 'schemas', 'examples');
+      const schema = JSON.parse(
+        fs.readFileSync(path.join(repoRoot, 'scripts', 'schemas', 'site-spec.schema.json'), 'utf-8')
+      );
+      const files = fs.readdirSync(examplesDir).filter((f) => f.endsWith('.site-spec.json')).sort();
+      expect(files).toEqual([
+        'agency.site-spec.json',
+        'corporate.site-spec.json',
+        'medical.site-spec.json',
+      ]);
+
+      for (const file of files) {
+        const spec = JSON.parse(fs.readFileSync(path.join(examplesDir, file), 'utf-8'));
+        expect(validateSiteSpec(spec, { rootDir: tmpRoot })).toEqual([]);
+        for (const key of Object.keys(spec)) {
+          if (key === '$schema') continue;
+          expect(schema.properties[key], `${file}: unknown top-level key ${key}`).toBeDefined();
+        }
+      }
+
+      const corporateSpec = JSON.parse(
+        fs.readFileSync(path.join(examplesDir, 'corporate.site-spec.json'), 'utf-8')
+      );
+      const result = applySiteSpec(corporateSpec, { rootDir: tmpRoot, dryRun: false, skipAssets: true });
+      expect(result.ok).toBe(true);
+      const homeFa = fs.readFileSync(path.join(tmpRoot, 'src/content/pages/home/fa.mdx'), 'utf-8');
+      const parsedHomeFa = parseFrontmatter(homeFa) as { data: Record<string, any> };
+      expect(parsedHomeFa.data.sections).toHaveLength(3);
+      expect(parsedHomeFa.data.sections[0].block).toBe('LandingHeroSplit');
+    }, 20000);
   });
 });

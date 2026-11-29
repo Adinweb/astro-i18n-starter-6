@@ -32,6 +32,19 @@ function yamlScalar(value) {
   return JSON.stringify(str);
 }
 
+function yamlLabel(value) {
+  const str = String(value ?? '');
+  const needsQuotes =
+    str === '' ||
+    str.trim() !== str ||
+    /^[-?:,[\]{}#&*!|>'"%@`~]/.test(str) ||
+    /(?::(?:\s|$)|\s#)/.test(str) ||
+    /[\r\n\t]/.test(str) ||
+    /^(?:true|false|null|yes|no|on|off)$/i.test(str) ||
+    /^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(str);
+  return needsQuotes ? JSON.stringify(str) : str;
+}
+
 function mapFieldToPagesCms(field) {
   const label =
     field.label?.trim() ||
@@ -40,7 +53,7 @@ function mapFieldToPagesCms(field) {
 
   const lines = [
     `      - name: ${field.name}`,
-    `        label: ${label}`,
+    `        label: ${yamlLabel(label)}`,
   ];
 
   switch (field.type) {
@@ -310,7 +323,7 @@ export function renderCollectionCmsBlock(type) {
 
   const lines = [
     `  - name: ${type.key}`,
-    `    label: ${label}`,
+    `    label: ${yamlLabel(label)}`,
     `    type: collection`,
     `    path: src/content/${type.key}`,
     `    filename: "{primary}/{locale}.mdx"`,
@@ -382,13 +395,13 @@ function renderLocaleMapField(name, label, localeConfig, indent) {
   const metadata = localeConfig?.metadata ?? {};
   const lines = [
     `${indent}- name: ${name}`,
-    `${indent}  label: ${label}`,
+    `${indent}  label: ${yamlLabel(label)}`,
     `${indent}  type: object`,
     `${indent}  fields:`,
   ];
   for (const loc of locales) {
     lines.push(`${indent}    - name: ${loc}`);
-    lines.push(`${indent}      label: ${formatCmsLocaleLabel(loc, metadata)}`);
+    lines.push(`${indent}      label: ${yamlLabel(formatCmsLocaleLabel(loc, metadata))}`);
     lines.push(`${indent}      type: string`);
   }
   return lines.join('\n');

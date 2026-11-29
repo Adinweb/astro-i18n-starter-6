@@ -16,6 +16,7 @@ import {
   readMergedConfig,
 } from '../config.mjs';
 import { getKnownTypes, readContentTypes } from '../content-types.mjs';
+import { getModeStatus } from '../docs-mode.mjs';
 import { parseFrontmatter } from '../frontmatter.mjs';
 import { syncDictionaryKeys } from '../i18n-sync.mjs';
 import {
@@ -128,6 +129,7 @@ export function getStudioState(rootDir = defaultRootDir) {
     rootDir,
     hasEnv: projectMeta.env.exists,
     starterAvailable: starterSeeded,
+    docsMode: getModeStatus(rootDir),
     projectMeta,
     coreConfig,
     coreAndClientConfig,
@@ -636,6 +638,18 @@ export function buildAllowListedCommand(action, payload, rootDir) {
       if (payload.cleanStarter) args.push('--clean-starter');
       return { cmd: node, args };
     }
+    case 'mode:status':
+      return { cmd: node, args: [binScript('mode-switch.mjs'), 'status'] };
+    case 'mode:client': {
+      const args = [binScript('mode-switch.mjs'), 'client', '--yes'];
+      if (payload.dryRun) args.push('--dry-run');
+      return { cmd: node, args };
+    }
+    case 'mode:template': {
+      const args = [binScript('mode-switch.mjs'), 'template', '--yes'];
+      if (payload.dryRun) args.push('--dry-run');
+      return { cmd: node, args };
+    }
     case 'audit:i18n':
       return { cmd: node, args: [binScript('audit-i18n.mjs')] };
     case 'upstream:check':
@@ -685,6 +699,8 @@ export function buildAllowListedCommand(action, payload, rootDir) {
       return {
         chain: [
           { cmd: node, args: [binScript('messages-compile.mjs')] },
+          { cmd: node, args: [binScript('blocks-catalog.mjs'), '--check', '--quiet'] },
+          { cmd: node, args: [binScript('content-sync.mjs'), '--check'] },
           { cmd: node, args: [binScript('upstream-check.mjs')] },
           { cmd: node, args: [binScript('audit-i18n.mjs'), '--quiet'] },
           { cmd: node, args: [binScript('doctor.mjs')] },

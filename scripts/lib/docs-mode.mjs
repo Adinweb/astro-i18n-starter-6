@@ -290,8 +290,22 @@ export function restoreTemplateMode(rootDir, { dryRun = false } = {}) {
     copyDirRecursive(docsBackup, docsDir);
   }
 
+  const markerPath = path.join(rootDir, DOCS_MODE_FILE);
+  let wasSourcePruned = false;
+  if (fs.existsSync(markerPath)) {
+    try {
+      wasSourcePruned = Boolean(JSON.parse(fs.readFileSync(markerPath, 'utf-8'))?.sourcePruned);
+    } catch {
+      wasSourcePruned = false;
+    }
+  }
+
   fs.rmSync(backupDir, { recursive: true, force: true });
-  fs.rmSync(path.join(rootDir, DOCS_MODE_FILE), { force: true });
+  fs.rmSync(markerPath, { force: true });
+
+  if (wasSourcePruned) {
+    actions.push(`Note: ${CLIENT_DOCS_DIR}/ was previously removed via --prune-source.`);
+  }
 
   return { ok: true, mode: 'template-dev', actions };
 }

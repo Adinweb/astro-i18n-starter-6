@@ -36,7 +36,7 @@ npm run site:init -- [--name="Acme Studio"] [--short-name="Acme"] [--desc="..."]
   ```bash
   npm run site:apply -- --spec=site-spec.json [--dry-run] [--skip-assets] [--json]
   ```
-  Validates (`scripts/schemas/site-spec.schema.json`) and applies a complete JSON spec cleanly without modifying core `src/` or `app.config.json`:
+  Validates (`scripts/schemas/site-spec.schema.json`; preset examples in `scripts/schemas/examples/`) and applies a complete JSON spec cleanly without modifying core `src/` or `app.config.json`:
   - **Top-level spec keys**: `blueprint`, `site`, `brand` (copies local `logo.light`/`logo.dark` to `public/brand/`), `business`, `social`, `analytics`, `cookies`, `api`, `redirects`, `ui` (`navigation`, `homeSections`, `topBanner`, `quickContact`, `navbar`, `motion`, `ctaPage`, `showLanguageSwitcher`, etc.), `content.types` (invokes `content:sync`), `messages`, `pages` (with `nav` merge + `sections`), `entries` (across built-in or custom collections), and `locale` (`defaultLocale`, `solo`). Automatically runs `i18n:sync-keys` + Paraglide compile and refreshes brand/cover assets (unless `--skip-assets`). Always preview with `--dry-run` first on complex specs.
 * **Dual-Mode Documentation Switcher (`mode:client`, `mode:template`, `mode:status`)**:
   ```bash

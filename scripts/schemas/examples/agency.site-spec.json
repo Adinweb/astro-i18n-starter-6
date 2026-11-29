@@ -1,0 +1,111 @@
+{
+  "$schema": "../site-spec.schema.json",
+  "blueprint": "agency",
+  "site": {
+    "name": "Kanoon Studio",
+    "localizedNames": {
+      "en": "Kanoon Studio",
+      "fa": "استودیو کانون"
+    },
+    "shortName": "Kanoon",
+    "description": "Brand identity, digital product design, and high-craft web engineering.",
+    "author": "Kanoon Creative Team",
+    "contactEmail": "studio@kanoon-creative.example",
+    "robotsPolicy": "index"
+  },
+  "brand": {
+    "preset": "indigo",
+    "fontPreset": "outfit",
+    "rtlFontPreset": "vazirmatn",
+    "socialCardMode": "branded",
+    "defaultTheme": "system"
+  },
+  "business": {
+    "type": "ProfessionalService",
+    "legalName": "Kanoon Digital Studio",
+    "city": "Tehran",
+    "country": "IR"
+  },
+  "pages": {
+    "home": {
+      "locales": {
+        "en": {
+          "title": "Home",
+          "slug": "",
+          "description": "Brand systems & digital products crafted for growth.",
+          "hero": "none",
+          "container": "canvas",
+          "flushTop": true,
+          "sections": [
+            {
+              "block": "HeroCenteredEditorial",
+              "props": {
+                "eyebrow": "Creative & Product Studio",
+                "titleLead": "Design Systems That",
+                "titleAccent": "Convert",
+                "description": "We partner with ambitious teams to craft brands, websites, and digital products.",
+                "primaryCta": { "label": "View Gallery", "href": "/gallery/" },
+                "secondaryCta": { "label": "Pricing", "href": "/pricing/" }
+              }
+            },
+            {
+              "block": "ProcessSteps",
+              "props": {
+                "surface": "surface",
+                "heading": "How We Work",
+                "steps": [
+                  { "title": "Discovery", "description": "Positioning, audience research, and architecture." },
+                  { "title": "Craft", "description": "Visual identity, multilingual UX, and motion." },
+                  { "title": "Launch", "description": "Fast static engineering with measurable SEO." }
+                ]
+              }
+            }
+          ]
+        },
+        "fa": {
+          "title": "خانه",
+          "slug": "",
+          "description": "طراحی برند، تجربه کاربری و پیاده‌سازی وب‌سایت‌های سریع.",
+          "hero": "none",
+          "container": "canvas",
+          "flushTop": true,
+          "sections": [
+            {
+              "block": "HeroCenteredEditorial",
+              "props": {
+                "eyebrow": "آژانس طراحی و محصول دیجیتال",
+                "titleLead": "هویت بصری و وب‌سایتی که",
+                "titleAccent": "می‌فروشد",
+                "description": "همراه برندهای پیشرو برای طراحی سیستم بصری، رابط کاربری دوزبانه و توسعه سریع وب.",
+                "primaryCta": { "label": "مشاهده گالری آثار", "href": "/fa/گالری/" },
+                "secondaryCta": { "label": "تعرفه‌ها", "href": "/fa/تعرفه‌ها/" }
+              }
+            },
+            {
+              "block": "ProcessSteps",
+              "props": {
+                "surface": "surface",
+                "heading": "فرآیند همکاری",
+                "steps": [
+                  { "title": "شناخت و استراتژی", "description": "تحلیل بازار، معماری اطلاعات و جایگاه‌یابی برند." },
+                  { "title": "طراحی و هویت بصری", "description": "طراحی رابط کاربری RTL/LTR و سیستم طراحی یکپارچه." },
+                  { "title": "توسعه و انتشار", "description": "پیاده‌سازی فوق‌سریع با سئوی فنی و تحویل کامل." }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "pricing": {
+      "publish": true,
+      "titles": { "en": "Pricing", "fa": "تعرفه‌ها" },
+      "slugs": { "en": "pricing", "fa": "تعرفه‌ها" }
+    },
+    "contact": {
+      "publish": true,
+      "titles": { "en": "Contact", "fa": "تماس با ما" },
+      "slugs": { "en": "contact", "fa": "تماس-با-ما" }
+    }
+  }
+}

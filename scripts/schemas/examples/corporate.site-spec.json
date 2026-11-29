@@ -1,0 +1,124 @@
+{
+  "$schema": "../site-spec.schema.json",
+  "blueprint": "corporate",
+  "site": {
+    "name": "Novin Enterprise Systems",
+    "localizedNames": {
+      "en": "Novin Enterprise Systems",
+      "fa": "سامانه‌های سازمانی نوین"
+    },
+    "shortName": "Novin",
+    "description": "Enterprise cloud infrastructure, compliance automation, and dedicated SLA support.",
+    "author": "Novin Editorial Team",
+    "contactEmail": "hello@novin-enterprise.example",
+    "robotsPolicy": "index"
+  },
+  "brand": {
+    "preset": "cobalt",
+    "fontPreset": "jakarta",
+    "rtlFontPreset": "vazirmatn",
+    "socialCardMode": "branded",
+    "defaultTheme": "system"
+  },
+  "business": {
+    "type": "Organization",
+    "legalName": "Novin Enterprise Systems Inc.",
+    "phone": "+98 21 8800 1200",
+    "city": "Tehran",
+    "country": "IR"
+  },
+  "pages": {
+    "home": {
+      "locales": {
+        "en": {
+          "title": "Home",
+          "slug": "",
+          "description": "Enterprise software & cloud infrastructure.",
+          "hero": "none",
+          "container": "canvas",
+          "flushTop": true,
+          "sections": [
+            {
+              "block": "LandingHeroSplit",
+              "props": {
+                "eyebrow": "Enterprise Cloud",
+                "title": "Resilient Operations at Scale",
+                "description": "Deploy audited infrastructure and automated workflows with 99.99% uptime SLA.",
+                "primaryCta": { "label": "Request Demo", "href": "/contact/" },
+                "secondaryCta": { "label": "Explore Solutions", "href": "/solutions/" }
+              }
+            },
+            {
+              "block": "ProofStatsRow",
+              "props": {
+                "surface": "surface",
+                "stats": [
+                  { "value": "99.99%", "label": "Uptime SLA" },
+                  { "value": "140+", "label": "Enterprise Teams" },
+                  { "value": "24/7", "label": "Dedicated Engineering" }
+                ]
+              }
+            },
+            {
+              "block": "CtaBanner",
+              "props": {
+                "surface": "hero",
+                "heading": "Ready to modernize your core systems?",
+                "primaryCta": { "label": "Schedule Consultation", "href": "/contact/" }
+              }
+            }
+          ]
+        },
+        "fa": {
+          "title": "خانه",
+          "slug": "",
+          "description": "زیرساخت ابری و سامانه‌های سازمانی با تضمین پایداری.",
+          "hero": "none",
+          "container": "canvas",
+          "flushTop": true,
+          "sections": [
+            {
+              "block": "LandingHeroSplit",
+              "props": {
+                "eyebrow": "زیرساخت سازمانی",
+                "title": "پایداری عملیاتی در مقیاس بزرگ",
+                "description": "استقرار سامانه‌های امن، خودکارسازی فرایندها و پشتیبانی اختصاصی با SLA تضمین‌شده.",
+                "primaryCta": { "label": "درخواست دمو", "href": "/fa/تماس-با-ما/" },
+                "secondaryCta": { "label": "مشاهده راهکارها", "href": "/fa/راهکارها/" }
+              }
+            },
+            {
+              "block": "ProofStatsRow",
+              "props": {
+                "surface": "surface",
+                "stats": [
+                  { "value": "۹۹.۹۹٪", "label": "آپتایم تضمین‌شده" },
+                  { "value": "۱۴۰+", "label": "سازمان فعال" },
+                  { "value": "۲۴/۷", "label": "تیم مهندسی اختصاصی" }
+                ]
+              }
+            },
+            {
+              "block": "CtaBanner",
+              "props": {
+                "surface": "hero",
+                "heading": "آماده تحول زیرساخت سازمان خود هستید؟",
+                "primaryCta": { "label": "رزرو جلسه مشاوره", "href": "/fa/تماس-با-ما/" }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "about": {
+      "publish": true,
+      "titles": { "en": "About Us", "fa": "درباره ما" },
+      "slugs": { "en": "about", "fa": "درباره-ما" }
+    },
+    "contact": {
+      "publish": true,
+      "titles": { "en": "Contact Us", "fa": "تماس با ما" },
+      "slugs": { "en": "contact", "fa": "تماس-با-ما" }
+    }
+  }
+}
