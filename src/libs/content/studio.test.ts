@@ -1669,6 +1669,13 @@ describe('Dev Studio API & UI (studio-api.mjs / studio-ui.mjs)', () => {
     const stateRes = await invokeStudio(handler, { method: 'GET', url: '/api/state' });
     expect(stateRes.status).toBe(200);
     expect(stateRes.json.docsMode.mode).toBe('template-dev');
+    expect(Array.isArray(stateRes.json.specExamples)).toBe(true);
+    expect(stateRes.json.specExamples.map((e: any) => e.id).sort()).toEqual([
+      'agency',
+      'corporate',
+      'legal',
+      'medical',
+    ]);
     expect(html).toContain('data-cli="mode:status"');
 
     const opsMod = await import('../../../scripts/lib/studio/handlers-ops.mjs');
@@ -1682,7 +1689,7 @@ describe('Dev Studio API & UI (studio-api.mjs / studio-ui.mjs)', () => {
     expect(preflightCmd.chain.some((s) => s.args.some((a) => a.includes('blocks-catalog.mjs')))).toBe(true);
     expect(preflightCmd.chain.some((s) => s.args.some((a) => a.includes('content-sync.mjs')))).toBe(true);
 
-    // Client-Safe Simple Mode & Section Editor Undo/Redo UI
+    // Client-Safe Simple Mode, Section Editor Undo/Redo & Guided Setup Wizard UI
     expect(html).toContain('id="btn-simple-mode"');
     expect(html).toContain('SIMPLE_TABS');
     expect(html).toContain('sectionHistory');
@@ -1691,6 +1698,11 @@ describe('Dev Studio API & UI (studio-api.mjs / studio-ui.mjs)', () => {
     expect(html).toContain('btn.dataset.secUndo');
     expect(html).toContain('btn.dataset.secRedo');
     expect(html).toContain('renderSectionHistoryButtons');
+    expect(html).toContain('applySpecToWizardDraft');
+    expect(html).toContain('data-wiz-example');
+    expect(html).toContain('data-wiz-step');
+    expect(html).toContain('data-wiz-import-spec');
+    expect(html).toContain('wiz-download-spec');
   });
 });
 

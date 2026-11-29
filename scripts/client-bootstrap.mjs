@@ -12,6 +12,7 @@ import readline from 'node:readline';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { VALID_BLUEPRINTS } from './lib/blueprints.mjs';
+import { listSpecExamples, resolveSpecExampleOrFile } from './lib/spec-examples.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const rootDir = path.resolve(path.dirname(__filename), '..');
@@ -112,6 +113,7 @@ async function runBootstrap() {
 Workflow steps:
   --reset                        Reset client/config.json, client/cms.json, deploy/, public/brand/ first
   --seed=<all|clean|pages|...>   Seed starter-kit content or pass --seed=clean / --clean-starter
+  --spec=<preset|path>           Provision from a preset spec (corporate, agency, medical, legal) or custom JSON file
   --client-docs                  Switch AGENTS.md, .agents/skills/, and docs/ to client-build mode
   --handoff                      Run strict \`doctor --handoff\` at the end (default: standard \`doctor\`)
   --skip-assets                  Skip regenerating icons / og-default.png
@@ -146,6 +148,7 @@ Plus all \`site:init\` flags:
   let cleanStarter = args.includes('--clean-starter');
   let seedMode = null;
   let fromLogoPath = '';
+  let specArg = '';
 
   const envUpdates = {};
   const siteInitArgs = [];
@@ -163,6 +166,8 @@ Plus all \`site:init\` flags:
     if (SITE_INIT_PASS_THROUGH_PREFIXES.has(key)) {
       siteInitArgs.push(arg);
       if (key === 'logo' && !fromLogoPath && val.trim()) fromLogoPath = val.trim();
+    } else if (key === 'spec') {
+      specArg = val.trim();
     } else if (key === 'seed') {
       seedMode = val.trim();
       if (seedMode === 'clean') cleanStarter = true;
@@ -183,6 +188,8 @@ Plus all \`site:init\` flags:
     }
   }
 
+  const availableExamples = listSpecExamples(rootDir);
+
   if (!yes && process.stdin.isTTY) {
     const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
     const ask = (question, fallback = '') =>
@@ -195,21 +202,34 @@ Plus all \`site:init\` flags:
       });
 
     try {
-      console.log('\n🧭 One-Step Client Project Bootstrap\n');
+      console.log('\n🧭 One-Step Client Project Bootstrap Wizard\n');
       if (seedMode === null && !cleanStarter) {
         const mode = await ask('Content setup (keep / seed / clean)', 'keep');
         if (mode === 'seed') seedMode = 'all';
         else if (mode === 'clean') cleanStarter = true;
       }
+      if (!specArg && availableExamples.length > 0 && siteInitArgs.length === 0) {
+        console.log('Available sample specs:');
+        for (const ex of availableExamples) {
+          console.log(`  - ${ex.id}: ${ex.name} (${ex.blueprint || 'custom'})`);
+        }
+        const chosenSpec = await ask(
+          `Load sample spec (${availableExamples.map((e) => e.id).join(', ')}, or "none")`,
+          'none'
+        );
+        if (chosenSpec && chosenSpec.toLowerCase() !== 'none') {
+          specArg = chosenSpec;
+        }
+      }
       if (!('SITE_URL' in envUpdates)) {
         const urlVal = await ask('Production SITE_URL (leave empty to skip .env update)', '');
         if (urlVal) envUpdates.SITE_URL = urlVal;
       }
-      if (!siteInitArgs.some((a) => a.startsWith('--blueprint='))) {
+      if (!specArg && !siteInitArgs.some((a) => a.startsWith('--blueprint='))) {
         const bp = await ask(`Industry blueprint (${VALID_BLUEPRINTS.join(', ')})`, 'corporate');
         if (bp) siteInitArgs.push(`--blueprint=${bp}`);
       }
-      if (!siteInitArgs.some((a) => a.startsWith('--logo='))) {
+      if (!specArg && !siteInitArgs.some((a) => a.startsWith('--logo='))) {
         const logoInput = await ask('Client logo file path (optional, e.g. public/logo.svg)', '');
         if (logoInput) {
           siteInitArgs.push(`--logo=${logoInput}`);
@@ -220,6 +240,8 @@ Plus all \`site:init\` flags:
       rl.close();
     }
   }
+
+  const resolvedSpecPath = specArg ? resolveSpecExampleOrFile(specArg, rootDir).filePath : '';
 
   const runNodeScript = (scriptRel, scriptArgs = []) => {
     execFileSync(process.execPath, [path.join(rootDir, 'scripts', scriptRel), ...scriptArgs], {
@@ -247,10 +269,15 @@ Plus all \`site:init\` flags:
     runNodeScript('seed-starter.mjs', [seedFlag, '--yes']);
   }
 
-  console.log('3/5 🎨 Configuring client brand, blueprint & locales...');
-  const initFlags = [...siteInitArgs, '--skip-assets'];
-  if (yes || !process.stdin.isTTY) initFlags.push('--yes');
-  runNodeScript('site-init.mjs', initFlags);
+  if (resolvedSpecPath) {
+    console.log(`3/5 🧩 Provisioning site from spec (${path.relative(rootDir, resolvedSpecPath)})...`);
+    runNodeScript('site-apply.mjs', [`--spec=${resolvedSpecPath}`, '--skip-assets']);
+  } else {
+    console.log('3/5 🎨 Configuring client brand, blueprint & locales...');
+    const initFlags = [...siteInitArgs, '--skip-assets'];
+    if (yes || !process.stdin.isTTY) initFlags.push('--yes');
+    runNodeScript('site-init.mjs', initFlags);
+  }
 
   if (Object.keys(envUpdates).length > 0) {
     console.log('4/5 🔐 Updating .env configuration...');

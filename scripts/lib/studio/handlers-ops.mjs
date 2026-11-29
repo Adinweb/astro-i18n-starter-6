@@ -38,6 +38,7 @@ import {
   assertSafeLocale,
 } from '../schema-rules.mjs';
 import { findPlaceholderSlugs } from '../slug.mjs';
+import { listSpecExamples } from '../spec-examples.mjs';
 import {
   isPlaceholderSiteUrl,
   isPlaceholderSocialUrl,
@@ -143,6 +144,7 @@ export function getStudioState(rootDir = defaultRootDir) {
     },
     themePresets,
     blueprints: BLUEPRINTS,
+    specExamples: listSpecExamples(rootDir),
     contentTypes,
     pages,
     collections,

@@ -323,6 +323,31 @@
       padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
       background: var(--bg); margin-bottom: 12px;
     }
+    .wiz-stepper {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 8px; margin-bottom: 14px;
+    }
+    .wiz-step-btn {
+      display: flex; align-items: center; gap: 8px; padding: 9px 11px;
+      border-radius: 10px; border: 1px solid var(--border); background: var(--bg);
+      color: var(--muted); cursor: pointer; text-align: start; font-weight: 600; font-size: 12.5px;
+    }
+    .wiz-step-btn:hover { border-color: var(--primary); color: var(--text); }
+    .wiz-step-btn.active { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 15%, var(--bg)); color: var(--text); }
+    .wiz-step-btn.done { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+    .wiz-step-num {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 22px; height: 22px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+      background: var(--surface-2); border: 1px solid var(--border); flex-shrink: 0;
+    }
+    .wiz-step-btn.active .wiz-step-num { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+    .wiz-step-btn.done .wiz-step-num { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .spec-card {
+      text-align: start; padding: 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg); cursor: pointer; display: flex; flex-direction: column; gap: 6px;
+    }
+    .spec-card:hover { border-color: var(--primary); }
+    .spec-card.selected { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 14%, var(--bg)); }
     @media (max-width: 1024px) {
       body.preview-open .workspace-split { grid-template-columns: 1fr; }
       .preview-pane { position: static; height: 480px; }
@@ -712,6 +737,7 @@
     let previewOpen = localStorage.getItem('studio_preview_open') === '1';
     let previewDevice = localStorage.getItem('studio_preview_device') || 'desktop';
     let previewPath = localStorage.getItem('studio_preview_path') || '/';
+    let wizardStep = Math.min(4, Math.max(1, Number(localStorage.getItem('studio_wiz_step') || 1) || 1));
 
     // Dirty state baselines
     let projectBaselineJson = '';
@@ -961,6 +987,9 @@
     function buildDefaultWizardDraft(s) {
       const cfg = s.coreAndClientConfig || s.config;
       return {
+        selectedSpecId: '',
+        baseSpec: null,
+        homeSectionsMode: 'shared',
         blueprint: '',
         site: {
           name: cfg.site?.name || '',
@@ -968,6 +997,16 @@
           description: cfg.site?.description || '',
           contactEmail: cfg.site?.contactEmail || '',
           author: cfg.site?.author || '',
+          robotsPolicy: cfg.site?.robotsPolicy || 'index',
+          localizedNames: deepClone(cfg.site?.localizedNames || {}),
+        },
+        business: {
+          type: cfg.business?.type || 'Organization',
+          legalName: cfg.business?.legalName || '',
+          phone: cfg.business?.phone || '',
+          workingHours: cfg.business?.workingHours || '',
+          city: cfg.business?.city || '',
+          country: cfg.business?.country || '',
         },
         brand: {
           preset: cfg.brand?.preset || 'indigo',
@@ -989,6 +1028,84 @@
         homeSections: deepClone(cfg.ui?.homeSections || []),
         skipAssets: false,
       };
+    }
+
+    function applySpecToWizardDraft(spec, specId = 'custom') {
+      if (!spec || typeof spec !== 'object' || Array.isArray(spec)) return;
+      clearSectionHistory('wizard');
+      const cloned = deepClone(spec);
+      delete cloned.$schema;
+
+      const base = buildDefaultWizardDraft(state);
+      base.selectedSpecId = specId;
+      base.baseSpec = cloned;
+      if (cloned.blueprint) base.blueprint = cloned.blueprint;
+
+      const bp = cloned.blueprint ? state.blueprints?.[cloned.blueprint] : null;
+      if (cloned.site) {
+        if (cloned.site.name !== undefined) base.site.name = cloned.site.name;
+        if (cloned.site.shortName !== undefined) base.site.shortName = cloned.site.shortName;
+        if (cloned.site.description !== undefined) base.site.description = cloned.site.description;
+        if (cloned.site.contactEmail !== undefined) base.site.contactEmail = cloned.site.contactEmail;
+        if (cloned.site.author !== undefined) base.site.author = cloned.site.author;
+        if (cloned.site.robotsPolicy !== undefined) base.site.robotsPolicy = cloned.site.robotsPolicy;
+        if (cloned.site.localizedNames) base.site.localizedNames = deepClone(cloned.site.localizedNames);
+      }
+
+      if (cloned.business) {
+        for (const k of ['type', 'legalName', 'phone', 'workingHours', 'city', 'country']) {
+          if (cloned.business[k] !== undefined) base.business[k] = cloned.business[k];
+        }
+      } else if (bp?.businessType) {
+        base.business.type = bp.businessType;
+      }
+
+      if (cloned.brand) {
+        if (cloned.brand.preset) base.brand.preset = cloned.brand.preset;
+        base.brand.primaryColor = cloned.brand.primaryColor || '';
+        base.brand.accentColor = cloned.brand.accentColor || '';
+        if (cloned.brand.fontPreset) base.brand.fontPreset = cloned.brand.fontPreset;
+        if (cloned.brand.rtlFontPreset) base.brand.rtlFontPreset = cloned.brand.rtlFontPreset;
+        if (cloned.brand.socialCardMode) base.brand.socialCardMode = cloned.brand.socialCardMode;
+        if (cloned.brand.defaultTheme) base.brand.defaultTheme = cloned.brand.defaultTheme;
+        if (cloned.brand.logo?.light !== undefined) base.brand.logoLight = cloned.brand.logo.light;
+        if (cloned.brand.logo?.dark !== undefined) base.brand.logoDark = cloned.brand.logo.dark;
+      } else if (bp) {
+        if (bp.preset) base.brand.preset = bp.preset;
+        if (bp.fontPreset) base.brand.fontPreset = bp.fontPreset;
+        if (bp.rtlFontPreset) base.brand.rtlFontPreset = bp.rtlFontPreset;
+        if (bp.socialCardMode) base.brand.socialCardMode = bp.socialCardMode;
+      }
+
+      if (cloned.locale) {
+        if (cloned.locale.defaultLocale) base.locales.defaultLocale = cloned.locale.defaultLocale;
+        if (cloned.locale.solo !== undefined) base.locales.solo = Boolean(cloned.locale.solo);
+        if (cloned.locale.allowDraft !== undefined) base.locales.allowDraft = Boolean(cloned.locale.allowDraft);
+      }
+
+      const starterSet = new Set();
+      for (const p of STARTER_PAGES) {
+        if (cloned.pages && Object.prototype.hasOwnProperty.call(cloned.pages, p.group)) {
+          starterSet.add(p.group);
+        }
+      }
+      base.selectedPages = starterSet;
+
+      const defLoc = base.locales.defaultLocale || state.locales.defaultLocale || 'en';
+      const homeLocales = cloned.pages?.home?.locales;
+      const hasPerLocaleHomeSections = Boolean(
+        homeLocales && Object.values(homeLocales).some((l) => Array.isArray(l?.sections) && l.sections.length > 0)
+      );
+      if (hasPerLocaleHomeSections && !(cloned.ui?.homeSections?.length > 0)) {
+        base.homeSectionsMode = 'preset-locales';
+        const sampleSec = homeLocales[defLoc]?.sections || Object.values(homeLocales).find((l) => Array.isArray(l?.sections))?.sections || [];
+        base.homeSections = deepClone(sampleSec);
+      } else {
+        base.homeSectionsMode = 'shared';
+        base.homeSections = deepClone(cloned.ui?.homeSections || []);
+      }
+
+      wizardDraft = base;
     }
 
     function buildProjectDraft(s) {
@@ -1070,15 +1187,28 @@
     }
 
     function buildWizardSpec() {
+      const baseSpec = wizardDraft.baseSpec ? deepClone(wizardDraft.baseSpec) : {};
+      delete baseSpec.$schema;
+
+      const cleanLocalizedNames = {};
+      for (const [loc, val] of Object.entries(wizardDraft.site?.localizedNames || {})) {
+        if (String(val ?? '').trim()) cleanLocalizedNames[loc] = String(val).trim();
+      }
+
       const spec = {
+        ...baseSpec,
         site: {
+          ...(baseSpec.site || {}),
           name: wizardDraft.site.name,
           shortName: wizardDraft.site.shortName,
           description: wizardDraft.site.description,
           contactEmail: wizardDraft.site.contactEmail,
           author: wizardDraft.site.author,
+          ...(wizardDraft.site.robotsPolicy ? { robotsPolicy: wizardDraft.site.robotsPolicy } : {}),
+          ...(Object.keys(cleanLocalizedNames).length > 0 ? { localizedNames: cleanLocalizedNames } : {}),
         },
         brand: {
+          ...(baseSpec.brand || {}),
           preset: wizardDraft.brand.preset,
           fontPreset: wizardDraft.brand.fontPreset,
           rtlFontPreset: wizardDraft.brand.rtlFontPreset,
@@ -1093,35 +1223,67 @@
       };
 
       if (wizardDraft.blueprint) spec.blueprint = wizardDraft.blueprint;
+      else delete spec.blueprint;
+
+      const bizOut = { ...(baseSpec.business || {}) };
+      for (const k of ['type', 'legalName', 'phone', 'workingHours', 'city', 'country']) {
+        const val = String(wizardDraft.business?.[k] ?? '').trim();
+        if (val) bizOut[k] = val;
+        else if (!wizardDraft.baseSpec) delete bizOut[k];
+      }
+      if (Object.keys(bizOut).length > 0) spec.business = bizOut;
+
       if (wizardDraft.brand.primaryColor) spec.brand.primaryColor = wizardDraft.brand.primaryColor;
+      else delete spec.brand.primaryColor;
       if (wizardDraft.brand.accentColor) spec.brand.accentColor = wizardDraft.brand.accentColor;
+      else delete spec.brand.accentColor;
+
       if (wizardDraft.brand.logoLight || wizardDraft.brand.logoDark) {
         spec.brand.logo = {
+          ...(baseSpec.brand?.logo || {}),
           ...(wizardDraft.brand.logoLight ? { light: wizardDraft.brand.logoLight } : {}),
           ...(wizardDraft.brand.logoDark ? { dark: wizardDraft.brand.logoDark } : {}),
           showText: true,
         };
       }
 
-      if (wizardDraft.selectedPages.size > 0) {
-        spec.pages = {};
-        const locs = wizardDraft.locales.solo ? [wizardDraft.locales.defaultLocale] : state.locales.locales;
-        for (const p of STARTER_PAGES) {
-          if (!wizardDraft.selectedPages.has(p.group)) continue;
-          const localesObj = {};
-          for (const loc of locs) {
-            localesObj[loc] = {
-              title: loc === 'fa' ? p.faTitle : p.enTitle,
-              slug: loc === 'fa' ? p.faSlug : p.enSlug,
-              draft: false,
-            };
+      const nextPages = baseSpec.pages ? deepClone(baseSpec.pages) : {};
+      const locs = wizardDraft.locales.solo ? [wizardDraft.locales.defaultLocale] : state.locales.locales;
+      for (const p of STARTER_PAGES) {
+        if (wizardDraft.selectedPages.has(p.group)) {
+          if (!nextPages[p.group]) {
+            const locMap = {};
+            for (const loc of locs) {
+              locMap[loc] = {
+                title: loc === 'fa' ? p.faTitle : p.enTitle,
+                slug: loc === 'fa' ? p.faSlug : p.enSlug,
+                draft: false,
+              };
+            }
+            nextPages[p.group] = { publish: true, nav: { icon: p.icon }, ['locales']: locMap };
           }
-          spec.pages[p.group] = { publish: true, nav: { icon: p.icon }, locales: localesObj };
+        } else if (nextPages[p.group]) {
+          delete nextPages[p.group];
         }
       }
 
-      if (wizardDraft.homeSections.length > 0 || (state?.coreAndClientConfig?.ui?.homeSections?.length || 0) > 0) {
+      if (wizardDraft.homeSectionsMode !== 'preset-locales' && nextPages.home?.locales) {
+        for (const locData of Object.values(nextPages.home.locales)) {
+          if (locData && typeof locData === 'object') delete locData.sections;
+        }
+        if (nextPages.home.sections) delete nextPages.home.sections;
+      }
+
+      if (Object.keys(nextPages).length > 0) spec.pages = nextPages;
+      else delete spec.pages;
+
+      if (wizardDraft.homeSectionsMode !== 'preset-locales' && (wizardDraft.homeSections.length > 0 || (state?.coreAndClientConfig?.ui?.homeSections?.length || 0) > 0)) {
+        const prevUi = spec.ui && typeof spec.ui === 'object' ? deepClone(spec.ui) : null;
         spec.ui = { homeSections: wizardDraft.homeSections };
+        if (prevUi) spec.ui = { ...prevUi, homeSections: wizardDraft.homeSections };
+      } else if (spec.ui && wizardDraft.homeSectionsMode === 'preset-locales') {
+        delete spec.ui.homeSections;
+        if (Object.keys(spec.ui).length === 0) delete spec.ui;
       }
       return spec;
     }
@@ -2012,7 +2174,30 @@
       const pm = projectDraft;
       const presets = state.themePresets;
       const bps = state.blueprints || {};
+      const examples = state.specExamples || [];
       const locs = state.locales.locales;
+
+      const exampleCards = examples.map((ex) => {
+        const selected = wizardDraft.selectedSpecId === ex.id;
+        const pal = presets.palettes?.[ex.preset];
+        const title = isFa() ? (ex.labelFa || ex.name) : ex.name;
+        const extras = [
+          ex.pageKeys?.length ? `${ex.pageKeys.length} ${L('صفحه', 'pages')}` : '',
+          ex.entryCollections?.length ? `${ex.entryCollections.join(', ')}` : '',
+        ].filter(Boolean).join(' · ');
+        return `<button type="button" class="spec-card ${selected ? 'selected' : ''}" data-wiz-example="${esc(ex.id)}">
+          <div class="between">
+            <strong>${esc(title)}</strong>
+            <span class="badge mono">${esc(ex.blueprint)}</span>
+          </div>
+          <span class="muted">${esc(ex.description)}</span>
+          <div class="row" style="margin-top:2px;">
+            ${pal ? `<span class="swatch" style="background:${esc(pal.primary)}"></span>` : ''}
+            <span class="badge mono">${esc(ex.preset)}</span>
+            ${extras ? `<span class="muted mono">${esc(extras)}</span>` : ''}
+          </div>
+        </button>`;
+      }).join('');
 
       const bpCards = Object.entries(bps).map(([key, bp]) => {
         const selected = wizardDraft.blueprint === key;
@@ -2062,6 +2247,229 @@
       const healthSummary = healthReport?.summary || { errors: 0, warnings: 0, passed: 0 };
       const cleanDemoArmed = confirmTarget === 'wiz:clean-demo';
 
+      const stepsMeta = [
+        { num: 1, label: L('انتخاب نمونه Spec و بلوپرینت', 'Choose Spec Example & Blueprint') },
+        { num: 2, label: L('هویت، کسب‌وکار، زبان و برند', 'Identity, Locale & Brand') },
+        { num: 3, label: L('صفحات و سکشن‌های صفحه اصلی', 'Pages & Home Sections') },
+        { num: 4, label: L('بازبینی، Dry-Run و ساخت نهایی', 'Review, Dry-Run & Apply') },
+      ];
+
+      const baseHomeLocales = wizardDraft.baseSpec?.pages?.home?.locales;
+      const hasPresetLocaleHome = Boolean(
+        baseHomeLocales && Object.values(baseHomeLocales).some((l) => Array.isArray(l?.sections) && l.sections.length > 0)
+      );
+      const extraEntryCollections = wizardDraft.baseSpec?.entries ? Object.keys(wizardDraft.baseSpec.entries) : [];
+      const activeSpec = buildWizardSpec();
+
+      let stepBody = '';
+      if (wizardStep === 1) {
+        stepBody = `
+          <div class="field">
+            <div class="between" style="margin-bottom:6px;">
+              <label style="margin:0;">${L('نمونه‌های آماده Spec برای شروع سریع (شامل صفحات دوزبانه، سکشن‌ها و تنظیمات کامل)', 'Ready-to-Use Spec Examples (pre-filled bilingual pages, sections & domain settings)')}</label>
+              <div class="row">
+                <label class="btn btn-sm" style="cursor:pointer;">
+                  📂 ${L('بارگذاری فایل JSON دلخواه', 'Import site-spec.json')}
+                  <input type="file" accept=".json,application/json" data-wiz-import-spec="1" style="display:none;" />
+                </label>
+                <button type="button" class="btn btn-sm ${!wizardDraft.selectedSpecId ? 'btn-primary' : ''}" data-wiz-example="">${L('شروع سفارشی (بدون الگو)', 'Blank / Custom Setup')}</button>
+              </div>
+            </div>
+            <div class="grid grid-2">${exampleCards}</div>
+            ${wizardDraft.selectedSpecId ? `
+              <div class="wiz-health-strip" style="margin-top:10px; margin-bottom:0;">
+                <span class="badge ok">${L('الگوی فعال:', 'Active template:')} <strong class="mono">${esc(wizardDraft.selectedSpecId)}</strong></span>
+                <span class="muted">${L('مقادیر الگو در مراحل بعدی قابل ویرایش هستند؛ صفحات و ورودی‌های نمونه هم حفظ می‌شوند.', 'Template values can be customized in the next steps while keeping bilingual pages & sample entries.')}</span>
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="divider"></div>
+          <div class="field">
+            <label>${L('بلوپرینت دامنه (Domain Blueprint — ساختار کالکشن‌های تخصصی)', 'Domain Blueprint (provisions industry content collections)')}</label>
+            <div class="row" style="margin-bottom:6px;">
+              <button type="button" class="btn btn-sm ${!wizardDraft.blueprint ? 'btn-primary' : ''}" data-wiz-bp="">${L('بدون تغییر بلوپرینت', 'No Blueprint Change')}</button>
+            </div>
+            <div class="grid grid-3">${bpCards}</div>
+          </div>
+        `;
+      } else if (wizardStep === 2) {
+        stepBody = `
+          <div class="grid grid-2">
+            <div>
+              <h3 style="font-size:13.5px;">${L('هویت پایه و زبان سایت', 'Site Identity & Locales')}</h3>
+              <div class="field"><label>Site Name</label><input type="text" data-wiz="site.name" value="${esc(wizardDraft.site.name)}" /></div>
+              <div class="grid grid-2">
+                <div class="field"><label>Short Name</label><input type="text" data-wiz="site.shortName" value="${esc(wizardDraft.site.shortName)}" /></div>
+                <div class="field"><label>Contact Email</label><input type="email" class="mono" data-wiz="site.contactEmail" value="${esc(wizardDraft.site.contactEmail)}" /></div>
+              </div>
+              <div class="grid grid-2">
+                <div class="field"><label>Author</label><input type="text" data-wiz="site.author" value="${esc(wizardDraft.site.author)}" /></div>
+                <div class="field"><label>Robots Policy</label>
+                  <select class="mono" data-wiz="site.robotsPolicy">
+                    <option value="index" ${wizardDraft.site.robotsPolicy !== 'staging-noindex' ? 'selected' : ''}>index (production)</option>
+                    <option value="staging-noindex" ${wizardDraft.site.robotsPolicy === 'staging-noindex' ? 'selected' : ''}>staging-noindex</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field"><label>Description</label><textarea style="min-height:66px;" data-wiz="site.description">${esc(wizardDraft.site.description)}</textarea></div>
+              <div class="field">
+                <label>${L('نام محلی‌شده سایت (Localized Names)', 'Localized Site Names')}</label>
+                <div class="grid grid-2">
+                  ${locs.map((loc) => `
+                    <div class="row" style="flex-wrap:nowrap;">
+                      <span class="badge mono">${esc(loc)}</span>
+                      <input type="text" data-wiz="site.localizedNames.${esc(loc)}" value="${esc(wizardDraft.site.localizedNames?.[loc] || '')}" placeholder="${esc(wizardDraft.site.name || loc)}" />
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+              <div class="grid grid-3">
+                <div class="field"><label>${L('زبان پیش‌فرض', 'Default Locale')}</label>
+                  <select data-wiz="locales.defaultLocale">
+                    ${locs.map((l) => `<option value="${esc(l)}" ${wizardDraft.locales.defaultLocale === l ? 'selected' : ''}>${esc(l)}</option>`).join('')}
+                  </select>
+                </div>
+                <div class="field"><label>${L('حالت تک‌زبان', 'Language Mode')}</label>
+                  <label class="check-pill" style="margin-top:2px;"><input type="checkbox" data-wiz-bool="locales.solo" ${wizardDraft.locales.solo ? 'checked' : ''} /><span>${L('تک‌زبان (Solo)', 'Solo Mode (1 language)')}</span></label>
+                </div>
+                <div class="field"><label>${L('پیش‌نویس خانه', 'Draft Home')}</label>
+                  <label class="check-pill" style="margin-top:2px;"><input type="checkbox" data-wiz-bool="locales.allowDraft" ${wizardDraft.locales.allowDraft ? 'checked' : ''} /><span>--allow-draft</span></label>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h3 style="font-size:13.5px;">${L('برندینگ، رنگ، فونت و کسب‌وکار', 'Brand, Typography, Logo & Business')}</h3>
+              <div class="grid grid-2">
+                <div class="field"><label>Palette Preset ${activePalette ? `<span class="swatch" style="background:${esc(activePalette.primary)}"></span> <span class="swatch" style="background:${esc(activePalette.accent)}"></span>` : ''}</label><select data-wiz="brand.preset">${presetOpts}</select></div>
+                <div class="field"><label>Default Theme</label>
+                  <select data-wiz="brand.defaultTheme">
+                    ${['system', 'light', 'dark'].map((v) => `<option value="${v}" ${wizardDraft.brand.defaultTheme === v ? 'selected' : ''}>${v}</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+              <div class="grid grid-2">
+                <div class="field"><label>Primary Hex (optional)</label>
+                  <div class="row"><input type="color" data-wiz-color="brand.primaryColor" value="${esc(wizardDraft.brand.primaryColor || activePalette?.primary || '#4338ca')}" /><input type="text" class="mono" placeholder="#4338ca" data-wiz="brand.primaryColor" value="${esc(wizardDraft.brand.primaryColor)}" /><button type="button" class="btn btn-sm" data-wiz-clear="brand.primaryColor">✕</button></div>
+                </div>
+                <div class="field"><label>Accent Hex (optional)</label>
+                  <div class="row"><input type="color" data-wiz-color="brand.accentColor" value="${esc(wizardDraft.brand.accentColor || activePalette?.accent || '#10b981')}" /><input type="text" class="mono" placeholder="#10b981" data-wiz="brand.accentColor" value="${esc(wizardDraft.brand.accentColor)}" /><button type="button" class="btn btn-sm" data-wiz-clear="brand.accentColor">✕</button></div>
+                </div>
+              </div>
+              <div class="grid grid-3">
+                <div class="field"><label>Latin Font</label><select data-wiz="brand.fontPreset">${fontOpts}</select></div>
+                <div class="field"><label>RTL Font</label><select data-wiz="brand.rtlFontPreset">${rtlOpts}</select></div>
+                <div class="field"><label>OG Card Mode</label>
+                  <select data-wiz="brand.socialCardMode">
+                    ${['branded', 'artwork', 'default'].map((v) => `<option value="${v}" ${wizardDraft.brand.socialCardMode === v ? 'selected' : ''}>${v}</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+              <div class="grid grid-2">
+                <div class="field">
+                  <label>Logo Light <span class="mono muted">${esc(wizardDraft.brand.logoLight || '')}</span></label>
+                  <div class="row">
+                    <input type="file" accept="image/svg+xml,image/png,image/webp,image/jpeg" data-upload-logo="light:wizard" />
+                    ${wizardDraft.brand.logoLight ? `<img class="logo-preview" src="${esc(wizardDraft.brand.logoLight)}" alt="light logo" /><button type="button" class="btn btn-sm" data-wiz-clear="brand.logoLight">✕</button>` : ''}
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Logo Dark <span class="mono muted">${esc(wizardDraft.brand.logoDark || '')}</span></label>
+                  <div class="row">
+                    <input type="file" accept="image/svg+xml,image/png,image/webp,image/jpeg" data-upload-logo="dark:wizard" />
+                    ${wizardDraft.brand.logoDark ? `<img class="logo-preview" src="${esc(wizardDraft.brand.logoDark)}" alt="dark logo" /><button type="button" class="btn btn-sm" data-wiz-clear="brand.logoDark">✕</button>` : ''}
+                  </div>
+                </div>
+              </div>
+              <div class="divider"></div>
+              <div class="grid grid-3">
+                <div class="field"><label>Schema Business Type</label>
+                  <select class="mono" data-wiz="business.type">
+                    ${['Organization', 'LocalBusiness', 'ProfessionalService', 'MedicalBusiness', 'Store'].map((tName) => `<option value="${tName}" ${wizardDraft.business?.type === tName ? 'selected' : ''}>${tName}</option>`).join('')}
+                  </select>
+                </div>
+                <div class="field"><label>Legal Name</label><input type="text" data-wiz="business.legalName" value="${esc(wizardDraft.business?.legalName || '')}" /></div>
+                <div class="field"><label>Phone</label><input type="text" class="mono" data-wiz="business.phone" value="${esc(wizardDraft.business?.phone || '')}" /></div>
+              </div>
+              <div class="grid grid-3">
+                <div class="field"><label>City</label><input type="text" data-wiz="business.city" value="${esc(wizardDraft.business?.city || '')}" /></div>
+                <div class="field"><label>Country</label><input type="text" data-wiz="business.country" value="${esc(wizardDraft.business?.country || '')}" /></div>
+                <div class="field"><label>Working Hours</label><input type="text" class="mono" data-wiz="business.workingHours" value="${esc(wizardDraft.business?.workingHours || '')}" /></div>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (wizardStep === 3) {
+        stepBody = `
+          <div class="between">
+            <div class="field" style="margin-bottom:0;">
+              <label>${L('صفحات استارتر پیشنهادی (هم‌زمان با اعمال ساخته و منتشر می‌شوند)', 'Starter Pages to Provision & Publish')}</label>
+              <div class="row">${starterChecks}</div>
+            </div>
+            <label class="check-pill"><input type="checkbox" data-wiz-bool="skipAssets" ${wizardDraft.skipAssets ? 'checked' : ''} /><span>${L('رد کردن ساخت آیکون/OG (--skip-assets)', 'Skip brand asset generation (--skip-assets)')}</span></label>
+          </div>
+          ${extraEntryCollections.length > 0 ? `
+            <div class="wiz-health-strip" style="margin-top:10px; margin-bottom:0;">
+              <span class="badge ok">${L('ورودی‌های نمونه همراه الگو:', 'Sample entries from preset:')} <strong class="mono">${esc(extraEntryCollections.join(', '))}</strong></span>
+              <span class="muted">${L('پس از ساخت در تب صفحات و محتوا قابل ویرایش هستند.', 'Editable in Pages & Content after provisioning.')}</span>
+            </div>
+          ` : ''}
+
+          <div class="divider"></div>
+          ${hasPresetLocaleHome ? `
+            <div class="wiz-health-strip" style="margin-bottom:10px;">
+              <div>
+                <strong>${L('حالت چیدمان صفحه اصلی:', 'Homepage Sections Mode:')}</strong>
+                <span class="muted">${wizardDraft.homeSectionsMode === 'preset-locales'
+                  ? L('چیدمان دوزبانهٔ اختصاصی الگو (pages.home.locales) حفظ می‌شود.', 'Keeping per-locale bilingual homepage sections from preset (pages.home.locales).')
+                  : L('از سکشن‌های مشترک ویزارد (ui.homeSections) برای همه زبان‌ها استفاده می‌شود.', 'Using shared wizard ui.homeSections across locales.')}</span>
+              </div>
+              <div class="row">
+                <button type="button" class="btn btn-sm ${wizardDraft.homeSectionsMode === 'preset-locales' ? 'btn-primary' : ''}" data-wiz-home-mode="preset-locales">${L('حفظ چیدمان دوزبانه الگو', 'Keep Preset Bilingual')}</button>
+                <button type="button" class="btn btn-sm ${wizardDraft.homeSectionsMode === 'shared' ? 'btn-primary' : ''}" data-wiz-home-mode="shared">${L('ویرایش مشترک ویزارد (ui.homeSections)', 'Use Shared Sections')}</button>
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="between" style="margin-bottom:8px;">
+            <strong style="font-size:13.5px;">${L('ترکیب‌بندی سکشن‌های صفحه اصلی (ui.homeSections)', 'Declarative Homepage Sections (ui.homeSections)')}</strong>
+            <div class="row">
+              ${renderSectionHistoryButtons('wizard')}
+              ${wizardDraft.homeSections.length > 0 ? `<button type="button" class="btn btn-sm btn-danger" data-action="wiz-clear-sec">${L('پاک‌سازی سکشن‌ها', 'Clear All')}</button>` : ''}
+              <select id="wiz-add-block-sel" style="width:auto;">${blockOpts}</select>
+              <button type="button" class="btn btn-sm btn-primary" data-action="wiz-add-sec">+ ${L('افزودن سکشن', 'Add Section')}</button>
+            </div>
+          </div>
+          <p class="muted" style="margin-top:0; margin-bottom:8px;">${L('هرگونه تغییر در سکشن‌های زیر، حالت را به‌طور خودکار به ui.homeSections منتقل می‌کند. برای چیدمان متفاوت هر زبان، پس از ساخت در تب محتوا روی Sections صفحه home کلیک کنید.', 'Editing sections below switches automatically to shared ui.homeSections. For per-locale variations, edit home/<locale>.mdx in Content after setup.')}</p>
+          ${renderSectionList(wizardDraft.homeSections, 'wizard')}
+        `;
+      } else {
+        const pageSummary = activeSpec.pages ? Object.keys(activeSpec.pages).join(', ') : L('بدون صفحه جدید', 'None');
+        const entrySummary = activeSpec.entries ? Object.keys(activeSpec.entries).join(', ') : L('ندارد', 'None');
+        stepBody = `
+          <div class="grid grid-4" style="margin-bottom:12px;">
+            <div class="sec-item"><div class="muted">${L('الگوی Spec', 'Spec Template')}</div><strong class="mono">${esc(wizardDraft.selectedSpecId || 'custom')}</strong></div>
+            <div class="sec-item"><div class="muted">${L('بلوپرینت و پالت', 'Blueprint & Palette')}</div><strong class="mono">${esc((wizardDraft.blueprint || 'none') + ' · ' + wizardDraft.brand.preset)}</strong></div>
+            <div class="sec-item"><div class="muted">${L('نام سایت و زبان پیش‌فرض', 'Site & Default Locale')}</div><strong>${esc(wizardDraft.site.name || '—')}</strong> <span class="badge mono">${esc(wizardDraft.locales.defaultLocale)}${wizardDraft.locales.solo ? ' (solo)' : ''}</span></div>
+            <div class="sec-item"><div class="muted">${L('صفحات و کالکشن نمونه', 'Pages & Sample Entries')}</div><div class="mono" style="font-size:12px;">pages: ${esc(pageSummary)}<br/>entries: ${esc(entrySummary)}</div></div>
+          </div>
+          <div class="between" style="margin-bottom:10px;">
+            <span class="muted">${L('ابتدا Dry-Run را برای بررسی تغییرات اجرا کنید و سپس با «اعمال و ساخت سایت» تمام فایل‌های کلاینت، صفحات و ترجمه‌ها را بسازید.', 'Run Dry-Run first to preview file updates without writing, then click Apply Site Setup.')}</span>
+            <div class="row">
+              <button type="button" class="btn" data-action="wiz-copy-spec">${L('کپی JSON', 'Copy Spec')}</button>
+              <button type="button" class="btn" data-action="wiz-download-spec">${L('دانلود site-spec.json', 'Download Spec')}</button>
+              <button type="button" class="btn" data-action="wiz-dry">${L('پیش‌نمایش Dry-Run', 'Dry-Run')}</button>
+              <button type="button" class="btn btn-accent" data-action="wiz-apply">${L('اعمال و ساخت سایت', 'Apply Site Setup')}</button>
+            </div>
+          </div>
+          <details open>
+            <summary class="muted" style="cursor:pointer;">${L('Spec JSON نهایی آماده ارسال به site:apply', 'Generated site:apply Spec JSON')}</summary>
+            <pre class="console-pre" style="margin-top:8px; max-height:320px; overflow:auto;">${esc(JSON.stringify(activeSpec, null, 2))}</pre>
+          </details>
+        `;
+      }
+
       return `
         <div class="wiz-health-strip">
           <div class="row">
@@ -2086,6 +2494,42 @@
                    <button type="button" class="btn btn-sm" data-confirm-cancel="1">✕</button>`
                 : `<button type="button" class="btn btn-sm" data-confirm-arm="wiz:clean-demo">🧹 ${L('پاک‌سازی محتوای دمو', 'Clean Demo Content')}</button>`
             ) : ''}
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="between" style="margin-bottom:10px;">
+            <div>
+              <h2>${L('ویزارد راه‌اندازی وبسایت مشتری (site:apply)', 'Guided Website Setup Wizard (site:apply)')}</h2>
+              <p class="card-sub" style="margin-bottom:0;">${L('یک نمونه Spec آماده انتخاب کنید (شرکتی، آژانس، پزشکی، حقوقی) یا از صفر بسازید و در ۴ گام وبسایت را پیکربندی کنید.', 'Choose a preset spec example (corporate, agency, medical, legal) or start blank and configure your site in 4 guided steps.')}</p>
+            </div>
+            <div class="row">
+              <button type="button" class="btn btn-sm" data-action="wiz-copy-spec">${L('کپی JSON', 'Copy Spec')}</button>
+              <button type="button" class="btn btn-sm" data-action="wiz-dry">${L('Dry-Run', 'Dry-Run')}</button>
+              <button type="button" class="btn btn-sm btn-accent" data-action="wiz-apply">${L('اعمال سریع', 'Apply Now')}</button>
+            </div>
+          </div>
+
+          <div class="wiz-stepper">
+            ${stepsMeta.map((s) => {
+              const cls = wizardStep === s.num ? 'active' : wizardStep > s.num ? 'done' : '';
+              return `<button type="button" class="wiz-step-btn ${cls}" data-wiz-step="${s.num}">
+                <span class="wiz-step-num">${s.num}</span>
+                <span>${esc(s.label)}</span>
+              </button>`;
+            }).join('')}
+          </div>
+
+          ${stepBody}
+
+          <div class="divider"></div>
+          <div class="between">
+            <button type="button" class="btn" data-wiz-step="${Math.max(1, wizardStep - 1)}" ${wizardStep <= 1 ? 'disabled' : ''}>${L('→ مرحله قبل', '← Previous')}</button>
+            <span class="muted mono">${L(`گام ${wizardStep} از 4`, `Step ${wizardStep} of 4`)}</span>
+            ${wizardStep < 4
+              ? `<button type="button" class="btn btn-primary" data-wiz-step="${wizardStep + 1}">${L('مرحله بعد ←', 'Next →')}</button>`
+              : `<button type="button" class="btn btn-accent" data-action="wiz-apply">${L('اعمال و ساخت سایت', 'Apply Site Setup')}</button>`
+            }
           </div>
         </div>
 
@@ -2144,127 +2588,6 @@
               </div>
             </div>
           </div>
-        </div>
-
-        <div class="card">
-          <div class="between">
-            <div>
-              <h2>${L('راه‌انداز سریع سایت مشتری (site:apply)', 'New Client Site Wizard (site:apply)')}</h2>
-              <p class="card-sub">${L('بلوپرینت، برندینگ، زبان پیش‌فرض، صفحات استارتر و سکشن‌های صفحه اصلی را انتخاب کنید و یکجا اعمال کنید.', 'Pick blueprint, branding, locale mode, starter pages, and home sections, then dry-run or apply in one shot.')}</p>
-            </div>
-            <div class="row">
-              <button type="button" class="btn" data-action="wiz-copy-spec">${L('کپی JSON', 'Copy Spec')}</button>
-              <button type="button" class="btn" data-action="wiz-dry">${L('پیش‌نمایش Dry-Run', 'Dry-Run')}</button>
-              <button type="button" class="btn btn-accent" data-action="wiz-apply">${L('اعمال و ساخت سایت', 'Apply Site Setup')}</button>
-            </div>
-          </div>
-
-          <div class="field">
-            <label>${L('۱. بلوپرینت دامنه (اختیاری — کالکشن‌های مرتبط را می‌سازد)', '1. Domain Blueprint (optional — provisions domain collections)')}</label>
-            <div class="row" style="margin-bottom:6px;">
-              <button type="button" class="btn btn-sm ${!wizardDraft.blueprint ? 'btn-primary' : ''}" data-wiz-bp="">${L('بدون تغییر بلوپرینت', 'No Blueprint Change')}</button>
-            </div>
-            <div class="grid grid-3">${bpCards}</div>
-          </div>
-
-          <div class="divider"></div>
-          <div class="grid grid-2">
-            <div>
-              <h3 style="font-size:13.5px;">${L('۲. اطلاعات پایه سایت', '2. Site Identity')}</h3>
-              <div class="field"><label>Site Name</label><input type="text" data-wiz="site.name" value="${esc(wizardDraft.site.name)}" /></div>
-              <div class="grid grid-2">
-                <div class="field"><label>Short Name</label><input type="text" data-wiz="site.shortName" value="${esc(wizardDraft.site.shortName)}" /></div>
-                <div class="field"><label>Contact Email</label><input type="email" class="mono" data-wiz="site.contactEmail" value="${esc(wizardDraft.site.contactEmail)}" /></div>
-              </div>
-              <div class="field"><label>Author</label><input type="text" data-wiz="site.author" value="${esc(wizardDraft.site.author)}" /></div>
-              <div class="field"><label>Description</label><textarea data-wiz="site.description">${esc(wizardDraft.site.description)}</textarea></div>
-              <div class="grid grid-3">
-                <div class="field"><label>${L('زبان پیش‌فرض', 'Default Locale')}</label>
-                  <select data-wiz="locales.defaultLocale">
-                    ${locs.map((l) => `<option value="${esc(l)}" ${wizardDraft.locales.defaultLocale === l ? 'selected' : ''}>${esc(l)}</option>`).join('')}
-                  </select>
-                </div>
-                <div class="field"><label>${L('حالت تک‌زبان', 'Language Mode')}</label>
-                  <label class="check-pill" style="margin-top:2px;"><input type="checkbox" data-wiz-bool="locales.solo" ${wizardDraft.locales.solo ? 'checked' : ''} /><span>${L('تک‌زبان (Solo)', 'Solo Mode (1 language)')}</span></label>
-                </div>
-                <div class="field"><label>${L('اجازه تغییر روی پیش‌نویس', 'Draft Home Fallback')}</label>
-                  <label class="check-pill" style="margin-top:2px;"><input type="checkbox" data-wiz-bool="locales.allowDraft" ${wizardDraft.locales.allowDraft ? 'checked' : ''} /><span>--allow-draft</span></label>
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <h3 style="font-size:13.5px;">${L('۳. برندینگ، رنگ و لوگو', '3. Brand, Palette & Logo')}</h3>
-              <div class="grid grid-2">
-                <div class="field"><label>Palette Preset ${activePalette ? `<span class="swatch" style="background:${esc(activePalette.primary)}"></span> <span class="swatch" style="background:${esc(activePalette.accent)}"></span>` : ''}</label><select data-wiz="brand.preset">${presetOpts}</select></div>
-                <div class="field"><label>Default Theme</label>
-                  <select data-wiz="brand.defaultTheme">
-                    ${['system', 'light', 'dark'].map((v) => `<option value="${v}" ${wizardDraft.brand.defaultTheme === v ? 'selected' : ''}>${v}</option>`).join('')}
-                  </select>
-                </div>
-              </div>
-              <div class="grid grid-2">
-                <div class="field"><label>Primary Hex (optional)</label>
-                  <div class="row"><input type="color" data-wiz-color="brand.primaryColor" value="${esc(wizardDraft.brand.primaryColor || activePalette?.primary || '#4338ca')}" /><input type="text" class="mono" placeholder="#4338ca" data-wiz="brand.primaryColor" value="${esc(wizardDraft.brand.primaryColor)}" /><button type="button" class="btn btn-sm" data-wiz-clear="brand.primaryColor">✕</button></div>
-                </div>
-                <div class="field"><label>Accent Hex (optional)</label>
-                  <div class="row"><input type="color" data-wiz-color="brand.accentColor" value="${esc(wizardDraft.brand.accentColor || activePalette?.accent || '#10b981')}" /><input type="text" class="mono" placeholder="#10b981" data-wiz="brand.accentColor" value="${esc(wizardDraft.brand.accentColor)}" /><button type="button" class="btn btn-sm" data-wiz-clear="brand.accentColor">✕</button></div>
-                </div>
-              </div>
-              <div class="grid grid-3">
-                <div class="field"><label>Latin Font</label><select data-wiz="brand.fontPreset">${fontOpts}</select></div>
-                <div class="field"><label>RTL Font</label><select data-wiz="brand.rtlFontPreset">${rtlOpts}</select></div>
-                <div class="field"><label>OG Card Mode</label>
-                  <select data-wiz="brand.socialCardMode">
-                    ${['branded', 'artwork', 'default'].map((v) => `<option value="${v}" ${wizardDraft.brand.socialCardMode === v ? 'selected' : ''}>${v}</option>`).join('')}
-                  </select>
-                </div>
-              </div>
-              <div class="grid grid-2">
-                <div class="field">
-                  <label>Logo Light <span class="mono muted">${esc(wizardDraft.brand.logoLight || '')}</span></label>
-                  <div class="row">
-                    <input type="file" accept="image/svg+xml,image/png,image/webp,image/jpeg" data-upload-logo="light:wizard" />
-                    ${wizardDraft.brand.logoLight ? `<img class="logo-preview" src="${esc(wizardDraft.brand.logoLight)}" alt="light logo" /><button type="button" class="btn btn-sm" data-wiz-clear="brand.logoLight">✕</button>` : ''}
-                  </div>
-                </div>
-                <div class="field">
-                  <label>Logo Dark <span class="mono muted">${esc(wizardDraft.brand.logoDark || '')}</span></label>
-                  <div class="row">
-                    <input type="file" accept="image/svg+xml,image/png,image/webp,image/jpeg" data-upload-logo="dark:wizard" />
-                    ${wizardDraft.brand.logoDark ? `<img class="logo-preview" src="${esc(wizardDraft.brand.logoDark)}" alt="dark logo" /><button type="button" class="btn btn-sm" data-wiz-clear="brand.logoDark">✕</button>` : ''}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="divider"></div>
-          <div class="between">
-            <div class="field" style="margin-bottom:0;">
-              <label>${L('۴. صفحات استارتر پیشنهادی (هم‌زمان با اعمال ساخته و منتشر می‌شوند)', '4. Starter Pages to Provision & Publish')}</label>
-              <div class="row">${starterChecks}</div>
-            </div>
-            <label class="check-pill"><input type="checkbox" data-wiz-bool="skipAssets" ${wizardDraft.skipAssets ? 'checked' : ''} /><span>${L('رد کردن ساخت آیکون/OG (--skip-assets)', 'Skip brand asset generation (--skip-assets)')}</span></label>
-          </div>
-
-          <div class="divider"></div>
-          <div class="between" style="margin-bottom:8px;">
-            <strong style="font-size:13.5px;">${L('۵. ترکیب‌بندی سکشن‌های صفحه اصلی (ui.homeSections)', '5. Declarative Homepage Sections (ui.homeSections)')}</strong>
-            <div class="row">
-              ${renderSectionHistoryButtons('wizard')}
-              ${wizardDraft.homeSections.length > 0 ? `<button type="button" class="btn btn-sm btn-danger" data-action="wiz-clear-sec">${L('پاک‌سازی سکشن‌ها', 'Clear All')}</button>` : ''}
-              <select id="wiz-add-block-sel" style="width:auto;">${blockOpts}</select>
-              <button type="button" class="btn btn-sm btn-primary" data-action="wiz-add-sec">+ ${L('افزودن سکشن', 'Add Section')}</button>
-            </div>
-          </div>
-          <p class="muted" style="margin-top:0; margin-bottom:8px;">${L('نکته چندزبانگی: ui.homeSections بین همه زبان‌ها مشترک است. برای تیتر یا چیدمان متفاوت در هر زبان، پس از ساخت در تب محتوا روی دکمه Sections فایل home/en.mdx و home/fa.mdx تنظیم کنید.', 'Multilingual tip: ui.homeSections is shared across locales. For per-locale titles or layouts, edit frontmatter sections on home/<locale>.mdx in the Content tab.')}</p>
-          ${renderSectionList(wizardDraft.homeSections, 'wizard')}
-
-          <details style="margin-top:10px;">
-            <summary class="muted" style="cursor:pointer;">${L('مشاهده Spec JSON تولید شده', 'Inspect Generated site:apply Spec JSON')}</summary>
-            <pre class="console-pre" style="margin-top:8px;">${esc(JSON.stringify(buildWizardSpec(), null, 2))}</pre>
-          </details>
         </div>
       `;
     }
@@ -4538,7 +4861,9 @@
         el.dataset?.secStrItem || el.dataset?.secItem || el.dataset?.secItemNum ||
         el.dataset?.secItemList || el.dataset?.secItemSub || el.dataset?.secItemJson || el.dataset?.secJson;
       if (secDataAttr) {
-        flushPendingSecUndo(secDataAttr.split(':')[0]);
+        const sc = secDataAttr.split(':')[0];
+        if (sc === 'wizard') wizardDraft.homeSectionsMode = 'shared';
+        flushPendingSecUndo(sc);
       }
       if (el.dataset.pm) {
         setPath(projectDraft, el.dataset.pm, el.value);
@@ -5052,6 +5377,27 @@
 
     document.addEventListener('change', (e) => {
       const el = e.target;
+      if (el.dataset.wizImportSpec) {
+        const file = el.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || ''));
+            if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+              throw new Error('Root must be a JSON object.');
+            }
+            applySpecToWizardDraft(parsed, file.name.replace(/\.json$/i, ''));
+            render();
+            showToast(L('فایل Spec بارگذاری شد ✓', 'Spec JSON imported ✓'));
+          } catch (err) {
+            showToast(L('فایل JSON نامعتبر است: ', 'Invalid spec JSON: ') + err.message);
+          }
+          el.value = '';
+        };
+        reader.readAsText(file);
+        return;
+      }
       if (el.dataset.wizBool) {
         setPath(wizardDraft, el.dataset.wizBool, el.checked);
         render();
@@ -5225,6 +5571,34 @@
         render();
         return;
       }
+      if (btn.dataset.wizStep) {
+        wizardStep = Math.min(4, Math.max(1, Number(btn.dataset.wizStep) || 1));
+        localStorage.setItem('studio_wiz_step', String(wizardStep));
+        render();
+        return;
+      }
+      if (btn.dataset.wizExample !== undefined) {
+        const exId = btn.dataset.wizExample;
+        if (!exId) {
+          clearSectionHistory('wizard');
+          wizardDraft = buildDefaultWizardDraft(state);
+          render();
+          showToast(L('ویزارد به حالت سفارشی بازنشانی شد', 'Wizard reset to blank custom setup'));
+          return;
+        }
+        const ex = (state.specExamples || []).find((x) => x.id === exId);
+        if (ex?.spec) {
+          applySpecToWizardDraft(ex.spec, ex.id);
+          render();
+          showToast(L(`الگوی «${ex.id}» بارگذاری شد ✓`, `Loaded "${ex.id}" spec example ✓`));
+        }
+        return;
+      }
+      if (btn.dataset.wizHomeMode) {
+        wizardDraft.homeSectionsMode = btn.dataset.wizHomeMode === 'preset-locales' ? 'preset-locales' : 'shared';
+        render();
+        return;
+      }
       if (btn.dataset.wizBp !== undefined) {
         const bpKey = btn.dataset.wizBp;
         wizardDraft.blueprint = bpKey;
@@ -5234,6 +5608,7 @@
           if (bp.fontPreset) wizardDraft.brand.fontPreset = bp.fontPreset;
           if (bp.rtlFontPreset) wizardDraft.brand.rtlFontPreset = bp.rtlFontPreset;
           if (bp.socialCardMode) wizardDraft.brand.socialCardMode = bp.socialCardMode;
+          if (bp.businessType) wizardDraft.business.type = bp.businessType;
         }
         render();
         return;
@@ -5753,10 +6128,12 @@
       } else if (act === 'wiz-add-sec') {
         const block = document.getElementById('wiz-add-block-sel')?.value || 'LandingHeroSplit';
         pushSectionHistory('wizard');
+        wizardDraft.homeSectionsMode = 'shared';
         wizardDraft.homeSections.push({ block, props: deepClone(DEFAULT_BLOCK_PROPS[block] || {}) });
         render();
       } else if (act === 'wiz-clear-sec') {
         pushSectionHistory('wizard');
+        wizardDraft.homeSectionsMode = 'shared';
         wizardDraft.homeSections = [];
         render();
       } else if (act === 'cfg-add-sec') {
@@ -5778,6 +6155,17 @@
         if (hasInvalidJsonInputs()) return showToast(L('لطفاً خطای JSON را برطرف کنید', 'Fix invalid JSON inputs first'));
         navigator.clipboard?.writeText(JSON.stringify(buildWizardSpec(), null, 2));
         showToast(L('Spec JSON کپی شد', 'Spec JSON copied'));
+      } else if (act === 'wiz-download-spec') {
+        if (hasInvalidJsonInputs()) return showToast(L('لطفاً خطای JSON را برطرف کنید', 'Fix invalid JSON inputs first'));
+        const txt = JSON.stringify(buildWizardSpec(), null, 2);
+        const blob = new Blob([txt], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${(wizardDraft.selectedSpecId || wizardDraft.blueprint || 'site')}.site-spec.json`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(L('فایل site-spec.json دانلود شد', 'Downloaded site-spec.json'));
       } else if (act === 'wiz-dry' || act === 'wiz-apply') {
         if (hasInvalidJsonInputs()) return showToast(L('لطفاً خطای JSON را برطرف کنید', 'Fix invalid JSON inputs first'));
         const dryRun = act === 'wiz-dry';

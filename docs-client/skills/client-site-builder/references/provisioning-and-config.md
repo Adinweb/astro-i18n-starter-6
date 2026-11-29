@@ -4,9 +4,10 @@ All project configuration overrides live in `client/config.json` (developer/CLI 
 
 ## 1. One-Shot Provisioning (`npm run site:apply`)
 
-Write a JSON spec (validated against `scripts/schemas/site-spec.schema.json`; ready bilingual presets live under `scripts/schemas/examples/`) and run:
+Run the interactive preset-driven wizard (`npm run site:wizard`, or use Dev Studio Tab 1) or write a JSON spec (validated against `scripts/schemas/site-spec.schema.json`; ready bilingual presets live under `scripts/schemas/examples/`: `corporate`, `agency`, `medical`, `legal`) and run:
 ```bash
-npm run site:apply -- --spec=site-spec.json --dry-run
+npm run site:wizard
+npm run site:apply -- --spec=scripts/schemas/examples/legal.site-spec.json --dry-run
 npm run site:apply -- --spec=site-spec.json
 ```
 Pass `--skip-assets` while iterating and `--json` for machine output.

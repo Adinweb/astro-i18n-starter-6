@@ -36,6 +36,7 @@
     "i18n:solo": "node scripts/set-language-mode.mjs",
     "site:init": "node scripts/site-init.mjs",
     "site:apply": "node scripts/site-apply.mjs",
+    "site:wizard": "node scripts/site-wizard.mjs",
     "site:reset": "node scripts/site-reset.mjs",
     "mode:client": "node scripts/mode-switch.mjs client",
     "mode:template": "node scripts/mode-switch.mjs template",

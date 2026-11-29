@@ -52,7 +52,7 @@
               "block": "ProofStatsRow",
               "props": {
                 "surface": "surface",
-                "stats": [
+                "items": [
                   { "value": "99.99%", "label": "Uptime SLA" },
                   { "value": "140+", "label": "Enterprise Teams" },
                   { "value": "24/7", "label": "Dedicated Engineering" }
@@ -63,7 +63,7 @@
               "block": "CtaBanner",
               "props": {
                 "surface": "hero",
-                "heading": "Ready to modernize your core systems?",
+                "title": "Ready to modernize your core systems?",
                 "primaryCta": { "label": "Schedule Consultation", "href": "/contact/" }
               }
             }
@@ -91,7 +91,7 @@
               "block": "ProofStatsRow",
               "props": {
                 "surface": "surface",
-                "stats": [
+                "items": [
                   { "value": "۹۹.۹۹٪", "label": "آپتایم تضمین‌شده" },
                   { "value": "۱۴۰+", "label": "سازمان فعال" },
                   { "value": "۲۴/۷", "label": "تیم مهندسی اختصاصی" }
@@ -102,7 +102,7 @@
               "block": "CtaBanner",
               "props": {
                 "surface": "hero",
-                "heading": "آماده تحول زیرساخت سازمان خود هستید؟",
+                "title": "آماده تحول زیرساخت سازمان خود هستید؟",
                 "primaryCta": { "label": "رزرو جلسه مشاوره", "href": "/fa/تماس-با-ما/" }
               }
             }

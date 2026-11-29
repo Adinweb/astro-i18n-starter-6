@@ -643,7 +643,7 @@ describe('Nested YAML Frontmatter & Agent DX Automation Tools', () => {
       expect(schema.properties.ui.properties.navigation.properties.slots.properties.legal).toBeDefined();
     });
 
-    it('validates all preset examples under scripts/schemas/examples/*.site-spec.json and applies cleanly', () => {
+    it('validates all preset examples under scripts/schemas/examples/*.site-spec.json and applies cleanly', async () => {
       const examplesDir = path.join(repoRoot, 'scripts', 'schemas', 'examples');
       const schema = JSON.parse(
         fs.readFileSync(path.join(repoRoot, 'scripts', 'schemas', 'site-spec.schema.json'), 'utf-8')
@@ -652,6 +652,7 @@ describe('Nested YAML Frontmatter & Agent DX Automation Tools', () => {
       expect(files).toEqual([
         'agency.site-spec.json',
         'corporate.site-spec.json',
+        'legal.site-spec.json',
         'medical.site-spec.json',
       ]);
 
@@ -673,6 +674,29 @@ describe('Nested YAML Frontmatter & Agent DX Automation Tools', () => {
       const parsedHomeFa = parseFrontmatter(homeFa) as { data: Record<string, any> };
       expect(parsedHomeFa.data.sections).toHaveLength(3);
       expect(parsedHomeFa.data.sections[0].block).toBe('LandingHeroSplit');
-    }, 20000);
+
+      // Test shared spec-examples resolver + CLI wizard builder with legal preset
+      const { listSpecExamples, resolveSpecExampleOrFile } = await import('../../../scripts/lib/spec-examples.mjs');
+      const { buildWizardSpecFromChoices } = await import('../../../scripts/site-wizard.mjs');
+      const listed = listSpecExamples(repoRoot);
+      expect(listed.map((e) => e.id)).toContain('legal');
+      const resolvedLegal = resolveSpecExampleOrFile('legal', repoRoot);
+      const wizardSpec = buildWizardSpecFromChoices({
+        baseSpec: resolvedLegal.spec,
+        name: 'Amini Law Partners',
+        contactEmail: 'info@amini-law.example',
+        defaultLocale: 'fa',
+      });
+      expect(validateSiteSpec(wizardSpec, { rootDir: tmpRoot })).toEqual([]);
+      const legalRes = applySiteSpec(wizardSpec, { rootDir: tmpRoot, dryRun: false, skipAssets: true });
+      expect(legalRes.ok).toBe(true);
+      const practiceFa = fs.readFileSync(
+        path.join(tmpRoot, 'src/content/practices/corporate-governance/fa.mdx'),
+        'utf-8'
+      );
+      const parsedPracticeFa = parseFrontmatter(practiceFa) as { data: Record<string, any> };
+      expect(parsedPracticeFa.data.practice_area).toBe('corporate');
+      expect(parsedPracticeFa.data.draft).toBe(false);
+    }, 25000);
   });
 });

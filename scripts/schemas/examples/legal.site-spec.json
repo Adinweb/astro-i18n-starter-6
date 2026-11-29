@@ -1,0 +1,233 @@
+{
+  "$schema": "../site-spec.schema.json",
+  "blueprint": "legal",
+  "site": {
+    "name": "Dadvar Legal & Advisory",
+    "localizedNames": {
+      "en": "Dadvar Legal & Advisory",
+      "fa": "دفتر حقوقی و مشاوره دادور"
+    },
+    "shortName": "Dadvar Legal",
+    "description": "Corporate counsel, commercial arbitration, contract advisory, and regulatory compliance.",
+    "author": "Dadvar Legal Editorial",
+    "contactEmail": "counsel@dadvar-legal.example",
+    "robotsPolicy": "index"
+  },
+  "brand": {
+    "preset": "slate",
+    "fontPreset": "editorial",
+    "rtlFontPreset": "vazirmatn",
+    "socialCardMode": "branded",
+    "defaultTheme": "light"
+  },
+  "business": {
+    "type": "ProfessionalService",
+    "legalName": "Dadvar Attorneys & Legal Consultants",
+    "phone": "+98 21 8877 3200",
+    "workingHours": "Sat-Wed 09:00-18:00",
+    "city": "Tehran",
+    "country": "IR"
+  },
+  "pages": {
+    "home": {
+      "locales": {
+        "en": {
+          "title": "Home",
+          "slug": "",
+          "description": "Strategic legal counsel and commercial representation for businesses and executives.",
+          "hero": "none",
+          "container": "canvas",
+          "flushTop": true,
+          "sections": [
+            {
+              "block": "HeroCenteredEditorial",
+              "props": {
+                "eyebrow": "Legal & Strategic Advisory",
+                "titleLead": "Principled Counsel for",
+                "titleAccent": "Complex Decisions",
+                "description": "Corporate structuring, cross-border contracts, intellectual property, and commercial dispute resolution.",
+                "primaryCta": { "label": "Book Consultation", "href": "/contact/" },
+                "secondaryCta": { "label": "Practice Areas", "href": "/practices/" }
+              }
+            },
+            {
+              "block": "FeatureCardGrid",
+              "props": {
+                "surface": "surface",
+                "heading": "Core Practice Areas",
+                "subheading": "Dedicated representation tailored to commercial and regulatory realities.",
+                "columns": 3,
+                "items": [
+                  {
+                    "title": "Corporate & M&A",
+                    "description": "Entity governance, shareholder agreements, due diligence, and investment structuring.",
+                    "badge": "Corporate",
+                    "icon": "building"
+                  },
+                  {
+                    "title": "Commercial Arbitration",
+                    "description": "Preventive dispute strategy, mediation, and representation before arbitral tribunals.",
+                    "badge": "Disputes",
+                    "icon": "shield"
+                  },
+                  {
+                    "title": "Contracts & IP",
+                    "description": "Commercial licensing, SaaS agreements, trademark protection, and compliance audits.",
+                    "badge": "Advisory",
+                    "icon": "file-text"
+                  }
+                ]
+              }
+            },
+            {
+              "block": "FaqAccordion",
+              "props": {
+                "heading": "Client Advisory FAQ",
+                "items": [
+                  {
+                    "question": "How is an initial legal consultation scheduled?",
+                    "answer": "Submit a brief summary via the consultation form or call our intake desk during office hours."
+                  },
+                  {
+                    "question": "Do you offer ongoing corporate retainer plans?",
+                    "answer": "Yes. Monthly retainer packages include contract review, compliance checkups, and priority partner access."
+                  }
+                ]
+              }
+            },
+            {
+              "block": "CtaBanner",
+              "props": {
+                "surface": "hero",
+                "title": "Need clear counsel on an upcoming agreement or dispute?",
+                "primaryCta": { "label": "Schedule Private Consultation", "href": "/contact/" }
+              }
+            }
+          ]
+        },
+        "fa": {
+          "title": "خانه",
+          "slug": "",
+          "description": "مشاوره حقوقی راهبردی، تنظیم قراردادهای تجاری و وکالت تخصصی برای شرکت‌ها و مدیران.",
+          "hero": "none",
+          "container": "canvas",
+          "flushTop": true,
+          "sections": [
+            {
+              "block": "HeroCenteredEditorial",
+              "props": {
+                "eyebrow": "دفتر حقوقی و مشاوره تخصصی",
+                "titleLead": "مشاوره حقوقی دقیق برای",
+                "titleAccent": "تصمیم‌های کلیدی",
+                "description": "تنظیم و بازبینی قراردادهای تجاری، داوری، ثبت و حمایت از مالکیت فکری و مشاوره مستمر شرکتی.",
+                "primaryCta": { "label": "درخواست مشاوره", "href": "/fa/مشاوره-و-تماس/" },
+                "secondaryCta": { "label": "حوزه‌های حقوقی", "href": "/fa/practices/" }
+              }
+            },
+            {
+              "block": "FeatureCardGrid",
+              "props": {
+                "surface": "surface",
+                "heading": "حوزه‌های تخصصی وکالت و مشاوره",
+                "subheading": "همراهی حقوقی متناسب با ساختار کسب‌وکارها و پرونده‌های پیچیده.",
+                "columns": 3,
+                "items": [
+                  {
+                    "title": "حقوق شرکت‌ها و سرمایه‌گذاری",
+                    "description": "تنظیم قراردادهای سهامداران، حاکمیت شرکتی، ادغام و ارزیابی حقوقی پیش از معامله.",
+                    "badge": "شرکتی",
+                    "icon": "building"
+                  },
+                  {
+                    "title": "داوری و حل اختلاف تجاری",
+                    "description": "تدوین راهبرد پیشگیری از اختلاف، مذاکره و وکالت در مراجع قضایی و داوری.",
+                    "badge": "دعاوی",
+                    "icon": "shield"
+                  },
+                  {
+                    "title": "قراردادها و مالکیت فکری",
+                    "description": "تنظیم قراردادهای فناوری و تجاری، ثبت علامت تجاری و تطبیق مقرراتی.",
+                    "badge": "مشاوره",
+                    "icon": "file-text"
+                  }
+                ]
+              }
+            },
+            {
+              "block": "FaqAccordion",
+              "props": {
+                "heading": "پرسش‌های متداول مراجعین",
+                "items": [
+                  {
+                    "question": "نحوه هماهنگی جلسه مشاوره حقوقی چگونه است؟",
+                    "answer": "از طریق فرم صفحه مشاوره خلاصه موضوع را ارسال کنید یا در ساعات کاری با پذیرش دفتر تماس بگیرید."
+                  },
+                  {
+                    "question": "آیا خدمات مشاوره مستمر ماهانه برای شرکت‌ها ارائه می‌دهید؟",
+                    "answer": "بله، بسته‌های مشاوره مستمر شامل بازبینی قراردادها، مشاوره کارگری و همراهی حقوقی مدیران است."
+                  }
+                ]
+              }
+            },
+            {
+              "block": "CtaBanner",
+              "props": {
+                "surface": "hero",
+                "title": "برای بررسی قرارداد یا پرونده خود به مشاوره تخصصی نیاز دارید؟",
+                "primaryCta": { "label": "رزرو جلسه مشاوره محرمانه", "href": "/fa/مشاوره-و-تماس/" }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "about": {
+      "publish": true,
+      "titles": { "en": "About the Firm", "fa": "درباره دفتر حقوقی" },
+      "slugs": { "en": "about", "fa": "درباره-ما" }
+    },
+    "contact": {
+      "publish": true,
+      "titles": { "en": "Consultation & Contact", "fa": "مشاوره و تماس" },
+      "slugs": { "en": "contact", "fa": "مشاوره-و-تماس" }
+    }
+  },
+  "entries": {
+    "practices": {
+      "corporate-governance": {
+        "publish": true,
+        "practice_area": "corporate",
+        "jurisdiction": "Commercial & Corporate Law",
+        "locales": {
+          "en": {
+            "title": "Corporate Governance & Retainers",
+            "slug": "corporate-governance",
+            "description": "Board advisory, shareholder agreements, and ongoing corporate compliance."
+          },
+          "fa": {
+            "title": "حاکمیت شرکتی و مشاوره مستمر",
+            "slug": "حاکمیت-شرکتی",
+            "description": "مشاوره هیئت‌مدیره، تنظیم توافق‌نامه سهامداران و انطباق حقوقی کسب‌وکارها."
+          }
+        }
+      },
+      "commercial-arbitration": {
+        "publish": true,
+        "practice_area": "litigation",
+        "jurisdiction": "Domestic & Commercial Arbitration",
+        "locales": {
+          "en": {
+            "title": "Commercial Litigation & Arbitration",
+            "slug": "commercial-arbitration",
+            "description": "Structured representation in contract disputes, enforcement, and arbitration."
+          },
+          "fa": {
+            "title": "دعاوی تجاری و داوری",
+            "slug": "دعاوی-تجاری-و-داوری",
+            "description": "دفاع تخصصی در اختلافات قراردادی، داوری تجاری و اجرای آرا."
+          }
+        }
+      }
+    }
+  }
+}
