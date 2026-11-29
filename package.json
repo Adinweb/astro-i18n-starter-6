@@ -46,6 +46,7 @@
     "verify:cli": "node scripts/verify-cli.mjs",
     "doctor": "node scripts/doctor.mjs",
     "doctor:handoff": "node scripts/doctor.mjs --handoff",
+    "client:doctor": "node scripts/doctor.mjs",
     "handoff:report": "node scripts/handoff-report.mjs",
     "link:check": "node scripts/link-check.mjs",
     "content:list": "node scripts/content-list.mjs",

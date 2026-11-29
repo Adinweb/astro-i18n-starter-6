@@ -1864,7 +1864,7 @@ Hello
     expect(validSaveRes.status).toBe(200);
     expect(validSaveRes.json.frontmatter.tags).toEqual([]);
 
-    // Reserved taxonomy arrays (categories/tags/stack) configured as required must also reject []
+    // Reserved taxonomy arrays (categories/tags/stack) configured as required must also reject [] even when default: [] is present
     const reqTaxSave = await invokeStudio(handler, {
       method: 'POST',
       url: '/api/content-type-save',
@@ -1872,7 +1872,11 @@ Hello
         key: 'services',
         base: 'services',
         enabled: true,
-        fields: [{ name: 'categories', type: 'taxonomy[]', required: true }],
+        fields: [
+          { name: 'categories', type: 'taxonomy[]', required: true, default: [] },
+          { name: 'tags', type: 'taxonomy[]', required: true, default: [] },
+          { name: 'description', type: 'string', required: true },
+        ],
       },
     });
     expect(reqTaxSave.status).toBe(200);
@@ -1888,19 +1892,117 @@ Hello
           title: 'Audit Service',
           slug: 'audit',
           categories: [],
+          tags: ['cloud'],
+          description: 'Desc',
         },
         body: 'Body copy',
       },
     });
     expect(emptyCategoryRes.status).toBe(400);
 
-    // Studio Config reset must preserve client extension code via keepClientCode: true
+    const emptyTagRes = await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/content-entry',
+      body: {
+        collection: 'services',
+        group: 'audit',
+        locale: 'en',
+        frontmatter: {
+          title: 'Audit Service',
+          slug: 'audit',
+          categories: ['consulting'],
+          tags: [],
+          description: 'Desc',
+        },
+        body: 'Body copy',
+      },
+    });
+    expect(emptyTagRes.status).toBe(400);
+
+    const missingReservedDescRes = await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/content-entry',
+      body: {
+        collection: 'services',
+        group: 'audit',
+        locale: 'en',
+        frontmatter: {
+          title: 'Audit Service',
+          slug: 'audit',
+          categories: ['consulting'],
+          tags: ['cloud'],
+        },
+        body: 'Body copy',
+      },
+    });
+    expect(missingReservedDescRes.status).toBe(400);
+
+    const validReservedRes = await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/content-entry',
+      body: {
+        collection: 'services',
+        group: 'audit',
+        locale: 'en',
+        frontmatter: {
+          title: 'Audit Service',
+          slug: 'audit',
+          categories: ['consulting'],
+          tags: ['cloud'],
+          description: 'Audit service overview',
+        },
+        body: 'Body copy',
+      },
+    });
+    expect(validReservedRes.status).toBe(200);
+
+    // Zod schema helper also enforces required: true on reserved fields like categories/tags
+    const { buildReservedFieldOverrides } = await import('./zod-schema');
+    const fakeImage = (() => ({}) as never) as Parameters<typeof buildReservedFieldOverrides>[1];
+    const overrides = buildReservedFieldOverrides(
+      [
+        { name: 'categories', type: 'taxonomy[]', required: true, default: [] },
+        { name: 'tags', type: 'taxonomy[]', required: true },
+        { name: 'description', type: 'string', required: true },
+      ],
+      fakeImage
+    );
+    expect(() => overrides.categories.parse([])).toThrow();
+    expect(overrides.categories.parse(['security'])).toEqual(['security']);
+    expect(() => overrides.tags.parse(undefined)).toThrow();
+    expect(() => overrides.description.parse('')).toThrow();
+
+    // Studio Config reset must preserve client extension code via keepClientCode: true and support --backup
     const resetSpec = buildAllowListedCommand('site:reset', { keepClientCode: true }, tmpRoot);
     expect('args' in resetSpec && resetSpec.args).toContain('--keep-client-code');
+    const resetBackupSpec = buildAllowListedCommand(
+      'site:reset',
+      { keepClientCode: true, backup: true },
+      tmpRoot
+    );
+    expect('args' in resetBackupSpec && resetBackupSpec.args).toContain('--backup');
+
+    const strictDoctorSpec = buildAllowListedCommand('client:doctor', { strict: true, ci: true }, tmpRoot);
+    expect('args' in strictDoctorSpec && strictDoctorSpec.args).toContain('--strict');
+    expect('args' in strictDoctorSpec && strictDoctorSpec.args).toContain('--ci');
+
     const html = await invokeStudio(handler, { method: 'GET', url: '/', originalUrl: '/__studio/' });
     expect(html.text).toContain("runCliAction('site:reset', { keepClientCode: true }, 'site:reset')");
+    expect(html.text).toContain("runCliAction('site:reset', { keepClientCode: true, backup: true }, 'site:reset --backup')");
+    expect(html.text).toContain('data-cli="client:doctor"');
+    expect(html.text).toContain('data-handoff-signoff');
+    const uiScript = html.text!.match(/<script\b[^>]*>([\s\S]*?)<\/script>/)![1];
+    expect(() => new Function(uiScript)).not.toThrow();
 
-    // Studio health flags web3forms without accessKey / PUBLIC_WEB3FORMS_KEY
+    // Studio health flags web3forms without accessKey, empty contactEmail, demo forms, and emits handoffChecklist
+    const demoPageDir = path.join(tmpRoot, 'src/content/pages/demo-auth-test');
+    fs.mkdirSync(demoPageDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(demoPageDir, 'en.mdx'),
+      `---\ntitle: Demo Auth\nslug: demo-auth-test\ndraft: false\n---\n\n<AuthFormCard preview mode="login" />\n`,
+      'utf-8'
+    );
+
     await invokeStudio(handler, {
       method: 'POST',
       url: '/api/config-save',
@@ -1914,7 +2016,26 @@ Hello
           c.level === 'warn' && c.message.includes('PUBLIC_WEB3FORMS_KEY')
       )
     ).toBe(true);
-  });
+    expect(
+      healthRes.json.checks.some(
+        (c: { level: string; message: string }) =>
+          c.level === 'warn' && c.message.includes('site.contactEmail')
+      )
+    ).toBe(true);
+    expect(
+      healthRes.json.checks.some(
+        (c: { level: string; message: string }) =>
+          c.level === 'warn' && c.message.includes('demo/test form')
+      )
+    ).toBe(true);
+    expect(Array.isArray(healthRes.json.handoffChecklist)).toBe(true);
+    expect(healthRes.json.handoffChecklist.find((x: { id: string }) => x.id === 'contact-email')?.passed).toBe(
+      false
+    );
+    expect(healthRes.json.handoffChecklist.find((x: { id: string }) => x.id === 'demo-forms')?.passed).toBe(
+      false
+    );
+  }, 20000);
 });
 
 

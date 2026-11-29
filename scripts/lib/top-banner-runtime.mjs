@@ -1,11 +1,76 @@
 // @ts-check
 /**
- * Shared Top Banner schedule + dismissal runtime (SSOT).
+ * Shared Top Banner route matching, schedule, and dismissal runtime (SSOT).
  *
  * Used BOTH synchronously before first paint (`BaseLayout.astro` `<script is:inline>`)
  * and after View Transitions / dismiss clicks (`SiteTopBanner.astro` via `src/libs/ui/top-banner-runtime.ts`)
- * so schedule bounds, versioned dismissal keys, and persistent TTL logic never diverge.
+ * so route exclusions, schedule bounds, versioned dismissal keys, and persistent TTL logic never diverge.
  */
+
+/**
+ * Normalizes a URL/pathname into a canonical bare path without query/hash or trailing slash
+ * (preserving `'/'` for root). Safe for both LTR and RTL/Unicode segments.
+ *
+ * @param {string} [url]
+ * @returns {string}
+ */
+export function normalizeRoutePath(url = '/') {
+  const raw = String(url ?? '').trim();
+  if (!raw) return '/';
+  const match = raw.match(/^([^?#]*)/);
+  const pathPart = (match ? match[1] : '').trim();
+  if (!pathPart || pathPart === '/') return '/';
+  const withLeading = pathPart.startsWith('/') ? pathPart : `/${pathPart}`;
+  const collapsed = withLeading.replace(/\/{2,}/g, '/');
+  return collapsed.length > 1 && collapsed.endsWith('/') ? collapsed.slice(0, -1) : collapsed;
+}
+
+/**
+ * Strips a matching locale prefix segment from a normalized route path.
+ *
+ * @param {string} url
+ * @param {readonly string[]} [locales]
+ * @returns {{ locale: string | null; pathname: string }}
+ */
+export function stripLocaleFromRoutePath(url, locales = []) {
+  const normalized = normalizeRoutePath(url);
+  const segments = normalized.split('/').filter(Boolean);
+  if (segments.length > 0 && Array.isArray(locales) && locales.includes(segments[0])) {
+    const rest = segments.slice(1).join('/');
+    return {
+      locale: segments[0],
+      pathname: rest ? `/${rest}` : '/',
+    };
+  }
+  return {
+    locale: null,
+    pathname: normalized,
+  };
+}
+
+/**
+ * Checks whether `url` matches any entry in `excludePaths` after normalizing trailing slashes
+ * and stripping any leading locale prefix. Root `'/'` matches root routes (`'/'`, `'/fa/'`) only;
+ * prefix `'/blog'` matches `'/blog'` and `'/blog/post'` without matching `'/blog-archive'`.
+ *
+ * @param {string} url
+ * @param {readonly string[]} [excludePaths]
+ * @param {readonly string[]} [locales]
+ * @returns {boolean}
+ */
+export function isTopBannerPathExcluded(url, excludePaths = [], locales = []) {
+  if (!Array.isArray(excludePaths) || excludePaths.length === 0) return false;
+  const currentPath = stripLocaleFromRoutePath(url, locales).pathname;
+  return excludePaths.some((prefix) => {
+    const trimmed = String(prefix ?? '').trim();
+    if (!trimmed) return false;
+    const normalizedPrefix = stripLocaleFromRoutePath(trimmed, locales).pathname;
+    if (normalizedPrefix === '/') {
+      return currentPath === '/';
+    }
+    return currentPath === normalizedPrefix || currentPath.startsWith(`${normalizedPrefix}/`);
+  });
+}
 
 /**
  * Self-contained DOM synchronization function safe to serialize directly into `<script is:inline>`
@@ -13,8 +78,9 @@
  *
  * @param {Document | ParentNode} [root]
  * @param {number} [nowMs]
+ * @param {string} [currentUrl]
  */
-export function syncTopBannersPrepaint(root = document, nowMs = Date.now()) {
+export function syncTopBannersPrepaint(root = document, nowMs = Date.now(), currentUrl = undefined) {
   var DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/;
   /**
    * @param {string | null} value
@@ -32,12 +98,83 @@ export function syncTopBannersPrepaint(root = document, nowMs = Date.now()) {
     var ms = Date.parse(target);
     return isFinite(ms) ? ms : null;
   }
+  /**
+   * @param {string} url
+   */
+  function normPath(url) {
+    var raw = String(url || '').trim();
+    if (!raw) return '/';
+    var idxQ = raw.indexOf('?');
+    var idxH = raw.indexOf('#');
+    var cut = idxQ === -1 ? idxH : idxH === -1 ? idxQ : Math.min(idxQ, idxH);
+    var part = (cut === -1 ? raw : raw.slice(0, cut)).trim();
+    if (!part || part === '/') return '/';
+    if (part.charAt(0) !== '/') part = '/' + part;
+    part = part.replace(/\/{2,}/g, '/');
+    return part.length > 1 && part.charAt(part.length - 1) === '/' ? part.slice(0, -1) : part;
+  }
+  /**
+   * @param {string} url
+   * @param {string[]} locales
+   */
+  function stripLoc(url, locales) {
+    var norm = normPath(url);
+    var parts = norm.split('/').filter(Boolean);
+    if (parts.length > 0 && locales.indexOf(parts[0]) !== -1) {
+      var rest = parts.slice(1).join('/');
+      return rest ? '/' + rest : '/';
+    }
+    return norm;
+  }
+  /**
+   * @param {string} url
+   * @param {string[]} prefixes
+   * @param {string[]} locales
+   */
+  function isExcludedRuntime(url, prefixes, locales) {
+    if (!prefixes || !prefixes.length) return false;
+    var cur = stripLoc(url, locales);
+    for (var j = 0; j < prefixes.length; j++) {
+      var trimmed = String(prefixes[j] || '').trim();
+      if (!trimmed) continue;
+      var normPrefix = stripLoc(trimmed, locales);
+      if (normPrefix === '/') {
+        if (cur === '/') return true;
+      } else if (cur === normPrefix || cur.indexOf(normPrefix + '/') === 0) {
+        return true;
+      }
+    }
+    return false;
+  }
   try {
+    var activeUrl =
+      typeof currentUrl === 'string'
+        ? currentUrl
+        : typeof window !== 'undefined' && window.location && window.location.pathname
+          ? window.location.pathname
+          : '/';
     var nodes = /** @type {NodeListOf<HTMLElement>} */ (
       root.querySelectorAll('[data-site-top-banner]')
     );
     for (var i = 0; i < nodes.length; i++) {
       var el = nodes[i];
+      var excludeAttr = el.getAttribute('data-exclude-paths');
+      if (excludeAttr) {
+        try {
+          var excludeList = JSON.parse(excludeAttr);
+          var localesAttr = el.getAttribute('data-locales');
+          var localeList = localesAttr ? JSON.parse(localesAttr) : [];
+          if (
+            Array.isArray(excludeList) &&
+            isExcludedRuntime(activeUrl, excludeList, Array.isArray(localeList) ? localeList : [])
+          ) {
+            el.hidden = true;
+            continue;
+          }
+        } catch (_) {
+          // Ignore malformed data-exclude-paths attributes
+        }
+      }
       var startMs = parseBound(el.getAttribute('data-starts-at'), 'start');
       var endMs = parseBound(el.getAttribute('data-ends-at'), 'end');
       if ((startMs !== null && nowMs < startMs) || (endMs !== null && nowMs >= endMs)) {

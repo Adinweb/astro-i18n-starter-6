@@ -519,14 +519,51 @@ export function saveContentEntry(rootDir, payload) {
   for (const field of typeFields) {
     if (!field?.name) continue;
     if (reservedFieldKeys.has(field.name)) {
-      if (
-        (field.name === 'categories' || field.name === 'tags' || field.name === 'stack') &&
-        field.required &&
-        field.default === undefined
-      ) {
+      if (field.name === 'categories' || field.name === 'tags' || field.name === 'stack') {
         const val = fm[field.name];
-        if (!Array.isArray(val) || val.length === 0) {
-          throw new Error(`Required field "${field.name}" must contain at least one item.`);
+        const hasNonEmptyDefault = Array.isArray(field.default) && field.default.length > 0;
+        if (val !== undefined && !Array.isArray(val)) {
+          throw new Error(`Field "${field.name}" must be an array.`);
+        }
+        if (field.required) {
+          if (Array.isArray(val) && val.length === 0) {
+            throw new Error(`Required field "${field.name}" must contain at least one item.`);
+          }
+          if (val === undefined && !hasNonEmptyDefault) {
+            throw new Error(`Required field "${field.name}" must contain at least one item.`);
+          }
+        }
+        if (Array.isArray(val) && field.type === 'taxonomy[]') {
+          for (const item of val) {
+            if (!TAXONOMY_KEY_RE.test(String(item))) {
+              throw new Error(
+                `Field "${field.name}" item "${item}" must use lowercase ASCII letters, digits, and single hyphens.`
+              );
+            }
+          }
+        }
+      } else if (field.required) {
+        const rawReserved = fm[field.name];
+        const hasDefault =
+          field.default !== undefined &&
+          field.default !== null &&
+          !(typeof field.default === 'string' && field.default.trim() === '');
+        const isReservedEmpty =
+          rawReserved === undefined ||
+          rawReserved === null ||
+          (typeof rawReserved === 'string' && rawReserved.trim() === '');
+        if (!hasDefault && isReservedEmpty) {
+          throw new Error(`Required field "${field.name}" cannot be empty.`);
+        }
+      }
+      if (field.name === 'year' && fm.year !== undefined && fm.year !== '') {
+        const n = Number(fm.year);
+        if (!Number.isFinite(n)) throw new Error('Field "year" must be a valid number.');
+        if (typeof field.min === 'number' && n < field.min) {
+          throw new Error(`Field "year" (${n}) must be >= ${field.min}.`);
+        }
+        if (typeof field.max === 'number' && n > field.max) {
+          throw new Error(`Field "year" (${n}) must be <= ${field.max}.`);
         }
       }
       continue;

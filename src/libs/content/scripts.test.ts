@@ -1355,6 +1355,98 @@ describe('site-init.mjs LocalBusiness/Geo flags & site-reset.mjs --clean-aistudi
     expect(invalidErrors.some((e: string) => e.includes('ui.topBanner.heightPx'))).toBe(true);
     expect(invalidErrors.some((e: string) => e.includes('ui.quickContact.channels'))).toBe(true);
   }, 20000);
+
+  it('backs up client hooks/config in site-reset.mjs --backup and enforces strict asset/email/demo checks + CI output in doctor.mjs', async () => {
+    const { execFileSync } = await import('node:child_process');
+
+    // 1. site-reset.mjs --yes --backup saves client files before resetting
+    const customHook = path.join(sandboxDir, 'client', 'LayoutHooks.astro');
+    const customStyles = path.join(sandboxDir, 'client', 'styles.css');
+    fs.writeFileSync(customHook, '---\n---\n<!-- agency-custom-hook -->\n', 'utf-8');
+    fs.writeFileSync(customStyles, '/* agency-custom-css */\n', 'utf-8');
+
+    execFileSync(process.execPath, [path.join(sandboxDir, 'scripts', 'site-reset.mjs'), '--yes', '--backup'], {
+      cwd: sandboxDir,
+      stdio: 'pipe',
+    });
+
+    const backupRoot = path.join(sandboxDir, '.backup');
+    expect(fs.existsSync(backupRoot)).toBe(true);
+    const dirs = fs.readdirSync(backupRoot);
+    expect(dirs.length).toBeGreaterThanOrEqual(1);
+    const latestBackup = path.join(backupRoot, dirs.sort().at(-1)!);
+    expect(fs.readFileSync(path.join(latestBackup, 'client', 'LayoutHooks.astro'), 'utf-8')).toContain(
+      'agency-custom-hook'
+    );
+    expect(fs.readFileSync(path.join(latestBackup, 'client', 'styles.css'), 'utf-8')).toContain(
+      'agency-custom-css'
+    );
+    expect(fs.existsSync(path.join(latestBackup, 'backup-manifest.json'))).toBe(true);
+    expect(fs.readFileSync(customHook, 'utf-8')).not.toContain('agency-custom-hook');
+
+    // 2. doctor.mjs --strict flags starter favicon/og-default.png, empty contactEmail, demo forms, and test endpoints
+    fs.mkdirSync(path.join(sandboxDir, 'public'), { recursive: true });
+    fs.copyFileSync(
+      path.join(process.cwd(), 'public', 'favicon.svg'),
+      path.join(sandboxDir, 'public', 'favicon.svg')
+    );
+    fs.copyFileSync(
+      path.join(process.cwd(), 'public', 'og-default.png'),
+      path.join(sandboxDir, 'public', 'og-default.png')
+    );
+
+    const demoPageDir = path.join(sandboxDir, 'src', 'content', 'pages', 'sandbox-form');
+    fs.mkdirSync(demoPageDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(demoPageDir, 'en.mdx'),
+      `---\ntitle: Sandbox Form\nslug: sandbox-form\ndraft: false\n---\n\n<AuthFormCard preview mode="login" />\n`,
+      'utf-8'
+    );
+
+    const cfgPath = path.join(sandboxDir, 'client', 'config.json');
+    fs.writeFileSync(
+      cfgPath,
+      JSON.stringify({ api: { baseUrl: 'https://httpbin.org/post' } }, null, 2),
+      'utf-8'
+    );
+
+    let strictJson: {
+      ok?: boolean;
+      strict?: boolean;
+      findings?: Array<{ level: string; title: string }>;
+    } = {};
+    try {
+      execFileSync(process.execPath, [path.join(sandboxDir, 'scripts', 'doctor.mjs'), '--strict', '--json'], {
+        cwd: sandboxDir,
+        encoding: 'utf-8',
+      });
+    } catch (err: any) {
+      strictJson = JSON.parse(err.stdout || '{}');
+    }
+
+    expect(strictJson.ok).toBe(false);
+    expect(strictJson.strict).toBe(true);
+    const errorTitles = (strictJson.findings || [])
+      .filter((f) => f.level === 'error')
+      .map((f) => f.title);
+    expect(errorTitles.some((t) => t.includes('favicon.svg'))).toBe(true);
+    expect(errorTitles.some((t) => t.includes('og-default.png'))).toBe(true);
+    expect(errorTitles.some((t) => t.includes('site.contactEmail'))).toBe(true);
+    expect(errorTitles.some((t) => t.includes('httpbin.org'))).toBe(true);
+    expect(errorTitles.some((t) => t.includes('demo/test form'))).toBe(true);
+
+    // 3. --ci emits GitHub workflow annotations (::error title=client:doctor::...)
+    let ciStdout = '';
+    try {
+      execFileSync(process.execPath, [path.join(sandboxDir, 'scripts', 'doctor.mjs'), '--strict', '--ci'], {
+        cwd: sandboxDir,
+        encoding: 'utf-8',
+      });
+    } catch (err: any) {
+      ciStdout = err.stdout || '';
+    }
+    expect(ciStdout).toContain('::error title=client:doctor::');
+  }, 20000);
 });
 
 

@@ -36,3 +36,4 @@ src/paraglide/
 .locale-archive/
 .template-docs-backup/
 .docs-mode.json
+.backup/

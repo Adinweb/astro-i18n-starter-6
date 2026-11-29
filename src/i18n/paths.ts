@@ -1,4 +1,5 @@
-import { DEFAULT_LOCALE, isLocale, type Locale } from './locales';
+import { DEFAULT_LOCALE, isLocale, LOCALES, type Locale } from './locales';
+import { isTopBannerPathExcluded } from '@/libs/ui/top-banner-runtime';
 
 interface PathParts {
   pathname: string;
@@ -101,16 +102,6 @@ export function isRoutePrefixExcluded(
   url: string,
   excludePrefixes?: readonly string[]
 ): boolean {
-  if (!excludePrefixes || excludePrefixes.length === 0) return false;
-  const currentPath = stripLocale(getPathname(url)).pathname;
-  return excludePrefixes.some((prefix) => {
-    const trimmed = prefix.trim();
-    if (!trimmed) return false;
-    const normalizedPrefix = stripLocale(getPathname(trimmed)).pathname;
-    if (normalizedPrefix === '/') {
-      return currentPath === '/';
-    }
-    return currentPath === normalizedPrefix || currentPath.startsWith(`${normalizedPrefix}/`);
-  });
+  return isTopBannerPathExcluded(url, excludePrefixes, LOCALES);
 }
 

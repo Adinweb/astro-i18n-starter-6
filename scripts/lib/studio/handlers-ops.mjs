@@ -10,6 +10,11 @@ import { syncCollections } from '../../content-sync.mjs';
 import { BLUEPRINTS } from '../blueprints.mjs';
 import { inspectCommercialRtlFontSetup } from '../brand-fonts.mjs';
 import {
+  inspectDemoForms,
+  inspectStarterDefaultAssets,
+  isPlaceholderContactEmail,
+} from '../client-readiness.mjs';
+import {
   readClientConfig,
   readCmsConfig,
   readCoreAndClientConfig,
@@ -260,6 +265,26 @@ export function getStudioHealth(rootDir = defaultRootDir) {
     }
   }
 
+  const starterAssets = inspectStarterDefaultAssets(rootDir);
+  if (starterAssets.unchangedFavicons.length > 0) {
+    pushCheck(
+      'warn',
+      `Starter default favicon asset(s) have not been replaced: ${starterAssets.unchangedFavicons.join(', ')}.`,
+      'Generate or replace public/favicon.svg & public/favicon.ico via assets:generate --brand-only or upload client favicon files.',
+      'tools',
+      'assets'
+    );
+  }
+  if (starterAssets.unchangedOg.length > 0) {
+    pushCheck(
+      'warn',
+      `Starter default OG image is unchanged (${starterAssets.unchangedOg.join(', ')}).`,
+      'Replace public/og-default.png or run assets:generate --force for the client social preview.',
+      'tools',
+      'assets'
+    );
+  }
+
   const web3formsKey = String(
     mergedConfig.api?.accessKey ||
       envInfo.vars?.PUBLIC_WEB3FORMS_KEY ||
@@ -293,8 +318,44 @@ export function getStudioHealth(rootDir = defaultRootDir) {
       'config',
       'analytics'
     );
+  } else if (isPlaceholderContactEmail(contactEmail)) {
+    pushCheck(
+      'warn',
+      contactEmail
+        ? `site.contactEmail ("${contactEmail}") uses a placeholder domain.`
+        : 'site.contactEmail is empty — configure the client email for mailto fallback & Schema.org metadata.',
+      'Set site.contactEmail in Config & Branding -> Site Identity.',
+      'config',
+      'site'
+    );
   } else {
-    pushCheck('ok', 'Contact form destination is configured.', '', 'config', 'analytics');
+    pushCheck('ok', 'Contact form destination & site.contactEmail are configured.', '', 'config', 'analytics');
+  }
+
+  const demoFormCheck = inspectDemoForms(rootDir, mergedConfig, localeConfig.locales, envInfo.vars || {});
+  if (demoFormCheck.testEndpoints.length > 0) {
+    const sample = demoFormCheck.testEndpoints.map((e) => `${e.label} (${e.url})`).join(', ');
+    pushCheck(
+      'warn',
+      `Test/placeholder API endpoints configured: ${sample}.`,
+      'Replace test URLs with production endpoints before client handoff.',
+      'config',
+      'analytics'
+    );
+  }
+  if (demoFormCheck.issues.length > 0) {
+    const sample = demoFormCheck.issues
+      .slice(0, 3)
+      .map((i) => `${i.source}: ${i.reason}`)
+      .join('; ');
+    pushCheck(
+      'warn',
+      `${demoFormCheck.issues.length} active demo/test form(s) detected (${sample}${demoFormCheck.issues.length > 3 ? '; …' : ''}).`,
+      'Mark showcase pages (components) as draft: true or remove preview/demo forms before handoff.',
+      'content'
+    );
+  } else if (demoFormCheck.testEndpoints.length === 0) {
+    pushCheck('ok', 'No active demo/test forms or sandbox webhook URLs detected.', '', 'content');
   }
 
   for (const [socKey, rawVal] of Object.entries(mergedConfig.social || {})) {
@@ -479,6 +540,75 @@ export function getStudioHealth(rootDir = defaultRootDir) {
     pushCheck('ok', 'Content collections have valid image paths, native slugs, and no [TODO:] markers.', '', 'content');
   }
 
+  const stagingModeActive =
+    isTruthyEnvFlag(envInfo.vars?.STAGING_NOINDEX || process.env.STAGING_NOINDEX) ||
+    mergedConfig.site?.robotsPolicy === 'staging-noindex';
+
+  const handoffChecklist = [
+    {
+      id: 'brand-assets',
+      passed: starterAssets.unchangedFavicons.length === 0 && starterAssets.unchangedOg.length === 0,
+      labelEn: 'Replace default favicon & og-default.png',
+      labelFa: 'تعویض favicon و og-default.png پیش‌فرض استارتر',
+      detail:
+        starterAssets.unchanged.length > 0
+          ? starterAssets.unchanged.join(', ')
+          : 'Custom brand favicon & OG image ready.',
+      tab: 'tools',
+      subTab: 'assets',
+      cli: starterAssets.unchangedOg.length > 0 ? 'assets:generate' : 'assets:generate',
+      cliForce: starterAssets.unchangedOg.length > 0,
+      cliBrandOnly: starterAssets.unchangedOg.length === 0,
+    },
+    {
+      id: 'contact-email',
+      passed: !isPlaceholderContactEmail(contactEmail),
+      labelEn: 'Configure client site.contactEmail',
+      labelFa: 'تنظیم ایمیل واقعی مشتری (site.contactEmail)',
+      detail: contactEmail || 'Not configured yet',
+      tab: 'config',
+      subTab: 'site',
+    },
+    {
+      id: 'demo-forms',
+      passed: demoFormCheck.clean,
+      labelEn: 'Disable showcase/demo forms & test webhooks',
+      labelFa: 'غیرفعال‌سازی فرم‌های آزمایشی و دمو',
+      detail: demoFormCheck.clean
+        ? 'No active demo forms or test endpoints.'
+        : `${demoFormCheck.issues.length + demoFormCheck.testEndpoints.length} active demo form/endpoint item(s)`,
+      tab: 'content',
+      subTab: '',
+    },
+    {
+      id: 'site-url-seo',
+      passed: Boolean(siteUrl) && !isPlaceholderSiteUrl(siteUrl) && !stagingModeActive,
+      labelEn: 'Set production SITE_URL & disable staging noindex',
+      labelFa: 'تنظیم SITE_URL تولید و غیرفعال‌سازی noindex موقت',
+      detail: stagingModeActive
+        ? 'Staging noindex is active'
+        : siteUrl || 'SITE_URL missing',
+      tab: stagingModeActive ? 'config' : 'wizard',
+      subTab: stagingModeActive ? 'site' : '',
+    },
+    {
+      id: 'i18n-content',
+      passed:
+        syncPreview.totalAdded === 0 &&
+        todoCount === 0 &&
+        contentTodoCount === 0 &&
+        placeholderContentSlugs.length === 0,
+      labelEn: 'Complete translations & localized slugs',
+      labelFa: 'تکمیل ترجمه‌ها و اسلاگ‌های بومی ([TODO:])',
+      detail:
+        todoCount + contentTodoCount + syncPreview.totalAdded + placeholderContentSlugs.length === 0
+          ? 'All locales and slugs ready.'
+          : `${todoCount + contentTodoCount} [TODO:] · ${placeholderContentSlugs.length} placeholder slug(s)`,
+      tab: todoCount + syncPreview.totalAdded > 0 ? 'i18n' : 'content',
+      subTab: '',
+    },
+  ];
+
   const errors = checks.filter((c) => c.level === 'error').length;
   const warnings = checks.filter((c) => c.level === 'warn').length;
   const passed = checks.filter((c) => c.level === 'ok').length;
@@ -489,6 +619,7 @@ export function getStudioHealth(rootDir = defaultRootDir) {
     status,
     summary: { errors, warnings, passed },
     checks,
+    handoffChecklist,
   };
 }
 
@@ -688,6 +819,7 @@ export function buildAllowListedCommand(action, payload, rootDir) {
       const args = [binScript('site-reset.mjs'), '--yes'];
       if (payload.cleanStarter) args.push('--clean-starter');
       if (payload.keepClientCode) args.push('--keep-client-code');
+      if (payload.backup) args.push('--backup');
       return { cmd: node, args };
     }
     case 'mode:status':
@@ -708,7 +840,14 @@ export function buildAllowListedCommand(action, payload, rootDir) {
       return { cmd: node, args: [binScript('upstream-check.mjs')] };
     case 'doctor': {
       const args = [binScript('doctor.mjs')];
-      if (payload.handoff) args.push('--handoff');
+      if (payload.handoff || payload.strict) args.push('--handoff');
+      if (payload.ci) args.push('--ci');
+      return { cmd: node, args };
+    }
+    case 'client:doctor': {
+      const args = [binScript('doctor.mjs')];
+      if (payload.strict !== false || payload.handoff) args.push('--strict');
+      if (payload.ci) args.push('--ci');
       return { cmd: node, args };
     }
     case 'handoff:report': {

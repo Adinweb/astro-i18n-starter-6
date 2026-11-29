@@ -149,6 +149,62 @@ function buildSingleFieldZod(field: CollectionFieldConfig, image: ImageFunction)
   return field.required ? schema : schema.optional();
 }
 
+export function buildReservedFieldOverrides(
+  fields: readonly CollectionFieldConfig[] | undefined,
+  image: ImageFunction
+): Record<string, z.ZodType> {
+  const overrides: Record<string, z.ZodType> = {};
+  if (!fields) return overrides;
+
+  for (const field of fields) {
+    if (!field?.name || !BASE_SCHEMA_KEYS.has(field.name)) continue;
+
+    if (field.name === 'categories' || field.name === 'tags') {
+      const nonEmptyDefault =
+        Array.isArray(field.default) && field.default.length > 0
+          ? (field.default.map(String) as [string, ...string[]])
+          : undefined;
+      if (field.required) {
+        const requiredArray = z
+          .array(taxonomyKey)
+          .min(1, `Required field "${field.name}" must contain at least one item.`);
+        overrides[field.name] = nonEmptyDefault ? requiredArray.default(nonEmptyDefault) : requiredArray;
+      } else if (nonEmptyDefault) {
+        overrides[field.name] = z.array(taxonomyKey).default(nonEmptyDefault);
+      }
+      continue;
+    }
+
+    if (!field.required) continue;
+
+    switch (field.name) {
+      case 'description':
+      case 'author':
+      case 'template': {
+        const strSchema = z.string().min(1, `Required field "${field.name}" cannot be empty.`);
+        overrides[field.name] =
+          typeof field.default === 'string' && field.default.trim() !== ''
+            ? strSchema.default(field.default)
+            : strSchema;
+        break;
+      }
+      case 'image': {
+        overrides.image = flexibleImageSchema(image);
+        break;
+      }
+      case 'publishedAt':
+      case 'updatedAt': {
+        overrides[field.name] = z.coerce.date();
+        break;
+      }
+      default:
+        break;
+    }
+  }
+
+  return overrides;
+}
+
 export function buildFieldsZodShape(
   fields: readonly CollectionFieldConfig[] | undefined,
   image: ImageFunction,
@@ -207,6 +263,7 @@ export function buildConfiguredCollections(
               (value) => value !== 'page',
               `Slug "page" is reserved for pagination (/${key}/page/<n>/).`
             ),
+          ...buildReservedFieldOverrides(customFields, image),
           ...buildFieldsZodShape(customFields, image, BASE_SCHEMA_KEYS),
         }),
     });

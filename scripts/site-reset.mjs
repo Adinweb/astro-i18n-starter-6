@@ -5,7 +5,7 @@
  * can start a fresh client project without touching core `app.config.json` or `src/`.
  *
  * Usage:
- *   npm run site:reset -- --yes [--clean-starter]
+ *   npm run site:reset -- --yes [--backup] [--clean-starter]
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -27,6 +27,7 @@ if (args.includes('--help') || args.includes('-h')) {
 
 Options:
   --yes / -y          Confirm resetting client/config.json, client/cms.json, deploy/, and public/brand/
+  --backup[=<dir>]    Save a timestamped backup under .backup/site-reset-<timestamp>/ (or custom relative dir) before resetting
   --clean-starter     Also run "npm run starter:seed -- --clean --yes" to strip demo pages/posts/projects
   --clean-nav         Also reset client/navigation.ts back to the minimal Home navigation
   --keep-client-code  Keep client/content.ts, client/icons.ts, client/ClientIcons.astro, and client/templates/index.ts
@@ -40,6 +41,8 @@ const cleanStarter = args.includes('--clean-starter');
 const cleanNav = args.includes('--clean-nav');
 const keepClientCode = args.includes('--keep-client-code');
 const cleanAiStudio = args.includes('--clean-aistudio');
+const backupEqArg = args.find((arg) => arg.startsWith('--backup='));
+const wantsBackup = args.includes('--backup') || Boolean(backupEqArg);
 
 if (!confirmed && process.stdin.isTTY) {
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
@@ -57,6 +60,60 @@ if (!confirmed && process.stdin.isTTY) {
 if (!confirmed) {
   console.error('❌ Reset cancelled. Pass `-- --yes` to run non-interactively.');
   process.exit(1);
+}
+
+if (wantsBackup) {
+  const isoStamp = new Date().toISOString().replace(/[:.]/g, '-').replace('T', '_').replace('Z', '');
+  const customRel = backupEqArg ? backupEqArg.slice('--backup='.length).trim() : '';
+  const baseRel = customRel || path.join('.backup', `site-reset-${isoStamp}`);
+  const resolvedRoot = path.resolve(rootDir);
+  let targetBackupDir = path.resolve(resolvedRoot, baseRel);
+  if (!targetBackupDir.startsWith(resolvedRoot + path.sep)) {
+    console.error(`❌ Refusing backup path "${baseRel}" outside the workspace root.`);
+    process.exit(1);
+  }
+  if (!customRel) {
+    let suffix = 1;
+    while (fs.existsSync(targetBackupDir)) {
+      targetBackupDir = path.resolve(resolvedRoot, `${baseRel}-${suffix++}`);
+    }
+  }
+  fs.mkdirSync(targetBackupDir, { recursive: true });
+
+  const backupTargets = [
+    'client',
+    path.join('public', 'brand'),
+    'deploy',
+    '.pages.yml',
+    ...(cleanStarter ? [path.join('src', 'content')] : []),
+  ];
+
+  const backedUp = [];
+  for (const relTarget of backupTargets) {
+    const srcPath = path.join(resolvedRoot, relTarget);
+    if (!fs.existsSync(srcPath)) continue;
+    const destPath = path.join(targetBackupDir, relTarget);
+    fs.mkdirSync(path.dirname(destPath), { recursive: true });
+    fs.cpSync(srcPath, destPath, { recursive: true, force: true });
+    backedUp.push(relTarget.replace(/\\/g, '/'));
+  }
+
+  fs.writeFileSync(
+    path.join(targetBackupDir, 'backup-manifest.json'),
+    JSON.stringify(
+      {
+        createdAt: new Date().toISOString(),
+        options: { cleanStarter, cleanNav, keepClientCode, cleanAiStudio },
+        backedUp,
+      },
+      null,
+      2
+    ) + '\n',
+    'utf-8'
+  );
+
+  const relDisplay = path.relative(resolvedRoot, targetBackupDir).replace(/\\/g, '/');
+  console.log(`✅ Saved pre-reset backup to ${relDisplay}/ (${backedUp.length} item(s)).`);
 }
 
 for (const cfgPath of [clientConfigPathFor(rootDir), cmsConfigPathFor(rootDir)]) {
@@ -100,4 +157,3 @@ if (cleanAiStudio) {
   console.log('✅ Removed dev-only public/assets/aistudio/ reference folder.');
 }
 console.log('   Next: run `npm run client:bootstrap` or `npm run site:init` to configure a new client.');
-

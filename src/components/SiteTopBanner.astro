@@ -9,12 +9,12 @@
  */
 import Icon from '@/components/ui/Icon.astro';
 import IconButton from '@/components/ui/IconButton.astro';
-import type { Locale } from '@/i18n/locales';
-import { isRoutePrefixExcluded } from '@/i18n/paths';
+import { LOCALES, type Locale } from '@/i18n/locales';
 import { siteConfig, type TopBannerItemConfig, type TopBannerVariant } from '@/libs/config/app';
 import { parseScheduleBound } from '@/libs/config/schedule';
 import { getHomeHref, getPageUrl } from '@/libs/content/service';
 import { resolveComponentLocale } from '@/libs/ui/locale';
+import { isTopBannerPathExcluded } from '@/libs/ui/top-banner-runtime';
 import * as m from '@/paraglide/messages';
 
 interface Props {
@@ -33,7 +33,7 @@ function pickLocalized(map: Record<string, string> | undefined, fallback: string
 }
 
 function isExcluded(item: Pick<TopBannerItemConfig, 'excludePaths'>): boolean {
-  return isRoutePrefixExcluded(url, item.excludePaths);
+  return isTopBannerPathExcluded(url, item.excludePaths, LOCALES);
 }
 
 const buildNowMs = Date.now();
@@ -125,6 +125,7 @@ const resolvedBanners = rawItems.map((item) => {
     startsAt: item.startsAt?.trim() || '',
     endsAt: item.endsAt?.trim() || '',
     startsInFutureAtBuild,
+    excludePaths: Array.isArray(item.excludePaths) ? item.excludePaths.filter(Boolean) : [],
     heightPx: item.heightPx,
     isCompact: typeof item.heightPx === 'number' ? item.heightPx <= 36 : true,
   };
@@ -174,6 +175,8 @@ const regionLabel = m.site_top_banner_region_label({}, { locale: activeLocale })
       data-dismiss-version={banner.dismissible ? String(banner.dismissVersion) : undefined}
       data-starts-at={banner.startsAt || undefined}
       data-ends-at={banner.endsAt || undefined}
+      data-exclude-paths={banner.excludePaths.length > 0 ? JSON.stringify(banner.excludePaths) : undefined}
+      data-locales={banner.excludePaths.length > 0 ? JSON.stringify(LOCALES) : undefined}
       hidden={banner.startsInFutureAtBuild}
       role="region"
       aria-label={banner.badge || regionLabel}
@@ -248,7 +251,7 @@ const regionLabel = m.site_top_banner_region_label({}, { locale: activeLocale })
   import { dismissSiteTopBanner, syncSiteTopBannersState } from '@/libs/ui/top-banner-runtime';
 
   function initSiteTopBanners() {
-    syncSiteTopBannersState(document);
+    syncSiteTopBannersState(document, window.location.pathname);
 
     document.querySelectorAll<HTMLElement>('[data-site-top-banner]').forEach((banner) => {
       const closeBtn = banner.querySelector<HTMLButtonElement>('[data-top-banner-dismiss]');
@@ -266,9 +269,12 @@ const regionLabel = m.site_top_banner_region_label({}, { locale: activeLocale })
   if (document.documentElement.dataset.siteTopBannerBound !== 'true') {
     document.documentElement.dataset.siteTopBannerBound = 'true';
     document.addEventListener('astro:before-swap', (event) => {
-      const swapEvent = event as Event & { newDocument?: Document };
+      const swapEvent = event as Event & { newDocument?: Document; to?: URL };
       if (swapEvent.newDocument) {
-        syncSiteTopBannersState(swapEvent.newDocument);
+        syncSiteTopBannersState(
+          swapEvent.newDocument,
+          swapEvent.to?.pathname ?? window.location.pathname
+        );
       }
     });
     document.addEventListener('astro:page-load', initSiteTopBanners);

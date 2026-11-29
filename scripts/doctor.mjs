@@ -3,13 +3,19 @@
  * Pre-flight health check for a project built from this starter.
  *
  * Inspects three-tier configuration (`app.config.json` + `client/config.json` + `client/cms.json`),
- * `client/locales.json`, merged dictionaries, and content health.
+ * `client/locales.json`, merged dictionaries, brand assets, contact/demo form readiness, and content health.
  *
  * Usage:
- *   npm run doctor -- [--json] [--handoff]
+ *   npm run doctor -- [--json] [--handoff] [--strict] [--ci]
+ *   npm run client:doctor -- --strict [--ci]
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import {
+  inspectDemoForms,
+  inspectStarterDefaultAssets,
+  isPlaceholderContactEmail,
+} from './lib/client-readiness.mjs';
 import {
   contentDirFor,
   getKnownTypes,
@@ -55,7 +61,21 @@ import {
   validateCustomOgFontPath,
 } from './lib/validate.mjs';
 
+if (process.argv.includes('--help') || process.argv.includes('-h')) {
+  console.log(`Usage: npm run client:doctor -- [options]
+
+Options:
+  --strict / --handoff   Escalate client-readiness warnings to failing errors (recommended before delivery)
+  --json                 Emit machine-readable JSON report
+  --ci / --format=github Emit GitHub Actions workflow annotations (::error:: / ::warning::)
+  --quiet                Suppress per-item passed checks in human output
+`);
+  process.exit(0);
+}
+
 const wantsJson = process.argv.includes('--json');
+const wantsCi = process.argv.includes('--ci') || process.argv.includes('--format=github');
+const wantsQuiet = process.argv.includes('--quiet');
 const isHandoff = process.argv.includes('--handoff') || process.argv.includes('--strict');
 const strictLevel = isHandoff ? 'error' : 'warn';
 const findings = [];
@@ -212,6 +232,22 @@ if (appConfig) {
     );
   }
 
+  const starterAssets = inspectStarterDefaultAssets(rootDir);
+  if (starterAssets.unchangedFavicons.length > 0) {
+    add(
+      strictLevel,
+      `Starter default favicon asset(s) have not been replaced: ${starterAssets.unchangedFavicons.join(', ')}.`,
+      'Replace public/favicon.svg & public/favicon.ico for the client brand or run `npm run assets:generate -- --brand-only`.'
+    );
+  }
+  if (starterAssets.unchangedOg.length > 0) {
+    add(
+      strictLevel,
+      `Starter default social share image is unchanged (${starterAssets.unchangedOg.join(', ')}).`,
+      'Replace public/og-default.png with the client social preview or run `npm run assets:generate -- --force`.'
+    );
+  }
+
   const logoObj = appConfig.brand?.logo;
   const publicRoot = path.resolve(rootDir, 'public');
   for (const variant of ['light', 'dark']) {
@@ -362,7 +398,7 @@ if (appConfig) {
       (appConfig.api?.provider === 'web3forms' && web3formsKey) ||
       contactEnvUrl
   );
-  const contactEmail = appConfig.site?.contactEmail ?? '';
+  const contactEmail = String(appConfig.site?.contactEmail ?? '').trim();
 
   if (!hasEndpoint && !contactEmail) {
     add(
@@ -370,13 +406,39 @@ if (appConfig) {
       'The contact form has no destination (api.baseUrl and site.contactEmail are both empty).',
       'Set site.contactEmail in client/config.json for mailto fallback and/or api.baseUrl for an external endpoint.'
     );
-  } else {
+  } else if (isPlaceholderContactEmail(contactEmail)) {
     add(
-      'ok',
+      strictLevel,
       contactEmail
-        ? `Contact fallback address: ${contactEmail}.`
-        : 'Contact form posts to the configured external endpoint.'
+        ? `site.contactEmail ("${contactEmail}") uses a placeholder address.`
+        : 'site.contactEmail is empty (mailto fallback and Organization contact email are unset).',
+      'Set site.contactEmail in client/config.json to the real client address before handoff.'
     );
+  } else {
+    add('ok', `Contact fallback address: ${contactEmail}.`);
+  }
+
+  const demoFormCheck = inspectDemoForms(rootDir, appConfig, locales);
+  if (demoFormCheck.testEndpoints.length > 0) {
+    const sample = demoFormCheck.testEndpoints.map((e) => `${e.label} (${e.url})`).join(', ');
+    add(
+      strictLevel,
+      `Form/API endpoint(s) point to test or placeholder URLs: ${sample}.`,
+      'Replace test URLs with production endpoints or clear them in client/config.json / .env.'
+    );
+  }
+  if (demoFormCheck.issues.length > 0) {
+    const sample = demoFormCheck.issues
+      .slice(0, 3)
+      .map((item) => `${item.source}: ${item.reason}`)
+      .join('; ');
+    add(
+      strictLevel,
+      `${demoFormCheck.issues.length} active demo/test form(s) found (${sample}${demoFormCheck.issues.length > 3 ? '; …' : ''}).`,
+      'Set showcase pages to `draft: true` or remove `<AuthFormCard preview />` / `demo-*` test forms before delivery.'
+    );
+  } else if (demoFormCheck.testEndpoints.length === 0) {
+    add('ok', 'No active demo/test forms or sandbox webhook URLs detected.');
   }
 
   const baseDictionary = locales.length ? readMergedMessages(defaultLocale, rootDir) : null;
@@ -689,7 +751,14 @@ const warnings = findings.filter((finding) => finding.level === 'warn');
 if (wantsJson) {
   console.log(
     JSON.stringify(
-      { ok: errors.length === 0, handoff: isHandoff, errors: errors.length, warnings: warnings.length, findings },
+      {
+        ok: errors.length === 0,
+        strict: isHandoff,
+        handoff: isHandoff,
+        errors: errors.length,
+        warnings: warnings.length,
+        findings,
+      },
       null,
       2
     )
@@ -697,9 +766,28 @@ if (wantsJson) {
   process.exit(errors.length === 0 ? 0 : 1);
 }
 
+if (wantsCi) {
+  const escapeAnnotation = (val) =>
+    String(val ?? '')
+      .replace(/%/g, '%25')
+      .replace(/\r/g, '%0D')
+      .replace(/\n/g, '%0A');
+  for (const finding of findings) {
+    if (finding.level !== 'error' && finding.level !== 'warn') continue;
+    const type = finding.level === 'error' ? 'error' : 'warning';
+    const msg = finding.fix ? `${finding.title} (Fix: ${finding.fix})` : finding.title;
+    console.log(`::${type} title=client:doctor::${escapeAnnotation(msg)}`);
+  }
+  console.log(
+    `client:doctor (${isHandoff ? 'strict' : 'standard'}): ${errors.length} error(s), ${warnings.length} warning(s).`
+  );
+  process.exit(errors.length === 0 ? 0 : 1);
+}
+
 const icon = { ok: '✅', warn: '⚠️ ', error: '❌' };
-console.log(isHandoff ? '🩺 Project doctor (strict --handoff gate)\n' : '🩺 Project doctor\n');
+console.log(isHandoff ? '🩺 Project doctor (strict --handoff / client:doctor gate)\n' : '🩺 Project doctor\n');
 for (const finding of findings) {
+  if (wantsQuiet && finding.level === 'ok') continue;
   console.log(`${icon[finding.level]} ${finding.title}`);
   if (finding.fix && finding.level !== 'ok') console.log(`   → ${finding.fix}`);
 }

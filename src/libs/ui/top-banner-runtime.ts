@@ -1,15 +1,19 @@
 import {
   dismissTopBannerElement,
+  isTopBannerPathExcluded,
   syncTopBannersPrepaint,
   TOP_BANNER_PREPAINT_INLINE_SCRIPT,
 } from '../../../scripts/lib/top-banner-runtime.mjs';
 
-export function syncSiteTopBannersState(root: Document | ParentNode = document): void {
-  syncTopBannersPrepaint(root);
+export function syncSiteTopBannersState(
+  root: Document | ParentNode = document,
+  currentUrl?: string
+): void {
+  syncTopBannersPrepaint(root, Date.now(), currentUrl);
 }
 
 export function dismissSiteTopBanner(banner: HTMLElement): void {
   dismissTopBannerElement(banner);
 }
 
-export { TOP_BANNER_PREPAINT_INLINE_SCRIPT };
+export { isTopBannerPathExcluded, TOP_BANNER_PREPAINT_INLINE_SCRIPT };
