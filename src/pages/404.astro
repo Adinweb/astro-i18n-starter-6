@@ -125,6 +125,7 @@ const i18nData = Object.fromEntries(
     })
   )
 );
+const hasAnyCta = LOCALES.some((loc) => Boolean(i18nData[loc]?.ctaHref));
 ---
 
 <BaseLayout
@@ -136,6 +137,7 @@ const i18nData = Object.fromEntries(
   alternates={alternates}
   noindex
   noPagefind
+  preserveCtaSlot={hasAnyCta}
 >
   <div class="text-center py-20 px-4 max-w-xl mx-auto">
     <p id="not-found-code" data-hero-kicker class="text-7xl font-extrabold text-primary mb-4 tracking-tight tabular-nums">
@@ -248,12 +250,15 @@ const i18nData = Object.fromEntries(
       // that locale has not published the page, exactly like the layout does.
       document.querySelectorAll('[data-cta-link="get-started"]').forEach((el) => {
         el.textContent = data.cta;
+        const wrapper = el.closest('[data-cta-wrapper="get-started"]');
         if (data.ctaHref) {
           el.setAttribute('href', data.ctaHref);
           el.classList.remove('hidden');
+          if (wrapper) wrapper.classList.remove('hidden');
         } else {
           el.removeAttribute('href');
           el.classList.add('hidden');
+          if (wrapper) wrapper.classList.add('hidden');
         }
       });
       const rights = document.querySelector('[data-footer-rights]');
@@ -384,16 +389,27 @@ const i18nData = Object.fromEntries(
       document.querySelectorAll('[data-nav-link]').forEach((el) => {
         const key = el.getAttribute('data-nav-link') || '';
         const item = activeNavMap.get(key);
-        const li = el.closest('li');
-        const toggleTarget =
-          li && !li.querySelector('ul, [data-disclosure-panel]') ? li : el;
+        const wrapper = el.closest('[data-nav-item]') ?? el.closest('li');
+        const hasActiveNested = Boolean(
+          wrapper &&
+            [...wrapper.querySelectorAll('[data-nav-link]')].some((nested) => {
+              if (nested === el) return false;
+              const nestedKey = nested.getAttribute('data-nav-link') || '';
+              return activeNavMap.has(nestedKey);
+            })
+        );
 
         if (!item) {
-          if (toggleTarget instanceof HTMLElement) toggleTarget.hidden = true;
+          if (wrapper instanceof HTMLElement && !hasActiveNested) {
+            wrapper.hidden = true;
+          } else if (el instanceof HTMLElement) {
+            el.hidden = true;
+          }
           return;
         }
 
-        if (toggleTarget instanceof HTMLElement) toggleTarget.hidden = false;
+        if (wrapper instanceof HTMLElement) wrapper.hidden = false;
+        if (el instanceof HTMLElement) el.hidden = false;
         if (item.href) el.setAttribute('href', item.href);
         // Drawer rows keep an icon tile before the label, so the label is
         // marked: rewriting the first `span` would erase the icon instead.
@@ -405,9 +421,18 @@ const i18nData = Object.fromEntries(
       const activeDropdowns = new Map(Object.entries(data.dropdownLabels || {}));
       document.querySelectorAll('[data-dropdown-label]').forEach((el) => {
         const key = el.getAttribute('data-dropdown-label') || '';
-        const label = activeDropdowns.get(key);
+        const label = activeDropdowns.get(key) ?? activeNavMap.get(key)?.label;
+        const container = el.closest('[data-nav-item]');
         if (label !== undefined) {
           el.textContent = String(label);
+          if (container instanceof HTMLElement && !activeNavMap.has(key)) {
+            const hasNestedActive = [...container.querySelectorAll('[data-nav-link]')].some(
+              (nested) => activeNavMap.has(nested.getAttribute('data-nav-link') || '')
+            );
+            container.hidden = !hasNestedActive;
+          }
+        } else if (container instanceof HTMLElement) {
+          container.hidden = true;
         }
       });
 

@@ -171,6 +171,99 @@ void entry;
 ---
 `;
 
+export const CLEAN_CLIENT_CONTENT = `import type { Locale } from '@/i18n/locales';
+
+export interface ClientContentTypeMeta {
+  label?: (locale: Locale) => string;
+  description?: (locale: Locale) => string;
+  icon?: string;
+}
+
+/**
+ * Client-owned Astro content collections spread into \`src/content.config.ts\`.
+ * Follow the \`<group>/<locale>.mdx\` entry convention so routing, alternates,
+ * and \`audit:i18n\` work automatically.
+ */
+export const clientCollections = {} as const;
+
+/**
+ * Optional UI metadata for custom collections registered in \`clientCollections\`
+ * and \`client/config.json\` -> \`content.types\`.
+ */
+export const CLIENT_CONTENT_TYPES: Record<string, ClientContentTypeMeta> = {};
+`;
+
+export const CLEAN_CLIENT_ICONS_TS = `/**
+ * Client-owned icon extensions.
+ * Register custom icon names here and map them to components in \`client/ClientIcons.astro\`.
+ */
+export const CLIENT_ICONS = [] as const;
+
+export type ClientIconName = (typeof CLIENT_ICONS)[number];
+
+/** Custom client icons that should mirror (\`rtl:rotate-180\`) in RTL layouts. */
+export const CLIENT_DIRECTIONAL_ICONS = [] as const;
+`;
+
+export const CLEAN_CLIENT_ICONS_ASTRO = `---
+/**
+ * Client icon renderer extension point.
+ * Import per-icon modules from \`@tabler/icons-astro/dist/esm/icons/<name>.mjs\`
+ * and add them to \`ICONS\` matching names declared in \`client/icons.ts\`.
+ */
+interface Props {
+  name: string;
+  size?: number | string;
+  class?: string;
+  'aria-hidden'?: boolean | 'true' | 'false';
+  'aria-label'?: string;
+}
+
+const ICONS: Record<string, any> = {};
+
+const {
+  name,
+  size = 20,
+  class: className = '',
+  'aria-hidden': ariaHidden = true,
+  'aria-label': ariaLabel,
+} = Astro.props;
+
+const IconComponent = ICONS[name];
+---
+
+{
+  IconComponent && (
+    <IconComponent
+      size={size}
+      class={className}
+      aria-hidden={ariaLabel ? undefined : ariaHidden}
+      aria-label={ariaLabel}
+      role={ariaLabel ? 'img' : 'presentation'}
+    />
+  )
+}
+`;
+
+export const CLEAN_CLIENT_TEMPLATES = `import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
+
+/**
+ * Client-owned Astro page templates (\`template: "<name>"\` in page frontmatter).
+ * Register entries here and \`src/views/PageView.astro\` resolves them automatically.
+ */
+export const CLIENT_PAGE_TEMPLATES: Record<string, AstroComponentFactory> = {};
+
+/**
+ * Client-owned Astro templates for content collections (\`blog\`, \`projects\`, or
+ * any custom collection in \`content.types\`).
+ *
+ * Resolution order:
+ * - Entry views: \`entry.data.template\` -> \`"<collection>:entry"\` -> \`"<collection>"\`
+ * - Index views: \`"<collection>:index"\`
+ */
+export const CLIENT_COLLECTION_TEMPLATES: Record<string, AstroComponentFactory> = {};
+`;
+
 export function resetClientHookFiles(rootDir) {
   const clientDir = path.join(rootDir, 'client');
   fs.mkdirSync(clientDir, { recursive: true });
@@ -178,3 +271,20 @@ export function resetClientHookFiles(rootDir) {
   fs.writeFileSync(path.join(clientDir, 'LayoutHooks.astro'), CLEAN_LAYOUT_HOOKS, 'utf-8');
   fs.writeFileSync(path.join(clientDir, 'CollectionHooks.astro'), CLEAN_COLLECTION_HOOKS, 'utf-8');
 }
+
+export function resetClientExtensionFiles(rootDir) {
+  const clientDir = path.join(rootDir, 'client');
+  const templatesDir = path.join(clientDir, 'templates');
+  fs.mkdirSync(templatesDir, { recursive: true });
+  fs.writeFileSync(path.join(clientDir, 'content.ts'), CLEAN_CLIENT_CONTENT, 'utf-8');
+  fs.writeFileSync(path.join(clientDir, 'icons.ts'), CLEAN_CLIENT_ICONS_TS, 'utf-8');
+  fs.writeFileSync(path.join(clientDir, 'ClientIcons.astro'), CLEAN_CLIENT_ICONS_ASTRO, 'utf-8');
+  fs.writeFileSync(path.join(templatesDir, 'index.ts'), CLEAN_CLIENT_TEMPLATES, 'utf-8');
+}
+
+export function resetClientNavigationFile(rootDir) {
+  const clientDir = path.join(rootDir, 'client');
+  fs.mkdirSync(clientDir, { recursive: true });
+  fs.writeFileSync(path.join(clientDir, 'navigation.ts'), MINIMAL_CLIENT_NAV, 'utf-8');
+}
+

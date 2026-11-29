@@ -1680,13 +1680,24 @@
       }
     }
 
+    const DRAFT_RESETTING_CLI_ACTIONS = new Set([
+      'site:reset',
+      'starter:seed',
+      'content:enable',
+      'content:disable',
+      'i18n:add-lang',
+      'i18n:remove-lang',
+      'i18n:set-default',
+      'i18n:solo',
+    ]);
+
     async function runCliAction(action, payload = {}, label = action) {
       return withBusy(label, async () => {
         try {
           const res = await apiPost('api/run-cli', { action, payload });
           logConsole(label, res.output, true, res.durationMs);
           showToast(label + ' ✓');
-          await refreshState({ resetDrafts: action === 'site:reset' });
+          await refreshState({ resetDrafts: DRAFT_RESETTING_CLI_ACTIONS.has(action) });
           return res;
         } catch (err) {
           logConsole(label, [err.message, err.output].filter(Boolean).join('\n'), false);

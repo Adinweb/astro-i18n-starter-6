@@ -363,6 +363,9 @@ export function readContentEntry(rootDir, collectionRaw, groupRaw, localeRaw) {
           container: sourceData.container ?? 'canvas',
           flushTop: Boolean(sourceData.flushTop),
           ...(sourceData.template ? { template: sourceData.template } : {}),
+          ...(Array.isArray(sourceData.sections) && sourceData.sections.length > 0
+            ? { sections: structuredClone(sourceData.sections) }
+            : {}),
         }
       : {}),
     ...(collection === 'blog'
@@ -516,6 +519,7 @@ export function saveContentEntry(rootDir, payload) {
   for (const field of typeFields) {
     if (!field?.name || reservedFieldKeys.has(field.name)) continue;
     const rawVal = fm[field.name];
+    const isArrayField = field.type === 'string[]' || field.type === 'taxonomy[]';
     const isEmpty =
       rawVal === undefined ||
       rawVal === null ||
@@ -525,8 +529,11 @@ export function saveContentEntry(rootDir, payload) {
       if (isEmpty) {
         throw new Error(`Required field "${field.name}" cannot be empty.`);
       }
-      if ((field.type === 'string[]' || field.type === 'taxonomy[]') && !Array.isArray(rawVal)) {
+      if (isArrayField && !Array.isArray(rawVal)) {
         throw new Error(`Field "${field.name}" must be an array.`);
+      }
+      if (isArrayField && Array.isArray(rawVal) && rawVal.length === 0) {
+        throw new Error(`Required field "${field.name}" must contain at least one item.`);
       }
     }
 
@@ -563,10 +570,22 @@ export function saveContentEntry(rootDir, payload) {
     }
   }
 
+  const fieldsWithNonEmptyDefaults = new Set(['stack']);
+  for (const field of typeFields) {
+    if (
+      field?.name &&
+      (field.type === 'string[]' || field.type === 'taxonomy[]') &&
+      Array.isArray(field.default) &&
+      field.default.length > 0
+    ) {
+      fieldsWithNonEmptyDefaults.add(field.name);
+    }
+  }
+
   for (const [k, v] of Object.entries(fm)) {
     if (k === 'slug' || k === 'title' || k === 'draft') continue;
     if (v === '' || v === undefined || v === null) delete fm[k];
-    if (Array.isArray(v) && v.length === 0 && !['stack'].includes(k)) delete fm[k];
+    if (Array.isArray(v) && v.length === 0 && !fieldsWithNonEmptyDefaults.has(k)) delete fm[k];
   }
 
   const contentRoot = path.join(rootDir, 'src', 'content');

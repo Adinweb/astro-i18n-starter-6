@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { DEFAULT_LOCALE, LOCALES, LOCALE_METADATA, type Locale } from '@/i18n/locales';
 import { absoluteUrl, siteConfig } from '@/libs/config/app';
-import { resolveLocalizedSiteName } from '@/libs/content/seo';
+import { isStagingNoindex, resolveLocalizedSiteName } from '@/libs/content/seo';
 import { getSiteRoutes } from '@/libs/content/service';
 import * as m from '@/paraglide/messages';
 
@@ -75,12 +75,30 @@ function buildLocaleSections(
  * and collections across all active locales for AI/LLM crawlers without server overhead.
  */
 export const GET: APIRoute = async () => {
-  const routes = await getSiteRoutes();
   const siteName = resolveLocalizedSiteName(
     siteConfig,
     DEFAULT_LOCALE,
     m.site_name({}, { locale: DEFAULT_LOCALE })
   );
+
+  if (isStagingNoindex(siteConfig.robotsPolicy)) {
+    const blockedBody = [
+      `# ${siteName}`,
+      '',
+      '> Indexing and automated AI crawler ingestion are disabled while staging noindex is active.',
+      '',
+    ].join('\n');
+
+    return new Response(blockedBody, {
+      headers: {
+        'Content-Type': 'text/plain; charset=utf-8',
+        'X-Robots-Tag': 'noindex, nofollow',
+        'Cache-Control': 'no-store',
+      },
+    });
+  }
+
+  const routes = await getSiteRoutes();
   const siteDescription =
     m.site_description({}, { locale: DEFAULT_LOCALE }) || siteConfig.description;
 

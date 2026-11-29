@@ -29,7 +29,7 @@ const panelId = `drawer-panel-${item.key}-${crypto.randomUUID().slice(0, 6)}`;
   hasChildren ? (
     isDropdown ? (
       item.href ? (
-        <div data-disclosure-item>
+        <div data-disclosure-item data-nav-item={item.key}>
           <div class="flex items-center justify-between gap-1">
             <div class="min-w-0 flex-1">
               <DrawerNavLink item={item} depth={depth} />
@@ -57,7 +57,7 @@ const panelId = `drawer-panel-${item.key}-${crypto.randomUUID().slice(0, 6)}`;
           </div>
         </div>
       ) : (
-        <details class="group/drawer" open={isExpanded || undefined}>
+        <details class="group/drawer" open={isExpanded || undefined} data-nav-item={item.key}>
           <summary
             class:list={[
               'list-none flex items-center justify-between cursor-pointer transition-colors hover:bg-surface-hover hover:text-primary [&::-webkit-details-marker]:hidden',
@@ -82,7 +82,7 @@ const panelId = `drawer-panel-${item.key}-${crypto.randomUUID().slice(0, 6)}`;
               >
                 <Icon name={item.icon ?? 'layers'} size={scale.icon} />
               </span>
-              <span class="min-w-0 truncate">{item.label}</span>
+              <span data-dropdown-label={item.key} class="min-w-0 truncate">{item.label}</span>
             </span>
             <Icon
               name="chevron-down"
@@ -98,7 +98,7 @@ const panelId = `drawer-panel-${item.key}-${crypto.randomUUID().slice(0, 6)}`;
         </details>
       )
     ) : (
-      <div>
+      <div data-nav-item={item.key}>
         {item.href ? (
           <DrawerNavLink item={item} depth={depth} />
         ) : (
@@ -125,7 +125,7 @@ const panelId = `drawer-panel-${item.key}-${crypto.randomUUID().slice(0, 6)}`;
             >
               <Icon name={item.icon ?? 'layers'} size={scale.icon} />
             </span>
-            <span class="min-w-0 flex-1 truncate">{item.label}</span>
+            <span data-dropdown-label={item.key} class="min-w-0 flex-1 truncate">{item.label}</span>
           </div>
         )}
         <div class="mt-1 space-y-1 ps-3 ms-4 border-s border-border/70">

@@ -161,7 +161,7 @@ npx astro dev stop           # توقف سرور
 | `npm run check` | کامپایل پیام‌ها + `astro check` |
 | `npm run check:quick` | حلقهٔ سریع: کامپایل پیام‌ها + `tsc --noEmit` + `vitest run --no-isolate` |
 | `npm run lint` | کامپایل پیام‌ها + `astro check` + `tsc --noEmit` |
-| `npm test` | کامپایل پیام‌ها + `vitest run` (۳۷ فایل، ۳۸۹ تست) |
+| `npm test` | کامپایل پیام‌ها + `vitest run` (۳۷ فایل، ۳۹۲ تست) |
 | `npm run build` | کامپایل پیام‌ها + ممیزی i18n + `astro build` + `node scripts/index-pagefind.mjs` |
 | `npm run preview` | `astro preview` روی خروجی `dist/` |
 | `npm run smoke` | تست دود روی `dist/` |
@@ -1168,6 +1168,8 @@ npm run i18n:add-lang -- es --name="Español" --dir="ltr" --with-content --from=
 | --- | --- |
 | `--name="…"` | نام نمایشی زبان |
 | `--dir="ltr\|rtl"` | جهت (برای `ar`, `fa`, `he`, `ur` به‌صورت خودکار `rtl`) |
+| `--html-lang=<bcp47>` | برچسب `<html lang="…">` سفارشی (پیش‌فرض: همان کد زبان؛ مثلاً `fa-IR` یا `ar-SA`) |
+| `--font="<css>"` / `--font-family="<css>"` | متغیر یا خانواده فونت CSS (پیش‌فرض خودکار بر اساس زبان؛ مثلاً `var(--font-fa)` یا `var(--font-ar)`) |
 | `--from=<locale>` / `--source=<locale>` / `--source-lang=<locale>` | زبانی که فرهنگ و محتوا از آن کپی می‌شود |
 | `--with-content` / `--create-content` / `--content=yes` | ساخت فایل‌های محتوا برای زبان جدید |
 | `--no-content` / `--without-content` / `--content=no` | ساخت‌نکردن فایل‌های محتوا |
@@ -2065,7 +2067,7 @@ npm run verify:cli     # تست سرتاسری گردش‌کارهای CLI
 | `src/libs/ui/icons.test.ts` | یکتایی و kebab-case بودن `SITE_ICONS` (۶۹ آیکون هسته)، `resolveIconName`، آیکون‌های جهت‌دار RTL و پوشش آیکون‌های ناوبری |
 | `src/libs/ui/blocks.test.ts` | ۶۴ بلوک آماده (۲۹ بلوک سکشن شامل ۷ هیرو + ۲۲ سکشن محتوا و ۳۵ پریمیتیو رابط در `src/components/ui/`؛ به‌همراه ۳ کامپوننت کمکی فرم/تصویر در `ui/`)؛ خواص منطقی، نبود `<svg>` خام، کلیدهای Paraglide و توکن‌های معنایی |
 
-> **۳۷ فایل تست (۳۸۹ تست در پروژه‌های `unit` و `astro`).** در پروژهٔ `unit`، ماژول `astro:content` با
+> **۳۷ فایل تست (۳۹۲ تست در پروژه‌های `unit` و `astro`).** در پروژهٔ `unit`، ماژول `astro:content` با
 > `src/test/astro-content-mock.ts` جایگزین می‌شود و در پروژهٔ `astro` کامپوننت‌های واقعی با `AstroContainer` رندر می‌شوند.
 
 ### ممیزی i18n — ۶ بخش
@@ -2272,7 +2274,7 @@ dist/
 | `npm run check` | `astro check` |
 | `npm run check:quick` | کامپایل پیام‌ها + `tsc --noEmit` + `vitest run --no-isolate` |
 | `npm run lint` | کامپایل پیام‌ها + astro check + tsc |
-| `npm test` | تست‌های Vitest (۳۷ فایل، ۳۸۹ تست) |
+| `npm test` | تست‌های Vitest (۳۷ فایل، ۳۹۲ تست) |
 | `npm run build` | بیلد تولیدی + Pagefind |
 | `npm run preview` | پیش‌نمایش خروجی |
 | `npm run smoke` | تست دود روی `dist/` |

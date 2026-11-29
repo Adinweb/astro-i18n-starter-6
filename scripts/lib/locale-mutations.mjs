@@ -96,6 +96,9 @@ export function switchDefaultLocale(
       ...localeConfig.locales.filter((loc) => loc !== targetLocale),
     ];
     writeLocaleConfig(localeConfig, rootDir);
+    if (fs.existsSync(coreConfigPathFor(rootDir)) && fs.existsSync(path.join(rootDir, '.pages.yml'))) {
+      syncCollections(rootDir, { check: false });
+    }
   }
 
   if (compile && !alreadyDefault) {

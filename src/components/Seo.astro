@@ -27,8 +27,8 @@ interface Props {
   prevUrl?: string;
   /** URL of the next page of a paginated listing. */
   nextUrl?: string;
-  /** Optional custom Atom feed path (for example `/rss/projects.xml`). */
-  feedHref?: string;
+  /** Optional custom Atom feed path (or `null` to omit any Atom feed link). */
+  feedHref?: string | null;
   /** Optional custom Atom feed title. */
   feedTitle?: string;
 }
@@ -56,11 +56,13 @@ const {
 const resolvedDescription = description || m.site_description({}, { locale });
 const localeMeta = getLocaleMeta(locale);
 const resolvedFeedHref =
-  feedHref !== undefined
-    ? feedHref
-    : isBlogFeedEnabled()
-      ? getRssFeedHref(locale)
-      : undefined;
+  feedHref === null
+    ? undefined
+    : feedHref !== undefined
+      ? feedHref
+      : isBlogFeedEnabled()
+        ? getRssFeedHref(locale)
+        : undefined;
 const feedUrl = resolvedFeedHref ? absoluteUrl(resolvedFeedHref) : undefined;
 const resolvedFeedTitle = feedTitle ?? `${siteName} — ${localeMeta.name}`;
 const canonicalUrl = absoluteUrl(url);

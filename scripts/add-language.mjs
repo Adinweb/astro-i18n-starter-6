@@ -28,6 +28,8 @@ const langCode = args.find((a) => !a.startsWith('--'));
 let langName = '';
 let dir = 'ltr';
 let dirExplicit = false;
+let customHtmlLang = '';
+let customFont = '';
 let contentOption = null;
 let fromLocale = '';
 let isDraft = true;
@@ -42,8 +44,13 @@ for (const arg of args) {
     }
     dir = rawDir;
     dirExplicit = true;
-  }
-  else if (arg.startsWith('--from=')) fromLocale = arg.slice(7);
+  } else if (arg.startsWith('--html-lang=')) {
+    customHtmlLang = arg.slice(12).trim();
+  } else if (arg.startsWith('--font=')) {
+    customFont = arg.slice(7).trim();
+  } else if (arg.startsWith('--font-family=')) {
+    customFont = arg.slice(14).trim();
+  } else if (arg.startsWith('--from=')) fromLocale = arg.slice(7);
   else if (arg.startsWith('--source=')) fromLocale = arg.slice(9);
   else if (arg.startsWith('--source-lang=')) fromLocale = arg.slice(14);
   else if (arg === '--draft=true' || arg === '--draft') isDraft = true;
@@ -67,8 +74,21 @@ for (const arg of args) {
 
 if (!langCode) {
   console.error(
-    'Usage: npm run i18n:add-lang -- <locale-code> [--name="<Display Name>"] [--dir="ltr|rtl"] [--from=<source-locale>] [--with-content|--no-content] [--draft=true|false]'
+    'Usage: npm run i18n:add-lang -- <locale-code> [--name="<Display Name>"] [--dir="ltr|rtl"] [--html-lang=<bcp47>] [--font="<css-font>"] [--from=<source-locale>] [--with-content|--no-content] [--draft=true|false]'
   );
+  process.exit(1);
+}
+
+if (customHtmlLang) {
+  const htmlLangErr = localeCodeError(customHtmlLang);
+  if (htmlLangErr) {
+    console.error(`Invalid --html-lang="${customHtmlLang}": ${htmlLangErr}`);
+    process.exit(1);
+  }
+}
+
+if (customFont && /[;{}]/.test(customFont)) {
+  console.error(`Invalid --font="${customFont}". CSS delimiters ";", "{", "}" are not allowed.`);
   process.exit(1);
 }
 
@@ -177,6 +197,9 @@ const fontVar = PERSIAN_FONT_LANGS.has(baseLang)
     ? 'var(--font-ar)'
     : 'var(--font-sans)';
 
+const resolvedHtmlLang = customHtmlLang || langCode;
+const resolvedFontFamily = customFont || fontVar;
+
 let localesChanged = false;
 if (!localeConfig.locales.includes(langCode)) {
   localeConfig.locales.push(langCode);
@@ -185,9 +208,9 @@ if (!localeConfig.locales.includes(langCode)) {
 if (!localeConfig.metadata[langCode]) {
   localeConfig.metadata[langCode] = {
     dir,
-    htmlLang: langCode,
+    htmlLang: resolvedHtmlLang,
     name: langName,
-    fontFamily: fontVar,
+    fontFamily: resolvedFontFamily,
   };
   localesChanged = true;
 }

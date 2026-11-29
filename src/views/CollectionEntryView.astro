@@ -24,9 +24,10 @@ import {
 } from '@/libs/content/types';
 import { formatEntryFieldForDisplay } from '@/libs/content/collection-catalog';
 import { parseContentEntryId } from '@/libs/content/entries';
-import { getCollectionCategoryLabel } from '@/libs/content/taxonomy';
+import { getCollectionCategoryLabel, getCollectionTagLabel } from '@/libs/content/taxonomy';
 import { resolveLocalizedSiteName } from '@/libs/content/seo';
 import { buildOgRouteKey, getSocialCard, type SocialCardContext } from '@/libs/content/social';
+import { lookupCatalog } from '@/i18n/catalog';
 import { absoluteUrl, siteConfig } from '@/libs/config/app';
 import { formatYear } from '@/i18n/format';
 import { getLocaleMeta, type Locale } from '@/i18n/locales';
@@ -57,10 +58,12 @@ const CustomTemplate =
   CLIENT_COLLECTION_TEMPLATES[contentType];
 const { Content } = await render(entry as CollectionEntry<'projects'>);
 const { title, description, image, client, year, link, stack = [], categories = [] } = entry.data;
+const tags = Array.isArray(rawData.tags) ? rawData.tags.map(String) : [];
 
 const typeConfig = getContentType(contentType);
 const typeLabel = getContentTypeLabel(contentType, locale);
 const indexHref = getContentTypeIndexHref(contentType, locale);
+const fieldByName = new Map(typeConfig.fields.map((field) => [field.name, field]));
 
 const breadcrumbs = getBreadcrumbs(url, locale, {
   home: m.nav_home({}, { locale }),
@@ -111,8 +114,52 @@ const schema = [
 ];
 
 const metaItems: { label: string; value: string }[] = [];
-if (client) metaItems.push({ label: `${m.projects_client({}, { locale })}`, value: client });
-if (year) metaItems.push({ label: `${m.projects_year({}, { locale })}`, value: formatYear(year, locale) });
+if (client) {
+  const clientField = fieldByName.get('client');
+  metaItems.push({
+    label: getContentTypeFieldLabel(contentType, clientField ?? { name: 'client' }, locale),
+    value: client,
+  });
+}
+if (year) {
+  const yearField = fieldByName.get('year');
+  metaItems.push({
+    label: getContentTypeFieldLabel(contentType, yearField ?? { name: 'year' }, locale),
+    value: formatYear(year, locale),
+  });
+}
+
+const categoriesLabel = getContentTypeFieldLabel(
+  contentType,
+  fieldByName.get('categories') ?? { name: 'categories' },
+  locale
+);
+const tagsLabel = getContentTypeFieldLabel(
+  contentType,
+  fieldByName.get('tags') ?? { name: 'tags' },
+  locale
+);
+const stackField = fieldByName.get('stack');
+const hasCustomStackLabel = Boolean(
+  stackField?.filter?.labels?.[locale]?.trim() ||
+    stackField?.filter?.label?.trim() ||
+    stackField?.labels?.[locale]?.trim() ||
+    stackField?.label?.trim() ||
+    lookupCatalog(`${contentType}_field_stack`, locale)
+);
+const stackLabel =
+  contentType === 'projects' && !hasCustomStackLabel
+    ? m.projects_stack({}, { locale })
+    : getContentTypeFieldLabel(contentType, stackField ?? { name: 'stack' }, locale);
+const visitLinkLabel =
+  contentType === 'projects'
+    ? m.projects_visit({}, { locale })
+    : (lookupCatalog(`${contentType}_visit`, locale) ?? m.collection_visit_link({}, { locale }));
+const backToIndexLabel =
+  contentType === 'projects'
+    ? m.projects_back({}, { locale })
+    : (lookupCatalog(`${contentType}_back`, locale) ??
+      m.collection_back_to_index({ label: typeLabel }, { locale }));
 
 const handledFields = new Set(['categories', 'tags', 'stack', 'client', 'year', 'link', 'image']);
 const extraBadgeGroups: { label: string; items: string[] }[] = [];
@@ -176,7 +223,7 @@ for (const field of typeConfig.fields) {
   hero
   noindex={Boolean(entry.data.noindex)}
   noPagefind={Boolean(entry.data.noindex)}
-  feedHref={collectionFeedHref}
+  feedHref={collectionFeedHref ?? null}
   feedTitle={collectionFeedTitle}
 >
   <PageHero slot="hero" image={image} persistKey={image ? `${contentType}:${group}` : 'default'}>
@@ -197,9 +244,9 @@ for (const field of typeConfig.fields) {
 
   <article class="w-full max-w-5xl">
     {
-      (metaItems.length > 0 || categories.length > 0 || stack.length > 0 || extraBadgeGroups.length > 0 || extraLink) && (
+      (metaItems.length > 0 || categories.length > 0 || tags.length > 0 || stack.length > 0 || extraBadgeGroups.length > 0 || extraLink) && (
         <div class="mb-8 flex flex-wrap items-baseline justify-between gap-x-8 gap-y-3 border-b border-border pb-6 text-sm">
-          {(metaItems.length > 0 || categories.length > 0 || stack.length > 0 || extraBadgeGroups.length > 0) && (
+          {(metaItems.length > 0 || categories.length > 0 || tags.length > 0 || stack.length > 0 || extraBadgeGroups.length > 0) && (
             <dl class="flex flex-wrap items-baseline gap-x-8 gap-y-3">
               {metaItems.map((item) => (
                 <div class="flex items-baseline gap-2">
@@ -212,7 +259,7 @@ for (const field of typeConfig.fields) {
               {categories.length > 0 && (
                 <div class="flex flex-wrap items-baseline gap-2">
                   <dt class="text-xs font-semibold uppercase tracking-wider text-muted rtl:tracking-normal">
-                    {m.collection_filter_category({}, { locale })}
+                    {categoriesLabel}
                   </dt>
                   <dd class="flex flex-wrap items-center gap-1.5">
                     {categories.map((cat) => (
@@ -227,10 +274,28 @@ for (const field of typeConfig.fields) {
                   </dd>
                 </div>
               )}
+              {tags.length > 0 && (
+                <div class="flex flex-wrap items-baseline gap-2">
+                  <dt class="text-xs font-semibold uppercase tracking-wider text-muted rtl:tracking-normal">
+                    {tagsLabel}
+                  </dt>
+                  <dd class="flex flex-wrap items-center gap-1.5">
+                    {tags.map((tag) => (
+                      <UiBadge
+                        label={getCollectionTagLabel(contentType, tag, locale)}
+                        variant="neutral"
+                        size="sm"
+                        locale={locale}
+                        class="font-medium"
+                      />
+                    ))}
+                  </dd>
+                </div>
+              )}
               {stack.length > 0 && (
                 <div class="flex flex-wrap items-baseline gap-2">
                   <dt class="text-xs font-semibold uppercase tracking-wider text-muted rtl:tracking-normal">
-                    {m.projects_stack({}, { locale })}
+                    {stackLabel}
                   </dt>
                   <dd class="flex flex-wrap items-center gap-1.5">
                     {stack.map((item) => (
@@ -260,7 +325,7 @@ for (const field of typeConfig.fields) {
               target="_blank"
               class="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
             >
-              {m.projects_visit({}, { locale })}
+              {visitLinkLabel}
               <Icon name="arrow-right" size={14} class="rtl:rotate-180" />
             </a>
           )}
@@ -282,7 +347,7 @@ for (const field of typeConfig.fields) {
         class="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
       >
         <Icon name="arrow-right" size={15} class="rotate-180 rtl:rotate-0" />
-        <span>{m.projects_back({}, { locale })}</span>
+        <span>{backToIndexLabel}</span>
       </a>
     </footer>
   </article>

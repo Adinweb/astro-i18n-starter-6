@@ -61,4 +61,4 @@ console.log(
     ? '   Rewrites its index/entry routes, sitemap entries and navigation links on the next build.'
     : '   Its routes, sitemap entries and navigation links are gone from the next build; the content files stay on disk.'
 );
-console.log('   Next: pnpm run build && pnpm run smoke');
+console.log('   Next: npm run build && npm run smoke');

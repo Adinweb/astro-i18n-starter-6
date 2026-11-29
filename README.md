@@ -498,7 +498,7 @@ npm run upstream:check
 # 2. TypeScript Strict Check
 npm run lint
 
-# 3. Vitest Unit & .astro Container Tests (37 files, 389 tests: paths, ICU, routes, declarative collection schemas/filters, redirects, cookies, blocks, theme, schema, SEO/robots, OG, API/conversions, Navbar, ChronoTrig, TopLoadingBar, Studio API/UI, CLI/QA helpers, and AstroContainer .astro rendering)
+# 3. Vitest Unit & .astro Container Tests (37 files, 392 tests: paths, ICU, routes, declarative collection schemas/filters, redirects, cookies, blocks, theme, schema, SEO/robots, OG, API/conversions, Navbar, ChronoTrig, TopLoadingBar, Studio API/UI, CLI/QA helpers, and AstroContainer .astro rendering)
 npm test
 
 # 4. i18n Parity, Placeholder, Content & Route Audit

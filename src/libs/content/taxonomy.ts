@@ -43,3 +43,19 @@ export function getCollectionCategoryLabel(
     humanizeKey(key)
   );
 }
+
+/**
+ * Resolves a tag key for any collection: looks up `<collection>_tag_<key>`
+ * first, then falls back to `blog_tag_<key>` and finally `humanizeKey(key)`.
+ */
+export function getCollectionTagLabel(
+  collection: string,
+  key: string,
+  locale: Locale
+): string {
+  return (
+    lookupMessage(`${collection}_tag_${key}`, locale) ??
+    lookupMessage(`blog_tag_${key}`, locale) ??
+    humanizeKey(key)
+  );
+}

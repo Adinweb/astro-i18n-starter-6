@@ -14,7 +14,7 @@ const isExpanded = hasActiveNavDescendant(item);
 const panelId = `footer-panel-${item.key}-${crypto.randomUUID().slice(0, 6)}`;
 ---
 
-<li>
+<li data-nav-item={item.key}>
   {
     hasChildren ? (
       isDropdown ? (
@@ -65,7 +65,7 @@ const panelId = `footer-panel-${item.key}-${crypto.randomUUID().slice(0, 6)}`;
                 item.active ? 'font-semibold text-primary' : 'text-fg/85',
               ]}
             >
-              <span>{item.label}</span>
+              <span data-dropdown-label={item.key}>{item.label}</span>
               <Icon
                 name="chevron-down"
                 size={12}
@@ -98,6 +98,7 @@ const panelId = `footer-panel-${item.key}-${crypto.randomUUID().slice(0, 6)}`;
             </a>
           ) : (
             <span
+              data-dropdown-label={item.key}
               class:list={[
                 'inline-block',
                 item.active ? 'font-semibold text-primary' : 'font-medium text-fg/90',

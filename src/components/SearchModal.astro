@@ -76,9 +76,7 @@ const { locale } = Astro.props;
 </dialog>
 
 <script>
-  import { bindSearchWidget, type SearchWidgetController } from '@/libs/search/widget';
-
-  const modalControllers = new WeakMap<HTMLDialogElement, SearchWidgetController>();
+  import { bindSearchWidget } from '@/libs/search/widget';
 
   function getDialog() {
     return document.querySelector<HTMLDialogElement>('[data-search-modal]');
@@ -119,7 +117,6 @@ const { locale } = Astro.props;
       excerptClass: 'mt-1 line-clamp-2 text-xs text-muted',
       onSelectResult: () => modal.close(),
     });
-    modalControllers.set(modal, widget);
 
     closeBtn?.addEventListener('click', () => modal.close());
     modal.addEventListener('click', (event) => {

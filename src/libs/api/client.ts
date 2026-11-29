@@ -73,10 +73,22 @@ export function resolveApiEndpoint(endpoint: string, baseUrl = ''): string | nul
   return `${cleanBase.replace(/\/+$/, '')}/${cleanEndpoint.replace(/^\/+/, '')}`;
 }
 
+function hasNonRootUrlPath(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return parsed.pathname.length > 1;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Resolves the target submission URL taking serverless form providers into account.
  * For `web3forms`, automatically defaults to `https://api.web3forms.com/submit` when an
  * `accessKey` is present and no custom endpoint overrides it.
+ * For `formspree`, `basin`, and `webhook`, if `baseUrl` already carries a concrete form/webhook
+ * path (for example `https://formspree.io/f/xyz123` or `https://usebasin.com/f/abc`) and
+ * `endpoint` is empty or the untouched `/contact` default, `baseUrl` is returned directly.
  */
 export function resolveFormEndpoint(
   provider: FormProvider = 'custom',
@@ -84,15 +96,27 @@ export function resolveFormEndpoint(
   baseUrl = '',
   accessKey = ''
 ): string | null {
+  const cleanEndpoint = endpoint.trim();
+  const cleanBase = baseUrl.trim();
+
   if (provider === 'web3forms') {
-    const cleanEndpoint = endpoint.trim();
-    const cleanBase = baseUrl.trim();
     if (isAbsoluteHttpUrl(cleanEndpoint)) return cleanEndpoint;
     if (isAbsoluteHttpUrl(cleanBase)) return resolveApiEndpoint(cleanEndpoint, cleanBase);
     return accessKey.trim() ? WEB3FORMS_DEFAULT_URL : null;
   }
 
-  return resolveApiEndpoint(endpoint, baseUrl);
+  if (provider === 'formspree' || provider === 'basin' || provider === 'webhook') {
+    if (isAbsoluteHttpUrl(cleanEndpoint)) return cleanEndpoint;
+    if (isAbsoluteHttpUrl(cleanBase)) {
+      if ((!cleanEndpoint || cleanEndpoint === '/contact') && hasNonRootUrlPath(cleanBase)) {
+        return cleanBase;
+      }
+      return resolveApiEndpoint(cleanEndpoint, cleanBase);
+    }
+    return null;
+  }
+
+  return resolveApiEndpoint(cleanEndpoint, cleanBase);
 }
 
 export function getInvalidContactFields(
@@ -334,7 +358,10 @@ export async function submitNewsletterSubscription(
   const provider = options.provider ?? 'custom';
   const endpoint = options.endpoint?.trim() ?? '';
   const targetUrl =
-    provider === 'web3forms'
+    provider === 'web3forms' ||
+    provider === 'formspree' ||
+    provider === 'basin' ||
+    provider === 'webhook'
       ? resolveFormEndpoint(provider, endpoint, options.baseUrl ?? '', options.accessKey ?? '')
       : endpoint
         ? resolveApiEndpoint(endpoint, options.baseUrl ?? '')

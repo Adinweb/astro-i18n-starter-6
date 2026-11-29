@@ -81,10 +81,12 @@ interface Props {
   prevUrl?: string;
   /** URL of the next page of a paginated listing. */
   nextUrl?: string;
-  /** Optional custom Atom feed path (for example `/rss/projects.xml`). */
-  feedHref?: string;
+  /** Optional custom Atom feed path (for example `/rss/projects.xml`), or `null` to suppress the feed link. */
+  feedHref?: string | null;
   /** Optional custom Atom feed title. */
   feedTitle?: string;
+  /** Keep CTA slot rendered hidden when empty so runtime locale detection (404) can reveal it. */
+  preserveCtaSlot?: boolean;
 }
 
 const {
@@ -111,6 +113,7 @@ const {
   nextUrl,
   feedHref,
   feedTitle,
+  preserveCtaSlot = false,
 } = Astro.props;
 
 const meta = getLocaleMeta(locale);
@@ -463,11 +466,12 @@ const structuredData = schema ?? [
               }
 
               {
-                ctaHref && (
+                (ctaHref || preserveCtaSlot) && (
                   <Button
-                    href={ctaHref}
+                    href={ctaHref ?? homeHref}
                     size="sm"
                     data-cta-link="get-started"
+                    class={ctaHref ? undefined : 'hidden'}
                   >
                     {m.common_get_started({}, { locale })}
                   </Button>
@@ -698,9 +702,9 @@ const structuredData = schema ?? [
 
             <!-- Get Started CTA -->
             {
-              ctaHref && (
-                <div class="pt-2 pb-2">
-                  <Button href={ctaHref} block data-cta-link="get-started">
+              (ctaHref || preserveCtaSlot) && (
+                <div class:list={['pt-2 pb-2', !ctaHref && 'hidden']} data-cta-wrapper="get-started">
+                  <Button href={ctaHref ?? homeHref} block data-cta-link="get-started" class={ctaHref ? undefined : 'hidden'}>
                     {m.common_get_started({}, { locale })}
                   </Button>
                 </div>

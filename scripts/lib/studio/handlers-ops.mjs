@@ -584,6 +584,15 @@ export function buildAllowListedCommand(action, payload, rootDir) {
       if (payload.dir && ['ltr', 'rtl'].includes(payload.dir)) args.push(`--dir=${payload.dir}`);
       if (payload.name) args.push(`--name=${String(payload.name)}`);
       if (payload.from) args.push(`--from=${assertSafeLocale(payload.from)}`);
+      const htmlLang = payload.htmlLang ? String(payload.htmlLang).trim() : '';
+      if (htmlLang) args.push(`--html-lang=${assertSafeLocale(htmlLang)}`);
+      const fontFamily = payload.fontFamily ? String(payload.fontFamily).trim() : '';
+      if (fontFamily) {
+        if (/[;{}]/.test(fontFamily)) {
+          throw new Error('Invalid fontFamily: CSS delimiters ";", "{", "}" are not allowed.');
+        }
+        args.push(`--font=${fontFamily}`);
+      }
       args.push(payload.withContent === false ? '--no-content' : '--with-content');
       args.push(payload.publish ? '--publish' : '--draft');
       return { cmd: node, args };

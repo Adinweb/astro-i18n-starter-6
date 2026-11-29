@@ -40,7 +40,7 @@ const consentModeSyncSnippet =
     : '';
 
 const ga4InitSnippet = ga4Id
-  ? `window.dataLayer=window.dataLayer||[];window.gtag=window.gtag||function(){window.dataLayer.push(arguments);};window.gtag('js',new Date());window.gtag('config',${JSON.stringify(ga4Id)});`
+  ? `window['ga-disable-'+${JSON.stringify(ga4Id)}]=false;window.dataLayer=window.dataLayer||[];window.gtag=window.gtag||function(){window.dataLayer.push(arguments);};window.gtag('js',new Date());window.gtag('config',${JSON.stringify(ga4Id)});`
   : '';
 
 const gtmInitSnippet = gtmId

@@ -32,7 +32,7 @@ const isListGroup = hasChildren && item.displayMode === 'list';
             {item.external && <Icon name="external-link" size={12} class="shrink-0 opacity-60" />}
           </a>
         ) : (
-          <div class="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted">
+          <div data-dropdown-label={item.key} class="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted">
             {item.label}
           </div>
         )}
@@ -83,7 +83,7 @@ const isListGroup = hasChildren && item.displayMode === 'list';
               aria-haspopup="true"
               data-subdropdown-trigger
             >
-              <span class="truncate">{item.label}</span>
+              <span data-dropdown-label={item.key} class="truncate">{item.label}</span>
               <Icon name="chevron-right" size={13} class="shrink-0 rtl:rotate-180 opacity-75" />
             </button>
           )}

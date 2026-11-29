@@ -8,7 +8,7 @@
  * is created from the shared entry contract.
  *
  * Usage:
- *   pnpm run content:new <type> <slug> [--title="<Title>"] [--desc="<Desc>"]
+ *   npm run content:new -- <type> <slug> [--title="<Title>"] [--desc="<Desc>"]
  *     [--from=<locale>] [--slug:<locale>="<slug>"] [--image=cover.png|none]
  *     [--publish] [--noindex]
  */
@@ -187,8 +187,8 @@ console.log(`
 Next steps:
   1. Write the copy in src/content/${type}/${group}/${sourceLocale}.mdx
   2. Translate the other locales and clear their [TODO: …] titles
-  3. pnpm run content:status   — see what is still missing
-  4. pnpm run build && pnpm run smoke
+  3. npm run content:status   — see what is still missing
+  4. npm run build && npm run smoke
 
 The entry will be listed at ${base} and, once published, at ${base}<slug>/.
 `);

@@ -753,6 +753,8 @@ describe('TDDDG § 25 & DSGVO Cookie Consent System', () => {
         analyticsSrc.indexOf('gtm-sdk')
       );
       expect(analyticsSrc).toContain('consentMode');
+      expect(analyticsSrc).toContain("'ga-disable-'");
+      expect(analyticsSrc).toContain(']=false;');
       expect(layoutSrc).toContain('<AnalyticsScripts');
     });
   });

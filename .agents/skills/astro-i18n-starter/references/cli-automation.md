@@ -126,7 +126,7 @@ npm run remove:post <group-slug> -- --locale=fa --force
 
 ### 4.1 Adding a New Language (`i18n:add-lang`)
 ```bash
-npm run i18n:add-lang -- <locale> --name="<Display Name>" [--dir="ltr|rtl"] --with-content --from=en
+npm run i18n:add-lang -- <locale> --name="<Display Name>" [--dir="ltr|rtl"] [--html-lang=<bcp47>] [--font="<css-font>"] --with-content --from=en
 ```
 * Updates `client/locales.json` (`locales`, `metadata`).
 * Creates `client/messages/<locale>.json` (preserving core fallback behavior).

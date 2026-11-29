@@ -47,7 +47,7 @@ const topActiveClass = activeUnderline
             {item.label}
           </a>
         ) : (
-          <span class="shrink-0 whitespace-nowrap font-semibold text-fg">{item.label}</span>
+          <span data-dropdown-label={item.key} class="shrink-0 whitespace-nowrap font-semibold text-fg">{item.label}</span>
         )}
         <span aria-hidden="true" class="text-border">|</span>
         <div class="flex flex-wrap items-center gap-2.5">
@@ -70,7 +70,7 @@ const topActiveClass = activeUnderline
                       {child.label}:
                     </a>
                   ) : (
-                    <span class="shrink-0 whitespace-nowrap font-medium text-muted">
+                    <span data-dropdown-label={child.key} class="shrink-0 whitespace-nowrap font-medium text-muted">
                       {child.label}:
                     </span>
                   )}
@@ -91,7 +91,7 @@ const topActiveClass = activeUnderline
                   ))}
                 </div>
               ) : (
-                <div class="relative group" data-dropdown-item>
+                <div class="relative group" data-dropdown-item data-nav-item={child.key}>
                   <div class="inline-flex items-center gap-0.5">
                     {child.href && (
                       <a
@@ -154,7 +154,7 @@ const topActiveClass = activeUnderline
         </div>
       </div>
     ) : (
-      <div class="relative group" data-dropdown-item>
+      <div class="relative group" data-dropdown-item data-nav-item={item.key}>
         <div class="inline-flex items-center gap-0.5">
           {item.href ? (
             <a

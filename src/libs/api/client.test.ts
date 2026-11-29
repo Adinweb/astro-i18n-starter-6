@@ -236,6 +236,31 @@ describe('src/libs/api/client.ts', () => {
       expect(body.email).toBe('sara@example.com');
     });
 
+    it('uses full baseUrl directly without appending /contact for Formspree, Basin, and webhook providers', async () => {
+      const fetchSpy = vi.fn().mockResolvedValue({ ok: true, status: 200 });
+      const res = await submitContactInquiry(validPayload, {
+        provider: 'formspree',
+        baseUrl: 'https://formspree.io/f/xyz123',
+        endpoint: '/contact',
+        fetchImpl: fetchSpy as unknown as typeof fetch,
+      });
+      expect(res).toEqual({ ok: true, status: 200 });
+      expect(fetchSpy.mock.calls[0]![0]).toBe('https://formspree.io/f/xyz123');
+
+      const nlSpy = vi.fn().mockResolvedValue({ ok: true, status: 200 });
+      const nlRes = await submitNewsletterSubscription(
+        { email: 'team@example.com', locale: 'en', source: 'landing' },
+        {
+          provider: 'webhook',
+          baseUrl: 'https://hooks.example.com/forms/newsletter',
+          endpoint: '',
+          fetchImpl: nlSpy as unknown as typeof fetch,
+        }
+      );
+      expect(nlRes).toEqual({ ok: true, status: 200 });
+      expect(nlSpy.mock.calls[0]![0]).toBe('https://hooks.example.com/forms/newsletter');
+    });
+
     it('enforces Turnstile token when requireTurnstile is enabled', async () => {
       const fetchSpy = vi.fn().mockResolvedValue({ ok: true, status: 200 });
       const missingToken = await submitContactInquiry(validPayload, {

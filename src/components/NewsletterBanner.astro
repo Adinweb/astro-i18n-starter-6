@@ -55,8 +55,13 @@ const effectiveProvider = API_CONFIG.provider;
 const effectiveBaseUrl = baseUrl ?? API_CONFIG.baseUrl;
 const effectiveEndpoint = endpoint ?? API_CONFIG.endpoints.newsletter ?? '';
 const effectiveAccessKey = API_CONFIG.accessKey;
+const isServerlessProvider =
+  effectiveProvider === 'web3forms' ||
+  effectiveProvider === 'formspree' ||
+  effectiveProvider === 'basin' ||
+  effectiveProvider === 'webhook';
 const resolvedEndpoint =
-  effectiveProvider === 'web3forms' || Boolean(effectiveEndpoint)
+  isServerlessProvider || Boolean(effectiveEndpoint)
     ? resolveFormEndpoint(effectiveProvider, effectiveEndpoint, effectiveBaseUrl, effectiveAccessKey)
     : null;
 const isConfigured = resolvedEndpoint !== null;

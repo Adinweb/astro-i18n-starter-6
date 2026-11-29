@@ -139,7 +139,7 @@ const ogContext: SocialCardContext = {
   switcherAlternates={switcherAlternates}
   prevUrl={previousHref}
   nextUrl={nextHref}
-  feedHref={collectionFeedHref}
+  feedHref={collectionFeedHref ?? null}
   feedTitle={collectionFeedTitle}
 >
   <PageHeader title={baseTitle} description={description} locale={locale} breadcrumbs={breadcrumbs} />

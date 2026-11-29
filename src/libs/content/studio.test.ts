@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createStudioHandler } from '../../../scripts/lib/studio-api.mjs';
+import { buildAllowListedCommand } from '../../../scripts/lib/studio/handlers-ops.mjs';
 import { findUnsafeSvgReason, isSafeSvg } from '../../../scripts/lib/svg-sanitize.mjs';
 
 const repoRoot = path.resolve(import.meta.dirname, '..', '..', '..');
@@ -389,6 +390,17 @@ describe('Dev Studio API & UI (studio-api.mjs / studio-ui.mjs)', () => {
     expect(msgSave.status).toBe(200);
     const enClient = JSON.parse(fs.readFileSync(path.join(tmpRoot, 'client/messages/en.json'), 'utf-8'));
     expect(enClient.custom_banner_note).toBe('Updated Hello');
+
+    const addLangSpec = buildAllowListedCommand(
+      'i18n:add-lang',
+      { code: 'ar', name: 'العربية', dir: 'rtl', htmlLang: 'ar-SA', fontFamily: 'var(--font-ar)' },
+      tmpRoot
+    );
+    expect('args' in addLangSpec).toBe(true);
+    if ('args' in addLangSpec) {
+      expect(addLangSpec.args).toContain('--html-lang=ar-SA');
+      expect(addLangSpec.args).toContain('--font=var(--font-ar)');
+    }
   }, 30000);
 
   it('uploads safe SVG logos, rejects SVG XSS scripts, and rejects disallowed CLI/traversal actions', async () => {
@@ -1158,7 +1170,17 @@ describe('Dev Studio API & UI (studio-api.mjs / studio-ui.mjs)', () => {
       },
       messages: {
         ...expRes.json.bundle.messages,
-        en: { ...(expRes.json.bundle.messages.en || {}), custom_bundle_key: 'Imported Text' },
+        en: {
+          ...(expRes.json.bundle.messages.en || {}),
+          custom_bundle_key: 'Imported Text',
+          items_count: [
+            {
+              declarations: ['input n'],
+              selectors: ['n'],
+              match: { 'n=one': '1 item', 'n=*': '{n} items' },
+            },
+          ],
+        },
       },
     };
     const impRes = await invokeStudio(handler, {
@@ -1194,6 +1216,7 @@ describe('Dev Studio API & UI (studio-api.mjs / studio-ui.mjs)', () => {
     const script = html.text.match(/<script>([\s\S]*?)<\/script>/)![1];
     expect(() => new Function(script)).not.toThrow();
     expect(script).toContain('hasAnyDirty');
+    expect(script).toContain('DRAFT_RESETTING_CLI_ACTIONS');
     expect(script).toContain('data-menu-collapse');
     expect(script).toContain('data-pick-icon');
     expect(script).toContain('data-pick-asset');
@@ -1752,6 +1775,94 @@ describe('Dev Studio API & UI (studio-api.mjs / studio-ui.mjs)', () => {
     expect(buildEntryPreviewUrl('pages', 'home', 'fa', '')).toBe('/fa/');
     expect(buildEntryPreviewUrl('pages', 'about', 'en', '')).toBe('');
     expect(buildEntryPreviewUrl('pages', 'about', 'fa', 'درباره-ما')).toBe('/fa/درباره-ما/');
+  });
+
+  it('suggests source page sections for missing translations and preserves [] for array fields with non-empty defaults while rejecting empty required arrays', async () => {
+    const handler = createStudioHandler({ rootDir: tmpRoot });
+
+    // Create a single-locale page with sections
+    const pageDir = path.join(tmpRoot, 'src/content/pages/landing-spec');
+    fs.mkdirSync(pageDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(pageDir, 'en.mdx'),
+      `---
+title: Landing Spec
+slug: landing-spec
+hero: none
+container: canvas
+sections:
+  - block: CtaBanner
+    props:
+      heading: Build Faster
+---
+
+Hello
+`,
+      'utf-8'
+    );
+
+    const missingFa = await invokeStudio(handler, {
+      method: 'GET',
+      url: '/api/content-entry?collection=pages&group=landing-spec&locale=fa',
+    });
+    expect(missingFa.status).toBe(200);
+    expect(missingFa.json.exists).toBe(false);
+    expect(missingFa.json.frontmatter.sections).toEqual([
+      { block: 'CtaBanner', props: { heading: 'Build Faster' } },
+    ]);
+
+    // Configure a custom collection with a required array field and an optional array field with a non-empty default
+    const cfgSave = await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/content-type-save',
+      body: {
+        key: 'services',
+        base: 'services',
+        enabled: true,
+        fields: [
+          { name: 'highlights', type: 'string[]', required: true },
+          { name: 'tags', type: 'taxonomy[]', default: ['featured'] },
+        ],
+      },
+    });
+    expect(cfgSave.status).toBe(200);
+
+    const emptyRequiredRes = await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/content-entry',
+      body: {
+        collection: 'services',
+        group: 'audit',
+        locale: 'en',
+        frontmatter: {
+          title: 'Audit Service',
+          slug: 'audit',
+          highlights: [],
+          tags: [],
+        },
+        body: 'Body copy',
+      },
+    });
+    expect(emptyRequiredRes.status).toBe(400);
+
+    const validSaveRes = await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/content-entry',
+      body: {
+        collection: 'services',
+        group: 'audit',
+        locale: 'en',
+        frontmatter: {
+          title: 'Audit Service',
+          slug: 'audit',
+          highlights: ['Fast delivery'],
+          tags: [],
+        },
+        body: 'Body copy',
+      },
+    });
+    expect(validSaveRes.status).toBe(200);
+    expect(validSaveRes.json.frontmatter.tags).toEqual([]);
   });
 });
 

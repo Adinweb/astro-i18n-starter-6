@@ -379,10 +379,15 @@ export function importClientBundle(rootDir, payload) {
         if (!SAFE_I18N_KEY_RE.test(k)) {
           throw new Error(`Invalid message key "${k}" in bundle.messages.${loc}.`);
         }
-        if (typeof v === 'string' || (Array.isArray(v) && v.every((x) => typeof x === 'string'))) {
+        if (
+          typeof v === 'string' ||
+          (Array.isArray(v) && v.every((x) => typeof x === 'string' || isPlainObject(x)))
+        ) {
           cleanDict[k] = v;
         } else {
-          throw new Error(`Message "${loc}.${k}" must be a string or array of strings.`);
+          throw new Error(
+            `Message "${loc}.${k}" must be a string or array of strings/ICU variant objects.`
+          );
         }
       }
       validatedMessages[loc] = cleanDict;

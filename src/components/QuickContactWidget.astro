@@ -229,12 +229,25 @@ const panelId = 'quick-contact-panel';
       if (cookieBanner) {
         observer.observe(cookieBanner, { attributes: true, attributeFilter: ['hidden'] });
       }
-      observer.observe(document.body, {
-        attributes: true,
-        subtree: true,
-        attributeFilter: ['open'],
+      const observedDialogs = new WeakSet<Element>();
+      const observeDialogs = () => {
+        document.querySelectorAll('dialog').forEach((dialogEl) => {
+          if (observedDialogs.has(dialogEl)) return;
+          observedDialogs.add(dialogEl);
+          observer.observe(dialogEl, { attributes: true, attributeFilter: ['open'] });
+        });
+      };
+      observeDialogs();
+
+      const dialogMountObserver = new MutationObserver(() => {
+        observeDialogs();
+        syncOverlapVisibility();
       });
-      controller.signal.addEventListener('abort', () => observer.disconnect());
+      dialogMountObserver.observe(document.body, { childList: true });
+      controller.signal.addEventListener('abort', () => {
+        observer.disconnect();
+        dialogMountObserver.disconnect();
+      });
     }
 
     syncOverlapVisibility();
