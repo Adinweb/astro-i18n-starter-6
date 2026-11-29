@@ -537,6 +537,13 @@ describe('Nested YAML Frontmatter & Agent DX Automation Tools', () => {
       // .pages.yml synced with services collection from medical blueprint
       const pagesYml = fs.readFileSync(path.join(tmpRoot, '.pages.yml'), 'utf-8');
       expect(pagesYml).toContain('name: services');
+      const errorsExtraBrand = validateSiteSpec(
+        {
+          brand: { darkThemeColor: 'not-hex' },
+        },
+        { rootDir: tmpRoot }
+      );
+      expect(errorsExtraBrand.some((e) => e.includes('darkThemeColor'))).toBe(true);
     }, 20000);
   });
 
@@ -603,7 +610,7 @@ describe('Nested YAML Frontmatter & Agent DX Automation Tools', () => {
       expect(fs.existsSync(path.join(tmpRoot, '.agents', 'skills', 'client-site-builder'))).toBe(false);
     });
 
-    it('keeps scripts/schemas/site-spec.schema.json enums synchronized with source rules', async () => {
+    it('keeps scripts/schemas/site-spec.schema.json enums and key field types synchronized with app.ts', async () => {
       const schemaRules = await import('../../../scripts/lib/schema-rules.mjs');
       const { VALID_BLUEPRINTS } = await import('../../../scripts/lib/blueprints.mjs');
       const schema = JSON.parse(
@@ -620,6 +627,20 @@ describe('Nested YAML Frontmatter & Agent DX Automation Tools', () => {
       expect(schema.properties.business.properties.type.enum).toEqual([...schemaRules.BUSINESS_TYPES]);
       expect(schema.properties.api.properties.provider.enum).toEqual([...schemaRules.API_PROVIDERS]);
       expect(schema.definitions.sectionBlock.properties.block.enum).toEqual(ALL_SECTION_BLOCK_NAMES);
+
+      // Key parity with src/libs/config/app.ts
+      const authorProps = schema.properties.site.properties.authors.additionalProperties.properties;
+      expect(authorProps.jobTitle).toBeDefined();
+      expect(authorProps.description).toBeDefined();
+      expect(authorProps.role).toBeUndefined();
+      expect(authorProps.bio).toBeUndefined();
+
+      expect(schema.properties.cookies.properties.consentVersion.type).toBe('integer');
+      expect(schema.properties.ui.properties.topBanner.properties.dismissVersion.type).toBe('integer');
+      expect(schema.properties.api.properties.topics.items.properties.label).toBeDefined();
+      expect(schema.properties.ui.properties.navigation.properties.slots.properties.header).toBeDefined();
+      expect(schema.properties.ui.properties.navigation.properties.slots.properties.drawer).toBeDefined();
+      expect(schema.properties.ui.properties.navigation.properties.slots.properties.legal).toBeDefined();
     });
   });
 });

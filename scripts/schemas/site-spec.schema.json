@@ -31,10 +31,12 @@
           "type": "object",
           "additionalProperties": {
             "type": "object",
+            "additionalProperties": false,
+            "required": ["name"],
             "properties": {
-              "name": { "type": "string" },
-              "role": { "type": "string" },
-              "bio": { "type": "string" },
+              "name": { "type": "string", "minLength": 1 },
+              "jobTitle": { "type": "string" },
+              "description": { "type": "string" },
               "url": { "type": "string" },
               "sameAs": { "type": "array", "items": { "type": "string" } },
               "image": { "type": "string" }
@@ -46,9 +48,15 @@
           "type": "string",
           "enum": ["index", "staging-noindex"]
         },
-        "socialImage": { "type": "string" },
-        "socialImageWidth": { "type": "integer", "minimum": 1 },
-        "socialImageHeight": { "type": "integer", "minimum": 1 },
+        "socialImage": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "path": { "type": "string", "pattern": "^/" },
+            "width": { "type": "integer", "minimum": 1 },
+            "height": { "type": "integer", "minimum": 1 }
+          }
+        },
         "url": {
           "type": "string",
           "description": "Optional validation-only URL (canonical production origin is read from SITE_URL in .env)."
@@ -86,9 +94,28 @@
         },
         "ogFontPath": { "type": "string" },
         "ogRtlFontPath": { "type": "string" },
-        "appleTouchIcon": { "type": "string" },
-        "icon192": { "type": "string" },
-        "icon512": { "type": "string" },
+        "appleTouchIcon": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "file": { "type": "string", "minLength": 1 },
+            "size": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "icons": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["file", "size"],
+            "properties": {
+              "file": { "type": "string", "minLength": 1 },
+              "size": { "type": "integer", "minimum": 1 },
+              "purpose": { "type": "string" }
+            }
+          }
+        },
         "logo": {
           "type": "object",
           "additionalProperties": false,
@@ -163,9 +190,9 @@
       "additionalProperties": false,
       "properties": {
         "enabled": { "type": "boolean" },
-        "consentVersion": { "type": "string" },
+        "consentVersion": { "type": "integer", "minimum": 1 },
         "storageKey": { "type": "string" },
-        "expirationDays": { "type": "integer", "minimum": 1 }
+        "expirationDays": { "type": "integer", "minimum": 1, "maximum": 400 }
       }
     },
     "api": {
@@ -200,8 +227,10 @@
           "type": "array",
           "items": {
             "type": "object",
+            "required": ["value"],
             "properties": {
-              "value": { "type": "string" },
+              "value": { "type": "string", "minLength": 1 },
+              "label": { "type": "string" },
               "labels": {
                 "type": "object",
                 "additionalProperties": { "type": "string" }
@@ -243,7 +272,7 @@
               "enum": ["primary", "hero", "surface", "accent", "info", "warning"]
             },
             "icon": { "type": "string" },
-            "heightPx": { "type": "number" },
+            "heightPx": { "type": "integer", "minimum": 24, "maximum": 160 },
             "badge": { "type": "string" },
             "badgeByLocale": { "type": "object", "additionalProperties": { "type": "string" } },
             "message": { "type": "string" },
@@ -255,12 +284,12 @@
             "external": { "type": "boolean" },
             "dismissible": { "type": "boolean" },
             "dismissMode": { "type": "string", "enum": ["session", "persistent"] },
-            "dismissTtlDays": { "type": "integer", "minimum": 1 },
-            "dismissVersion": { "type": "string" },
+            "dismissTtlDays": { "type": "integer", "minimum": 1, "maximum": 365 },
+            "dismissVersion": { "type": "integer", "minimum": 1 },
             "startsAt": { "type": "string" },
             "endsAt": { "type": "string" },
             "excludePaths": { "type": "array", "items": { "type": "string" } },
-            "items": { "type": "array", "items": { "type": "object" } }
+            "items": { "type": "array", "items": { "$ref": "#/definitions/topBannerItem" } }
           }
         },
         "navbar": {
@@ -310,6 +339,7 @@
                 "properties": {
                   "group": { "type": "string", "minLength": 1 },
                   "icon": { "type": "string" },
+                  "label": { "type": "string" },
                   "labels": { "type": "object", "additionalProperties": { "type": "string" } }
                 }
               }
@@ -321,15 +351,18 @@
                 "required": ["key"],
                 "properties": {
                   "key": { "type": "string", "minLength": 1 },
+                  "title": { "type": "string" },
                   "titles": { "type": "object", "additionalProperties": { "type": "string" } },
                   "items": {
                     "type": "array",
                     "items": {
                       "type": "object",
                       "properties": {
-                        "key": { "type": "string" },
                         "group": { "type": "string" },
                         "href": { "type": "string" },
+                        "external": { "type": "boolean" },
+                        "icon": { "type": "string" },
+                        "label": { "type": "string" },
                         "labels": { "type": "object", "additionalProperties": { "type": "string" } }
                       }
                     }
@@ -343,7 +376,9 @@
                 "type": "object",
                 "required": ["id"],
                 "properties": {
-                  "id": { "type": "string", "minLength": 1 },
+                  "id": { "type": "string", "minLength": 1, "pattern": "^[a-zA-Z0-9_-]+$" },
+                  "title": { "type": "string" },
+                  "titles": { "type": "object", "additionalProperties": { "type": "string" } },
                   "displayMode": { "type": "string", "enum": ["dropdown", "list"] },
                   "items": {
                     "type": "array",
@@ -355,10 +390,13 @@
             "slots": {
               "type": "object",
               "properties": {
+                "header": { "type": "string", "minLength": 1 },
                 "headerDisplayMode": { "type": "string", "enum": ["inherit", "dropdown", "list"] },
+                "drawer": { "type": "string", "minLength": 1 },
                 "drawerDisplayMode": { "type": "string", "enum": ["inherit", "dropdown", "list"] },
                 "footerDisplayMode": { "type": "string", "enum": ["inherit", "dropdown", "list"] },
                 "footerMode": { "type": "string", "enum": ["append", "replace"] },
+                "legal": { "type": "string", "minLength": 1 },
                 "footer": {
                   "type": "array",
                   "items": {
@@ -399,6 +437,7 @@
               "perPage": { "type": "integer", "minimum": 1 },
               "feed": { "type": "boolean" },
               "nav": { "type": "boolean" },
+              "schemaDriven": { "type": "boolean" },
               "icon": { "type": "string" },
               "sortBy": { "type": "string" },
               "sortOrder": { "type": "string", "enum": ["asc", "desc"] },
@@ -418,15 +457,36 @@
                     "required": { "type": "boolean" },
                     "default": {},
                     "options": { "type": "array", "items": { "type": "string" } },
-                    "showOnCard": { "type": "string" },
+                    "optionLabels": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "additionalProperties": { "type": "string" }
+                      }
+                    },
+                    "min": { "type": "number" },
+                    "max": { "type": "number" },
+                    "label": { "type": "string" },
+                    "labels": { "type": "object", "additionalProperties": { "type": "string" } },
+                    "searchable": { "type": "boolean" },
+                    "showOnCard": {
+                      "oneOf": [
+                        { "type": "boolean" },
+                        { "type": "string", "enum": ["badge", "meta", "subtitle"] }
+                      ]
+                    },
                     "showOnEntry": { "type": "boolean" },
+                    "cms": { "type": "boolean" },
                     "filter": {
                       "type": "object",
                       "properties": {
                         "enabled": { "type": "boolean" },
                         "mode": { "type": "string", "enum": ["single", "multi", "select", "toggle", "range"] },
                         "sort": { "type": "string", "enum": ["alpha", "count", "config"] },
-                        "param": { "type": "string" }
+                        "param": { "type": "string" },
+                        "label": { "type": "string" },
+                        "labels": { "type": "object", "additionalProperties": { "type": "string" } },
+                        "allLabel": { "type": "object", "additionalProperties": { "type": "string" } }
                       }
                     }
                   }
@@ -436,6 +496,7 @@
                 "type": "object",
                 "properties": {
                   "enabled": { "type": "boolean" },
+                  "placeholder": { "type": "object", "additionalProperties": { "type": "string" } },
                   "fields": { "type": "array", "items": { "type": "string" } }
                 }
               },
@@ -548,6 +609,10 @@
             "publish": { "type": "boolean" },
             "noindex": { "type": "boolean" },
             "publishedAt": { "type": "string" },
+            "updatedAt": { "type": "string" },
+            "author": { "type": "string" },
+            "categories": { "type": "array", "items": { "type": "string" } },
+            "tags": { "type": "array", "items": { "type": "string" } },
             "locales": {
               "type": "object",
               "additionalProperties": { "type": "object" }
@@ -606,14 +671,48 @@
       "type": "array",
       "items": { "$ref": "#/definitions/sectionBlock" }
     },
+    "topBannerItem": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "id": { "type": "string" },
+        "variant": {
+          "type": "string",
+          "enum": ["primary", "hero", "surface", "accent", "info", "warning"]
+        },
+        "icon": { "type": "string" },
+        "heightPx": { "type": "integer", "minimum": 24, "maximum": 160 },
+        "badge": { "type": "string" },
+        "badgeByLocale": { "type": "object", "additionalProperties": { "type": "string" } },
+        "message": { "type": "string" },
+        "messageByLocale": { "type": "object", "additionalProperties": { "type": "string" } },
+        "ctaLabel": { "type": "string" },
+        "ctaLabelByLocale": { "type": "object", "additionalProperties": { "type": "string" } },
+        "ctaHref": { "type": "string" },
+        "ctaHrefByLocale": { "type": "object", "additionalProperties": { "type": "string" } },
+        "external": { "type": "boolean" },
+        "dismissible": { "type": "boolean" },
+        "dismissMode": { "type": "string", "enum": ["session", "persistent"] },
+        "dismissTtlDays": { "type": "integer", "minimum": 1, "maximum": 365 },
+        "dismissVersion": { "type": "integer", "minimum": 1 },
+        "startsAt": { "type": "string" },
+        "endsAt": { "type": "string" },
+        "excludePaths": { "type": "array", "items": { "type": "string" } }
+      }
+    },
     "menuItem": {
       "type": "object",
       "properties": {
+        "id": { "type": "string" },
+        "key": { "type": "string" },
         "group": { "type": "string" },
         "contentType": { "type": "string" },
         "href": { "type": "string" },
+        "external": { "type": "boolean" },
         "icon": { "type": "string" },
+        "label": { "type": "string" },
         "labels": { "type": "object", "additionalProperties": { "type": "string" } },
+        "childrenDisplay": { "type": "string", "enum": ["inherit", "dropdown", "list"] },
         "children": {
           "type": "array",
           "items": { "$ref": "#/definitions/menuItem" }

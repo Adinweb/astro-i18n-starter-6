@@ -153,7 +153,7 @@ export function validateSiteSpec(spec, { rootDir = defaultRootDir } = {}) {
       if (b.preset !== undefined && !validPresets.has(b.preset)) {
         errors.push(`Invalid spec.brand.preset "${b.preset}". Valid: ${[...validPresets].join(', ')}.`);
       }
-      for (const hexKey of ['primaryColor', 'accentColor', 'themeColor', 'backgroundColor']) {
+      for (const hexKey of ['primaryColor', 'accentColor', 'themeColor', 'darkThemeColor', 'backgroundColor']) {
         if (b[hexKey] !== undefined && String(b[hexKey]).trim() !== '' && !HEX_COLOR_RE.test(String(b[hexKey]).trim())) {
           errors.push(`Invalid spec.brand.${hexKey} "${b[hexKey]}". Expected 6-digit hex like #1e40af.`);
         }
@@ -583,12 +583,36 @@ function buildConfigFromSpec(spec, rootDir, { dryRun = false } = {}) {
   }
 
   if (spec.site) {
-    const { url: _ignoredSiteUrl, ...siteRest } = spec.site;
+    const {
+      url: _ignoredSiteUrl,
+      socialImage,
+      socialImageWidth,
+      socialImageHeight,
+      ...siteRest
+    } = spec.site;
+    if (typeof socialImage === 'string' && socialImage.trim()) {
+      siteRest.socialImage = {
+        ...(config.site?.socialImage ?? {}),
+        path: socialImage.trim(),
+        ...(Number.isInteger(socialImageWidth) && socialImageWidth > 0 ? { width: socialImageWidth } : {}),
+        ...(Number.isInteger(socialImageHeight) && socialImageHeight > 0 ? { height: socialImageHeight } : {}),
+      };
+    } else if (isPlainObject(socialImage)) {
+      siteRest.socialImage = socialImage;
+    }
     config.site = deepMergeConfig(config.site ?? {}, siteRest);
   }
 
   if (spec.brand) {
-    const { logo, ...brandRest } = spec.brand;
+    const { logo, appleTouchIcon, icon192: _ignored192, icon512: _ignored512, ...brandRest } = spec.brand;
+    if (typeof appleTouchIcon === 'string' && appleTouchIcon.trim()) {
+      brandRest.appleTouchIcon = {
+        size: config.brand?.appleTouchIcon?.size ?? 180,
+        file: appleTouchIcon.trim(),
+      };
+    } else if (isPlainObject(appleTouchIcon)) {
+      brandRest.appleTouchIcon = appleTouchIcon;
+    }
     const presetChanged = brandRest.preset !== undefined && brandRest.preset !== config.brand?.preset;
     config.brand = deepMergeConfig(config.brand ?? {}, brandRest);
 

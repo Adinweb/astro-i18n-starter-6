@@ -180,7 +180,7 @@ You can declare/override primary page links and footer columns right inside `cli
         {
           "key": "company",
           "titles": { "en": "Company", "fa": "شرکت" },
-          "items": [{ "key": "about", "group": "about" }]
+          "items": [{ "group": "about" }]
         }
       ]
     }

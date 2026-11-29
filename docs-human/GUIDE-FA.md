@@ -2,7 +2,7 @@
 
 > استارتر چندزبانهٔ تولیدی و **۱۰۰٪ استاتیک (Pure SSG بدون نیاز به بک‌اند)** بر پایهٔ **Astro v7**
 > با پشتیبانی بومی **RTL/LTR**، ۶۴ بلوک آماده تحت پوشش `blocks.test.ts` (۲۹ بلوک سکشن شامل ۷ هیرو سکشن + ۲۲ سکشن محتوا و ۳۵ پریمیتیو رابط کاربری در `src/components/ui/`) به‌همراه ۴ بلوک تعاملی/حرکتی (`BentoGrid`، `LatestPostsCarousel`، `SwipeableTabs`، `TestimonialMarquee`)، دسته‌بندی و فیلتر وبلاگ و نمونه‌کارها،
-> جستجوی **Pagefind** بهینه‌شده برای زبان فارسی، آداپتور فرم‌های بدون سرور (Web3Forms، Formspree، Basin، Webhook + Turnstile)، ویجت تماس سریع موبایل، آنالیتیکس و Google Consent Mode v2، پیکربندی سه‌لایه با `client/cms.json` و Pages CMS، ریدایرکت‌های Wildcard، ۶ بلوپرینت صنعتی، استودیوی زندهٔ تم و Dev Studio (`/__studio/`)، تست مرورگر واقعی Playwright + Lighthouse و ۴۹ فرمان npm (۳۸ اسکریپت CLI).
+> جستجوی **Pagefind** بهینه‌شده برای زبان فارسی، آداپتور فرم‌های بدون سرور (Web3Forms، Formspree، Basin، Webhook + Turnstile)، ویجت تماس سریع موبایل، آنالیتیکس و Google Consent Mode v2، پیکربندی سه‌لایه با `client/cms.json` و Pages CMS، ریدایرکت‌های Wildcard، ۶ بلوپرینت صنعتی، استودیوی زندهٔ تم و Dev Studio (`/__studio/`)، تست مرورگر واقعی Playwright + Lighthouse و ۵۲ فرمان npm (۳۹ اسکریپت CLI).
 
 نسخهٔ ۶٫۰ — مرجع فنی کامل و راهنمای عملیاتی.
 
@@ -75,7 +75,7 @@
 | **جستجوی فارسی بهینه‌شده** | ایندکس Pagefind با نرمال‌سازی حروف و علائم فارسی (`scripts/index-pagefind.mjs`) + بازسازی نیم‌فاصله، همزه و ارقام در سمت کاربر (`src/libs/search/persian.ts`) + فهرست `/api/search-dev/<locale>.json` به‌عنوان fallback، میان‌بر ⌘K/Ctrl+K |
 | **SEO شرکتی، `/llms.txt` و ریدایرکت** | canonical، hreflang + `x-default`، کارت PNG برنددار زمان بیلد (`/og/[...slug].png.ts`) با شکل‌دهی صحیح حروف RTL، `/llms.txt` برای خزنده‌های هوش مصنوعی، اسکیماهای JSON-LD، ریدایرکت‌های دقیق و Wildcard (`/*` → `:splat` در `dist/_redirects` و `deploy/`) |
 | **۴۰۴** | صفحهٔ locale-aware با تشخیص زبان از پیشوند URL و لینک بازگشت به نسخهٔ زبان پیش‌فرض |
-| **CLI** | ۴۹ فرمان npm و ۳۸ اسکریپت CLI (+ ۳۹ ماژول کمکی در `scripts/lib/` و `scripts/lib/studio/`) برای راه‌اندازی یک‌مرحله‌ای و اعلان‌محور (`client:bootstrap`, `site:init`, `site:apply`, `site:reset`)، استودیوی بصری (`studio`)، تولید کاتالوگ بلوک‌ها (`blocks:catalog`)، گزارش آمادهٔ تحویل پروژه (`handoff:report`)، همگام‌سازی کلیدهای ترجمه (`i18n:sync-keys`)، ساخت/حذف صفحه و مقاله، مدیریت انواع محتوا، تزریق/پاک‌سازی دمو (`starter:seed`)، کنترل معماری (`upstream:check`)، بررسی سلامت (`doctor` / `doctor:handoff`)، خزش لینک و ریدایرکت (`link:check`)، QA مرورگر (`qa:browser`, `qa:lighthouse`) و `preflight` |
+| **CLI** | ۵۲ فرمان npm و ۳۹ اسکریپت CLI (+ ۴۰ ماژول کمکی در `scripts/lib/` و `scripts/lib/studio/`) برای راه‌اندازی یک‌مرحله‌ای و اعلان‌محور (`client:bootstrap`, `site:init`, `site:apply`, `site:reset`)، سوئیچ حالت مستندات (`mode:client`, `mode:template`, `mode:status`)، استودیوی بصری (`studio`)، تولید کاتالوگ بلوک‌ها (`blocks:catalog`)، گزارش آمادهٔ تحویل پروژه (`handoff:report`)، همگام‌سازی کلیدهای ترجمه (`i18n:sync-keys`)، ساخت/حذف صفحه و مقاله، مدیریت انواع محتوا، تزریق/پاک‌سازی دمو (`starter:seed`)، کنترل معماری (`upstream:check`)، بررسی سلامت (`doctor` / `doctor:handoff`)، خزش لینک و ریدایرکت (`link:check`)، QA مرورگر (`qa:browser`, `qa:lighthouse`) و `preflight` |
 | **کیفیت و استقرار** | TypeScript strict، `astro check`، تست‌های واحد Vitest و تست مستقیم کامپوننت‌های `.astro` با `AstroContainer`، تست سرتاسری CLI، ممیزی i18n شش‌مرحله‌ای، تست دود روی `dist/`، تست رگرسیون مرورگر Playwright (CLS، بودجهٔ JS، `@axe-core`) و ممیزی Lighthouse (`qa:lighthouse`)، Knip و فایل‌های امنیتی و کش `public/_headers` + خروجی خودکار `deploy/` (`nginx-headers.conf`, `.htaccess-headers`, `nginx-redirects.conf`, `.htaccess-redirects`) |
 | **کارایی** | خروجی کاملاً استاتیک، تصاویر WebP با `srcset` و `loading="lazy"` زیر خط دید، فونت‌های variable خودمیزبان، `transition:persist`، `compressHTML` |
 | **حرکت و اسکرول** | اسکرول نرم با **Lenis** (`setExternalScroll` + `sync`) + موتور **ChronoTrig v6.2.0** (`data-trig` + `data-trig-once="true"`) بدون خواندن چیدمان در فریم اسکرول، پشتیبانی خودکار RTL (`data-trig-direction="start"`/`"end"`)، پلکانی‌سازی گروهی (`data-trig-stagger`) و بهینه‌سازی خودکار GPU با `IntersectionObserver` |
@@ -161,13 +161,13 @@ npx astro dev stop           # توقف سرور
 | `npm run check` | کامپایل پیام‌ها + `astro check` |
 | `npm run check:quick` | حلقهٔ سریع: کامپایل پیام‌ها + `tsc --noEmit` + `vitest run --no-isolate` |
 | `npm run lint` | کامپایل پیام‌ها + `astro check` + `tsc --noEmit` |
-| `npm test` | کامپایل پیام‌ها + `vitest run` (۳۷ فایل، ۳۸۵ تست) |
+| `npm test` | کامپایل پیام‌ها + `vitest run` (۳۷ فایل، ۳۸۸ تست) |
 | `npm run build` | کامپایل پیام‌ها + ممیزی i18n + `astro build` + `node scripts/index-pagefind.mjs` |
 | `npm run preview` | `astro preview` روی خروجی `dist/` |
 | `npm run smoke` | تست دود روی `dist/` |
 | `npm run knip` | فایل/اکسپورت/وابستگی مرده |
 | `npm run assets:generate` | تولید پکیج آیکون‌ها/PWA/فاوآیکون (`--from-logo` / `brand.logo`)، کارت OG و artwork هیرو/کاور |
-| `npm run blocks:catalog` | بازتولید خلاصهٔ API بلوک‌ها در `docs/BLOCKS-API.md` (`--check` برای اعتبارسنجی) |
+| `npm run blocks:catalog` | بازتولید کاتالوگ بلوک‌ها در `docs/BLOCKS-API.md` و `docs-client/BLOCKS-REFERENCE.md` (`--check` برای اعتبارسنجی) |
 | `npm run clean` | حذف `dist/`، `.astro/`، `.paraglide-work/` و `src/paraglide/` |
 | `npm run new:page` | ساخت/ویرایش صفحهٔ ایستا |
 | `npm run new:post` | ساخت/ویرایش مقالهٔ وبلاگ |
@@ -177,6 +177,7 @@ npx astro dev stop           # توقف سرور
 | `npm run site:init` | راه‌اندازی سریع برند، لوگوی `--logo`/`--logo-dark`، بلوپرینت، پالت و ایمیل در `client/config.json` |
 | `npm run site:apply` | اعمال یک‌پارچهٔ مشخصات سایت از فایل JSON (`--spec=<file>`، `--dry-run`, `--skip-assets`, `--json`) |
 | `npm run site:reset` | بازنشانی کامل لایهٔ مشتری (`config.json`, `cms.json`, دارایی‌های برند + `--clean-starter` اختیاری با `--yes`) |
+| `npm run mode:client` / `mode:template` / `mode:status` | جابه‌جایی `AGENTS.md`، `docs/` و مهارت‌های ایجنت بین حالت توسعهٔ تمپلیت و بستهٔ `/docs-client` |
 | `npm run studio` | اجرای سرور مستقل رابط کاربری بصری Dev Studio (در `npm run dev` نیز روی `/__studio/` در دسترس است) |
 | `npm run starter:seed` | تزریق یا پاک‌سازی (`--clean`) محتوای دمو از `starter-kit/` |
 | `npm run upstream:check` | بررسی قرارداد معماری سه‌لایه (`Core` / `client/` / `starter-kit/`) |
@@ -198,6 +199,7 @@ npx astro dev stop           # توقف سرور
 | `npm run content:status` | ماتریس آمادگی هر گروه × هر زبان (`--write=docs/STATUS.md`) |
 | `npm run doctor` | بررسی سلامت پروژه بدون build (از جمله کنترل آنالیتیکس/GDPR)، با دستور رفع هر مورد |
 | `npm run doctor:handoff` | گیت سخت‌گیرانهٔ پیش از تحویل به مشتری (`doctor --handoff`) — در صورت وجود دمو/نقص بیلد متوقف می‌شود |
+| `npm run handoff:report` | تولید گزارش آمادهٔ تحویل پروژه در `HANDOFF-REPORT.md` (با `--stdout` یا `--json`) |
 | `npm run link:check` | خزش `dist/`، اعتبارسنجی `redirects` و گزارش لینک‌های داخلی شکسته (از جمله `#anchor`) |
 | `npm run qa:browser` | تست چیدمان، بودجهٔ CLS/JS و دسترس‌پذیری Axe WCAG در مرورگر واقعی (Playwright LTR/RTL روی `dist/`) |
 | `npm run qa:lighthouse` | ممیزی کارایی، دسترس‌پذیری و SEO با Lighthouse روی `dist/` |
@@ -245,8 +247,8 @@ SITE_URL=https://example.com npm run build
 ├── .npmrc                   # تنظیمات npm/pnpm
 ├── .env.example             # متغیرهای محیطی (SITE_URL, STAGING_NOINDEX, PUBLIC_API_BASE_URL, PUBLIC_CONTACT_API_URL, PUBLIC_NEWSLETTER_API_URL, PUBLIC_WEB3FORMS_KEY, PUBLIC_TURNSTILE_SITE_KEY)
 ├── public/                  # _headers، chronotrig.min.js، favicon، آیکون‌ها، کارت OG پیش‌فرض
-├── scripts/                 # ۳۸ اسکریپت CLI (از جمله handoff-report.mjs)، بررسی سلامت، sync، تست مرورگر qa:browser/qa:lighthouse، Studio، Pagefind و upstream:check
-│   └── lib/                 # ۳۹ ماژول مشترک (شامل ۷ ماژول در studio/) + studio-ui.html: config, blueprints, merge-messages, locales, locale-mutations,
+├── scripts/                 # ۳۹ اسکریپت CLI (از جمله handoff-report.mjs و mode-switch.mjs)، بررسی سلامت، sync، تست مرورگر qa:browser/qa:lighthouse، Studio، Pagefind و upstream:check
+│   └── lib/                 # ۴۰ ماژول مشترک (شامل ۷ ماژول در studio/) + studio-ui.html: config, blueprints, merge-messages, locales, locale-mutations,
 │                            # frontmatter, image-reference, content-stub, slug, validate, content-types, redirects, site-apply, studio/*, ...
 ├── .github/workflows/ci.yml # CI: audit → lint → test → audit:i18n → upstream:check → doctor → build → smoke → link:check → qa:browser → qa:lighthouse → knip → verify:cli
 ├── .agents/skills/         # مهارت عملیاتی برای عامل‌های AI
@@ -2260,13 +2262,13 @@ dist/
 | `npm run check` | `astro check` |
 | `npm run check:quick` | کامپایل پیام‌ها + `tsc --noEmit` + `vitest run --no-isolate` |
 | `npm run lint` | کامپایل پیام‌ها + astro check + tsc |
-| `npm test` | تست‌های Vitest (۳۷ فایل، ۳۸۵ تست) |
+| `npm test` | تست‌های Vitest (۳۷ فایل، ۳۸۸ تست) |
 | `npm run build` | بیلد تولیدی + Pagefind |
 | `npm run preview` | پیش‌نمایش خروجی |
 | `npm run smoke` | تست دود روی `dist/` |
 | `npm run knip` | کد مرده |
 | `npm run assets:generate` | بازتولید آیکون‌ها، OG و artworkها (با `--from-logo` از روی لوگوی مشتری) |
-| `npm run blocks:catalog` | تولید و بررسی کاتالوگ فشردهٔ بلوک‌ها (`docs/BLOCKS-API.md`) |
+| `npm run blocks:catalog` | تولید و بررسی کاتالوگ بلوک‌ها (`docs/BLOCKS-API.md` و `docs-client/BLOCKS-REFERENCE.md`) |
 | `npm run clean` | حذف `dist/`، `.astro/`، `.paraglide-work/`، `src/paraglide/` |
 | `npm run new:page` | ساخت/ویرایش صفحه |
 | `npm run new:post` | ساخت/ویرایش مقاله |
@@ -2276,6 +2278,7 @@ dist/
 | `npm run site:init` | راه‌اندازی سریع برند، لوگوی `--logo`، `--blueprint` صنعتی، اطلاعات `LocalBusiness`/`--geo`، پالت و ایمیل در `client/config.json` |
 | `npm run site:apply` | اعمال یک‌بارهٔ فایل مشخصات JSON روی سایت (`--spec=<file>`) |
 | `npm run site:reset` | بازنشانی لایهٔ مشتری (`--yes`، `--clean-starter` و `--clean-aistudio`) |
+| `npm run mode:client` / `mode:template` / `mode:status` | جابه‌جایی مستندات و مهارت‌ها بین حالت توسعهٔ تمپلیت و بستهٔ ساخت سایت مشتری (`/docs-client`) |
 | `npm run studio` | اجرای سرور مستقل رابط کاربری Dev Studio (در `dev` روی `/__studio/`) |
 | `npm run starter:seed` | تزریق یا پاک‌سازی (`--clean`) محتوای دمو + `--blueprint` از `starter-kit/` |
 | `npm run upstream:check` | بررسی قرارداد لایهٔ هسته و `client/` |

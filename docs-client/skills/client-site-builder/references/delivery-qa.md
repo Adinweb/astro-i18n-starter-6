@@ -45,5 +45,5 @@ npm run preflight:full     # preflight + Playwright CLS/WCAG QA + Lighthouse aud
 - Residual `starter-kit/` demo posts or placeholder brand name/author.
 - Missing `SITE_URL` in `.env` or `STAGING_NOINDEX=true` left enabled.
 - Unoptimized `public/uploads/*.png|jpg` images (prefer `.webp` or `src/assets/`).
-- Placeholder slugs (`-fa`, `-en`) or missing `description` / `imageAlt` on published entries.
+- Placeholder slugs (`-fa`, `-en`) or missing `description` on published entries.
 - Missing `client/messages/*.json` keys or `[TODO: ...]` untranslated strings.

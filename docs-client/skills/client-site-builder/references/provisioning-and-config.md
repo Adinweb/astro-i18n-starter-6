@@ -41,14 +41,14 @@ Declare simple links, multi-level dropdowns, and footer columns in `client/confi
         {
           "key": "company",
           "titles": { "en": "Company", "fa": "شرکت" },
-          "items": [{ "key": "about", "group": "about" }, { "key": "contact", "group": "contact" }]
+          "items": [{ "group": "about" }, { "group": "contact" }]
         }
       ]
     }
   }
 }
 ```
-- `ui.navigation` merges cleanly with `client/navigation.ts` (matching `group`/`key` overrides; new items append).
+- `ui.navigation` merges cleanly with `client/navigation.ts` (matching `group`/`key` overrides; new items append). For multi-level dropdown/list menus, define `ui.navigation.menus` and assign `ui.navigation.slots` (`header`, `drawer`, `footer`, `legal`).
 - `ui.ctaPage` hides automatically if that page group is not published.
 
 ## 3. Top Banner, Navbar & Quick Contact

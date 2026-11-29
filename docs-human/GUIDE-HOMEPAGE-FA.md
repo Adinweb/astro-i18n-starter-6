@@ -682,7 +682,7 @@ import * as m from '@/paraglide/messages';
 ```bash
 npm run upstream:check # بررسی جداسازی لایهٔ هسته و client/
 npm run lint           # messages + astro check + tsc (خطای تایپ/شمای محتوا اینجا گیر می‌افتد)
-npm test               # ۳۷ فایل تست واحد (۳۸۵ تست)
+npm test               # ۳۷ فایل تست واحد (۳۸۸ تست)
 npm run audit:i18n     # هم‌ترازی زبان‌ها، کلیدها، مسیرها، RTL
 npm run doctor:handoff # بررسی سلامت + دروازهٔ سخت‌گیرانهٔ پیش از تحویل مشتری
 npm run build          # Astro + Pagefind

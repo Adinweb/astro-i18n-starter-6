@@ -36,8 +36,15 @@ npm run site:init -- [--name="Acme Studio"] [--short-name="Acme"] [--desc="..."]
   ```bash
   npm run site:apply -- --spec=site-spec.json [--dry-run] [--skip-assets] [--json]
   ```
-  Validates and applies a complete JSON spec cleanly without modifying core `src/` or `app.config.json`:
-  - **Top-level spec keys**: `blueprint`, `site`, `brand` (copies local `logo`/`logoDark` to `public/brand/`), `business`, `social`, `analytics`, `cookies`, `api`, `redirects`, `ui` (`navigation`, `homeSections`, `topBanner`, `quickContact`, `navbar`, `motion`, `ctaPage`, `showLanguageSwitcher`, etc.), `content.types` (invokes `content:sync`), `messages`, `pages` (with `nav` merge + `sections`), `entries` (across built-in or custom collections), and `locale` (`defaultLocale`, `solo`). Automatically runs `i18n:sync-keys` + Paraglide compile and refreshes brand/cover assets (unless `--skip-assets`). Always preview with `--dry-run` first on complex specs.
+  Validates (`scripts/schemas/site-spec.schema.json`) and applies a complete JSON spec cleanly without modifying core `src/` or `app.config.json`:
+  - **Top-level spec keys**: `blueprint`, `site`, `brand` (copies local `logo.light`/`logo.dark` to `public/brand/`), `business`, `social`, `analytics`, `cookies`, `api`, `redirects`, `ui` (`navigation`, `homeSections`, `topBanner`, `quickContact`, `navbar`, `motion`, `ctaPage`, `showLanguageSwitcher`, etc.), `content.types` (invokes `content:sync`), `messages`, `pages` (with `nav` merge + `sections`), `entries` (across built-in or custom collections), and `locale` (`defaultLocale`, `solo`). Automatically runs `i18n:sync-keys` + Paraglide compile and refreshes brand/cover assets (unless `--skip-assets`). Always preview with `--dry-run` first on complex specs.
+* **Dual-Mode Documentation Switcher (`mode:client`, `mode:template`, `mode:status`)**:
+  ```bash
+  npm run mode:client -- [--dry-run] [--reset] [--yes]
+  npm run mode:template -- [--yes]
+  npm run mode:status
+  ```
+  Swaps root `AGENTS.md`, `docs/`, and `.agents/skills/` cleanly between `template-dev` mode and the lean client-build kit under `docs-client/` (`--reset` also triggers `site:reset -- --clean-starter`; `--no-backup` omits `.template-docs-backup/`). Always restore `template-dev` before upstream template commits.
 * **Resetting a workspace between client projects (`site:reset`)**:
   ```bash
   npm run site:reset -- --yes [--clean-starter] [--clean-aistudio]
@@ -46,11 +53,11 @@ npm run site:init -- [--name="Acme Studio"] [--short-name="Acme"] [--desc="..."]
 
 * **One-Step Client Project Bootstrap (`client:bootstrap`)**:
   ```bash
-  npm run client:bootstrap -- [--reset] [--seed=all|clean|pages] [--name="Acme Studio"] [--blueprint=corporate|agency|...] \
+  npm run client:bootstrap -- [--reset] [--seed=all|clean|pages] [--client-docs] [--name="Acme Studio"] [--blueprint=corporate|agency|...] \
     [--business-type=LocalBusiness] [--phone="..."] [--city="..."] [--geo=<lat,lng>] \
     [--logo=logo.svg] [--from-logo=logo.svg] [--site-url=https://acme.com] [--contact-url=...] [--turnstile-key=...] [--handoff] [--yes]
   ```
-  Orchestrates workspace reset/seeding, `site:init` (passing through branding, blueprint, social, and `business`/`--geo` flags), `.env` updates (`SITE_URL`, `PUBLIC_API_BASE_URL`, `PUBLIC_CONTACT_API_URL`, `PUBLIC_NEWSLETTER_API_URL`, `PUBLIC_TURNSTILE_SITE_KEY`, `PUBLIC_WEB3FORMS_KEY`), logo-derived favicon/PWA icon generation, and `doctor` / `doctor --handoff` in one command.
+  Orchestrates workspace reset/seeding, optional `--client-docs` mode switch, `site:init` (passing through branding, blueprint, social, and `business`/`--geo` flags), `.env` updates (`SITE_URL`, `PUBLIC_API_BASE_URL`, `PUBLIC_CONTACT_API_URL`, `PUBLIC_NEWSLETTER_API_URL`, `PUBLIC_TURNSTILE_SITE_KEY`, `PUBLIC_WEB3FORMS_KEY`), logo-derived favicon/PWA icon generation, and `doctor` / `doctor --handoff` in one command.
 
 ### 2.1 Static Pages (`new:page`)
 ```bash
@@ -176,9 +183,9 @@ npm run i18n:sync-keys [-- --dry-run] [--json] [--quiet]
 
 ### 5.3b Generating Component Props Catalog (`blocks:catalog`)
 ```bash
-npm run blocks:catalog [-- --check] [--json] [--quiet]
+npm run blocks:catalog [-- --check] [--core-only] [--client-only] [--json] [--quiet]
 ```
-Parses TypeScript `interface Props` and defaults across `src/components/*.astro` and `src/components/ui/*.astro` to emit `< 5 KB` `docs/BLOCKS-API.md`.
+Parses TypeScript `interface Props` and defaults across `src/components/*.astro` and `src/components/ui/*.astro` to emit `< 5 KB` `docs/BLOCKS-API.md` (in `template-dev` mode) and full YAML-example `docs-client/BLOCKS-REFERENCE.md` (plus `docs/BLOCKS-REFERENCE.md` in `client` mode).
 
 ### 5.4 Regenerating Brand Artwork & Logo-Derived Icon Suite (`assets:generate`)
 ```bash

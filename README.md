@@ -254,7 +254,8 @@ All automation scripts run from the terminal using `npm run <command>` (or `pnpm
 | `npm run site:apply` | One-shot declarative provisioning from a JSON site spec (`--dry-run`, `--skip-assets`, `--json`) | `npm run site:apply -- --spec=site-spec.json` |
 | `npm run client:bootstrap` | One-step reset/seed + `site:init` + `.env` + logo asset suite + `doctor` wizard | `npm run client:bootstrap -- --blueprint=agency --logo=logo.svg --site-url=https://client.com --yes` |
 | `npm run site:init` | Interactive/headless branding, `--blueprint` (`corporate`/`agency`/`portfolio`/`medical`/`catalog`/`legal`), `--business-type`/`--geo` Local SEO flags, `--logo`, palette, fonts & OG wizard | `npm run site:init -- --name="Acme" --blueprint=agency --logo=logo.svg --yes` |
-| `npm run blocks:catalog` | Generates `< 5 KB` `docs/BLOCKS-API.md` component Props catalog (`--check`, `--json`) | `npm run blocks:catalog` |
+| `npm run blocks:catalog` | Generates `< 5 KB` `docs/BLOCKS-API.md` & `docs-client/BLOCKS-REFERENCE.md` component catalogs (`--check`, `--json`) | `npm run blocks:catalog` |
+| `npm run mode:client` / `mode:template` / `mode:status` | Switches root `AGENTS.md`, `docs/`, and `.agents/skills/` between template-dev and `/docs-client` | `npm run mode:client -- --dry-run` |
 | `npm run i18n:sync-keys` | Fills missing keys in `client/messages/*.json` (`--dry-run`, `--json`) and compiles Paraglide | `npm run i18n:sync-keys` |
 | `npm run check:quick` | Fast dev check: `messages:compile` + `tsc --noEmit` + Vitest (`--no-isolate`) | `npm run check:quick` |
 | `npm run site:reset` | Resets `client/config.json` & `client/cms.json` cleanly between projects (`--clean-starter`, `--clean-aistudio`) | `npm run site:reset -- --yes` |
@@ -496,7 +497,7 @@ npm run upstream:check
 # 2. TypeScript Strict Check
 npm run lint
 
-# 3. Vitest Unit & .astro Container Tests (37 files, 385 tests: paths, ICU, routes, declarative collection schemas/filters, redirects, cookies, blocks, theme, schema, SEO/robots, OG, API/conversions, Navbar, ChronoTrig, TopLoadingBar, Studio API/UI, CLI/QA helpers, and AstroContainer .astro rendering)
+# 3. Vitest Unit & .astro Container Tests (37 files, 388 tests: paths, ICU, routes, declarative collection schemas/filters, redirects, cookies, blocks, theme, schema, SEO/robots, OG, API/conversions, Navbar, ChronoTrig, TopLoadingBar, Studio API/UI, CLI/QA helpers, and AstroContainer .astro rendering)
 npm test
 
 # 4. i18n Parity, Placeholder, Content & Route Audit
