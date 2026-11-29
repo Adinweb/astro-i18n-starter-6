@@ -76,7 +76,7 @@
 | **SEO شرکتی، `/llms.txt` و ریدایرکت** | canonical، hreflang + `x-default`، کارت PNG برنددار زمان بیلد (`/og/[...slug].png.ts`) با شکل‌دهی صحیح حروف RTL، `/llms.txt` برای خزنده‌های هوش مصنوعی، اسکیماهای JSON-LD، ریدایرکت‌های دقیق و Wildcard (`/*` → `:splat` در `dist/_redirects` و `deploy/`) |
 | **۴۰۴** | صفحهٔ locale-aware با تشخیص زبان از پیشوند URL و لینک بازگشت به نسخهٔ زبان پیش‌فرض |
 | **CLI** | ۴۹ فرمان npm و ۳۸ اسکریپت CLI (+ ۳۹ ماژول کمکی در `scripts/lib/` و `scripts/lib/studio/`) برای راه‌اندازی یک‌مرحله‌ای و اعلان‌محور (`client:bootstrap`, `site:init`, `site:apply`, `site:reset`)، استودیوی بصری (`studio`)، تولید کاتالوگ بلوک‌ها (`blocks:catalog`)، گزارش آمادهٔ تحویل پروژه (`handoff:report`)، همگام‌سازی کلیدهای ترجمه (`i18n:sync-keys`)، ساخت/حذف صفحه و مقاله، مدیریت انواع محتوا، تزریق/پاک‌سازی دمو (`starter:seed`)، کنترل معماری (`upstream:check`)، بررسی سلامت (`doctor` / `doctor:handoff`)، خزش لینک و ریدایرکت (`link:check`)، QA مرورگر (`qa:browser`, `qa:lighthouse`) و `preflight` |
-| **کیفیت و استقرار** | TypeScript strict، `astro check`، تست‌های واحد Vitest و تست مستقیم کامپوننت‌های `.astro` با `AstroContainer`، تست سرتاسری CLI، ممیزی i18n شش‌مرحله‌ای، تست دود روی `dist/`، تست رگرسیون مرورگر Playwright (CLS، بودجهٔ JS، `@axe-core`) و ممیزی Lighthouse (`qa:lighthouse`)، Knip و الگوهای `public/_headers`, `docs/deploy/nginx.conf`, `telegram-worker.js`, `contact-handler.php` |
+| **کیفیت و استقرار** | TypeScript strict، `astro check`، تست‌های واحد Vitest و تست مستقیم کامپوننت‌های `.astro` با `AstroContainer`، تست سرتاسری CLI، ممیزی i18n شش‌مرحله‌ای، تست دود روی `dist/`، تست رگرسیون مرورگر Playwright (CLS، بودجهٔ JS، `@axe-core`) و ممیزی Lighthouse (`qa:lighthouse`)، Knip و فایل‌های امنیتی و کش `public/_headers` + خروجی خودکار `deploy/` (`nginx-headers.conf`, `.htaccess-headers`, `nginx-redirects.conf`, `.htaccess-redirects`) |
 | **کارایی** | خروجی کاملاً استاتیک، تصاویر WebP با `srcset` و `loading="lazy"` زیر خط دید، فونت‌های variable خودمیزبان، `transition:persist`، `compressHTML` |
 | **حرکت و اسکرول** | اسکرول نرم با **Lenis** (`setExternalScroll` + `sync`) + موتور **ChronoTrig v6.2.0** (`data-trig` + `data-trig-once="true"`) بدون خواندن چیدمان در فریم اسکرول، پشتیبانی خودکار RTL (`data-trig-direction="start"`/`"end"`)، پلکانی‌سازی گروهی (`data-trig-stagger`) و بهینه‌سازی خودکار GPU با `IntersectionObserver` |
 | **دسترس‌پذیری** | لینک پرش به محتوا، `aria-current`، `aria-live`، نشانگر فوکوس، `<dialog>` بومی، پشتیبانی یکپارچه از `prefers-reduced-motion` سیستم و کلید `data-motion` روی `<html>` |
@@ -251,7 +251,9 @@ SITE_URL=https://example.com npm run build
 ├── .github/workflows/ci.yml # CI: audit → lint → test → audit:i18n → upstream:check → doctor → build → smoke → link:check → qa:browser → qa:lighthouse → knip → verify:cli
 ├── .agents/skills/         # مهارت عملیاتی برای عامل‌های AI
 │   └── astro-i18n-starter/  # SKILL.md + references/
-├── docs/                    # GUIDE-FA.md، GUIDE-HOMEPAGE-FA.md، CONTENT-TYPES-FA.md، PLAYBOOKS.md، deploy/ (nginx.conf, telegram-worker.js, contact-handler.php)
+├── docs/                    # مستندات مخصوص ایجنت هوش مصنوعی (`BLOCKS-API.md`, `PLAYBOOKS.md`)
+├── docs-client/             # بستهٔ سوئیچ‌شوندهٔ ساخت سایت مشتری (`npm run mode:client`)
+├── docs-human/              # مستندات راهنمای انسان و تاریخچهٔ پروژه (`GUIDE-FA.md`, `GUIDE-HOMEPAGE-FA.md`, `CONTENT-TYPES-FA.md`, `STUDIO-GUIDE-FA.md`, `ChronoTrig-GUIDE.en.md`, `TEMPLATE-AUDIT-FA.md`, `PRD.md`, `SPIKE_RESULTS.md`)
 └── src/
     ├── assets/hero/hero-0.jpg  # عکس مشترک هیرو (پس‌زمینهٔ پیش‌فرض)
     ├── components/          # کامپوننت‌های هسته (`SectionComposer`, `CollectionBrowser`, `NavMenu`, `SiteTopBanner`, `QuickContactWidget`, `AnalyticsScripts`, `DevThemePreview` فقط در DEV، `TopLoadingBar`)، ۳۵ پریمیتیو ui/
@@ -500,7 +502,7 @@ SITE_URL=https://example.com npm run build
 | `blog` | پرچم‌های بولین نمایش (`showReadingTime`, `showTableOfContents`, `showRelatedPosts`) |
 | `cookies` | تنظیمات رضایت کوکی (`enabled`, `consentVersion`, `storageKey`, `expirationDays`) |
 | `social` | آدرس‌های اختیاری شبکه‌های اجتماعی: `github`, `twitter`, `linkedin`, `instagram`, `telegram` (در فوتر و `sameAs` اسکیما) |
-| `api` | تنظیمات فرم بدون سرور (`provider`: `custom` \| `web3forms` \| `formspree` \| `basin` \| `webhook`, `accessKey` / `PUBLIC_WEB3FORMS_KEY`, `turnstileSiteKey` / `PUBLIC_TURNSTILE_SITE_KEY`, `baseUrl`, `timeoutMs`, `endpoints.contact`, `endpoints.newsletter`, `redirects.contact` / `redirects.newsletter`, `topics`) — همراه با الگوهای آمادهٔ `docs/deploy/telegram-worker.js` (Cloudflare Worker) و `docs/deploy/contact-handler.php` (هاست PHP/cPanel) و بازنویسی با متغیرهای `PUBLIC_*` |
+| `api` | تنظیمات فرم بدون سرور (`provider`: `custom` \| `web3forms` \| `formspree` \| `basin` \| `webhook`, `accessKey` / `PUBLIC_WEB3FORMS_KEY`, `turnstileSiteKey` / `PUBLIC_TURNSTILE_SITE_KEY`, `baseUrl`, `timeoutMs`, `endpoints.contact`, `endpoints.newsletter`, `redirects.contact` / `redirects.newsletter`, `topics`) همراه با بازنویسی توسط متغیرهای `PUBLIC_*` |
 | `server.port` | عدد صحیح بین ۱ و ۶۵۵۳۵ |
 | `server.host` | رشتهٔ غیرخالی (`0.0.0.0`) |
 
@@ -1894,7 +1896,7 @@ getReadingTime(body);   // ≈ ۲۰۰ کلمه بر دقیقه، حداقل ۱
 
 ### فرم تماس و خبرنامه (آداپتورهای بدون سرور و Turnstile)
 این استارتر **۱۰۰٪ استاتیک (SSG)** است و هیچ سرور بک‌اند داخلی ندارد. برای فرم تماس (`src/components/ContactForm.astro`) و بنر اشتراک خبرنامه (`src/components/NewsletterBanner.astro`)، داده‌ها مستقیماً از مرورگر از طریق آداپتور نوع‌امن `src/libs/api/client.ts` (`submitContactInquiry` / `submitNewsletterSubscription` و کمکی‌های `resolveFormEndpoint` / `resolveApiEndpoint` / `validateContactPayload` / `validateNewsletterPayload`) با محافظت تایم‌اوت (`AbortController`)، فیلتر ضداسپم Honeypot و پشتیبانی اختیاری از **Cloudflare Turnstile** (`turnstileSiteKey` / `PUBLIC_TURNSTILE_SITE_KEY`) ارسال می‌شوند:
-- **ارائه‌دهندگان آماده (`api.provider`)**: `custom`، `web3forms` (با `accessKey` / `PUBLIC_WEB3FORMS_KEY` به‌طور خودکار به `https://api.web3forms.com/submit` وصل می‌شود)، `formspree`، `basin` و `webhook` (مانند n8n / Make؛ الگوهای آمادهٔ ارسال به تلگرام و ایمیل در `docs/deploy/telegram-worker.js` و `docs/deploy/contact-handler.php`).
+- **ارائه‌دهندگان آماده (`api.provider`)**: `custom`، `web3forms` (با `accessKey` / `PUBLIC_WEB3FORMS_KEY` به‌طور خودکار به `https://api.web3forms.com/submit` وصل می‌شود)، `formspree`، `basin` و `webhook` (مانند n8n / Make یا Worker شخصی).
 - **آنالیتیکس و Google Consent Mode v2 (`AnalyticsScripts.astro`)**: با پر کردن `analytics.ga4Id`، `analytics.gtmId`، `analytics.clarityId` یا Plausible/Umami، اسکریپت‌ها به‌طور امن در `BaseLayout.astro` رندر می‌شوند و با `requireConsent: true` (پیش‌فرض) همراه با `CookieConsent.astro` وضعیت `analytics_storage`/`ad_storage` را به‌روز می‌کنند (و در صورت تنظیم `requireConsent: false` یا حالت بدون کوکی `allowCookielessWithoutBanner`، بدون انتظار برای بنر کوکی نیز بارگذاری و ردیابی می‌شوند؛ `npm run doctor` نبودن بنر کوکی هنگام فعال‌بودن رضایت اجباری را گزارش می‌دهد).
 - نشانی API و ریدایرکت پس از ارسال را در متغیرهای محیطی `PUBLIC_CONTACT_API_URL`، `PUBLIC_NEWSLETTER_API_URL` (یا `PUBLIC_API_BASE_URL`) و یا در بخش `api` فایل `client/config.json` (`provider`, `accessKey`, `turnstileSiteKey`, `endpoints.contact`, `endpoints.newsletter`, `redirects.{contact,newsletter}`, `topics`) یا پراپ `redirectTo` روی فرم تنظیم کنید. ارسال موفق غیرهانی‌پات رویداد DOM (`astro-starter:contact-success` / `astro-starter:newsletter-success`) و رویداد تبدیل آنالیتیکس (`gtag`، `dataLayer`، `plausible`، `umami` در صورت رضایت یا حالت بدون کوکی) را نیز شلیک می‌کند.
 - **بخش تماس کامل (`ContactSplitSection.astro`)**: با پر کردن `business` در `client/config.json`، دکمه‌های اقدام سریع (تلفن، واتساپ، تلگرام) و باکس نقشهٔ تنبل (Click-to-Load با پشتیبانی از `mapEmbedUrl` یا مختصات `geo`) در کنار فرم تماس فعال می‌شوند.
@@ -2160,7 +2162,7 @@ dist/
 └── _astro/             # JS/CSS/فونت/تصویرهای بهینه‌شده
 ```
 
-> میزبان باید `/about/` را از `/about/index.html` سرو کند (`public/_headers` قوانین کش و امنیت Cloudflare Pages/Netlify و `dist/_redirects` ریدایرکت‌ها را آماده می‌کند). برای **Nginx** فایل مرجع `docs/deploy/nginx.conf` (همراه با راهنمای `include` برای فایل بیرون از وب‌روت `deploy/nginx-redirects.conf`) و برای آپاچی `deploy/.htaccess-redirects` آماده است؛ همچنین الگوهای آمادهٔ `docs/deploy/telegram-worker.js` و `docs/deploy/contact-handler.php` برای دریافت امن فرم‌ها (با CORS محدود، Turnstile و ارسال تلگرام/ایمیل) و `npm run handoff:report` برای تهیهٔ گزارش تحویل نهایی (`HANDOFF-REPORT.md`) در اختیار شماست.
+> میزبان باید `/about/` را از `/about/index.html` سرو کند (`public/_headers` قوانین کش و امنیت Cloudflare Pages/Netlify و `dist/_redirects` ریدایرکت‌ها را آماده می‌کند). برای **Nginx** فایل‌های تولیدشدهٔ `deploy/nginx-headers.conf` و `deploy/nginx-redirects.conf` و برای **Apache / LiteSpeed** فایل‌های `deploy/.htaccess-headers` و `deploy/.htaccess-redirects` آماده هستند؛ همچنین `npm run handoff:report` برای تهیهٔ گزارش تحویل نهایی (`HANDOFF-REPORT.md`) در اختیار شماست.
 
 ### ۵. نکات
 
@@ -2204,12 +2206,16 @@ dist/
 
 | سند | نقش |
 | --- | --- |
-| `docs/GUIDE-FA.md` | همین راهنما — مرجع کامل کاربر (فارسی) |
+| `docs-human/GUIDE-FA.md` | همین راهنما — مرجع کامل کاربر (فارسی) |
+| `docs-human/GUIDE-HOMEPAGE-FA.md` | راهنمای گام‌به‌گام صفحهٔ اصلی مشتری (فارسی) |
+| `docs-human/CONTENT-TYPES-FA.md` | راهنمای انواع محتوای اعلان‌محور (فارسی) |
+| `docs-human/STUDIO-GUIDE-FA.md` | راهنمای کامل پنل بصری Dev Studio (فارسی) |
 | `README.md` | نمای کلی، نصب سریع و راهنمای عملیاتی (انگلیسی) |
-| `AGENTS.md` | قواعد قراردادی و پلی‌بوک‌ها برای عامل‌های AI (انگلیسی) |
-| `docs/PRD.md` | پرامپت مادر: اهداف، معماری و تعریف «انجام‌شده» (انگلیسی) |
-| `docs/PLAYBOOKS.md` | پلی‌بوک‌های گام‌به‌گام برای تغییرات پرتکرار (انگلیسی) |
-| `docs/SPIKE_RESULTS.md` | نتیجهٔ تحقیق/نمونه‌سازی ابزارها (انگلیسی) |
+| `AGENTS.md` | قواعد قراردادی برای عامل‌های AI در توسعهٔ استارتر (انگلیسی) |
+| `docs/BLOCKS-API.md` | مرجع فشردهٔ (`< 5 KB`) پراپ‌های کامپوننت‌ها برای ایجنت |
+| `docs/PLAYBOOKS.md` | پلی‌بوک‌های گام‌به‌گام و نقشهٔ معماری برای ایجنت (انگلیسی) |
+| `docs-client/` | بستهٔ بهینهٔ ساخت سایت مشتری (`npm run mode:client`) |
+| `docs-human/PRD.md` و `SPIKE_RESULTS.md` | مستندات تاریخی طراحی اولیه (انگلیسی) |
 | `.agents/skills/astro-i18n-starter/SKILL.md` | مهارت عملیاتی برای عامل‌های AI |
 
 

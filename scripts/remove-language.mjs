@@ -40,7 +40,7 @@ if (langCode === baseLocale) {
   console.error(
     `   To remove "${langCode}", first swap the default locale with: npm run i18n:set-default -- <other-locale>`
   );
-  console.error('   See docs/PLAYBOOKS.md Playbook 1 for more details.');
+  console.error('   See docs/PLAYBOOKS.md (or docs/GUIDE-FA.md in client mode) for details.');
   process.exit(1);
 }
 

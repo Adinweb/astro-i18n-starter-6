@@ -8,7 +8,7 @@ Designed for high performance, strict type safety, zero route collisions, and ef
 
 ## ✨ Features
 
-* **Static-First Performance (Pure SSG, Zero Backend) & Serverless Form Adapters**: 100% static HTML & JSON generation with no server runtime required. Interactive forms (`ContactForm.astro` and `NewsletterBanner.astro`) post directly from the client via `src/libs/api/client.ts` with built-in support for `custom`, `web3forms`, `formspree`, `basin`, and `webhook` providers, Cloudflare Turnstile (`turnstileSiteKey` / `PUBLIC_TURNSTILE_SITE_KEY`, with ready-to-deploy Turnstile receivers in `docs/deploy/telegram-worker.js` and `docs/deploy/contact-handler.php`), honeypot spam protection, safe post-submit `redirectTo` (`api.redirects`), and consent-gated conversion events (`astro-starter:contact-success` / `astro-starter:newsletter-success` + `gtag`/`dataLayer`/`plausible`/`umami`) — alongside built-in TDDDG § 25 / GDPR cookie & script consent (`CookieConsent.astro`) and privacy-first analytics (`AnalyticsScripts.astro`: GA4, GTM, Plausible, Umami, Clarity, Consent Mode v2).
+* **Static-First Performance (Pure SSG, Zero Backend) & Serverless Form Adapters**: 100% static HTML & JSON generation with no server runtime required. Interactive forms (`ContactForm.astro` and `NewsletterBanner.astro`) post directly from the client via `src/libs/api/client.ts` with built-in support for `custom`, `web3forms`, `formspree`, `basin`, and `webhook` providers, Cloudflare Turnstile (`turnstileSiteKey` / `PUBLIC_TURNSTILE_SITE_KEY`), honeypot spam protection, safe post-submit `redirectTo` (`api.redirects`), and consent-gated conversion events (`astro-starter:contact-success` / `astro-starter:newsletter-success` + `gtag`/`dataLayer`/`plausible`/`umami`) — alongside built-in TDDDG § 25 / GDPR cookie & script consent (`CookieConsent.astro`) and privacy-first analytics (`AnalyticsScripts.astro`: GA4, GTM, Plausible, Umami, Clarity, Consent Mode v2).
 * **Native RTL & LTR Support**: Ships out of the box with **English (`en`)** and **Persian / Farsi (`fa`)** active, plus pre-wired font/formatting rules and one-command CLI scaffolding (`npm run i18n:add-lang`) for **Arabic (`ar`)**, **German (`de`)**, **French (`fr`)**, and any other RTL/LTR language.
 * **CSS Logical Properties & Standard `1280px` Container**: Built with Tailwind CSS v4 using semantic tokens (`bg-surface`, `text-fg`, `border-border`), a unified `.layout-container` (`max-w-7xl` / `1280px`), and logical properties (`ms-*`, `me-*`, `ps-*`, `pe-*`, `start-*`, `end-*`).
 * **Clean Prefix-less Default Locale & Easy Single-Language Option**: The default language has clean root URLs (`/`, `/about/`, `/blog/first-post/`), while other languages receive prefixes (`/fa/`, `/fa/درباره-ما/`, `/ar/من-نحن/`). For single-language client projects, simply set `ui.showLanguageSwitcher: false` in `client/config.json` (plus `npm run i18n:set-default <locale>` if needed) without modifying core files—or optionally run `npm run i18n:solo <locale>` to prune alternate routes and archive inactive files.
@@ -29,7 +29,7 @@ Designed for high performance, strict type safety, zero route collisions, and ef
 * **Accessible & Reduced-Motion Aware**: Native `<dialog>` search (`⌘K`, `↑`/`↓`/`Enter`), two-tab mobile slide-over drawer, single `<h1>` per page, skip link, visible focus rings, automated `@axe-core/playwright` WCAG 2A/2AA audits, and unified OS `prefers-reduced-motion` + `data-motion` support across CSS reveals, Lenis smooth scrolling, and cookie banners.
 * **ChronoTrig v6.2.0 Scroll Reveals & Smooth Scroll**: Zero-read GPU entrance animations (`data-trig` + `data-trig-once="true"` scoped under `<html class="js">`, `56px` travel / `1.6s` default curve, never `display: none`), modern reveal presets (`.fadeInUpSm`, `.blurIn`, `.clipUp`, `.trig-delay-*`), RTL-mirrored logical directions (`data-trig-direction="start"` / `"end"`), harmonic stagger modes (`linear`, `wave`, `center`, `reverse`), pinned sections (`[data-trig-pin]`), multi-step timelines (`[data-trig-timeline]`), `IntersectionObserver`-gated parallax/marquee/progress motion, and accessible **Lenis** smooth scrolling (`setExternalScroll` + `sync()`).
 * **Flexible Page Canvas & Atmospheric Blog Heroes**: Static `pages` schema defaults to `hero: 'none'` and `container: 'canvas'` for complete design freedom (`<PageSection>`, `hero: 'minimal' | 'default'`, `container: 'contained' | 'prose'`, `flushTop`, or bespoke Astro templates via `template: '<name>'` in `client/templates/index.ts`), while `blog` posts share a full-bleed defocused `PageHero.astro` backdrop shaped by vertical scrims that read identically in LTR and RTL.
-* **Optimized Image Pipeline & Production Caching**: Every picture is served through Astro's image pipeline (WebP output, responsive `srcset`/`sizes`), plus link hover prefetch (`astro.config.mjs`), Cloudflare/Netlify security & cache rules (`public/_headers`), and Nginx reference configuration (`docs/deploy/nginx.conf`).
+* **Optimized Image Pipeline & Production Caching**: Every picture is served through Astro's image pipeline (WebP output, responsive `srcset`/`sizes`), plus link hover prefetch (`astro.config.mjs`), Cloudflare/Netlify security & cache rules (`public/_headers`), and auto-generated Nginx & Apache header/redirect snippets (`deploy/nginx-headers.conf`, `deploy/.htaccess-headers`, `deploy/nginx-redirects.conf`, `deploy/.htaccess-redirects`).
 * **Frosted-Glass Design System**: The header, its icon controls, buttons (`Button.astro`), and chips are defined once in `src/styles/global.css` alongside an AA-contrast OKLCH semantic palette (`primary`, `secondary`, `accent`, `neutral`, `info`, `success`, `warning`, `error`), extensible in `client/styles.css`.
 * **Raster Brand Assets & Logo-Derived Icon Suite**: `scripts/generate-assets.mjs` deterministically produces the app icons, `favicon.ico`/`favicon.svg`, `og-default.png`, and all hero/cover artwork (and derives full icon/PWA/favicon/OG packages straight from `--from-logo` / `brand.logo.light` via `sharp`).
 * **Inline Tabler Icons**: 69 core semantic icons rendered via `<Icon name="..." />` from `@tabler/icons-astro` (plus custom client icons via `client/icons.ts` + `client/ClientIcons.astro`), imported per icon so builds stay lean — no sprite request and no inline SVG duplication.
@@ -107,12 +107,10 @@ This merges and compiles Paraglide messages, runs `audit:i18n`, builds all stati
 │   ├── CollectionHooks.astro  # Custom `before-content`, `after-content`, `after-entry`, `sidebar`, `before-index`, `after-index` hooks
 │   ├── styles.css             # Client CSS overrides, custom classes & commercial Persian @font-face slots
 │   └── templates/index.ts     # Custom .astro page templates registered for PageView & Collection views
-├── deploy/                    # Build-generated server redirect rules (nginx-redirects.conf, .htaccess-redirects)
-├── docs/deploy/
-│   ├── nginx.conf             # Production Nginx caching, gzip & localized 404 reference config
-│   ├── telegram-worker.js     # Cloudflare Worker Turnstile verifier & Telegram relay receiver
-│   ├── contact-handler.php    # PHP 8+ cPanel/DirectAdmin Turnstile verifier & UTF-8 mail/Telegram receiver
-│   └── README.md              # Step-by-step hosting & form endpoint deployment guide
+├── deploy/                    # Build-generated server header & redirect snippets (`nginx-headers.conf`, `.htaccess-headers`, `nginx-redirects.conf`, `.htaccess-redirects`)
+├── docs/                      # Agent-only reference & playbooks (`BLOCKS-API.md`, `PLAYBOOKS.md`; swapped in `mode:client`)
+├── docs-client/               # Swappable client-build kit (`AGENTS.md`, `BLOCKS-REFERENCE.md`, `GUIDE-FA.md`, `skills/client-site-builder/`)
+├── docs-human/                # Human guides & historical project docs (`GUIDE-FA.md`, `GUIDE-HOMEPAGE-FA.md`, `CONTENT-TYPES-FA.md`, `STUDIO-GUIDE-FA.md`, `ChronoTrig-GUIDE.en.md`, `TEMPLATE-AUDIT-FA.md`, `PRD.md`, `SPIKE_RESULTS.md`)
 ├── messages/core/             # Upstream core UI dictionaries (en.json, fa.json)
 ├── starter-kit/               # Optional demo pages, blog posts, projects, assets & nav (`npm run starter:seed`)
 ├── public/                    # Static assets (_headers, brand/, favicons, browser icons, chronotrig.min.js)
@@ -542,17 +540,20 @@ The same pipeline runs on every push and pull request in [`.github/workflows/ci.
 
 ## 📚 Documentation
 
-| Document | Language | Contents |
+| Document | Audience | Contents |
 | --- | --- | --- |
-| [docs/GUIDE-FA.md](docs/GUIDE-FA.md) | فارسی | راهنمای جامع کاربر: همهٔ ویژگی‌ها با مثال (نصب، محتوا، CLI، RTL، وبلاگ، SEO، استقرار) |
-| [docs/GUIDE-HOMEPAGE-FA.md](docs/GUIDE-HOMEPAGE-FA.md) | فارسی | راهنمای گام‌به‌گام ساخت صفحهٔ اصلی سفارشی برای پروژهٔ مشتری (سه مسیر، بلوک‌های آماده، چک‌لیست تحویل) |
-| [docs/CONTENT-TYPES-FA.md](docs/CONTENT-TYPES-FA.md) | فارسی | انواع محتوا: رجیستری، فعال/غیرفعال کردن، افزودن مجموعهٔ جدید و دستورهای content/doctor/link |
-| [README.md](README.md) | English | Feature overview, quick start, and operational guide |
-| [AGENTS.md](AGENTS.md) | English | Lightweight (`< 12 KB`) contract rules & fast-path workflow for AI coding agents |
-| [docs/BLOCKS-API.md](docs/BLOCKS-API.md) | English | Auto-generated (`< 5 KB`) reference of component Props & defaults (`npm run blocks:catalog`) |
-| [docs/PRD.md](docs/PRD.md) | English | Master build prompt: goals, architecture, and definition of done |
-| [docs/PLAYBOOKS.md](docs/PLAYBOOKS.md) | English | Full directory map and step-by-step playbooks for common changes |
-| [.agents/skills/astro-i18n-starter/references/scroll-and-motion.md](.agents/skills/astro-i18n-starter/references/scroll-and-motion.md) | English | Deep-dive reference on `data-trig`, `data-trig-stagger`, replaying filtered grids, and Lenis |
+| [docs-human/GUIDE-FA.md](docs-human/GUIDE-FA.md) | Human (فارسی) | راهنمای جامع کاربر: همهٔ ویژگی‌ها با مثال (نصب، محتوا، CLI، RTL، وبلاگ، SEO، استقرار) |
+| [docs-human/GUIDE-HOMEPAGE-FA.md](docs-human/GUIDE-HOMEPAGE-FA.md) | Human (فارسی) | راهنمای گام‌به‌گام ساخت صفحهٔ اصلی سفارشی برای پروژهٔ مشتری (سه مسیر، بلوک‌های آماده، چک‌لیست تحویل) |
+| [docs-human/CONTENT-TYPES-FA.md](docs-human/CONTENT-TYPES-FA.md) | Human (فارسی) | انواع محتوا: رجیستری، فعال/غیرفعال کردن، افزودن مجموعهٔ جدید و دستورهای content/doctor/link |
+| [docs-human/STUDIO-GUIDE-FA.md](docs-human/STUDIO-GUIDE-FA.md) | Human (فارسی) | راهنمای جامع کار با Dev Studio (`/__studio/`) |
+| [docs-human/ChronoTrig-GUIDE.en.md](docs-human/ChronoTrig-GUIDE.en.md) | Human (English) | Complete ChronoTrig v6.2.0 guide & practical recipes |
+| [docs-human/PRD.md](docs-human/PRD.md) | Human (English) | Historical v5.0 baseline build spec & architecture goals |
+| [README.md](README.md) | Human (English) | Feature overview, quick start, and operational guide |
+| [AGENTS.md](AGENTS.md) | AI Agent (English) | Lightweight (`< 10 KB`) contract rules & fast-path workflow for template development |
+| [docs/BLOCKS-API.md](docs/BLOCKS-API.md) | AI Agent (English) | Auto-generated (`< 5 KB`) reference of component Props & defaults (`npm run blocks:catalog`) |
+| [docs/PLAYBOOKS.md](docs/PLAYBOOKS.md) | AI Agent (English) | Full directory map and step-by-step playbooks for template maintenance |
+| [docs-client/](docs-client/) | Client Projects | Swappable client-site-building kit (`AGENTS.md`, `BLOCKS-REFERENCE.md`, `GUIDE-FA.md`, `skills/client-site-builder/`) via `npm run mode:client` |
+| [.agents/skills/astro-i18n-starter/references/scroll-and-motion.md](.agents/skills/astro-i18n-starter/references/scroll-and-motion.md) | AI Agent (English) | Deep-dive reference on `data-trig`, `data-trig-stagger`, replaying filtered grids, and Lenis |
 
 ---
 

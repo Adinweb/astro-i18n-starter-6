@@ -719,7 +719,7 @@ npm run verify:cli     # تست سرتاسری گردش‌کارهای CLI در 
 | تنظیم کوکی و رضایت | `cookies` در `client/config.json` / `app.config.json` | انطباق GDPR/TDDDG |
 | فرم تماس و خبرنامه | `api.provider` (`web3forms`/`formspree`/`basin`/`webhook`/`custom`)، `turnstileSiteKey` یا متغیرهای `PUBLIC_*` | اتصال به سرویس بدون سرور/CRM + ضداسپم |
 | صفحات حقوقی | `privacy`، `terms` در `client/navigation.ts` | الزام قانونی |
-| ویرایش محتوا و هدرهای استقرار | `.pages.yml` + `public/_headers` + `docs/deploy/nginx.conf` | پنل گیت Pages CMS و کش/امنیت پروداکشن |
+| ویرایش محتوا و هدرهای استقرار | `.pages.yml` + `public/_headers` + خروجی `deploy/` | پنل گیت Pages CMS و کش/امنیت پروداکشن |
 | پاک‌سازی محتوای دمو (در صورت seed) | `npm run starter:seed -- --clean --yes` یا `remove:page`/`remove:post` | جلوگیری از محتوای گمراه‌کننده |
 | بازبینی لایسنس | `LICENSE` | حقوق استفاده برای مشتری |
 

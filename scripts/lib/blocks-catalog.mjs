@@ -414,7 +414,10 @@ function unwrapTypeNode(node) {
   }
   if (ts.isUnionTypeNode(node)) {
     const nonNull = node.types.filter(
-      (t) => t.kind !== ts.SyntaxKind.NullKeyword && t.kind !== ts.SyntaxKind.UndefinedKeyword
+      (t) =>
+        t.kind !== ts.SyntaxKind.NullKeyword &&
+        t.kind !== ts.SyntaxKind.UndefinedKeyword &&
+        !(ts.isLiteralTypeNode(t) && t.literal.kind === ts.SyntaxKind.NullKeyword)
     );
     if (nonNull.length === 1) return unwrapTypeNode(nonNull[0]);
   }
@@ -592,3 +595,566 @@ export function extractSectionArraySchemas(rootDir = defaultRootDir) {
 
   return schemas;
 }
+
+export function extractSectionDetailedSchemas(rootDir = defaultRootDir) {
+  const modCache = new Map();
+  const getMod = (filePath) => {
+    if (!modCache.has(filePath)) {
+      modCache.set(filePath, parseModuleAst(filePath));
+    }
+    return modCache.get(filePath);
+  };
+
+  const targetNames = [...ALL_SECTION_BLOCK_NAMES, ...SHOWCASE_NAMES, 'CollectionBrowser'];
+  const details = {};
+
+  for (const blockName of targetNames) {
+    const localComp = path.join(rootDir, 'src', 'components', `${blockName}.astro`);
+    const fallbackComp = path.join(defaultRootDir, 'src', 'components', `${blockName}.astro`);
+    const compPath = fs.existsSync(localComp) ? localComp : fs.existsSync(fallbackComp) ? fallbackComp : null;
+    if (!compPath) continue;
+
+    const mod = getMod(compPath);
+    const propsEntry = mod.interfaces.get('Props');
+    if (!propsEntry) continue;
+
+    const nested = {};
+    for (const member of propsEntry.node.members) {
+      if (!ts.isPropertySignature(member) || !member.name || !member.type) continue;
+      const propName = member.name.getText(mod.sf);
+      if (SHARED_SECTION_PROPS.has(propName) || HERO_WRAPPER_PROPS.has(propName) || propName === 'headingTag') {
+        continue;
+      }
+
+      const arrElem = extractArrayElementTypeNode(member.type);
+      if (arrElem) {
+        let curMod = mod;
+        let elemNode = arrElem;
+        let resolvedObj = null;
+        for (let hop = 0; hop < 4 && elemNode && ts.isTypeReferenceNode(elemNode); hop++) {
+          const refName = elemNode.typeName.getText(curMod.sf);
+          const resolved = resolveTypeSymbol(refName, curMod, getMod, rootDir, 0);
+          if (!resolved) break;
+          if (resolved.kind === 'interface') {
+            resolvedObj = {
+              kind: 'object[]',
+              fields: buildFieldsFromInterface(resolved.decl, resolved.mod, getMod, rootDir, 0),
+            };
+            break;
+          }
+          curMod = resolved.mod;
+          elemNode = unwrapTypeNode(resolved.decl.type);
+        }
+        if (!resolvedObj && elemNode && ts.isTypeLiteralNode(elemNode)) {
+          resolvedObj = {
+            kind: 'object[]',
+            fields: buildFieldsFromInterface(elemNode, curMod, getMod, rootDir, 0),
+          };
+        }
+        if (resolvedObj) {
+          nested[propName] = resolvedObj;
+        }
+        continue;
+      }
+
+      const classified = classifyFieldNode(propName, member.type, mod, getMod, rootDir, 0);
+      if (classified.kind === 'object' && Array.isArray(classified.fields) && classified.fields.length > 0) {
+        nested[propName] = classified;
+      }
+    }
+
+    details[blockName] = nested;
+  }
+
+  return details;
+}
+
+export const CLIENT_SECTION_SUMMARIES = {
+  LandingHeroSplit: 'Two-column hero with headline, CTAs, optional inline subscribe, feature strip, and media.',
+  HeroCenteredEditorial: 'Centered editorial hero with optional feature cards, partner strip, and bottom showcase image.',
+  HeroDashboardShowcase: 'Product/SaaS hero featuring a framed dashboard screenshot, live status bar, and KPI strip.',
+  HeroCommandCli: 'Developer/technical hero with tabbed CLI command snippets and metadata pills.',
+  HeroInteractivePrompt: 'Centered prompt/search/newsletter hero with stack tabs and suggestion chips.',
+  HeroProofMarquee: 'Social-proof hero with avatar stack, star summary, and auto-scrolling partner marquee.',
+  HeroFloatingOrbSplit: 'Split hero with orbital photo frame, floating feature/progress cards, and partner bar.',
+  AboutSplitSection: 'Two-column story/about split with highlights checklist, stat tiles, CTAs, and media.',
+  AuthFormCard: 'Sign-in / sign-up UI card (for client auth integration or interactive preview).',
+  BentoCapabilities: 'Asymmetric numbered bento grid highlighting core product or service capabilities.',
+  CarouselSection: 'Multi-slide Embla carousel with badge, image, description, and optional slide CTA.',
+  ComparisonTable: 'Feature-by-plan comparison matrix supporting boolean ticks and text cells.',
+  ContactSplitSection: 'Split inquiry section pairing direct contact channels + lazy map with ContactForm.',
+  CtaBanner: 'High-contrast conversion banner with eyebrow, headline, description, and dual CTAs.',
+  FaqAccordion: 'Expandable FAQ list with optional FAQPage JSON-LD schema output (`emitSchema: true`).',
+  FeatureCardGrid: '2/3/4-column card grid supporting icons or images, badges, tags, and card links.',
+  FeatureTabsSection: 'Accessible tab switcher pairing tabbed navigation with rich detail panels and imagery.',
+  ImageGallerySection: 'Filterable image gallery grid with built-in native `<dialog>` lightbox.',
+  LatestPostsSection: 'Auto-pulls latest published blog posts (or renders explicit `items` overrides).',
+  NewsletterBanner: 'Email subscription band wired to `api.provider` with Turnstile and `redirectTo` support.',
+  ParallaxSection: 'Full-width or card-framed ChronoTrig parallax image band with overlay and CTAs.',
+  PartnerLogos: 'Client/partner logo strip supporting images or Tabler icons in 4–6 columns.',
+  PricingSection: 'Pricing tiers grid with optional monthly/annual billing toggle and featured tier highlight.',
+  ProcessSteps: 'Step-by-step workflow in `cards` or `timeline` layout with optional bottom CTA.',
+  ProductShowcaseGrid: 'Filterable product/catalog grid emitting Product/Offer JSON-LD (`IRT` -> `IRR` x10).',
+  PromoBanner: 'Compact inline promotional strip with badge, icon, message, and optional dismiss toggle.',
+  ProofStatsRow: 'Key metrics/KPIs strip using locale-aware number formatting (`count` or `value`).',
+  TeamSection: 'Team member cards with role, bio, avatar photo, and social links.',
+  TestimonialGrid: 'Customer quotes grid with star ratings, company/role, and optional avatars.',
+};
+
+export const CLIENT_SECTION_YAML_EXAMPLES = {
+  LandingHeroSplit: `  - block: LandingHeroSplit
+    props:
+      eyebrow: "Trusted Engineering"
+      title: "Precision Industrial"
+      titleAccent: "Automation"
+      description: "Turnkey control systems built for reliability."
+      primaryCta: { label: "Request Quote", href: "/contact/" }
+      secondaryCta: { label: "Our Work", href: "/projects/" }
+      image: "./hero.jpg"
+      imageAlt: "Industrial control facility"
+      featuresRow:
+        - { icon: "shield", label: "ISO Certified" }
+        - { icon: "bolt", label: "Fast Delivery" }`,
+  HeroCenteredEditorial: `  - block: HeroCenteredEditorial
+    props:
+      eyebrow: "Modern Advisory"
+      titleLead: "Clarity for Complex"
+      titleAccent: "Decisions"
+      description: "Strategic consulting for growing enterprises."
+      primaryCta: { label: "Book Consultation", href: "/contact/" }
+      bottomImage: "./overview.jpg"
+      bottomImageAlt: "Advisory workshop"
+      featureCards:
+        - { icon: "compass", title: "Roadmaps", description: "Clear quarterly milestones" }`,
+  HeroDashboardShowcase: `  - block: HeroDashboardShowcase
+    props:
+      badge: "v2.0 Platform"
+      titleLead: "Real-Time Fleet"
+      titleAccent: "Telemetry"
+      description: "Monitor operations across every site from one console."
+      primaryCta: { label: "Start Trial", href: "/pricing/" }
+      windowTitle: "operations.example.com"
+      statusText: "99.98% Uptime"
+      image: "./dashboard.jpg"
+      imageAlt: "Operations dashboard preview"
+      stats:
+        - { label: "Active Nodes", value: "1,420", accent: true }
+        - { label: "Avg Latency", value: "18ms" }`,
+  HeroCommandCli: `  - block: HeroCommandCli
+    props:
+      eyebrow: "Developer Platform"
+      titleLead: "Deploy Static Edge"
+      titleAccent: "In Seconds"
+      description: "Zero-config CLI workflow for global teams."
+      commands:
+        - { label: "npm", command: "npx create-client-app@latest" }
+      primaryCta: { label: "Get Started", href: "/contact/" }
+      metaItems: ["MIT Licensed", "Zero Runtime Deps"]`,
+  HeroInteractivePrompt: `  - block: HeroInteractivePrompt
+    props:
+      mode: "newsletter"
+      badge: "Early Access"
+      title: "Stay Ahead of Industry Shifts"
+      description: "Monthly engineering notes and benchmarks."
+      placeholder: "you@company.com"
+      submitLabel: "Join List"
+      chips: ["Architecture", "Compliance", "Benchmarks"]`,
+  HeroProofMarquee: `  - block: HeroProofMarquee
+    props:
+      badge: "Rated 4.9/5"
+      titleLead: "Trusted by Leading"
+      titleAccent: "Manufacturers"
+      description: "Delivering verified quality across 14 countries."
+      primaryCta: { label: "Explore Cases", href: "/projects/" }
+      marqueeLabel: "Selected Partners"
+      partners:
+        - { name: "Bavaria Precision", tag: "ISO 9001", icon: "award" }
+        - { name: "Rhine Logistics", tag: "EMS", icon: "building" }`,
+  HeroFloatingOrbSplit: `  - block: HeroFloatingOrbSplit
+    props:
+      rating: 5
+      eyebrow: "Specialist Care"
+      titleLead: "Digital Dental"
+      titleHighlight: "Diagnostics"
+      description: "Same-day 3D imaging and treatment planning."
+      primaryCta: { label: "Book Visit", href: "/contact/" }
+      image: "./clinic.jpg"
+      imageAlt: "Modern dental clinic"
+      topCard: { icon: "shield", eyebrow: "Sterilization", title: "Class-B Autoclave" }
+      progressCard: { title: "Patient Satisfaction", label: "Verified Reviews", percent: 98 }`,
+  AboutSplitSection: `  - block: AboutSplitSection
+    props:
+      surface: "surface"
+      eyebrow: "About Us"
+      heading: "Built on Measurable Standards"
+      description: "Over 15 years delivering audited systems."
+      highlights: ["Dedicated project lead", "Full bilingual documentation"]
+      stats:
+        - { count: 15, suffix: "+", label: "Years Active" }
+        - { count: 240, suffix: "+", label: "Projects Delivered" }
+      image: "./team.jpg"
+      imageAlt: "Engineering team"`,
+  AuthFormCard: `  - block: AuthFormCard
+    props:
+      surface: "surface"
+      eyebrow: "Client Portal"
+      heading: "Sign In to Your Workspace"
+      mode: "login"
+      allowModeSwitch: true
+      showSocialButtons: false`,
+  BentoCapabilities: `  - block: BentoCapabilities
+    props:
+      eyebrow: "Capabilities"
+      heading: "Core Platform Pillars"
+      items:
+        - { icon: "shield", title: "Audit Ready", description: "Traceable logs by default", wide: true }
+        - { icon: "bolt", title: "Low Latency", description: "Sub-50ms edge delivery" }`,
+  CarouselSection: `  - block: CarouselSection
+    props:
+      eyebrow: "Highlights"
+      heading: "Facility Tour"
+      slides:
+        - { badge: "Lab 01", title: "Testing Bay", description: "Automated load verification.", image: "./lab.jpg", imageAlt: "Testing bay" }`,
+  ComparisonTable: `  - block: ComparisonTable
+    props:
+      eyebrow: "Compare Plans"
+      heading: "Service Tiers"
+      featureColumnLabel: "Capability"
+      columns:
+        - { label: "Standard" }
+        - { label: "Enterprise", featured: true }
+      rows:
+        - { feature: "SLA Response", values: ["24h", "2h Priority"] }
+        - { feature: "Dedicated Auditor", values: [false, true] }`,
+  ContactSplitSection: `  - block: ContactSplitSection
+    props:
+      eyebrow: "Get in Touch"
+      heading: "Speak With Our Team"
+      showQuickActions: true
+      showMap: true
+      channels:
+        - { icon: "mail", label: "Email", value: "hello@client.com", href: "mailto:hello@client.com" }`,
+  CtaBanner: `  - block: CtaBanner
+    props:
+      surface: "hero"
+      eyebrow: "Ready to Start?"
+      title: "Schedule Your Initial Assessment"
+      description: "Receive a tailored scope and timeline within 48 hours."
+      primaryCta: { label: "Contact Us", href: "/contact/" }`,
+  FaqAccordion: `  - block: FaqAccordion
+    props:
+      eyebrow: "FAQ"
+      heading: "Common Questions"
+      openFirst: true
+      emitSchema: true
+      items:
+        - { question: "How long does onboarding take?", answer: "Typically 2 to 4 weeks depending on scope." }`,
+  FeatureCardGrid: `  - block: FeatureCardGrid
+    props:
+      surface: "surface"
+      eyebrow: "Services"
+      heading: "What We Deliver"
+      columns: 3
+      items:
+        - { icon: "layers", title: "System Design", description: "End-to-end architecture.", tags: ["CAD", "QA"] }
+        - { icon: "rocket", title: "Commissioning", description: "On-site deployment support." }`,
+  FeatureTabsSection: `  - block: FeatureTabsSection
+    props:
+      eyebrow: "Workflow"
+      heading: "Explore Modules"
+      variant: "pills"
+      tabs:
+        - { label: "Planning", icon: "compass", title: "Structured Discovery", description: "Clear scope definition.", highlights: ["Site audit", "Risk matrix"] }`,
+  ImageGallerySection: `  - block: ImageGallerySection
+    props:
+      surface: "surface"
+      eyebrow: "Gallery"
+      heading: "Selected Installations"
+      columns: 3
+      enableFilter: true
+      enableLightbox: true
+      items:
+        - { title: "Munich Plant", category: "Industrial", image: "./plant.jpg", alt: "Munich plant" }`,
+  LatestPostsSection: `  - block: LatestPostsSection
+    props:
+      eyebrow: "Journal"
+      heading: "Latest Insights"
+      limit: 3
+      viewAllHref: "/blog/"
+      viewAllLabel: "All Articles"`,
+  NewsletterBanner: `  - block: NewsletterBanner
+    props:
+      surface: "surface"
+      eyebrow: "Newsletter"
+      title: "Quarterly Technical Briefings"
+      subtitle: "No spam — only release notes and case studies."`,
+  ParallaxSection: `  - block: ParallaxSection
+    props:
+      variant: "full"
+      height: "md"
+      image: "./facility.jpg"
+      imageAlt: "Production floor"
+      title: "Engineered for Longevity"
+      primaryCta: { label: "See Projects", href: "/projects/" }`,
+  PartnerLogos: `  - block: PartnerLogos
+    props:
+      surface: "subtle"
+      eyebrow: "Partners"
+      heading: "Accredited Across Industries"
+      columns: 4
+      items:
+        - { name: "EuroCert", tagline: "Auditing", icon: "shield" }
+        - { name: "NordicGrid", tagline: "Energy", icon: "bolt" }`,
+  PricingSection: `  - block: PricingSection
+    props:
+      eyebrow: "Pricing"
+      heading: "Transparent Retainers"
+      billingToggle: true
+      tiers:
+        - name: "Starter"
+          price: "$1,200"
+          annualPrice: "$990"
+          period: "/mo"
+          features: ["Monthly audit", "Email support"]
+          cta: { label: "Choose Starter", href: "/contact/" }
+        - name: "Growth"
+          price: "$2,800"
+          annualPrice: "$2,400"
+          period: "/mo"
+          featured: true
+          badge: "Popular"
+          features: ["Weekly sync", "Priority SLA"]
+          cta: { label: "Choose Growth", href: "/contact/" }`,
+  ProcessSteps: `  - block: ProcessSteps
+    props:
+      surface: "surface"
+      eyebrow: "Methodology"
+      heading: "How We Work"
+      variant: "cards"
+      steps:
+        - { stepLabel: "01", icon: "compass", title: "Audit", description: "Assess current requirements." }
+        - { stepLabel: "02", icon: "rocket", title: "Launch", description: "Deploy and verify quality." }`,
+  ProductShowcaseGrid: `  - block: ProductShowcaseGrid
+    props:
+      eyebrow: "Catalog"
+      heading: "Featured Equipment"
+      columns: 3
+      priceCurrency: "USD"
+      emitSchema: true
+      items:
+        - title: "Sensor Unit X1"
+          description: "IP67 industrial telemetry node."
+          category: "Sensors"
+          price: 450
+          availability: "InStock"
+          image: "./sensor.jpg"
+          alt: "Sensor Unit X1"`,
+  PromoBanner: `  - block: PromoBanner
+    props:
+      variant: "hero"
+      badge: "New"
+      icon: "sparkles"
+      message: "2026 Compliance Audit Slots Now Open"
+      cta: { label: "Reserve", href: "/contact/" }`,
+  ProofStatsRow: `  - block: ProofStatsRow
+    props:
+      surface: "surface"
+      eyebrow: "Track Record"
+      items:
+        - { count: 99, suffix: "%", label: "On-Time Delivery" }
+        - { value: "ISO 9001", label: "Certified Quality" }`,
+  TeamSection: `  - block: TeamSection
+    props:
+      eyebrow: "Leadership"
+      heading: "Meet the Principals"
+      members:
+        - { name: "Sara Rahimi", role: "Lead Architect", bio: "12 years in enterprise systems.", avatar: "./sara.jpg", avatarAlt: "Sara Rahimi" }`,
+  TestimonialGrid: `  - block: TestimonialGrid
+    props:
+      eyebrow: "Testimonials"
+      heading: "What Clients Say"
+      items:
+        - { quote: "Delivered ahead of schedule with zero defects.", author: "M. Weber", role: "CTO", company: "Bavaria Precision", rating: 5 }`,
+};
+
+const SHARED_NESTED_FIELD_SIGNATURES = new Set([
+  'label|href|icon|variant|external',
+  'label|href|icon|external',
+  'badge|badgeVariant|label|href|ctaLabel|pulse',
+  'badge|label|href|badgeVariant',
+  'name|image|alt',
+  'icon|name|tag',
+]);
+
+function isSharedNestedShape(schema) {
+  if (!schema?.fields?.length) return false;
+  const sig = schema.fields.map((f) => f.name).join('|');
+  return SHARED_NESTED_FIELD_SIGNATURES.has(sig);
+}
+
+function formatFieldInline(field) {
+  const opt = field.optional ? '?' : '';
+  let t = field.kind;
+  if (field.kind === 'enum' && Array.isArray(field.options)) {
+    t = field.options.map((o) => `'${o}'`).join('|');
+  } else if (field.kind === 'object' && Array.isArray(field.fields)) {
+    const subSig = field.fields.map((f) => f.name).join('|');
+    if (subSig === 'label|href|icon|external') {
+      t = 'ActionLink';
+    } else if (subSig === 'label|href|icon|variant|external') {
+      t = 'HeroCtaAction';
+    } else {
+      t = `{ ${field.fields.map((sub) => formatFieldInline(sub)).join(', ')} }`;
+    }
+  }
+  const tag = field.isImage ? ' (image)' : field.isIcon ? ' (icon)' : '';
+  return `\`${field.name}${opt}\`: \`${t}\`${tag}`;
+}
+
+function renderClientBlockSection(entry, detailedSchemas, { skipHeroWrapper = false } = {}) {
+  const lines = [];
+  lines.push(`### ${entry.name}`);
+  const summary = CLIENT_SECTION_SUMMARIES[entry.name];
+  if (summary) lines.push(summary);
+
+  const ownProps = entry.props.filter(
+    (p) =>
+      !SHARED_SECTION_PROPS.has(p.name) &&
+      (!skipHeroWrapper || !HERO_WRAPPER_PROPS.has(p.name)) &&
+      p.name !== 'headingTag'
+  );
+
+  if (ownProps.length > 0) {
+    const propStr = ownProps
+      .map((p) => {
+        const opt = p.optional ? '?' : '';
+        const def = p.defaultValue !== undefined && p.defaultValue !== '…' ? ` = ${p.defaultValue}` : '';
+        return `\`${p.name}${opt}: ${p.type}${def}\``;
+      })
+      .join(', ');
+    lines.push(`- **Props**: ${propStr}`);
+  }
+
+  const nested = detailedSchemas[entry.name] || {};
+  for (const [propName, schema] of Object.entries(nested)) {
+    if (schema.fields?.length && !isSharedNestedShape(schema)) {
+      lines.push(`- **\`${propName}\` item fields**: ${schema.fields.map((f) => formatFieldInline(f)).join(' · ')}`);
+    }
+  }
+
+  const example = CLIENT_SECTION_YAML_EXAMPLES[entry.name];
+  if (example) {
+    lines.push('```yaml');
+    lines.push('sections:');
+    lines.push(example);
+    lines.push('```');
+  }
+  lines.push('');
+  return lines.join('\n');
+}
+
+export function renderClientBlocksReferenceMarkdown(catalog, detailedSchemas) {
+  const lines = [];
+  lines.push('# Client Blocks & Components Reference');
+  lines.push('');
+  lines.push('> Auto-generated from component TypeScript `interface Props` (`npm run blocks:catalog`).');
+  lines.push('> Use these blocks in `ui.homeSections` (`client/config.json`) or page MDX frontmatter `sections: [{ block, props }]` via `SectionComposer`.');
+  lines.push('');
+  lines.push('## Shared Conventions');
+  lines.push('');
+  lines.push('- **Shared Section Props** (all 29 blocks): `id?: string`, `locale?: Locale`, `surface?: "default" | "hero" | "surface" | "subtle"`, `spacing?: "sm" | "md" | "lg"`, `contained?: boolean`, `class?: string`. Alternate `default` and `surface`/`subtle` across adjacent bands.');
+  lines.push('- **Shared Hero Props** (all 7 Hero blocks): `backdrop?: "glow" | "grid" | "dots" | "orbital" | "wash" | "noise" | "net" | "none"`, `framedRails?: "none" | "dashed" | "solid"`, `parallaxImage?: Image`, `parallaxAlt?: string`, `parallaxSpeed?: "subtle" | "medium" | "deep"`, `parallaxOverlay?: "hero" | "gradient" | "dark" | "subtle"`, `topBanner?: { badge?, label, href?, ctaLabel? }`, `showPreviewNav?: boolean`, `previewNavVariant?: "minimal" | "pill"`, `previewBrand?: string`, `previewLinks?: { label, href }[]`, `previewCta?: HeroCtaAction`, `headingTag?: "h1" | "h2"` (auto-assigned by `SectionComposer`), `compact?: boolean`.');
+  lines.push('- **Common Object Shapes**: `HeroCtaAction` (`{ label, href, icon?, variant?: "primary"|"secondary"|"outline"|"ghost", external? }`), `ActionLink` (`CtaAction` / `AboutCtaAction` / `ParallaxAction` / `ProcessCta` / `PromoBannerCta`: `{ label, href, icon?, external? }`), `HeroAnnouncement` (`{ badge?, badgeVariant?: "primary"|"accent"|"success"|"neutral", label, href?, ctaLabel?, pulse? }`), `AvatarItem` (`{ name, image?, alt? }`), `HeroPartnerPill` (`{ icon?, name, tag? }`).');
+  lines.push('- **Images**: Place local page images next to the `.mdx` file and pass `"./photo.jpg"`, or use `"/brand/..."` / `"/uploads/..."` from `public/`. `SectionComposer` resolves relative `image`, `parallaxImage`, `bottomImage`, and `avatar` paths automatically.');
+  lines.push('- **H1 Rule**: Every page must emit exactly one `<h1>`. `SectionComposer` sets the first Hero block to `h1` and subsequent ones to `h2` automatically unless `hasPageH1` is already true.');
+  lines.push('');
+
+  lines.push(`## Hero Sections (${catalog.heroes.length})`);
+  lines.push('');
+  for (const hero of catalog.heroes) {
+    lines.push(renderClientBlockSection(hero, detailedSchemas, { skipHeroWrapper: true }));
+  }
+
+  const structuralSections = catalog.sections.filter((s) => s.name !== 'SectionComposer');
+  lines.push(`## Structural Sections (${structuralSections.length})`);
+  lines.push('');
+  for (const section of structuralSections) {
+    lines.push(renderClientBlockSection(section, detailedSchemas));
+  }
+
+  const collectionBrowser = catalog.core.find((c) => c.name === 'CollectionBrowser');
+  if (collectionBrowser) {
+    lines.push('## Schema-Driven Listing (`CollectionBrowser`)');
+    lines.push('');
+    lines.push('Embed any declared `content.types.<id>` (`blog`, `projects`, `gallery`, `products`, `services`, etc.) directly in MDX or `client/templates/*.astro` with automatic search, `<details open>` filter controls, and pagination.');
+    const cbProps = collectionBrowser.props
+      .map((p) => `\`${p.name}${p.optional ? '?' : ''}: ${p.type}${p.defaultValue !== undefined && p.defaultValue !== '…' ? ` = ${p.defaultValue}` : ''}\``)
+      .join(', ');
+    lines.push(`- **Props**: ${cbProps}`);
+    lines.push('```mdx');
+    lines.push('import CollectionBrowser from "@/components/CollectionBrowser.astro";');
+    lines.push('');
+    lines.push('<CollectionBrowser collection="projects" columns={3} contained />');
+    lines.push('```');
+    lines.push('');
+  }
+
+  lines.push(`## Interactive Showcases (${catalog.showcases.length})`);
+  lines.push('');
+  lines.push('Used inside MDX imports or custom `client/templates/*.astro` files:');
+  for (const sc of catalog.showcases) {
+    const scProps = sc.props
+      .filter((p) => !SHARED_SECTION_PROPS.has(p.name))
+      .map((p) => `\`${p.name}${p.optional ? '?' : ''}: ${p.type}\``)
+      .join(', ');
+    lines.push(`- **\`${sc.name}\`** (\`@/components/${sc.name}.astro\`): ${scProps}`);
+  }
+  lines.push('');
+
+  lines.push(`## UI Primitives (${catalog.ui.length})`);
+  lines.push('');
+  lines.push('Under `@/components/ui/<Name>.astro` for custom `client/` templates & hooks (always prefer `<Button>`, `<IconButton>`, and `<Icon>` over raw `<svg>`/`<button>`):');
+  for (const ui of catalog.ui) {
+    const shown = ui.props.slice(0, 6).map((p) => formatCompactProp(p)).join(', ');
+    const more = ui.props.length > 6 ? `, +${ui.props.length - 6}` : '';
+    lines.push(`- \`${ui.name}\`: ${shown}${more}`);
+  }
+  lines.push('');
+
+  return lines.join('\n');
+}
+
+export function generateClientBlocksReference({
+  rootDir = defaultRootDir,
+  check = false,
+  outPath = path.join(rootDir, 'docs-client', 'BLOCKS-REFERENCE.md'),
+} = {}) {
+  const catalog = buildBlocksCatalog(rootDir);
+  const detailedSchemas = extractSectionDetailedSchemas(rootDir);
+  const markdown = renderClientBlocksReferenceMarkdown(catalog, detailedSchemas);
+  const bytes = Buffer.byteLength(markdown, 'utf-8');
+  const existing = fs.existsSync(outPath) ? fs.readFileSync(outPath, 'utf-8') : null;
+  const changed = existing !== markdown;
+
+  if (!check && changed) {
+    fs.mkdirSync(path.dirname(outPath), { recursive: true });
+    fs.writeFileSync(outPath, markdown, 'utf-8');
+  }
+
+  return {
+    outPath,
+    bytes,
+    changed,
+    counts: {
+      heroes: catalog.heroes.length,
+      sections: catalog.sections.length,
+      showcases: catalog.showcases.length,
+      core: catalog.core.length,
+      ui: catalog.ui.length,
+    },
+    catalog,
+    detailedSchemas,
+    markdown,
+  };
+}
+

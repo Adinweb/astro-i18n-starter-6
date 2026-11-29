@@ -42,15 +42,84 @@ function parseScalarToken(token, parseNumbers = false) {
   return trimmed;
 }
 
+function splitFlowEntries(inner) {
+  const parts = [];
+  let current = '';
+  let quote = null;
+  let braceDepth = 0;
+  let bracketDepth = 0;
+  for (let i = 0; i < inner.length; i += 1) {
+    const ch = inner[i];
+    if (quote) {
+      current += ch;
+      if (quote === "'" && ch === "'" && inner[i + 1] === "'") {
+        current += "'";
+        i += 1;
+      } else if (ch === quote && (quote === "'" || inner[i - 1] !== '\\')) {
+        quote = null;
+      }
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+      current += ch;
+    } else if (ch === '{') {
+      braceDepth += 1;
+      current += ch;
+    } else if (ch === '}') {
+      braceDepth = Math.max(0, braceDepth - 1);
+      current += ch;
+    } else if (ch === '[') {
+      bracketDepth += 1;
+      current += ch;
+    } else if (ch === ']') {
+      bracketDepth = Math.max(0, bracketDepth - 1);
+      current += ch;
+    } else if (ch === ',' && braceDepth === 0 && bracketDepth === 0) {
+      if (current.trim() !== '') parts.push(current.trim());
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+  if (current.trim() !== '') parts.push(current.trim());
+  return parts;
+}
+
+function splitFlowKeyValue(entry) {
+  let quote = null;
+  for (let i = 0; i < entry.length; i += 1) {
+    const ch = entry[i];
+    if (quote) {
+      if (quote === "'" && ch === "'" && entry[i + 1] === "'") {
+        i += 1;
+      } else if (ch === quote && (quote === "'" || entry[i - 1] !== '\\')) {
+        quote = null;
+      }
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (ch === ':') {
+      return {
+        rawKey: entry.slice(0, i).trim(),
+        rawVal: entry.slice(i + 1).trim(),
+      };
+    }
+  }
+  return null;
+}
+
 function parseTopLevelScalar(rawValue) {
+  if (rawValue.startsWith('{') && rawValue.endsWith('}')) {
+    return parseInlineValue(rawValue);
+  }
   if (rawValue.startsWith('[') && rawValue.endsWith(']')) {
     const inner = rawValue.slice(1, -1).trim();
-    return inner
-      ? inner
-          .split(',')
-          .map((item) => parseScalarToken(item, false))
-          .filter((item) => item !== '')
-      : [];
+    if (!inner) return [];
+    return splitFlowEntries(inner)
+      .map((item) =>
+        (item.startsWith('{') && item.endsWith('}')) || (item.startsWith('[') && item.endsWith(']'))
+          ? parseInlineValue(item)
+          : parseScalarToken(item, false)
+      )
+      .filter((item) => item !== '');
   }
 
   if (
@@ -69,32 +138,27 @@ function parseTopLevelScalar(rawValue) {
 }
 
 function parseInlineValue(rawValue) {
-  if (rawValue === '{}') return {};
-  if (rawValue.startsWith('[') && rawValue.endsWith(']')) {
-    const inner = rawValue.slice(1, -1).trim();
-    if (!inner) return [];
-    const items = [];
-    let current = '';
-    let quote = null;
-    for (let i = 0; i < inner.length; i += 1) {
-      const ch = inner[i];
-      if (quote) {
-        current += ch;
-        if (ch === quote && inner[i - 1] !== '\\') quote = null;
-      } else if (ch === '"' || ch === "'") {
-        quote = ch;
-        current += ch;
-      } else if (ch === ',') {
-        if (current.trim() !== '') items.push(parseScalarToken(current, true));
-        current = '';
-      } else {
-        current += ch;
-      }
+  const trimmed = rawValue.trim();
+  if (trimmed === '{}') return {};
+  if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+    const inner = trimmed.slice(1, -1).trim();
+    if (!inner) return {};
+    const obj = {};
+    for (const entry of splitFlowEntries(inner)) {
+      const pair = splitFlowKeyValue(entry);
+      if (!pair) continue;
+      const key = String(parseScalarToken(pair.rawKey, false));
+      if (!key) continue;
+      obj[key] = pair.rawVal === '' ? '' : parseInlineValue(pair.rawVal);
     }
-    if (current.trim() !== '') items.push(parseScalarToken(current, true));
-    return items;
+    return obj;
   }
-  return parseScalarToken(rawValue, true);
+  if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+    const inner = trimmed.slice(1, -1).trim();
+    if (!inner) return [];
+    return splitFlowEntries(inner).map((item) => parseInlineValue(item));
+  }
+  return parseScalarToken(trimmed, true);
 }
 
 function lineIndent(line) {

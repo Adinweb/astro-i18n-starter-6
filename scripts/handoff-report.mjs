@@ -147,6 +147,9 @@ export function buildHandoffReport(rootDir = defaultRootDir, options = {}) {
   const deployFiles = ['nginx-headers.conf', '.htaccess-headers', 'nginx-redirects.conf', '.htaccess-redirects'].filter(
     (name) => fs.existsSync(path.join(resolvedRoot, 'deploy', name))
   );
+  const deployReceivers = ['telegram-worker.js', 'contact-handler.php', 'nginx.conf'].filter((name) =>
+    fs.existsSync(path.join(resolvedRoot, 'docs', 'deploy', name))
+  );
 
   const analyticsProviders = [
     appConfig.analytics?.ga4Id ? `GA4 (${appConfig.analytics.ga4Id})` : null,
@@ -277,8 +280,10 @@ export function buildHandoffReport(rootDir = defaultRootDir, options = {}) {
     `- **URL Redirects:** ${redirects.length} rule(s) configured`,
     `- **Pages CMS Schema (\`.pages.yml\`):** ${fs.existsSync(path.join(resolvedRoot, '.pages.yml')) ? 'Present (`npm run content:sync` keeps collections in sync)' : 'Missing'}`,
     `- **Security Headers (\`public/_headers\`):** ${fs.existsSync(path.join(resolvedRoot, 'public', '_headers')) ? 'Present' : 'Missing'}`,
-    `- **Generated Hosting Snippets (\`deploy/\`):** ${deployFiles.length > 0 ? deployFiles.map((f) => `\`deploy/${f}\``).join(', ') : 'Run `npm run build` to generate'}`,
-    `- **Deploy Receivers (\`docs/deploy/\`):** \`telegram-worker.js\`, \`contact-handler.php\`, \`nginx.conf\``,
+    `- **Generated Hosting Snippets (\`deploy/\`):** ${deployFiles.length > 0 ? deployFiles.map((f) => `\`deploy/${f}\``).join(', ') : 'None (run `npm run build` if URL redirects are configured)'}`,
+    ...(deployReceivers.length > 0
+      ? [`- **Deploy Receivers (\`docs/deploy/\`):** ${deployReceivers.map((f) => `\`docs/deploy/${f}\``).join(', ')}`]
+      : []),
     '',
     '## 5. Pre-Handoff Readiness Checklist',
     ''

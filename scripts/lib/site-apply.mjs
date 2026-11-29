@@ -583,7 +583,8 @@ function buildConfigFromSpec(spec, rootDir, { dryRun = false } = {}) {
   }
 
   if (spec.site) {
-    config.site = deepMergeConfig(config.site ?? {}, spec.site);
+    const { url: _ignoredSiteUrl, ...siteRest } = spec.site;
+    config.site = deepMergeConfig(config.site ?? {}, siteRest);
   }
 
   if (spec.brand) {

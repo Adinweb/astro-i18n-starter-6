@@ -26,17 +26,20 @@ This document holds the full directory layout and step-by-step verified playbook
 ├── deploy/                    # Build-generated server redirect configs (`nginx-redirects.conf`, `.htaccess-redirects`; outside `dist/`)
 ├── docs/
 │   ├── BLOCKS-API.md          # Auto-generated < 5 KB component & Props catalog (`npm run blocks:catalog`)
-│   ├── PLAYBOOKS.md           # This file: directory map + operational playbooks
-│   └── deploy/                # Production Nginx config (`nginx.conf`), Cloudflare Worker (`telegram-worker.js`) & PHP (`contact-handler.php`) form receivers
+│   └── PLAYBOOKS.md           # This file: directory map + operational AI agent playbooks
+├── docs-client/               # Swappable client-build docs, AGENTS.md, BLOCKS-REFERENCE.md & skill (`npm run mode:client`)
+├── docs-human/                # Human guides & historical project docs (Persian guides, ChronoTrig guide, PRD, spike/audit logs)
 ├── messages/core/             # Upstream core UI dictionaries (en.json, fa.json)
 ├── starter-kit/               # Optional demo pages, blog posts, projects & 6 industry blueprints (`npm run starter:seed`)
 ├── public/                    # Static assets (_headers, chronotrig.min.js, favicons, manifest, default OG)
-├── scripts/                   # Developer CLI, QA, health check, sync, handoff-report, Pagefind indexing & upstream check scripts
+├── scripts/                   # Developer CLI, QA, health check, sync, mode-switch, handoff-report, Pagefind & upstream check scripts
 │   ├── site-apply.mjs         # One-shot declarative site provisioner (`--spec=<path>`, `--dry-run`, `--skip-assets`, `--json`)
+│   ├── mode-switch.mjs        # Dual-mode switcher (`npm run mode:client` / `mode:template` / `mode:status`)
 │   ├── handoff-report.mjs     # Client delivery handoff markdown/JSON summary (`HANDOFF-REPORT.md`)
-│   ├── blocks-catalog.mjs     # Auto-generates `docs/BLOCKS-API.md` from TypeScript AST (`--check`, `--json`, `--quiet`)
+│   ├── blocks-catalog.mjs     # Auto-generates `docs/BLOCKS-API.md` & `docs-client/BLOCKS-REFERENCE.md` (`--check`, `--json`, `--quiet`)
 │   ├── i18n-sync-keys.mjs     # Scans static `m.*()`, `content.types`, nav & frontmatter to fill missing dictionary keys
-│   └── lib/                   # Shared modules (config, blueprints, blocks-catalog, site-apply, i18n-sync, frontmatter, redirects, ...)
+│   ├── schemas/               # JSON Schemas (e.g. `site-spec.schema.json` for `npm run site:apply`)
+│   └── lib/                   # Shared modules (config, blueprints, blocks-catalog, docs-mode, site-apply, i18n-sync, frontmatter, redirects, ...)
 ├── src/
 │   ├── assets/hero/hero-0.jpg # Shared hero photograph fallback
 │   ├── components/            # Core chrome (`HomeHero`, `SiteTopBanner`, `QuickContactWidget`, `AnalyticsScripts`, `ThemeToggle`, `DevThemePreview`, `LanguageSwitcher`, `DrawerNavLink`, `PageHeader`, `PageHero`, `PageSection`, `SectionComposer`, `HeroCopy`, `BlogPostHeroContent`, `PostCard`, `CollectionBrowser`, `SearchModal`, `DrawerSearch`, `CookieConsent`, `ContactForm`, `Seo`, `TopLoadingBar`)
@@ -148,7 +151,7 @@ npm run check:quick && npm run upstream:check && npm run doctor && npm run build
    ```
    `SectionComposer.astro` supports all **29 section blocks** (7 heroes + 22 structural sections), resolves relative `image` / `parallaxImage` / `bottomImage` / `avatar` paths cleanly, assigns `h1` vs `h2` based on `hasPageH1`, and applies `contained` automatically.
 4. **One-Shot Provisioning (`npm run site:apply`)**:
-   Apply brand, config, blueprint, `ui.navigation`, `ui.homeSections`, pages (`sections`), collection entries, localized messages, locale modes, `i18n:sync-keys`, and brand assets in one declarative JSON pass:
+   Apply brand, config, blueprint, `ui.navigation`, `ui.homeSections`, pages (`sections`), collection entries, localized messages, locale modes, `i18n:sync-keys`, and brand assets in one declarative JSON pass (validated against `scripts/schemas/site-spec.schema.json`):
    ```bash
    npm run site:apply -- --spec=site-spec.json --dry-run
    npm run site:apply -- --spec=site-spec.json

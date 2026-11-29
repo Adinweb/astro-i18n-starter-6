@@ -112,6 +112,7 @@ async function runBootstrap() {
 Workflow steps:
   --reset                        Reset client/config.json, client/cms.json, deploy/, public/brand/ first
   --seed=<all|clean|pages|...>   Seed starter-kit content or pass --seed=clean / --clean-starter
+  --client-docs                  Switch AGENTS.md, .agents/skills/, and docs/ to client-build mode
   --handoff                      Run strict \`doctor --handoff\` at the end (default: standard \`doctor\`)
   --skip-assets                  Skip regenerating icons / og-default.png
   --skip-doctor                  Skip running doctor at the end
@@ -138,6 +139,7 @@ Plus all \`site:init\` flags:
 
   const yes = args.includes('--yes') || args.includes('-y');
   const shouldReset = args.includes('--reset');
+  const switchClientDocs = args.includes('--client-docs');
   const skipAssets = args.includes('--skip-assets');
   const skipDoctor = args.includes('--skip-doctor');
   const strictHandoff = args.includes('--handoff') || args.includes('--strict');
@@ -225,6 +227,11 @@ Plus all \`site:init\` flags:
       stdio: 'inherit',
     });
   };
+
+  if (switchClientDocs) {
+    console.log('0/5 📚 Switching docs & skills to client-build mode...');
+    runNodeScript('mode-switch.mjs', ['client', '--yes']);
+  }
 
   if (shouldReset) {
     console.log('1/5 🧹 Resetting client overrides...');

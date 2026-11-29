@@ -8,13 +8,23 @@ import { applyBlueprintToConfig, BLUEPRINTS, VALID_BLUEPRINTS } from '../../../s
 import {
   ALL_SECTION_BLOCK_NAMES,
   buildBlocksCatalog,
+  CLIENT_SECTION_YAML_EXAMPLES,
+  extractPropsFromAstro,
   extractSectionArraySchemas,
+  extractSectionDetailedSchemas,
   generateBlocksApi,
+  generateClientBlocksReference,
   HERO_BLOCK_NAMES,
   MAX_BLOCKS_API_BYTES,
   renderBlocksApiMarkdown,
   STRUCTURAL_SECTION_NAMES,
 } from '../../../scripts/lib/blocks-catalog.mjs';
+import {
+  getDocsMode,
+  getModeStatus,
+  restoreTemplateMode,
+  switchToClientMode,
+} from '../../../scripts/lib/docs-mode.mjs';
 import {
   collectSectionAssetRefs,
   findUnoptimizedPublicUploads,
@@ -142,6 +152,23 @@ describe('Nested YAML Frontmatter & Agent DX Automation Tools', () => {
         '---\ntitle: "Links"\nslug: "links"\nmeta:\n  urls:\n    - https://example.com\n    - 12:30\n---\n\nBody\n'
       ) as { data: Record<string, any> };
       expect(seqWithUrl.data.meta.urls).toEqual(['https://example.com', '12:30']);
+
+      // Verify inline YAML flow objects ({ k: v }) inside sequences, nested props, and URLs parse cleanly
+      const flowYaml = parseFrontmatter(
+        `---\ntitle: "Flow"\nslug: "flow"\nsections:\n  - block: LandingHeroSplit\n    props:\n      primaryCta: { label: "Docs", href: "https://example.com:8443/docs" }\n      featuresRow:\n        - { icon: "shield", label: "ISO Certified" }\n        - { icon: "bolt", label: "Fast Rollout" }\n      nestedArray: [{ a: 1, b: true }, { a: 2, b: false }]\n---\n\nBody\n`
+      ) as { data: Record<string, any> };
+      expect(flowYaml.data.sections[0].props.primaryCta).toEqual({
+        label: 'Docs',
+        href: 'https://example.com:8443/docs',
+      });
+      expect(flowYaml.data.sections[0].props.featuresRow).toEqual([
+        { icon: 'shield', label: 'ISO Certified' },
+        { icon: 'bolt', label: 'Fast Rollout' },
+      ]);
+      expect(flowYaml.data.sections[0].props.nestedArray).toEqual([
+        { a: 1, b: true },
+        { a: 2, b: false },
+      ]);
       expect(body).toContain('Body note.');
     });
   });
@@ -184,10 +211,28 @@ describe('Nested YAML Frontmatter & Agent DX Automation Tools', () => {
       const rendered = renderBlocksApiMarkdown(catalog);
       expect(Buffer.byteLength(rendered, 'utf-8')).toBeLessThan(MAX_BLOCKS_API_BYTES);
 
-      const checkRes = generateBlocksApi({ rootDir: repoRoot, check: true });
-      expect(checkRes.overBudget).toBe(false);
-      expect(checkRes.changed).toBe(false);
-      expect(checkRes.bytes).toBeLessThan(MAX_BLOCKS_API_BYTES - 1024);
+      const mode = getDocsMode(repoRoot);
+      if (mode === 'template-dev') {
+        const checkRes = generateBlocksApi({ rootDir: repoRoot, check: true });
+        expect(checkRes.overBudget).toBe(false);
+        expect(checkRes.changed).toBe(false);
+        expect(checkRes.bytes).toBeLessThan(MAX_BLOCKS_API_BYTES - 1024);
+
+        const clientRefCheck = generateClientBlocksReference({ rootDir: repoRoot, check: true });
+        expect(clientRefCheck.changed).toBe(false);
+        expect(clientRefCheck.markdown).toContain('CollectionBrowser');
+        for (const name of ALL_SECTION_BLOCK_NAMES) {
+          expect(clientRefCheck.markdown).toContain(`### ${name}`);
+          expect(clientRefCheck.markdown).toContain(`- block: ${name}`);
+        }
+      } else {
+        const clientRefCheck = generateClientBlocksReference({
+          rootDir: repoRoot,
+          check: true,
+          outPath: path.join(repoRoot, 'docs', 'BLOCKS-REFERENCE.md'),
+        });
+        expect(clientRefCheck.changed).toBe(false);
+      }
     });
 
     it('keeps ALL_SECTION_BLOCK_NAMES and AST arraySchemas in lockstep with Astro components', () => {
@@ -219,6 +264,53 @@ describe('Nested YAML Frontmatter & Agent DX Automation Tools', () => {
 
       const cmpValues = schemas.ComparisonTable?.rows?.fields.find((f: any) => f.name === 'values');
       expect(cmpValues?.kind).toBe('json');
+    });
+
+    it('validates every CLIENT_SECTION_YAML_EXAMPLES block and nested item field against AST props', () => {
+      const detailed = extractSectionDetailedSchemas(repoRoot) as Record<
+        string,
+        Record<string, { fields?: Array<{ name: string }> }>
+      >;
+
+      for (const blockName of ALL_SECTION_BLOCK_NAMES) {
+        const exampleYaml = (CLIENT_SECTION_YAML_EXAMPLES as Record<string, string>)[blockName];
+        expect(exampleYaml, `Missing YAML example for ${blockName}`).toBeTruthy();
+
+        const { data } = parseFrontmatter(`---\ntitle: "Example"\nslug: "example"\nsections:\n${exampleYaml}\n---\n`) as {
+          data: { sections?: Array<{ block: string; props?: Record<string, any> }> };
+        };
+        expect(data.sections).toHaveLength(1);
+        expect(data.sections?.[0]?.block).toBe(blockName);
+
+        const compPath = path.join(repoRoot, 'src/components', `${blockName}.astro`);
+        const { props: astProps } = extractPropsFromAstro(compPath) as {
+          props: Array<{ name: string }>;
+        };
+        const allowedTopProps = new Set(astProps.map((p) => p.name));
+        const exampleProps = data.sections?.[0]?.props ?? {};
+        const blockDetails = detailed[blockName] ?? {};
+
+        for (const [propKey, propVal] of Object.entries(exampleProps)) {
+          expect(
+            allowedTopProps.has(propKey),
+            `${blockName}: unknown example prop "${propKey}"`
+          ).toBe(true);
+
+          const nestedFields = blockDetails[propKey]?.fields;
+          if (!nestedFields) continue;
+          const allowedSubFields = new Set(nestedFields.map((f) => f.name));
+          const items = Array.isArray(propVal) ? propVal : [propVal];
+          for (const item of items) {
+            expect(typeof item, `${blockName}.${propKey} item must parse as an object`).toBe('object');
+            for (const subKey of Object.keys(item)) {
+              expect(
+                allowedSubFields.has(subKey),
+                `${blockName}.${propKey}: unknown nested field "${subKey}"`
+              ).toBe(true);
+            }
+          }
+        }
+      }
     });
   });
 
@@ -446,5 +538,88 @@ describe('Nested YAML Frontmatter & Agent DX Automation Tools', () => {
       const pagesYml = fs.readFileSync(path.join(tmpRoot, '.pages.yml'), 'utf-8');
       expect(pagesYml).toContain('name: services');
     }, 20000);
+  });
+
+  describe('Dual-mode documentation switcher (docs-mode.mjs)', () => {
+    it('switches template-dev docs/skills to /docs-client and restores cleanly from backup', () => {
+      fs.writeFileSync(path.join(tmpRoot, 'AGENTS.md'), '# Template AGENTS\n', 'utf-8');
+      fs.mkdirSync(path.join(tmpRoot, '.agents', 'skills', 'astro-i18n-starter'), { recursive: true });
+      fs.writeFileSync(
+        path.join(tmpRoot, '.agents', 'skills', 'astro-i18n-starter', 'SKILL.md'),
+        '# Template Skill\n',
+        'utf-8'
+      );
+      fs.mkdirSync(path.join(tmpRoot, 'docs', 'deploy'), { recursive: true });
+      fs.writeFileSync(path.join(tmpRoot, 'docs', 'PRD.md'), '# PRD\n', 'utf-8');
+      fs.writeFileSync(path.join(tmpRoot, 'docs', 'BLOCKS-API.md'), '# BLOCKS-API\n', 'utf-8');
+      fs.writeFileSync(path.join(tmpRoot, 'docs', 'deploy', 'nginx.conf'), 'server {}\n', 'utf-8');
+
+      fs.mkdirSync(path.join(tmpRoot, 'docs-human'), { recursive: true });
+      fs.writeFileSync(path.join(tmpRoot, 'docs-human', 'GUIDE-FA.md'), '# Human Guide\n', 'utf-8');
+
+      // Copy real docs-client package into sandbox
+      fs.cpSync(path.join(repoRoot, 'docs-client'), path.join(tmpRoot, 'docs-client'), {
+        recursive: true,
+      });
+
+      expect(getDocsMode(tmpRoot)).toBe('template-dev');
+
+      const dry = switchToClientMode(tmpRoot, { dryRun: true });
+      expect(dry.dryRun).toBe(true);
+      expect(getDocsMode(tmpRoot)).toBe('template-dev');
+      expect(fs.existsSync(path.join(tmpRoot, 'docs', 'PRD.md'))).toBe(true);
+
+      const res = switchToClientMode(tmpRoot, { dryRun: false, backup: true });
+      expect(res.ok).toBe(true);
+      expect(res.alreadyActive).toBe(false);
+      expect(getDocsMode(tmpRoot)).toBe('client');
+
+      const status = getModeStatus(tmpRoot);
+      expect(status.mode).toBe('client');
+      expect(status.activeSkills).toEqual(['client-site-builder']);
+      expect(status.activeDocs).toEqual(['BLOCKS-REFERENCE.md', 'GUIDE-FA.md']);
+      expect(status.hasBackup).toBe(true);
+      expect(fs.readFileSync(path.join(tmpRoot, 'AGENTS.md'), 'utf-8')).toContain(
+        'Client Website Build Manual'
+      );
+      // Preserves docs/deploy/* and docs-human/*
+      expect(fs.existsSync(path.join(tmpRoot, 'docs', 'deploy', 'nginx.conf'))).toBe(true);
+      expect(fs.existsSync(path.join(tmpRoot, 'docs-human', 'GUIDE-FA.md'))).toBe(true);
+
+      // Idempotent second call
+      const again = switchToClientMode(tmpRoot, { dryRun: false });
+      expect(again.alreadyActive).toBe(true);
+
+      // Restore template-dev mode
+      const restored = restoreTemplateMode(tmpRoot);
+      expect(restored.ok).toBe(true);
+      expect(getDocsMode(tmpRoot)).toBe('template-dev');
+      expect(fs.readFileSync(path.join(tmpRoot, 'AGENTS.md'), 'utf-8')).toContain('Template AGENTS');
+      expect(fs.existsSync(path.join(tmpRoot, 'docs', 'PRD.md'))).toBe(true);
+      expect(fs.existsSync(path.join(tmpRoot, 'docs-human', 'GUIDE-FA.md'))).toBe(true);
+      expect(fs.existsSync(path.join(tmpRoot, '.agents', 'skills', 'astro-i18n-starter', 'SKILL.md'))).toBe(
+        true
+      );
+      expect(fs.existsSync(path.join(tmpRoot, '.agents', 'skills', 'client-site-builder'))).toBe(false);
+    });
+
+    it('keeps scripts/schemas/site-spec.schema.json enums synchronized with source rules', async () => {
+      const schemaRules = await import('../../../scripts/lib/schema-rules.mjs');
+      const { VALID_BLUEPRINTS } = await import('../../../scripts/lib/blueprints.mjs');
+      const schema = JSON.parse(
+        fs.readFileSync(path.join(repoRoot, 'scripts', 'schemas', 'site-spec.schema.json'), 'utf-8')
+      );
+
+      expect(schema.properties.blueprint.enum).toEqual(VALID_BLUEPRINTS);
+      expect(schema.properties.site.properties.robotsPolicy.enum).toEqual([...schemaRules.VALID_ROBOTS_POLICIES]);
+      expect(schema.properties.brand.properties.preset.enum).toEqual([...schemaRules.BRAND_PRESET_KEYS]);
+      expect(schema.properties.brand.properties.fontPreset.enum).toEqual([...schemaRules.FONT_PRESET_KEYS]);
+      expect(schema.properties.brand.properties.rtlFontPreset.enum).toEqual([...schemaRules.RTL_FONT_PRESET_KEYS]);
+      expect(schema.properties.brand.properties.socialCardMode.enum).toEqual([...schemaRules.SOCIAL_CARD_MODES]);
+      expect(schema.properties.brand.properties.defaultTheme.enum).toEqual([...schemaRules.THEME_MODES]);
+      expect(schema.properties.business.properties.type.enum).toEqual([...schemaRules.BUSINESS_TYPES]);
+      expect(schema.properties.api.properties.provider.enum).toEqual([...schemaRules.API_PROVIDERS]);
+      expect(schema.definitions.sectionBlock.properties.block.enum).toEqual(ALL_SECTION_BLOCK_NAMES);
+    });
   });
 });
