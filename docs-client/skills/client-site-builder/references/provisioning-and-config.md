@@ -10,12 +10,12 @@ npm run site:wizard
 npm run site:apply -- --spec=scripts/schemas/examples/legal.site-spec.json --dry-run
 npm run site:apply -- --spec=site-spec.json
 ```
-Pass `--skip-assets` while iterating and `--json` for machine output.
+Pass `--skip-assets` while iterating, `--clear-cms` to reset active Layer 3 `client/cms.json` overrides, and `--json` for machine output.
 
 ### Spec Capabilities
 - `blueprint`: `"corporate" | "agency" | "portfolio" | "medical" | "catalog" | "legal"`
 - `site`: `{ name, localizedNames, shortName, description, author, authors, contactEmail, robotsPolicy: "index" | "staging-noindex", socialImage }` (canonical origin comes from `SITE_URL` in `.env`; `site:apply` also accepts `spec.site.url` for validation only)
-- `brand`: `{ preset: "indigo"|"cobalt"|"emerald"|"amber"|"slate"|"rose", fontPreset: "system"|"jakarta"|"manrope"|"outfit"|"editorial", rtlFontPreset: "vazirmatn"|"noto-arabic"|"iransans"|"yekan-bakh"|"peyda", socialCardMode: "branded"|"artwork"|"default", defaultTheme: "system"|"light"|"dark", themeColor, darkThemeColor, backgroundColor, primaryColor, accentColor, logo: { light, dark?, alt?, showText? }, ogFontPath?, ogRtlFontPath? }`
+- `brand`: `{ preset: "indigo"|"cobalt"|"emerald"|"amber"|"slate"|"rose", fontPreset: "system"|"jakarta"|"manrope"|"outfit"|"editorial", rtlFontPreset: "vazirmatn"|"noto-arabic"|"iransans"|"yekan-bakh"|"peyda", socialCardMode: "branded"|"artwork"|"default", defaultTheme: "system"|"light"|"dark", themeColor, darkThemeColor, backgroundColor, primaryColor, accentColor, logo: { light, dark?, alt?, showText? }, appleTouchIcon?, icons?, ogFontPath?, ogRtlFontPath? }`
 - `business`: `{ type: "Organization"|"LocalBusiness"|"ProfessionalService"|"MedicalBusiness"|"Store", legalName, phone, whatsapp, telegram, address, city, country, workingHours, mapEmbedUrl, geo: { lat, lng } }`
 - `social`: `{ github, twitter, linkedin, instagram, telegram }`
 - `ui`: `{ ctaPage, showSearch, showThemeToggle, showLanguageSwitcher, showTopLoadingBar, stickyHeader, topBanner, navbar, quickContact, motion, navigation, homeSections }`

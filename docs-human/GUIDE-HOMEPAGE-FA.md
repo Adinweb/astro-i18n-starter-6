@@ -431,7 +431,7 @@ flushTop: true
 
 ## ۷. بلوک‌های آماده (کامپوننت‌های شرکتی، لندینگ و رابط کاربری)
 
-به جای کپی کردن HTML خام، از **۶۴ بلوک آمادهٔ تحت پوشش `blocks.test.ts`** (**۲۹ بلوک سکشن** شامل **۷ هیرو سکشن** و **۲۲ سکشن محتوا** + **۳۵ پریمیتیو رابط کاربری** در کنار ۳ کامپوننت کمکی فرم/تصویر؛ ۳۸ فایل در `src/components/ui/`) به‌همراه **۴ بلوک تعاملی/حرکتی** (`BentoGrid`، `LatestPostsCarousel`، `SwipeableTabs` بر پایهٔ Embla Carousel با `variant="pills"|"underline"` و `TestimonialMarquee`) و `SectionComposer` استفاده کنید. همهٔ آن‌ها با توکن‌های OKLCH، خواص منطقی CSS، Paraglide i18n، آیکون‌های `<Icon>`، تنظیمات بهینهٔ ChronoTrig (`data-trig-once="true"`) و `loading="lazy"` ساخته شده‌اند، حتی **بدون پاس دادن prop** با متن‌های بومی کار می‌کنند و با `contained` داخل صفحات متنی هم قابل استفاده‌اند:
+به جای کپی کردن HTML خام، از **۶۷ بلوک آمادهٔ تحت پوشش `blocks.test.ts`** (**۲۹ بلوک سکشن** شامل **۷ هیرو سکشن** و **۲۲ سکشن محتوا** + **۳۸ پریمیتیو رابط کاربری در `src/components/ui/`**) به‌همراه **۴ بلوک تعاملی/حرکتی** (`BentoGrid`، `LatestPostsCarousel`، `SwipeableTabs` بر پایهٔ Embla Carousel با `variant="pills"|"underline"` و `TestimonialMarquee`) و `SectionComposer` استفاده کنید. همهٔ آن‌ها با توکن‌های OKLCH، خواص منطقی CSS، Paraglide i18n، آیکون‌های `<Icon>`، تنظیمات بهینهٔ ChronoTrig (`data-trig-once="true"`) و `loading="lazy"` ساخته شده‌اند، حتی **بدون پاس دادن prop** با متن‌های بومی کار می‌کنند و با `contained` داخل صفحات متنی هم قابل استفاده‌اند:
 
 | کامپوننت | کاربرد در لندینگ / سایت شرکتی |
 | --- | --- |
@@ -455,7 +455,7 @@ flushTop: true
 | `ContactSplitSection.astro` | بخش تماس دوستونه با دکمه‌های تماس سریع (تلفن/واتساپ/تلگرام)، نقشهٔ تنبل و `ContactForm` (پشتیبانی از Web3Forms/Formspree/Basin/Webhook و Turnstile) |
 | `NewsletterBanner.astro` | بنر خبرنامه Pure-SSG متصل به API خارجی/بدون سرور یا `mailto:` |
 | `CtaBanner.astro` | بنر فراخوان پایانی (CTA) پیش از فوتر |
-| `src/components/ui/*` (`UiBadge`، `UiAlert`، `AvatarGroup`، `Button`، `Icon`، `IconButton`، `Card`، `StatTile` و…) | ۳۵ پریمیتیو رابط کاربری + ۳ کامپوننت کمکی فرم/تصویر (۳۸ فایل) با توکن‌های OKLCH و پشتیبانی بومی RTL/LTR |
+| `src/components/ui/*` (`UiBadge`، `UiAlert`، `AvatarGroup`، `Button`، `Icon`، `IconButton`، `Card`، `StatTile` و…) | ۳۸ پریمیتیو رابط کاربری در `src/components/ui/` با توکن‌های OKLCH و پشتیبانی بومی RTL/LTR |
 
 ### ۷.۱ هیرو و نوار لوگوی مشتریان (`LandingHeroSplit` + `PartnerLogos`)
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -1564,7 +1564,7 @@ describe('site-init.mjs LocalBusiness/Geo flags & site-reset.mjs --clean-aistudi
       'utf-8'
     );
 
-    const warnOut = execFileSync(
+    const warnRes = spawnSync(
       process.execPath,
       [
         path.join(sandboxDir, 'scripts', 'site-init.mjs'),
@@ -1582,8 +1582,9 @@ describe('site-init.mjs LocalBusiness/Geo flags & site-reset.mjs --clean-aistudi
       ],
       { cwd: sandboxDir, encoding: 'utf-8' }
     );
-    expect(warnOut).toContain('client/cms.json');
-    expect(warnOut).toContain('--clear-cms');
+    expect(warnRes.status).toBe(0);
+    expect(warnRes.stderr).toContain('client/cms.json');
+    expect(warnRes.stderr).toContain('--clear-cms');
     expect(JSON.parse(fs.readFileSync(cmsPath, 'utf-8')).site.contactEmail).toBe('cms-shadow@example.com');
 
     const clearedOut = execFileSync(

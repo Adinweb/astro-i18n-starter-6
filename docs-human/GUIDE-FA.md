@@ -1,7 +1,7 @@
 # راهنمای جامع Astro i18n Starter
 
 > استارتر چندزبانهٔ تولیدی و **۱۰۰٪ استاتیک (Pure SSG بدون نیاز به بک‌اند)** بر پایهٔ **Astro v7**
-> با پشتیبانی بومی **RTL/LTR**، ۶۴ بلوک آماده تحت پوشش `blocks.test.ts` (۲۹ بلوک سکشن شامل ۷ هیرو سکشن + ۲۲ سکشن محتوا و ۳۵ پریمیتیو رابط کاربری در `src/components/ui/` در کنار ۳ کامپوننت کمکی فرم/تصویر؛ ۳۸ فایل در `ui/`) به‌همراه ۴ بلوک تعاملی/حرکتی (`BentoGrid`، `LatestPostsCarousel`، `SwipeableTabs`، `TestimonialMarquee`) و `SectionComposer`، دسته‌بندی و فیلتر وبلاگ و نمونه‌کارها،
+> با پشتیبانی بومی **RTL/LTR**، ۶۷ بلوک آماده تحت پوشش `blocks.test.ts` (۲۹ بلوک سکشن شامل ۷ هیرو سکشن + ۲۲ سکشن محتوا و ۳۸ پریمیتیو رابط کاربری در `src/components/ui/`) به‌همراه ۴ بلوک تعاملی/حرکتی (`BentoGrid`، `LatestPostsCarousel`، `SwipeableTabs`، `TestimonialMarquee`) و `SectionComposer`، دسته‌بندی و فیلتر وبلاگ و نمونه‌کارها،
 > جستجوی **Pagefind** بهینه‌شده برای زبان فارسی، آداپتور فرم‌های بدون سرور (Web3Forms، Formspree، Basin، Webhook + Turnstile)، ویجت تماس سریع موبایل، آنالیتیکس و Google Consent Mode v2، پیکربندی سه‌لایه با `client/cms.json` و Pages CMS، ریدایرکت‌های Wildcard، ۶ بلوپرینت صنعتی، استودیوی زندهٔ تم و Dev Studio (`/__studio/`)، تست مرورگر واقعی Playwright + Lighthouse و ۵۶ فرمان npm (۴۲ اسکریپت CLI).
 
 نسخهٔ ۶٫۰ — مرجع فنی کامل و راهنمای عملیاتی.
@@ -67,7 +67,7 @@
 | **معماری Pure SSG و فرم بدون سرور** | خروجی ۱۰۰٪ استاتیک بدون سرور بک‌اند؛ فرم تماس (`ContactForm.astro`) و خبرنامه (`NewsletterBanner.astro`) از طریق `src/libs/api/client.ts` از ارائه‌دهندگان `custom`، `web3forms`، `formspree`، `basin` و `webhook` به‌همراه Cloudflare Turnstile و Honeypot پشتیبانی می‌کنند + مدیریت رضایت کوکی (`CookieConsent.astro`) |
 | **زبان‌ها و حالت تک‌زبانه** | انگلیسی (`en`) و فارسی (`fa`) به‌صورت پیش‌فرض فعال + آمادگی کامل فونت/فرمت و افزودن تک‌فرمانی زبان‌های دیگر (`ar`, `de`, `fr`, …) با `i18n:add-lang`؛ برای سایت تک‌زبانه، صرفاً `ui.showLanguageSwitcher: false` (+ در صورت نیاز `i18n:set-default`) کافی است (و `i18n:solo` به‌صورت اختیاری مسیرهای اضافی را حذف می‌کند) |
 | **مسیریابی** | دیسپچر تک‌فایلی `[...path].astro` — بدون هیچ فایل مسیر پویا در `src/pages/` |
-| **محتوا، کالکشن‌های اعلان‌محور و CMS** | کالکشن‌های `pages`، `blog`، `projects` و هر کالکشن سفارشی تعریف‌شده در `client/config.json` با قرارداد `گروه/زبان.mdx`؛ ۲۹ بلوک سکشن (۷ هیرو + ۲۲ سکشن شرکتی/لندینگ) + ۳۵ پریمیتیو رابط کاربری (+ ۳ کامپوننت کمکی فرم/تصویر؛ ۳۸ فایل در `src/components/ui/`) + ۴ بلوک تعاملی/حرکتی + `SectionComposer`، کامپوننت فیلتر خودکار `<CollectionBrowser collection="..." />` (نوار فیلتر آکاردئونی بازشونده با `<details open>` به‌صورت پیش‌فرض باز، فیلتر تک‌انتخابی، چندانتخابی، کشویی، کلیدی، بازهٔ عددی و جستجوی فارسی در `BlogIndexView.astro` و `CollectionIndexView.astro` و قابل جاسازی در هر صفحه)، گالری تصویر با لایت‌باکس `<dialog>`، همگام‌سازی `.pages.yml` با `npm run content:sync` و لایهٔ امن `client/cms.json` |
+| **محتوا، کالکشن‌های اعلان‌محور و CMS** | کالکشن‌های `pages`، `blog`، `projects` و هر کالکشن سفارشی تعریف‌شده در `client/config.json` با قرارداد `گروه/زبان.mdx`؛ ۲۹ بلوک سکشن (۷ هیرو + ۲۲ سکشن شرکتی/لندینگ) + ۳۸ پریمیتیو رابط کاربری در `src/components/ui/` + ۴ بلوک تعاملی/حرکتی + `SectionComposer`، کامپوننت فیلتر خودکار `<CollectionBrowser collection="..." />` (نوار فیلتر آکاردئونی بازشونده با `<details open>` به‌صورت پیش‌فرض باز، فیلتر تک‌انتخابی، چندانتخابی، کشویی، کلیدی، بازهٔ عددی و جستجوی فارسی در `BlogIndexView.astro` و `CollectionIndexView.astro` و قابل جاسازی در هر صفحه)، گالری تصویر با لایت‌باکس `<dialog>`، همگام‌سازی `.pages.yml` با `npm run content:sync` و لایهٔ امن `client/cms.json` |
 | **RTL و فونت‌های تجاری فارسی** | خواص منطقی CSS (`ms-`, `pe-`, `start-`), ۵ پیش‌تنظیم فونت RTL (`vazirmatn`, `noto-arabic`, `iransans`, `yekan-bakh`, `peyda` با ساختار `@font-face` در `client/styles.css`)، جداسازی `pre/code` به LTR، چرخاندن آیکون پیجر |
 | **وبلاگ** | ارجاع فهرست مطالب از `BlogIndexView.astro` به `<CollectionBrowser collection="blog" />` با نوار فیلتر آکاردئونی جمع‌شو (پیش‌فرض باز)، جستجو، دسته‌بندی، برچسب، فیلتر فراصفحه‌ای (`/api/collections/blog/<locale>.json` در کنار `/api/blog-posts/<locale>.json`)، صفحه‌بندی استاتیک، فهرست مطالب خودکار (TOC)، مقالات مرتبط و ناوبری مقالهٔ قبلی/بعدی، دکمهٔ کپی کد، زمان مطالعه و تاریخ به‌روزرسانی، استایل چاپ (`@media print`) |
 | **برندینگ، لوگو، بلوپرینت و DEV Studio** | راه‌اندازی سریع با `site:init --blueprint=corporate\|agency\|portfolio\|medical\|catalog\|legal` و `--logo`، پشتیبانی از لوگوی تصویر/SVG روشن و تیره (`brand.logo`)، ۶ پالت OKLCH آماده و فونت‌های variable نصب‌شده + **استودیوی زندهٔ تم در DEV (`DevThemePreview.astro` با خروجی صفر بایت در بیلد نهایی)** |
@@ -175,8 +175,8 @@ npx astro dev stop           # توقف سرور
 | `npm run remove:page` | حذف صفحه (یا فقط یک زبانش) |
 | `npm run remove:post` | حذف مقاله |
 | `npm run client:bootstrap` | راه‌اندازی تک‌مرحله‌ای (`site:reset`، `starter:seed`، `site:init`، `.env`، تولید آیکون‌های لوگو و `doctor`) |
-| `npm run site:init` | راه‌اندازی سریع برند، لوگوی `--logo`/`--logo-dark`، بلوپرینت، پالت و ایمیل در `client/config.json` |
-| `npm run site:apply` | اعمال یک‌پارچهٔ مشخصات سایت از فایل JSON (`--spec=<file>`، `--dry-run`, `--skip-assets`, `--json`) |
+| `npm run site:init` | راه‌اندازی سریع برند، لوگوی `--logo`/`--logo-dark`، بلوپرینت، پالت و ایمیل در `client/config.json` (با `--clear-cms` اختیاری) |
+| `npm run site:apply` | اعمال یک‌پارچهٔ مشخصات سایت از فایل JSON (`--spec=<file>`، `--dry-run`, `--skip-assets`, `--clear-cms`, `--json`) |
 | `npm run site:wizard` | ویزارد تعاملی (یا `--yes`) ساخت پروژهٔ مشتری بر پایهٔ presetهای آماده و اجرای `site:apply` |
 | `npm run site:reset` | بازنشانی کامل لایهٔ مشتری (`config.json`, `cms.json`, دارایی‌های برند + `--clean-starter` و `--backup` اختیاری با `--yes`) |
 | `npm run site:restore` | بازگردانی آخرین یا یک نسخهٔ خاص از پشتیبان‌های `.backup/` پس از `site:reset --backup` (`--list`, `--dry-run`, `--latest`) |
@@ -261,7 +261,7 @@ SITE_URL=https://example.com npm run build
 ├── docs-human/              # مستندات راهنمای انسان و تاریخچهٔ پروژه (`GUIDE-FA.md`, `GUIDE-HOMEPAGE-FA.md`, `CONTENT-TYPES-FA.md`, `STUDIO-GUIDE-FA.md`, `ChronoTrig-GUIDE.en.md`, `TEMPLATE-AUDIT-FA.md`, `PRD.md`, `SPIKE_RESULTS.md`)
 └── src/
     ├── assets/hero/hero-0.jpg  # عکس مشترک هیرو (پس‌زمینهٔ پیش‌فرض)
-    ├── components/          # کامپوننت‌های هسته (`SectionComposer`, `CollectionBrowser`, `NavMenu`, `SiteTopBanner`, `QuickContactWidget`, `AnalyticsScripts`, `DevThemePreview` فقط در DEV، `TopLoadingBar`)، ۳۵ پریمیتیو ui/ (+ ۳ کامپوننت کمکی فرم/تصویر؛ ۳۸ فایل در ui/)
+    ├── components/          # کامپوننت‌های هسته (`SectionComposer`, `CollectionBrowser`, `NavMenu`, `SiteTopBanner`, `QuickContactWidget`, `AnalyticsScripts`, `DevThemePreview` فقط در DEV، `TopLoadingBar`)، ۳۸ پریمیتیو ui/
     │                        # و ۲۹ بلوک سکشن (۷ هیرو + ۲۲ سکشن محتوا) به‌همراه ۴ بلوک تعاملی/حرکتی (BentoGrid, LatestPostsCarousel, SwipeableTabs, TestimonialMarquee)
     ├── content/
     │   ├── pages/<گروه>/    # صفحات ایستا: <locale>.mdx + <گروه>.png
@@ -2068,7 +2068,7 @@ npm run verify:cli     # تست سرتاسری گردش‌کارهای CLI
 | `src/libs/ui/contact.test.ts` | منطق ویجت تماس سریع (`QuickContactWidget`)، لینک‌های تلگرام/واتساپ/تلفن و پنهان‌سازی هوشمند |
 | `src/components/TopLoadingBar.test.ts` | پیشرفت یکنواخت، محو شدن و ریست سریع نوار بارگذاری بالای صفحه (`#nprogress`)، جداسازی View Transitions و حالت `data-motion="reduced"` |
 | `src/libs/ui/icons.test.ts` | یکتایی و kebab-case بودن `SITE_ICONS` (۶۹ آیکون هسته)، `resolveIconName`، آیکون‌های جهت‌دار RTL و پوشش آیکون‌های ناوبری |
-| `src/libs/ui/blocks.test.ts` | ۶۴ بلوک آماده (۲۹ بلوک سکشن شامل ۷ هیرو + ۲۲ سکشن محتوا و ۳۵ پریمیتیو رابط در `src/components/ui/`؛ به‌همراه ۳ کامپوننت کمکی فرم/تصویر در `ui/`)؛ خواص منطقی، نبود `<svg>` خام، کلیدهای Paraglide و توکن‌های معنایی |
+| `src/libs/ui/blocks.test.ts` | ۶۷ بلوک آماده (۲۹ بلوک سکشن شامل ۷ هیرو + ۲۲ سکشن محتوا و ۳۸ پریمیتیو رابط کاربری در `src/components/ui/`)؛ خواص منطقی، نبود `<svg>` خام، کلیدهای Paraglide و توکن‌های معنایی |
 
 > **۳۹ فایل تست (۴۳۵ تست در پروژه‌های `unit` و `astro`).** در پروژهٔ `unit`، ماژول `astro:content` با
 > `src/test/astro-content-mock.ts` جایگزین می‌شود و در پروژهٔ `astro` کامپوننت‌های واقعی با `AstroContainer` رندر می‌شوند.
@@ -2291,8 +2291,8 @@ dist/
 | `npm run remove:page` | حذف صفحه |
 | `npm run remove:post` | حذف مقاله |
 | `npm run client:bootstrap` | راه‌اندازی یک‌مرحله‌ای مشتری (`site:reset`/`starter:seed` + `site:init` + `.env` + آیکون‌های لوگو + `doctor`) |
-| `npm run site:init` | راه‌اندازی سریع برند، لوگوی `--logo`، `--blueprint` صنعتی، اطلاعات `LocalBusiness`/`--geo`، پالت و ایمیل در `client/config.json` |
-| `npm run site:apply` | اعمال یک‌بارهٔ فایل مشخصات JSON روی سایت (`--spec=<file>`) |
+| `npm run site:init` | راه‌اندازی سریع برند، لوگوی `--logo`، `--blueprint` صنعتی، اطلاعات `LocalBusiness`/`--geo`، پالت و ایمیل در `client/config.json` (`--clear-cms`) |
+| `npm run site:apply` | اعمال یک‌بارهٔ فایل مشخصات JSON روی سایت (`--spec=<file>`, `--dry-run`, `--skip-assets`, `--clear-cms`, `--json`) |
 | `npm run site:wizard` | ویزارد تعاملی (یا `--yes`) برای انتخاب preset و اعمال `site:apply` |
 | `npm run site:reset` | بازنشانی لایهٔ مشتری (`--yes`، `--clean-starter`، `--clean-aistudio` و `--backup`) |
 | `npm run site:restore` | بازگردانی آخرین یا نسخهٔ مشخص پشتیبان از `.backup/` (`--list`، `--dry-run`، `--latest`) |
@@ -2337,7 +2337,7 @@ dist/
 
 ### `block_*` (۴۳۳ کلید) و `doc_*` (۱۲ کلید)
 
-- `block_*`: متن‌های بومی‌پیش‌فرض ۶۴ بلوک آماده (۲۹ بلوک سکشن شامل ۷ هیرو و ۲۲ سکشن محتوا + ۳۵ پریمیتیو رابط در `src/components/ui/` در کنار ۳ کامپوننت کمکی فرم/تصویر) به‌همراه ۴ بلوک تعاملی/حرکتی و `SectionComposer` (`LandingHeroSplit`، `PricingSection`، `ProductShowcaseGrid`، `TestimonialGrid`، `FaqAccordion`، `ContactSplitSection`، `SwipeableTabs`، `ParallaxSection` و…).
+- `block_*`: متن‌های بومی‌پیش‌فرض ۶۷ بلوک آماده (۲۹ بلوک سکشن شامل ۷ هیرو و ۲۲ سکشن محتوا و ۳۸ پریمیتیو رابط در `src/components/ui/`) به‌همراه ۴ بلوک تعاملی/حرکتی و `SectionComposer` (`LandingHeroSplit`، `PricingSection`، `ProductShowcaseGrid`، `TestimonialGrid`، `FaqAccordion`، `ContactSplitSection`، `SwipeableTabs`، `ParallaxSection` و…).
 - `doc_*`: برچسب‌های مستندسازی درون‌خطی برای `ComponentDoc.astro`.
 
 ### `common_*` (۲۵ کلید)

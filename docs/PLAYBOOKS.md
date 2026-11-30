@@ -33,7 +33,7 @@ This document holds the full directory layout and step-by-step verified playbook
 ├── starter-kit/               # Optional demo pages, blog posts, projects & 6 industry blueprints (`npm run starter:seed`)
 ├── public/                    # Static assets (_headers, chronotrig.min.js, favicons, manifest, default OG)
 ├── scripts/                   # Developer CLI, QA, health check, sync, mode-switch, handoff-report, Pagefind & upstream check scripts
-│   ├── site-apply.mjs         # One-shot declarative site provisioner (`--spec=<path>`, `--dry-run`, `--skip-assets`, `--json`)
+│   ├── site-apply.mjs         # One-shot declarative site provisioner (`--spec=<path>`, `--dry-run`, `--skip-assets`, `--clear-cms`, `--json`)
 │   ├── mode-switch.mjs        # Dual-mode switcher (`npm run mode:client` / `mode:template` / `mode:status`)
 │   ├── handoff-report.mjs     # Client delivery handoff markdown/JSON summary (`HANDOFF-REPORT.md`)
 │   ├── blocks-catalog.mjs     # Auto-generates `docs/BLOCKS-API.md` & `docs-client/BLOCKS-REFERENCE.md` (`--check`, `--json`, `--quiet`)
@@ -156,7 +156,7 @@ npm run check:quick && npm run upstream:check && npm run doctor && npm run build
    npm run site:apply -- --spec=site-spec.json --dry-run
    npm run site:apply -- --spec=site-spec.json
    ```
-   Use `--skip-assets` during quick iterations or `--json` for structured output.
+   Use `--skip-assets` during quick iterations, `--clear-cms` to reset active `client/cms.json` Layer 3 overrides, or `--json` for structured output.
 5. **Visual Setup & Control Panel (`npm run studio` or `/__studio/` in `npm run dev`)**:
    Open `http://localhost:3000/__studio/` while `npm run dev` runs (or run standalone `npm run studio`) for a bilingual RTL/LTR GUI covering the New Site Wizard (`site:apply`), `client/config.json` & `ui.navigation` editor, visual Page `SectionComposer`, locale/dictionary management (`i18n:sync-keys`), live site health diagnostics (`/api/health`), and allow-listed CLI checks. Disabled automatically in `npm run build` so `dist/` remains 100% pure SSG.
 6. **Tailwind RTL & Button Rules**:

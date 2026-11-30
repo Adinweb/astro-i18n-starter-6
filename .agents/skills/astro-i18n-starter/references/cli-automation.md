@@ -37,7 +37,7 @@ npm run site:init -- [--name="Acme Studio"] [--short-name="Acme"] [--desc="..."]
   npm run site:apply -- --spec=site-spec.json [--dry-run] [--skip-assets] [--clear-cms] [--json]
   ```
   Validates (`scripts/schemas/site-spec.schema.json`; preset examples in `scripts/schemas/examples/`: `corporate`, `agency`, `medical`, `legal`) and applies a complete JSON spec cleanly without modifying core `src/` or `app.config.json` (warns on active Layer 3 `client/cms.json` overrides or clears them via `--clear-cms`):
-  - **Interactive Preset Setup Wizard (`site:wizard`)**: `npm run site:wizard [-- --list] [--spec=legal|path.json] [--name="..."] [--email="..."] [--font=<latin>] [--rtl-font=<rtl>] [--robots-policy=index|staging-noindex] [--default-locale=fa] [--solo] [--dry-run] [--skip-assets] [--yes]` — interactive terminal (or headless `--yes`) setup wizard that picks from `scripts/schemas/examples/*.site-spec.json` or a custom blueprint, merges overrides, validates, and executes `applySiteSpec()`.
+  - **Interactive Preset Setup Wizard (`site:wizard`)**: `npm run site:wizard [-- --list] [--spec=legal|path.json] [--blueprint=<name>] [--name="..."] [--short-name="..."] [--desc="..."] [--email="..."] [--author="..."] [--preset=<palette>] [--font=<latin>] [--rtl-font=<rtl>] [--robots-policy=index|staging-noindex] [--default-locale=fa] [--solo] [--allow-draft] [--write-spec=<out.json>] [--dry-run] [--skip-assets] [--json] [--yes]` — interactive terminal (or headless `--yes`) setup wizard that picks from `scripts/schemas/examples/*.site-spec.json` or a custom blueprint, merges overrides, validates, and executes `applySiteSpec()`.
   - **Top-level spec keys**: `blueprint`, `site`, `brand` (copies local `logo.light`/`logo.dark` to `src/assets/brand/`), `business`, `social`, `analytics`, `cookies`, `api`, `redirects`, `ui` (`navigation`, `homeSections`, `topBanner`, `quickContact`, `navbar`, `motion`, `ctaPage`, `showLanguageSwitcher`, etc.), `content.types` (invokes `content:sync`), `messages`, `pages` (with `nav` merge + `sections`), `entries` (across built-in or custom collections), and `locale` (`defaultLocale`, `solo`). Automatically runs `i18n:sync-keys` + Paraglide compile and refreshes brand/cover assets (unless `--skip-assets`). Always preview with `--dry-run` first on complex specs.
 * **Dual-Mode Documentation Switcher (`mode:client`, `mode:template`, `mode:status`)**:
   ```bash
@@ -48,14 +48,14 @@ npm run site:init -- [--name="Acme Studio"] [--short-name="Acme"] [--desc="..."]
   Swaps root `AGENTS.md`, `docs/`, and `.agents/skills/` cleanly between `template-dev` mode and the lean client-build kit under `docs-client/` (`--reset` also triggers `site:reset -- --clean-starter`; `--no-backup` omits `.template-docs-backup/`). Always restore `template-dev` before upstream template commits.
 * **Resetting & restoring a workspace between client projects (`site:reset`, `site:restore`)**:
   ```bash
-  npm run site:reset -- --yes [--clean-starter] [--clean-aistudio] [--backup]
+  npm run site:reset -- --yes [--clean-starter] [--clean-nav] [--keep-client-code] [--clean-aistudio] [--backup[=<dir>]]
   npm run site:restore -- [--list] [--dry-run] [--latest|--snapshot=<id>] [--yes]
   ```
-  Resets `client/config.json` and `client/cms.json` back to `{}` and cleans generated `deploy/` redirect snippets and `src/assets/brand/` (plus legacy `public/brand/`) logos (`--clean-starter` also invokes `starter:seed --clean` to return `src/content/` to clean minimal base; `--clean-aistudio` also removes the dev-only `public/assets/aistudio/` reference folder; `--backup` saves a snapshot in `.backup/` before resetting, restorable with `npm run site:restore`).
+  Resets `client/config.json` and `client/cms.json` back to `{}` and cleans generated `deploy/` redirect snippets and `src/assets/brand/` (plus legacy `public/brand/`) logos (`--clean-starter` also invokes `starter:seed --clean` to return `src/content/` to clean minimal base; `--clean-nav` resets `client/navigation.ts`; `--keep-client-code` preserves `client/content.ts`, `client/icons.ts`, `ClientIcons.astro`, and `client/templates/index.ts`; `--clean-aistudio` also removes the dev-only `public/assets/aistudio/` reference folder; `--backup` saves a snapshot in `.backup/` before resetting, restorable with `npm run site:restore`).
 
 * **One-Step Client Project Bootstrap (`client:bootstrap`)**:
   ```bash
-  npm run client:bootstrap -- [--reset] [--seed=all|clean|pages] [--client-docs] [--name="Acme Studio"] [--blueprint=corporate|agency|...] \
+  npm run client:bootstrap -- [--reset] [--seed=all|clean|pages] [--spec=<preset|path>] [--client-docs] [--name="Acme Studio"] [--blueprint=corporate|agency|...] \
     [--business-type=LocalBusiness] [--phone="..."] [--city="..."] [--geo=<lat,lng>] \
     [--logo=logo.svg] [--from-logo=logo.svg] [--site-url=https://acme.com] [--api-provider=web3forms] [--api-url=...] [--contact-url=...] [--newsletter-url=...] [--turnstile-key=...] [--web3forms-key=...] [--handoff] [--yes]
   ```
