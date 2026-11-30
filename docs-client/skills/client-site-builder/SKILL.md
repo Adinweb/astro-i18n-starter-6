@@ -1,28 +1,33 @@
 ---
 name: "client-site-builder"
-description: "Token-efficient workflow, declarative provisioning, YAML page composition, content/i18n/RTL setup, and QA handoff rules for building production client websites with this Astro v7 SSG starter."
+description: "Token-efficient workflow for branding, provisioning, YAML page composition, declarative collections, i18n/RTL setup, and QA handoff when building client websites with this Astro v7 SSG starter."
 ---
 
 # Client Site Builder Skill
 
-Execution workflow for branding, populating, composing, and shipping a customer website inside `client/`, `src/content/`, `public/`, and `.env` (zero core edits in `src/`, `app.config.json`, `messages/core/`, or `scripts/`).
+Build and ship a production client website inside `client/`, `src/content/`, `src/assets/`, `public/`, and `.env`.
+
+## Context & Core-Isolation Rules
+
+- **NEVER read, grep, or edit core files**: `src/components/`, `src/layouts/`, `src/views/`, `src/pages/`, `src/libs/`, `src/styles/`, `src/i18n/`, `src/paraglide/`, `src/content.config.ts`, `app.config.json`, `messages/core/`, or `scripts/`.
+- **Do not browse `src/` or `scripts/`** to discover block props, CLI flags, or config keys — use `docs/BLOCKS-REFERENCE.md` and the single reference file needed for your active step.
 
 ## 5-Step Build Sequence
 
-1. **Reset & Inspect Blocks**: Strip starter demo content if present (`npm run site:reset -- --clean-starter --yes`), then check `docs/BLOCKS-REFERENCE.md` before designing pages or writing YAML.
-2. **Provision Site Config & Blueprint**: Apply a complete JSON spec with `npm run site:apply -- --spec=site-spec.json --dry-run` → `npm run site:apply -- --spec=site-spec.json` (pass `--skip-assets` while iterating), or run `npm run client:bootstrap` / inspect live via `/__studio/` (`npm run dev`).
-3. **Compose Pages & Client Extensions**: Build pages via `ui.homeSections` (`client/config.json`) or page frontmatter `sections: [{ block, props }]` (`SectionComposer.astro`), alternating `surface: "default"` with `"surface"`/`"subtle"`. Use `<CollectionBrowser collection="..." />` for filterable listings, `client/LayoutHooks.astro` & `client/CollectionHooks.astro` for UI slots, `client/templates/index.ts` for bespoke `.astro` views, `client/styles.css` for tokens/commercial Persian fonts, and `client/icons.ts` + `client/ClientIcons.astro` for extra icons.
-4. **Sync Collections, Locales & SEO Copy**: Declare custom `content.types.<key>` → `npm run content:sync` → `npm run i18n:sync-keys` → translate `client/messages/*.json` (`npm run i18n:add-batch`). Ensure every published entry has native `--slug:<locale>`, unique `description`, descriptive `imageAlt` on image blocks, and production `SITE_URL` in `.env`.
+1. **Reset & Check Blocks**: Strip demo content (`npm run site:reset -- --clean-starter --yes`), then read `docs/BLOCKS-REFERENCE.md` before designing pages or writing YAML.
+2. **Provision Site Config**: Apply a JSON spec via `npm run site:apply -- --spec=site-spec.json --dry-run` → `npm run site:apply -- --spec=site-spec.json` (pass `--skip-assets` while iterating), or run `npm run client:bootstrap` / use `/__studio/` (`npm run dev`). Supports `brand.logo.byLocale`, `locale.calendar`, `api.endpoints.<key>`, and blueprints.
+3. **Compose Pages & Client Extensions**: Build pages with `ui.homeSections` (`client/config.json`) or page frontmatter `sections: [{ block, props }]`, alternating `surface: "default"` with `"surface"`/`"subtle"`. Use `<CollectionBrowser />` (with optional `initialFilters` / `lockedFilters`), multi-purpose `ContactSplitSection` (`formKey`, `showPhone`, `showCompany`, `showBudget`), `client/LayoutHooks.astro`, `client/CollectionHooks.astro`, `client/templates/index.ts`, `client/styles.css`, and `client/icons.ts` + `client/ClientIcons.astro`.
+4. **Sync Collections, Locales & SEO**: Declare `content.types.<key>` → `npm run content:sync` → `npm run i18n:sync-keys` → translate `client/messages/*.json` (`npm run i18n:add-batch`). Ensure native `--slug:<locale>`, unique `description`, descriptive `imageAlt`, and production `SITE_URL` in `.env`.
 5. **Verify & Deliver**: Iterate with `npm run check:quick`; gate delivery with `npm run upstream:check`, `npm run content:sync -- --check`, `npm run audit:i18n -- --quiet`, `npm run doctor:handoff`, `npm run build && npm run smoke -- --quiet && npm run link:check -- --quiet`, and `npm run handoff:report`.
 
 ## Domain Routing Table
 
-Load only the reference needed for your current step:
+Load ONLY the single reference needed for your current step:
 
 | Task / Area | Reference File |
 | :--- | :--- |
 | **Branding, `site:apply`, Navigation, Top Banner, Forms, Analytics & `.env`** | `references/provisioning-and-config.md` |
-| **YAML Page Composition, Heroes, `<CollectionBrowser>`, `client/` Hooks & Templates** | `references/page-composition.md` |
-| **Declarative Collections, i18n Keys, Solo Mode, RTL CSS & Custom Icons** | `references/content-i18n-rtl.md` |
+| **YAML Page Composition, `<CollectionBrowser>`, Forms, Hooks & Templates** | `references/page-composition.md` |
+| **Declarative Collections, i18n, Calendars, RTL CSS, Fonts & Icons** | `references/content-i18n-rtl.md` |
 | **Fast Checks, Production Smoke Validation & Handoff Gates** | `references/delivery-qa.md` |
-| **Full Component Props, Nested Item Schemas & YAML Snippets** | `docs/BLOCKS-REFERENCE.md` |
+| **Full Block Props, Nested Item Schemas & YAML Examples** | `docs/BLOCKS-REFERENCE.md` |

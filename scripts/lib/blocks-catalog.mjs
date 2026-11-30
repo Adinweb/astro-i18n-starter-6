@@ -1010,6 +1010,21 @@ function formatFieldInline(field) {
   return `\`${field.name}${opt}\`: \`${t}\`${tag}`;
 }
 
+const CLIENT_PUBLIC_UI_PRIMITIVES = new Set([
+  'Button',
+  'IconButton',
+  'Icon',
+  'ResponsiveImage',
+  'Card',
+  'UiBadge',
+  'SectionHeader',
+  'UiAlert',
+]);
+
+function compactClientPropType(rawType) {
+  return rawType.replace(/\|null\b/g, '').trim();
+}
+
 function renderClientBlockSection(entry, detailedSchemas, { skipHeroWrapper = false } = {}) {
   const lines = [];
   lines.push(`### ${entry.name}`);
@@ -1027,8 +1042,15 @@ function renderClientBlockSection(entry, detailedSchemas, { skipHeroWrapper = fa
     const propStr = ownProps
       .map((p) => {
         const opt = p.optional ? '?' : '';
-        const def = p.defaultValue !== undefined && p.defaultValue !== '…' ? ` = ${p.defaultValue}` : '';
-        return `\`${p.name}${opt}: ${p.type}${def}\``;
+        const cleanType = compactClientPropType(p.type);
+        const def =
+          p.defaultValue !== undefined &&
+          p.defaultValue !== '…' &&
+          p.defaultValue !== 'null' &&
+          p.defaultValue !== "''"
+            ? ` = ${p.defaultValue}`
+            : '';
+        return `\`${p.name}${opt}: ${cleanType}${def}\``;
       })
       .join(', ');
     lines.push(`- **Props**: ${propStr}`);
@@ -1037,14 +1059,13 @@ function renderClientBlockSection(entry, detailedSchemas, { skipHeroWrapper = fa
   const nested = detailedSchemas[entry.name] || {};
   for (const [propName, schema] of Object.entries(nested)) {
     if (schema.fields?.length && !isSharedNestedShape(schema)) {
-      lines.push(`- **\`${propName}\` item fields**: ${schema.fields.map((f) => formatFieldInline(f)).join(' · ')}`);
+      lines.push(`- **\`${propName}\` items**: ${schema.fields.map((f) => formatFieldInline(f)).join(' · ')}`);
     }
   }
 
   const example = CLIENT_SECTION_YAML_EXAMPLES[entry.name];
   if (example) {
     lines.push('```yaml');
-    lines.push('sections:');
     lines.push(example);
     lines.push('```');
   }
@@ -1054,18 +1075,16 @@ function renderClientBlockSection(entry, detailedSchemas, { skipHeroWrapper = fa
 
 export function renderClientBlocksReferenceMarkdown(catalog, detailedSchemas) {
   const lines = [];
-  lines.push('# Client Blocks & Components Reference');
+  lines.push('# Client Blocks Reference');
   lines.push('');
-  lines.push('> Auto-generated from component TypeScript `interface Props` (`npm run blocks:catalog`).');
-  lines.push('> Use these blocks in `ui.homeSections` (`client/config.json`) or page MDX frontmatter `sections: [{ block, props }]` via `SectionComposer`.');
+  lines.push('> Auto-generated from block `Props` (`npm run blocks:catalog`). Use inside `ui.homeSections` (`client/config.json`) or page frontmatter `sections:` — **do NOT read `src/components/` source files**.');
   lines.push('');
   lines.push('## Shared Conventions');
   lines.push('');
-  lines.push('- **Shared Section Props** (all 29 blocks): `id?: string`, `locale?: Locale`, `surface?: "default" | "hero" | "surface" | "subtle"`, `spacing?: "sm" | "md" | "lg"`, `contained?: boolean`, `class?: string`. Alternate `default` and `surface`/`subtle` across adjacent bands.');
-  lines.push('- **Shared Hero Props** (all 7 Hero blocks): `backdrop?: "glow" | "grid" | "dots" | "orbital" | "wash" | "noise" | "net" | "none"`, `framedRails?: "none" | "dashed" | "solid"`, `parallaxImage?: Image`, `parallaxAlt?: string`, `parallaxSpeed?: "subtle" | "medium" | "deep"`, `parallaxOverlay?: "hero" | "gradient" | "dark" | "subtle"`, `topBanner?: { badge?, label, href?, ctaLabel? }`, `showPreviewNav?: boolean`, `previewNavVariant?: "minimal" | "pill"`, `previewBrand?: string`, `previewLinks?: { label, href }[]`, `previewCta?: HeroCtaAction`, `headingTag?: "h1" | "h2"` (auto-assigned by `SectionComposer`), `compact?: boolean`.');
-  lines.push('- **Common Object Shapes**: `HeroCtaAction` (`{ label, href, icon?, variant?: "primary"|"secondary"|"outline"|"ghost", external? }`), `ActionLink` (`CtaAction` / `AboutCtaAction` / `ParallaxAction` / `ProcessCta` / `PromoBannerCta`: `{ label, href, icon?, external? }`), `HeroAnnouncement` (`{ badge?, badgeVariant?: "primary"|"accent"|"success"|"neutral", label, href?, ctaLabel?, pulse? }`), `AvatarItem` (`{ name, image?, alt? }`), `HeroPartnerPill` (`{ icon?, name, tag? }`).');
-  lines.push('- **Images**: Store all content, section, and brand images inside `src/assets/` (`"src/assets/content/..."`, `"src/assets/uploads/..."`, `"src/assets/brand/..."`) so Astro optimizes them to WebP at build time. `SectionComposer` resolves `image`, `parallaxImage`, `bottomImage`, and `avatar` paths automatically.');
-  lines.push('- **H1 Rule**: Every page must emit exactly one `<h1>`. `SectionComposer` sets the first Hero block to `h1` and subsequent ones to `h2` automatically unless `hasPageH1` is already true.');
+  lines.push('- **Section Props (all 29 blocks)**: `id?: string`, `locale?: Locale`, `surface?: "default" | "hero" | "surface" | "subtle"`, `spacing?: "sm" | "md" | "lg"`, `contained?: boolean`, `class?: string`. Alternate `"default"` with `"surface"`/`"subtle"` across adjacent sections. Optional copy/CTA props also accept `null` to suppress fallback text.');
+  lines.push('- **Hero Props (all 7 Heroes)**: `backdrop?: "glow" | "grid" | "dots" | "orbital" | "wash" | "noise" | "net" | "none"`, `framedRails?: "none" | "dashed" | "solid"`, `parallaxImage?: Image`, `parallaxAlt?: string`, `parallaxSpeed?: "subtle" | "medium" | "deep"`, `parallaxOverlay?: "hero" | "gradient" | "dark" | "subtle"`, `topBanner?: { badge?, label, href?, ctaLabel? }`, `showPreviewNav?: boolean`, `previewNavVariant?: "minimal" | "pill"`, `previewBrand?: string`, `previewLinks?: { label, href }[]`, `previewCta?: HeroCtaAction`, `compact?: boolean`. First Hero emits `<h1>` automatically; subsequent Heroes emit `<h2>`.');
+  lines.push('- **Object Shapes**: `HeroCtaAction` (`{ label, href, icon?, variant?: "primary"|"secondary"|"outline"|"ghost", external? }`), `ActionLink` / `CtaAction` / `AboutCtaAction` / `ParallaxAction` / `ProcessCta` / `PromoBannerCta` (`{ label, href, icon?, external? }`), `HeroAnnouncement` (`{ badge?, badgeVariant?: "primary"|"accent"|"success"|"neutral", label, href?, ctaLabel?, pulse? }`), `AvatarItem` (`{ name, image?, alt? }`), `HeroPartnerPill` (`{ icon?, name, tag? }`).');
+  lines.push('- **Images**: Store assets in `src/assets/` (`"src/assets/uploads/..."`, `"src/assets/content/..."`) for automatic WebP optimization.');
   lines.push('');
 
   lines.push(`## Hero Sections (${catalog.heroes.length})`);
@@ -1085,14 +1104,20 @@ export function renderClientBlocksReferenceMarkdown(catalog, detailedSchemas) {
   if (collectionBrowser) {
     lines.push('## Schema-Driven Listing (`CollectionBrowser`)');
     lines.push('');
-    lines.push('Embed any declared `content.types.<id>` (`blog`, `projects`, `gallery`, `products`, `services`, etc.) directly in MDX or `client/templates/*.astro` with automatic search, `<details open>` filter controls, and pagination.');
+    lines.push('Embed any enabled collection (`blog`, `projects`, or `content.types.<id>`) in MDX or `client/templates/*.astro` with search, filters, and pagination:');
     const cbProps = collectionBrowser.props
-      .map((p) => `\`${p.name}${p.optional ? '?' : ''}: ${p.type}${p.defaultValue !== undefined && p.defaultValue !== '…' ? ` = ${p.defaultValue}` : ''}\``)
+      .map((p) => {
+        const cleanType = compactClientPropType(p.type);
+        const def =
+          p.defaultValue !== undefined && p.defaultValue !== '…' && p.defaultValue !== 'null'
+            ? ` = ${p.defaultValue}`
+            : '';
+        return `\`${p.name}${p.optional ? '?' : ''}: ${cleanType}${def}\``;
+      })
       .join(', ');
     lines.push(`- **Props**: ${cbProps}`);
     lines.push('```mdx');
     lines.push('import CollectionBrowser from "@/components/CollectionBrowser.astro";');
-    lines.push('');
     lines.push('<CollectionBrowser collection="projects" columns={3} contained />');
     lines.push('```');
     lines.push('');
@@ -1100,20 +1125,21 @@ export function renderClientBlocksReferenceMarkdown(catalog, detailedSchemas) {
 
   lines.push(`## Interactive Showcases (${catalog.showcases.length})`);
   lines.push('');
-  lines.push('Used inside MDX imports or custom `client/templates/*.astro` files:');
+  lines.push('For MDX or `client/templates/*.astro` (`@/components/<Name>.astro`):');
   for (const sc of catalog.showcases) {
     const scProps = sc.props
       .filter((p) => !SHARED_SECTION_PROPS.has(p.name))
-      .map((p) => `\`${p.name}${p.optional ? '?' : ''}: ${p.type}\``)
+      .map((p) => `\`${p.name}${p.optional ? '?' : ''}: ${compactClientPropType(p.type)}\``)
       .join(', ');
-    lines.push(`- **\`${sc.name}\`** (\`@/components/${sc.name}.astro\`): ${scProps}`);
+    lines.push(`- **\`${sc.name}\`**: ${scProps}`);
   }
   lines.push('');
 
-  lines.push(`## UI Primitives (${catalog.ui.length})`);
+  const publicUi = catalog.ui.filter((u) => CLIENT_PUBLIC_UI_PRIMITIVES.has(u.name));
+  lines.push(`## Public UI Helpers (${publicUi.length})`);
   lines.push('');
-  lines.push('Under `@/components/ui/<Name>.astro` for custom `client/` templates & hooks (always prefer `<Button>`, `<IconButton>`, and `<Icon>` over raw `<svg>`/`<button>`):');
-  for (const ui of catalog.ui) {
+  lines.push('For custom `client/templates/*.astro` & `client/*Hooks.astro` (`@/components/ui/<Name>.astro`; never raw `<svg>`):');
+  for (const ui of publicUi) {
     const shown = ui.props.slice(0, 6).map((p) => formatCompactProp(p)).join(', ');
     const more = ui.props.length > 6 ? `, +${ui.props.length - 6}` : '';
     lines.push(`- \`${ui.name}\`: ${shown}${more}`);
