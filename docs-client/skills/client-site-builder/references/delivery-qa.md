@@ -31,20 +31,25 @@ npm run link:check -- --quiet
 
 Run before delivering the final repository or `dist/` bundle:
 ```bash
-npm run doctor:handoff     # fails on demo leftovers, staging noindex, missing SITE_URL, placeholder slugs, etc.
-npm run handoff:report     # generates HANDOFF-REPORT.md summarizing routes, forms, SEO & blockers
-npm run lint               # full astro check + tsc --noEmit
+npm run media:optimize -- --dry-run          # migrate any public/uploads/*.png|jpg to src/assets/uploads/*.webp
+npm run assets:generate -- --brand-only      # refresh favicons, PWA icons & OG defaults from brand config
+npm run doctor:handoff                       # fails on demo leftovers, staging noindex, missing SITE_URL, placeholder slugs, etc.
+npm run handoff:report                       # generates HANDOFF-REPORT.md summarizing routes, forms, SEO & blockers
+npm run lint                                 # full astro check + tsc --noEmit
 ```
 
-Optional full browser & Lighthouse audit (requires Chromium):
+One-shot verification gates:
 ```bash
-npm run preflight:full     # preflight + Playwright CLS/WCAG QA + Lighthouse audit
+npm run preflight          # messages + catalog + content:sync + upstream:check + audit:i18n + doctor + vitest + build + smoke + link:check
+npm run preflight:full     # preflight + Playwright CLS/WCAG QA + Lighthouse audit (requires Chromium)
 ```
 
 ## Blockers Caught by `doctor:handoff`
-- Residual `starter-kit/` demo posts, placeholder brand name/author, or default starter favicons/`og-default.png`.
+- Residual `starter-kit/` demo posts, placeholder brand name/author, placeholder social links, or default starter favicons/`og-default.png`.
 - Missing `SITE_URL` in `.env`, `STAGING_NOINDEX=true`, or `site.robotsPolicy: "staging-noindex"`.
-- Unoptimized `public/uploads/*.png|jpg` images (move to `src/assets/` or convert to `.webp`).
-- Placeholder slugs (`-fa`, `-en`), missing `description`, or missing `imageAlt`.
-- Missing `client/messages/*.json` keys or `[TODO: ...]` untranslated strings.
+- Pages with `hero: "none"` (and no `template`) missing a Hero section or `<h1>` in body.
+- Unoptimized `public/uploads/*.png|jpg` images, broken `src/assets/...` paths, or images placed inside `src/content/` instead of `src/assets/`.
+- Placeholder slugs (`-fa`, `-en`), missing `description`, missing `imageAlt`, or `[TODO: ...]` untranslated strings.
+- Missing `client/messages/*.json` keys, mismatched `site.description` vs `site_description`, or stale `src/paraglide/` (`npm run messages:compile`).
+- Active demo/test forms (`<AuthFormCard preview />`, `demo-*`, test webhook URLs), `api.provider: "web3forms"` without key, or analytics enabled with `cookies.enabled: false` without `requireConsent: false` / `allowCookielessWithoutBanner: true`.
 - Active `client/cms.json` keys shadowing `client/config.json` (pass `--clear-cms` on `site:apply` if unwanted).

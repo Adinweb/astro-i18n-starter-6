@@ -20,12 +20,12 @@ Page files live at `src/content/pages/<group>/<locale>.mdx`:
 | `draft` | `boolean` (`false`) | Draft entries are excluded from production builds |
 | `noindex` | `boolean` (`false`) | Excludes page from indexing and Pagefind |
 
-### Example Composable Page
+### Example Composable Homepage (`src/content/pages/home/en.mdx`)
 ```yaml
 ---
 title: "Precision Industrial Automation"
 description: "Turnkey control and monitoring systems."
-slug: "home"
+slug: ""
 template: "home"
 hero: "none"
 container: "canvas"
@@ -61,7 +61,7 @@ sections:
 ---
 ```
 
-**Homepage note:** When `src/content/pages/home/<locale>.mdx` uses `template: "home"`, frontmatter `sections:` renders first; if omitted, `ui.homeSections` from `client/config.json` renders instead. Use per-locale `sections:` in `home/<locale>.mdx` for multilingual copy, or `ui.homeSections` for single-language sites.
+**Homepage note:** When `src/content/pages/home/<locale>.mdx` uses `template: "home"`, frontmatter `sections:` renders first; if omitted, `ui.homeSections` from `client/config.json` renders instead, followed by any MDX body (so you can append `<CollectionBrowser />` or interactive showcases below `sections:`). Use per-locale `sections:` in `home/<locale>.mdx` for multilingual copy, or `ui.homeSections` for single-language sites.
 
 ### Composition Guardrails
 - **Single `<h1>`**: Every page must emit exactly one `<h1>`. The first Hero block in `sections:` automatically renders `<h1>` and subsequent Hero blocks render `<h2>` (unless `hero: "minimal"` or `"default"` already emits `<h1>`).
@@ -69,7 +69,7 @@ sections:
 - **Images**: Store assets in `src/assets/` (`"src/assets/uploads/..."`, `"src/assets/content/..."`) or beside the `.mdx` file (`"./photo.jpg"`) for automatic WebP optimization. Always provide descriptive `imageAlt`.
 - **Nested Usage**: Pass `contained: true` when rendering a section block inside a `container: "contained"` page.
 
-## 2. Embedding `<CollectionBrowser />`
+## 2. Embedding `<CollectionBrowser />` & Showcases
 
 Embed any enabled collection (`blog`, `projects`, or `content.types.<id>`) inside MDX or a `client/templates/*.astro` file with built-in search, filters, and pagination:
 
@@ -85,7 +85,7 @@ import CollectionBrowser from "@/components/CollectionBrowser.astro";
   contained
 />
 ```
-Pass `lockedFilters={true}` to lock all `initialFilters`, or an array of field keys (e.g. `['categories']`, `['query']`) to build pre-filtered landing sections. See `docs/BLOCKS-REFERENCE.md` for all `CollectionBrowser` props.
+Pass `lockedFilters={true}` to lock all `initialFilters`, or an array of field keys (e.g. `['categories']`, `['query']`) to build pre-filtered landing sections. You can also embed the 4 interactive showcases (`BentoGrid`, `LatestPostsCarousel`, `SwipeableTabs`, `TestimonialMarquee`) from `@/components/<Name>.astro`. See `docs/BLOCKS-REFERENCE.md` for all props.
 
 ## 3. Client Extension Hooks
 
@@ -106,9 +106,11 @@ Only create custom `.astro` templates when declarative `sections:` and hooks can
 
 1. Create `client/templates/<MyTemplate>.astro`.
 2. Register in `client/templates/index.ts`:
-   - `CLIENT_PAGE_TEMPLATES`: `{ myLanding: MyLanding }` → reference `template: "myLanding"` in page frontmatter.
+   - `CLIENT_PAGE_TEMPLATES`: `{ myLanding: MyLanding }` → reference `template: "myLanding"` in page frontmatter. Receives `{ entry, locale, alternates, url, schema, ogContext }`.
    - `CLIENT_COLLECTION_TEMPLATES`: keys `"<collection>:entry"`, `"<collection>"`, `"<collection>:index"`, or a custom `entry.data.template` name.
-3. Custom page template props & `BaseLayout` wrapper:
+     - Entry templates receive `{ collection, view: 'entry', contentType, entry, Content, locale, alternates, url, schema, ogContext, breadcrumbs }`.
+     - Index templates receive `{ collection, view: 'index', contentType, locale, alternates, switcherAlternates, url, page, totalPages, perPage, schema, ogContext, breadcrumbs }`.
+3. Custom page template wrapper example:
    ```astro
    ---
    import BaseLayout from '@/layouts/BaseLayout.astro';
@@ -116,7 +118,6 @@ Only create custom `.astro` templates when declarative `sections:` and hooks can
    import Icon from '@/components/ui/Icon.astro';
    import { localizeHref } from '@/i18n/paths';
    import * as m from '@/paraglide/messages';
-   // Props received: { entry, locale, alternates, url, schema, ogContext }
    const { entry, locale, alternates, url, schema, ogContext } = Astro.props;
    ---
    <BaseLayout title={entry.data.title} description={entry.data.description} image={entry.data.image} {ogContext} {schema} {locale} {url} {alternates} flushTop canvas>
@@ -133,4 +134,5 @@ Only create custom `.astro` templates when declarative `sections:` and hooks can
 - Add `data-trig-once="true"` on custom `[data-trig]` and `[data-trig-stagger]` elements; use `.trig-delay-100`..`.trig-delay-1000` (never `data-trig-delay`) and logical `data-trig-direction="start" | "end"`.
 - Put hover `transition` classes on inner child wrappers, never directly on `[data-trig]` roots.
 - Default below-the-fold images to `loading="lazy"`; use `.hero-glow-primary` / `.hero-glow-accent` instead of `blur-2xl`/`blur-3xl`.
-- Guard `astro:page-load` script listeners with `if (el.dataset.bound === 'true') return; el.dataset.bound = 'true';`.
+- Guard `astro:page-load` script listeners with `if (el.dataset.bound === 'true') return; el.dataset.bound = 'true';`. Never import `@/libs/config/app` inside browser `<script>`s (use `@/libs/config/client` if needed).
+- When custom client scripts dynamically append or filter `[data-trig]` elements, call `refreshChronoTrig()` or `replayStaggerGrid(grid)` from `@/scripts/chronotrig`.
