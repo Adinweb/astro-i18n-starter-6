@@ -12,9 +12,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {
+  inspectApiConfigReadiness,
   inspectDemoForms,
   inspectStarterDefaultAssets,
-  isPlaceholderContactEmail,
 } from './lib/client-readiness.mjs';
 import {
   contentDirFor,
@@ -372,19 +372,15 @@ if (appConfig) {
     );
   }
 
-  const web3formsKey =
-    appConfig.api?.accessKey ||
-    process.env.PUBLIC_WEB3FORMS_KEY ||
-    readDotEnvValue(rootDir, 'PUBLIC_WEB3FORMS_KEY');
-  const apiBaseUrl =
-    appConfig.api?.baseUrl ||
-    process.env.PUBLIC_API_BASE_URL ||
-    readDotEnvValue(rootDir, 'PUBLIC_API_BASE_URL');
-  const contactEndpoint = appConfig.api?.endpoints?.contact ?? '';
-  const contactEnvUrl =
-    process.env.PUBLIC_CONTACT_API_URL || readDotEnvValue(rootDir, 'PUBLIC_CONTACT_API_URL');
-
-  if (appConfig.api?.provider === 'web3forms' && !web3formsKey) {
+  const apiReadiness = inspectApiConfigReadiness(rootDir, appConfig);
+  if (apiReadiness.invalidEnvProvider) {
+    add(
+      'error',
+      `PUBLIC_API_PROVIDER ("${apiReadiness.rawEnvProvider}") is invalid.`,
+      'Use one of: custom, web3forms, formspree, basin, webhook in .env.'
+    );
+  }
+  if (apiReadiness.missingWeb3formsKey) {
     add(
       strictLevel,
       'api.provider is "web3forms" but neither api.accessKey nor PUBLIC_WEB3FORMS_KEY is set.',
@@ -392,21 +388,14 @@ if (appConfig) {
     );
   }
 
-  const hasEndpoint = Boolean(
-    apiBaseUrl ||
-      /^https?:\/\//i.test(contactEndpoint) ||
-      (appConfig.api?.provider === 'web3forms' && web3formsKey) ||
-      contactEnvUrl
-  );
-  const contactEmail = String(appConfig.site?.contactEmail ?? '').trim();
-
-  if (!hasEndpoint && !contactEmail) {
+  const { hasContactEndpoint, contactEmail, hasPlaceholderEmail } = apiReadiness;
+  if (!hasContactEndpoint && !contactEmail) {
     add(
       strictLevel,
       'The contact form has no destination (api.baseUrl and site.contactEmail are both empty).',
       'Set site.contactEmail in client/config.json for mailto fallback and/or api.baseUrl for an external endpoint.'
     );
-  } else if (isPlaceholderContactEmail(contactEmail)) {
+  } else if (hasPlaceholderEmail) {
     add(
       strictLevel,
       contactEmail

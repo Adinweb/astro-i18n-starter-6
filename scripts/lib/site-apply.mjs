@@ -37,6 +37,7 @@ import {
 import { syncCollections } from '../content-sync.mjs';
 import { validateRedirects } from './redirects.mjs';
 import {
+  collectHttpUrlError,
   collectNumericBoundError,
   CONFIG_NUMERIC_BOUNDS,
   CSS_TIMING_FN_RE,
@@ -44,6 +45,7 @@ import {
   HEX_COLOR_RE,
   isPlainObject,
   isUnsafeProtocolHref,
+  SAFE_MENU_ID_RE,
   VALID_API_PROVIDERS,
   VALID_BANNER_DISMISS_MODES,
   VALID_BANNER_VARIANTS,
@@ -288,6 +290,9 @@ export function validateSiteSpec(spec, { rootDir = defaultRootDir } = {}) {
       if (spec.api.provider !== undefined && !VALID_API_PROVIDERS.has(spec.api.provider)) {
         errors.push(`Invalid spec.api.provider "${spec.api.provider}".`);
       }
+      if (spec.api.baseUrl !== undefined && String(spec.api.baseUrl).trim() !== '') {
+        collectHttpUrlError(spec.api.baseUrl, 'spec.api.baseUrl', errors, { allowRelative: true });
+      }
       if (spec.api.timeoutMs !== undefined) {
         collectNumericBoundError(
           spec.api.timeoutMs,
@@ -295,6 +300,40 @@ export function validateSiteSpec(spec, { rootDir = defaultRootDir } = {}) {
           CONFIG_NUMERIC_BOUNDS.api.timeoutMs,
           errors
         );
+      }
+      if (
+        spec.api.requirePrivacyConsent !== undefined &&
+        typeof spec.api.requirePrivacyConsent !== 'boolean'
+      ) {
+        errors.push('spec.api.requirePrivacyConsent must be a boolean.');
+      }
+      if (spec.api.endpoints !== undefined) {
+        if (!isPlainObject(spec.api.endpoints)) {
+          errors.push('spec.api.endpoints must be an object.');
+        } else {
+          for (const [ek, ev] of Object.entries(spec.api.endpoints)) {
+            if (!SAFE_MENU_ID_RE.test(ek)) {
+              errors.push(`Invalid spec.api.endpoints key "${ek}".`);
+            }
+            if (ev !== undefined && String(ev).trim() !== '') {
+              collectHttpUrlError(ev, `spec.api.endpoints.${ek}`, errors, { allowRelative: true });
+            }
+          }
+        }
+      }
+      if (spec.api.redirects !== undefined) {
+        if (!isPlainObject(spec.api.redirects)) {
+          errors.push('spec.api.redirects must be an object.');
+        } else {
+          for (const [rk, rv] of Object.entries(spec.api.redirects)) {
+            if (!SAFE_MENU_ID_RE.test(rk)) {
+              errors.push(`Invalid spec.api.redirects key "${rk}".`);
+            }
+            if (rv !== undefined && String(rv).trim() !== '') {
+              collectHttpUrlError(rv, `spec.api.redirects.${rk}`, errors, { allowRelative: true });
+            }
+          }
+        }
       }
     }
   }

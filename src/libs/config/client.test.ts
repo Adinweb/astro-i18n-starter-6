@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { COOKIE_CONFIG, UI_CONFIG } from './app';
+import { API_CONFIG, COOKIE_CONFIG, UI_CONFIG } from './app';
 import {
+  CLIENT_API_CONFIG,
   CLIENT_COOKIE_CONFIG,
   CLIENT_MOTION_CONFIG,
   CLIENT_NAVBAR_CONFIG,
@@ -23,6 +24,7 @@ describe('src/libs/config/client.ts', () => {
   // The browser copy is derived from the same file with the same defaults, so a
   // consent key or version can never differ between the build and the runtime.
   it('matches the Zod-validated configuration field for field', () => {
+    expect(CLIENT_API_CONFIG).toEqual(API_CONFIG);
     expect(CLIENT_COOKIE_CONFIG).toEqual(COOKIE_CONFIG);
     expect(CLIENT_NAVBAR_CONFIG).toEqual(UI_CONFIG.navbar);
     expect(CLIENT_MOTION_CONFIG).toEqual(UI_CONFIG.motion);

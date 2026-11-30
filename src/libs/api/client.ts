@@ -1,11 +1,12 @@
 /**
- * Pure client-side HTTP adapter for external APIs configured via `app.config.json`
- * or `PUBLIC_*` environment variables.
+ * Pure client-side HTTP adapter for external APIs configured via `app.config.json`,
+ * `client/config.json`, or `PUBLIC_*` environment variables.
  *
  * Supports custom REST endpoints as well as zero-backend providers (`web3forms`,
  * `formspree`, `basin`, and generic `webhook` payloads such as n8n/Make), plus
  * optional Cloudflare Turnstile verification alongside the built-in honeypot.
  */
+import { DEFAULT_API_TIMEOUT_MS } from '@/libs/config/defaults';
 
 export type FormProvider = 'custom' | 'web3forms' | 'formspree' | 'basin' | 'webhook';
 
@@ -153,6 +154,54 @@ export function resolveFormEndpoint(
   return resolveApiEndpoint(cleanEndpoint, cleanBase);
 }
 
+export interface ApiEndpointConfigLike {
+  provider?: FormProvider;
+  baseUrl?: string;
+  accessKey?: string;
+  endpoints?: Record<string, string | undefined>;
+}
+
+/**
+ * Resolves the external submission URL for any configured form key (`contact`,
+ * `newsletter`, `quote`, `booking`, `auth`, etc.) from a centralized `API_CONFIG`
+ * or `CLIENT_API_CONFIG` object, optionally overridden per component instance.
+ *
+ * When `provider === 'custom'` (unless `allowEmptyCustomEndpoint` is true or
+ * `formKey === 'contact'`), requires an explicit non-empty `endpoint` so forms
+ * never accidentally post to a bare `baseUrl` root when left unconfigured.
+ */
+export function resolveConfiguredFormEndpoint(
+  apiConfig: ApiEndpointConfigLike | null | undefined,
+  formKey = 'contact',
+  overrides: {
+    provider?: FormProvider;
+    baseUrl?: string;
+    endpoint?: string;
+    accessKey?: string;
+    allowEmptyCustomEndpoint?: boolean;
+  } = {}
+): string | null {
+  const provider = overrides.provider ?? apiConfig?.provider ?? 'custom';
+  const baseUrl = overrides.baseUrl ?? apiConfig?.baseUrl ?? '';
+  const accessKey = overrides.accessKey ?? apiConfig?.accessKey ?? '';
+  const defaultEndpoint = formKey === 'contact' ? '/contact' : '';
+  const endpoint = (
+    overrides.endpoint ??
+    apiConfig?.endpoints?.[formKey] ??
+    defaultEndpoint
+  ).trim();
+
+  if (
+    provider === 'custom' &&
+    !endpoint &&
+    !overrides.allowEmptyCustomEndpoint
+  ) {
+    return null;
+  }
+
+  return resolveFormEndpoint(provider, endpoint, baseUrl, accessKey);
+}
+
 export function getInvalidContactFields(
   payload: ContactInquiryPayload,
   options: { requirePrivacyConsent?: boolean } = {}
@@ -246,10 +295,12 @@ async function postJsonWithTimeout(
   targetUrl: string,
   body: Record<string, unknown>,
   locale: string,
-  options: Pick<SubmitContactOptions, 'timeoutMs' | 'fetchImpl'> = {}
+  options: Pick<SubmitContactOptions, 'timeoutMs' | 'fetchImpl'> & {
+    headers?: Record<string, string>;
+  } = {}
 ): Promise<ContactSubmissionResult> {
   const fetchFn = options.fetchImpl ?? globalThis.fetch;
-  const timeoutMs = Math.max(1000, options.timeoutMs ?? 10000);
+  const timeoutMs = Math.max(1000, options.timeoutMs ?? DEFAULT_API_TIMEOUT_MS);
   const controller = new AbortController();
   const timer = globalThis.setTimeout(() => controller.abort(), timeoutMs);
 
@@ -260,6 +311,7 @@ async function postJsonWithTimeout(
         Accept: 'application/json',
         'Content-Type': 'application/json',
         'X-Client-Locale': locale,
+        ...options.headers,
       },
       body: JSON.stringify(body),
       signal: controller.signal,
@@ -434,7 +486,161 @@ export async function submitNewsletterSubscription(
   );
 }
 
-export type FormConversionKind = 'contact' | 'newsletter';
+export interface ExternalFormSubmissionInput {
+  locale: string;
+  fields: Record<string, unknown>;
+  source?: string;
+  subject?: string;
+  honeypot?: string;
+  turnstileToken?: string;
+}
+
+export interface SubmitExternalFormOptions extends SubmitContactOptions {
+  /** Form key resolved against `api.endpoints.<formKey>` and conversion/webhook metadata. */
+  formKey?: string;
+  /** Event identifier emitted in `webhook` payloads (defaults to `<formKey>_submission`). */
+  eventName?: string;
+  /** Default subject forwarded to `web3forms` / `formspree` / `basin` when not in `fields`. */
+  subject?: string;
+  /** Optional custom headers merged over the JSON submission defaults. */
+  headers?: Record<string, string>;
+  /** Optional custom validation gate run before Turnstile and network calls. */
+  validate?: (fields: Record<string, unknown>) => boolean;
+}
+
+function normalizeExternalFormFields(fields: Record<string, unknown>): Record<string, unknown> {
+  const clean: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(fields)) {
+    if (value === undefined) continue;
+    if (typeof value === 'string') {
+      clean[key] = /password/i.test(key) ? value : value.trim();
+    } else {
+      clean[key] = value;
+    }
+  }
+  return clean;
+}
+
+function formatExternalFormBody(
+  input: ExternalFormSubmissionInput,
+  cleanFields: Record<string, unknown>,
+  options: Pick<
+    SubmitExternalFormOptions,
+    'provider' | 'accessKey' | 'formKey' | 'eventName' | 'subject'
+  > = {}
+): Record<string, unknown> {
+  const provider = options.provider ?? 'custom';
+  const source = input.source?.trim();
+  const turnstileToken = input.turnstileToken?.trim();
+  const resolvedSubject =
+    input.subject?.trim() ||
+    (typeof cleanFields.subject === 'string' && cleanFields.subject.trim()) ||
+    (typeof cleanFields.topic === 'string' && cleanFields.topic.trim()) ||
+    options.subject?.trim() ||
+    (options.formKey ? `${options.formKey} submission` : 'Form submission');
+
+  switch (provider) {
+    case 'web3forms':
+      return {
+        access_key: options.accessKey?.trim() ?? '',
+        ...cleanFields,
+        subject: resolvedSubject,
+        locale: input.locale,
+        botcheck: false,
+        ...(source ? { source } : {}),
+        ...(turnstileToken ? { 'cf-turnstile-response': turnstileToken } : {}),
+      };
+    case 'formspree':
+    case 'basin':
+      return {
+        ...cleanFields,
+        _subject: resolvedSubject,
+        locale: input.locale,
+        ...(source ? { source } : {}),
+        ...(turnstileToken ? { 'cf-turnstile-response': turnstileToken } : {}),
+      };
+    case 'webhook':
+      return {
+        event:
+          options.eventName?.trim() ||
+          (options.formKey?.trim() ? `${options.formKey.trim()}_submission` : 'form_submission'),
+        ...(options.formKey?.trim() ? { form: options.formKey.trim() } : {}),
+        submittedAt: new Date().toISOString(),
+        data: {
+          ...cleanFields,
+          locale: input.locale,
+          ...(source ? { source } : {}),
+          ...(turnstileToken ? { turnstileToken } : {}),
+        },
+      };
+    case 'custom':
+    default:
+      return {
+        ...cleanFields,
+        locale: input.locale,
+        ...(source ? { source } : {}),
+        ...(turnstileToken ? { cfTurnstileToken: turnstileToken } : {}),
+      };
+  }
+}
+
+/**
+ * Generic Pure-SSG external API adapter for any custom form added to the site
+ * (quote request, booking, callback, auth, feedback, etc.). Reuses the template's
+ * centralized provider formatting, honeypot, Turnstile, `timeoutMs`, and error mapping.
+ */
+export async function submitExternalForm(
+  input: ExternalFormSubmissionInput,
+  options: SubmitExternalFormOptions = {}
+): Promise<ContactSubmissionResult> {
+  if (input.honeypot && input.honeypot.trim().length > 0) {
+    return { ok: true, status: 200 };
+  }
+
+  const cleanFields = normalizeExternalFormFields(input.fields);
+  if (options.validate && !options.validate(cleanFields)) {
+    return { ok: false, errorCode: 'validation' };
+  }
+
+  if (options.requireTurnstile && !input.turnstileToken?.trim()) {
+    return { ok: false, errorCode: 'turnstile' };
+  }
+
+  const provider = options.provider ?? 'custom';
+  const targetUrl = resolveConfiguredFormEndpoint(
+    {
+      provider,
+      baseUrl: options.baseUrl ?? '',
+      accessKey: options.accessKey ?? '',
+    },
+    options.formKey ?? 'custom',
+    {
+      endpoint: options.endpoint,
+    }
+  );
+  if (!targetUrl) {
+    return { ok: false, errorCode: 'unconfigured' };
+  }
+
+  if (provider === 'web3forms' && !options.accessKey?.trim()) {
+    return { ok: false, errorCode: 'unconfigured' };
+  }
+
+  return postJsonWithTimeout(
+    targetUrl,
+    formatExternalFormBody(input, cleanFields, {
+      provider,
+      accessKey: options.accessKey,
+      formKey: options.formKey,
+      eventName: options.eventName,
+      subject: options.subject,
+    }),
+    input.locale,
+    options
+  );
+}
+
+export type FormConversionKind = 'contact' | 'newsletter' | (string & {});
 
 export interface FormConversionDetail {
   locale: string;
@@ -479,10 +685,10 @@ export function resolvePostSubmitRedirect(rawTarget: string | undefined): string
 }
 
 /**
- * Fires a DOM `CustomEvent` (`astro-starter:contact-success` /
- * `astro-starter:newsletter-success`) on genuine non-honeypot submissions,
- * and forwards conversion events to GA4 / GTM / Plausible / Umami only when
- * active consent (`data-consent-analytics="true"`), direct mode
+ * Fires a DOM `CustomEvent` (`astro-starter:<kind>-success`, e.g.
+ * `astro-starter:contact-success` / `astro-starter:newsletter-success`) on genuine
+ * non-honeypot submissions, and forwards conversion events to GA4 / GTM / Plausible / Umami
+ * only when active consent (`data-consent-analytics="true"`), direct mode
  * (`data-require-consent="false"`), or explicit cookieless mode permits tracking.
  */
 export function dispatchFormConversion(
@@ -504,11 +710,19 @@ export function dispatchFormConversion(
   const cookielessOpen = directOpen || gatekeeper?.dataset.cookielessOpen === 'true';
   const win = window as ConversionAnalyticsWindow;
 
-  const gaEventName = kind === 'contact' ? 'generate_lead' : 'sign_up';
-  const cookielessEventName = kind === 'contact' ? 'ContactInquiry' : 'NewsletterSignup';
+  const gaEventName =
+    kind === 'newsletter' ? 'sign_up' : 'generate_lead';
+  const cookielessEventName =
+    kind === 'contact'
+      ? 'ContactInquiry'
+      : kind === 'newsletter'
+        ? 'NewsletterSignup'
+        : 'FormSubmission';
+  const isCustomKind = kind !== 'contact' && kind !== 'newsletter';
   const eventPayload = {
     locale: detail.locale,
     form_provider: detail.provider ?? 'custom',
+    ...(isCustomKind ? { form_kind: kind } : {}),
     ...(detail.source ? { form_source: detail.source } : {}),
   };
 
@@ -525,6 +739,7 @@ export function dispatchFormConversion(
       win.plausible(cookielessEventName, {
         props: {
           locale: detail.locale,
+          ...(isCustomKind ? { kind } : {}),
           ...(detail.source ? { source: detail.source } : {}),
         },
       });
@@ -532,6 +747,7 @@ export function dispatchFormConversion(
     if (win.umami && typeof win.umami.track === 'function') {
       win.umami.track(cookielessEventName, {
         locale: detail.locale,
+        ...(isCustomKind ? { kind } : {}),
         ...(detail.source ? { source: detail.source } : {}),
       });
     }

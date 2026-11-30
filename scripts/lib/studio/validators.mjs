@@ -647,12 +647,28 @@ export function validateConfigObject(cfg, rootDir) {
         }
       });
     }
+    if (cfg.api.endpoints !== undefined) {
+      if (!isPlainObject(cfg.api.endpoints)) {
+        errors.push('api.endpoints must be an object.');
+      } else {
+        for (const [ek, ev] of Object.entries(cfg.api.endpoints)) {
+          if (!SAFE_MENU_ID_RE.test(ek)) {
+            errors.push(`Invalid api.endpoints key "${ek}". Use ASCII letters, digits, "_" or "-".`);
+          }
+          if (ev !== undefined && String(ev).trim() !== '') {
+            collectHttpUrlError(ev, `api.endpoints.${ek}`, errors, { allowRelative: true });
+          }
+        }
+      }
+    }
     if (cfg.api.redirects !== undefined) {
       if (!isPlainObject(cfg.api.redirects)) {
         errors.push('api.redirects must be an object.');
       } else {
-        for (const rk of ['contact', 'newsletter']) {
-          const rv = cfg.api.redirects[rk];
+        for (const [rk, rv] of Object.entries(cfg.api.redirects)) {
+          if (!SAFE_MENU_ID_RE.test(rk)) {
+            errors.push(`Invalid api.redirects key "${rk}". Use ASCII letters, digits, "_" or "-".`);
+          }
           if (rv !== undefined && String(rv).trim() !== '') {
             collectHttpUrlError(rv, `api.redirects.${rk}`, errors, { allowRelative: true });
           }
@@ -974,7 +990,7 @@ export function cleanConfigBeforeWrite(cfg) {
 
   if (isPlainObject(next.api)) {
     if (isPlainObject(next.api.endpoints)) {
-      for (const ek of ['contact', 'newsletter']) {
+      for (const ek of Object.keys(next.api.endpoints)) {
         if (typeof next.api.endpoints[ek] === 'string') {
           next.api.endpoints[ek] = next.api.endpoints[ek].trim();
           if (next.api.endpoints[ek] === '') delete next.api.endpoints[ek];
@@ -985,7 +1001,7 @@ export function cleanConfigBeforeWrite(cfg) {
       }
     }
     if (isPlainObject(next.api.redirects)) {
-      for (const rk of ['contact', 'newsletter']) {
+      for (const rk of Object.keys(next.api.redirects)) {
         if (typeof next.api.redirects[rk] === 'string') {
           next.api.redirects[rk] = next.api.redirects[rk].trim();
           if (next.api.redirects[rk] === '') delete next.api.redirects[rk];

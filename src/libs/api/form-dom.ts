@@ -5,6 +5,7 @@ import {
   type FormConversionKind,
   type FormProvider,
 } from '@/libs/api/client';
+import { DEFAULT_API_TIMEOUT_MS } from '@/libs/config/defaults';
 
 interface TurnstileApi {
   render: (container: HTMLElement, options: Record<string, unknown>) => string;
@@ -132,6 +133,36 @@ export function createTurnstileController(form: HTMLFormElement): TurnstileContr
       const winTurnstile = (window as unknown as { turnstile?: TurnstileApi }).turnstile;
       if (widgetId !== null) winTurnstile?.reset(widgetId);
     },
+  };
+}
+
+export interface FormRuntimeConfig {
+  locale: string;
+  provider: FormProvider;
+  baseUrl: string;
+  endpoint: string;
+  accessKey: string;
+  timeoutMs: number;
+  source?: string;
+}
+
+function parseFormTimeoutMs(raw?: string): number {
+  const parsed = Number.parseInt(raw ?? String(DEFAULT_API_TIMEOUT_MS), 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_API_TIMEOUT_MS;
+}
+
+export function readFormRuntimeConfig(
+  dataset: DOMStringMap,
+  defaultEndpoint = ''
+): FormRuntimeConfig {
+  return {
+    locale: dataset.locale ?? 'en',
+    provider: (dataset.provider as FormProvider | undefined) ?? 'custom',
+    baseUrl: dataset.baseUrl ?? '',
+    endpoint: dataset.endpoint ?? defaultEndpoint,
+    accessKey: dataset.accessKey ?? '',
+    timeoutMs: parseFormTimeoutMs(dataset.timeoutMs),
+    ...(dataset.source ? { source: dataset.source } : {}),
   };
 }
 

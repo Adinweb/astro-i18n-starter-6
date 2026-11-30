@@ -6,13 +6,17 @@ import cmsConfig from '../../../client/cms.json';
 import { validateRedirects } from '../content/redirects';
 import {
   ANALYTICS_CONFIG_DEFAULTS,
+  API_CONFIG_DEFAULTS,
+  BUSINESS_CONFIG_DEFAULTS,
   COOKIE_CONFIG_DEFAULTS,
   MOTION_CONFIG_DEFAULTS,
   NAVBAR_CONFIG_DEFAULTS,
   QUICK_CONTACT_CONFIG_DEFAULTS,
   REDIRECTS_CONFIG_DEFAULTS,
+  SOCIAL_CONFIG_DEFAULTS,
   TOP_BANNER_CONFIG_DEFAULTS,
   UI_CONFIG_DEFAULTS,
+  applyPublicApiEnvOverrides,
   mergeLayeredConfig,
 } from './defaults';
 import {
@@ -756,15 +760,19 @@ export const redirectsConfigSchema = z.array(redirectRuleSchema).superRefine((ru
 
 const formProviderSchema = z.enum(API_PROVIDERS);
 
-export const apiEndpointsSchema = z.object({
-  contact: z.string().default('/contact'),
-  newsletter: z.string().optional(),
-});
+export const apiEndpointsSchema = z
+  .object({
+    contact: z.string().default(API_CONFIG_DEFAULTS.endpoints.contact),
+    newsletter: z.string().optional(),
+  })
+  .catchall(z.string());
 
-export const apiRedirectsSchema = z.object({
-  contact: z.string().optional().default(''),
-  newsletter: z.string().optional().default(''),
-});
+export const apiRedirectsSchema = z
+  .object({
+    contact: z.string().optional().default(API_CONFIG_DEFAULTS.redirects.contact),
+    newsletter: z.string().optional().default(API_CONFIG_DEFAULTS.redirects.newsletter),
+  })
+  .catchall(z.string());
 
 const contactTopicSchema = z.object({
   value: z.string().min(1),
@@ -773,63 +781,35 @@ const contactTopicSchema = z.object({
 });
 
 export const apiConfigSchema = z.object({
-  provider: formProviderSchema.default('custom'),
-  baseUrl: z.string().default(''),
-  accessKey: z.string().optional().default(''),
-  turnstileSiteKey: z.string().optional().default(''),
+  provider: formProviderSchema.default(API_CONFIG_DEFAULTS.provider),
+  baseUrl: z.string().default(API_CONFIG_DEFAULTS.baseUrl),
+  accessKey: z.string().optional().default(API_CONFIG_DEFAULTS.accessKey),
+  turnstileSiteKey: z.string().optional().default(API_CONFIG_DEFAULTS.turnstileSiteKey),
   timeoutMs: z
     .number()
     .int()
     .min(CONFIG_NUMERIC_BOUNDS.api.timeoutMs.min)
     .max(CONFIG_NUMERIC_BOUNDS.api.timeoutMs.max)
-    .default(10000),
-  endpoints: apiEndpointsSchema.default({ contact: '/contact' }),
-  redirects: apiRedirectsSchema.optional().default({ contact: '', newsletter: '' }),
-  requirePrivacyConsent: z.boolean().optional().default(false),
+    .default(API_CONFIG_DEFAULTS.timeoutMs),
+  endpoints: apiEndpointsSchema.default(API_CONFIG_DEFAULTS.endpoints),
+  redirects: apiRedirectsSchema.optional().default(API_CONFIG_DEFAULTS.redirects),
+  requirePrivacyConsent: z
+    .boolean()
+    .optional()
+    .default(API_CONFIG_DEFAULTS.requirePrivacyConsent),
   topics: z.array(contactTopicSchema).optional(),
 });
 export type ApiConfig = z.infer<typeof apiConfigSchema>;
 
 export const defaultUiConfig: UiConfig = UI_CONFIG_DEFAULTS;
 
-export const defaultSocialConfig: SocialConfig = {
-  github: '',
-  twitter: '',
-  linkedin: '',
-  instagram: '',
-  telegram: '',
-};
+export const defaultSocialConfig: SocialConfig = SOCIAL_CONFIG_DEFAULTS;
 
-export const defaultBusinessConfig: BusinessConfig = {
-  type: 'Organization',
-  legalName: '',
-  phone: '',
-  whatsapp: '',
-  telegram: '',
-  address: '',
-  city: '',
-  country: '',
-  workingHours: '',
-  mapEmbedUrl: '',
-};
+export const defaultBusinessConfig: BusinessConfig = BUSINESS_CONFIG_DEFAULTS;
 
 export const defaultAnalyticsConfig: AnalyticsConfig = ANALYTICS_CONFIG_DEFAULTS;
 
-export const defaultApiConfig: ApiConfig = {
-  provider: 'custom',
-  baseUrl: '',
-  accessKey: '',
-  turnstileSiteKey: '',
-  timeoutMs: 10000,
-  endpoints: {
-    contact: '/contact',
-  },
-  redirects: {
-    contact: '',
-    newsletter: '',
-  },
-  requirePrivacyConsent: false,
-};
+export const defaultApiConfig: ApiConfig = API_CONFIG_DEFAULTS;
 
 export const authorProfileSchema = z.object({
   name: z.string().min(1),
@@ -948,14 +928,6 @@ const siteConfigSchema = z.object({
   api: apiConfigSchema,
 });
 
-const envApiBaseUrl = (import.meta.env.PUBLIC_API_BASE_URL as string | undefined)?.trim();
-const envContactEndpoint = (import.meta.env.PUBLIC_CONTACT_API_URL as string | undefined)?.trim();
-const envNewsletterEndpoint = (
-  import.meta.env.PUBLIC_NEWSLETTER_API_URL as string | undefined
-)?.trim();
-const envWeb3FormsKey = (import.meta.env.PUBLIC_WEB3FORMS_KEY as string | undefined)?.trim();
-const envTurnstileSiteKey = (import.meta.env.PUBLIC_TURNSTILE_SITE_KEY as string | undefined)?.trim();
-
 export const siteConfig = siteConfigSchema.parse({
   // Astro injects `site` from astro.config.mjs into import.meta.env.SITE.
   // The fallback uses the same dev server port as astro.config.mjs, because
@@ -997,22 +969,11 @@ export const siteConfig = siteConfigSchema.parse({
   business: appConfig.business,
   analytics: appConfig.analytics,
   redirects: appConfig.redirects,
-  api: {
-    provider: appConfig.api.provider,
-    baseUrl: envApiBaseUrl || appConfig.api.baseUrl,
-    accessKey: envWeb3FormsKey || appConfig.api.accessKey,
-    turnstileSiteKey: envTurnstileSiteKey || appConfig.api.turnstileSiteKey,
-    timeoutMs: appConfig.api.timeoutMs,
-    endpoints: {
-      contact: envContactEndpoint || appConfig.api.endpoints.contact,
-      ...(envNewsletterEndpoint || appConfig.api.endpoints.newsletter
-        ? { newsletter: envNewsletterEndpoint || appConfig.api.endpoints.newsletter }
-        : {}),
-    },
-    redirects: appConfig.api.redirects,
-    requirePrivacyConsent: appConfig.api.requirePrivacyConsent,
-    ...(appConfig.api.topics ? { topics: appConfig.api.topics } : {}),
-  },
+  api: applyPublicApiEnvOverrides(
+    appConfig.api,
+    import.meta.env as Record<string, unknown>,
+    API_PROVIDERS
+  ),
 });
 
 /** How many posts one blog index page holds. */

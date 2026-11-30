@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { getKnownTypes, readContentTypes } from './content-types.mjs';
 import { parseFrontmatter } from './frontmatter.mjs';
+import { VALID_API_PROVIDERS } from './schema-rules.mjs';
 import { readDotEnvValue } from './validate.mjs';
 
 /** @type {Readonly<Record<string, string>>} */
@@ -145,6 +146,54 @@ function inspectSectionListForDemoForms(sections, sourceLabel, issues) {
 }
 
 /**
+ * Inspects effective API configuration across three-tier config and `PUBLIC_*` env overrides.
+ *
+ * @param {string} rootDir
+ * @param {Record<string, any> | null | undefined} appConfig
+ * @param {Record<string, string | undefined>} [envVars]
+ */
+export function inspectApiConfigReadiness(rootDir, appConfig, envVars = {}) {
+  /** @param {string} key */
+  const readEnv = (key) =>
+    String(envVars[key] ?? process.env[key] ?? readDotEnvValue(rootDir, key) ?? '').trim();
+
+  const rawEnvProvider = readEnv('PUBLIC_API_PROVIDER');
+  const validProviders = /** @type {ReadonlySet<string>} */ (VALID_API_PROVIDERS);
+  const invalidEnvProvider = Boolean(rawEnvProvider) && !validProviders.has(rawEnvProvider);
+  const provider =
+    rawEnvProvider && validProviders.has(rawEnvProvider)
+      ? rawEnvProvider
+      : String(appConfig?.api?.provider || 'custom').trim();
+  const web3formsKey = String(appConfig?.api?.accessKey || readEnv('PUBLIC_WEB3FORMS_KEY') || '').trim();
+  const apiBaseUrl = String(appConfig?.api?.baseUrl || readEnv('PUBLIC_API_BASE_URL') || '').trim();
+  const contactEndpoint = String(appConfig?.api?.endpoints?.contact || '').trim();
+  const contactEnvUrl = readEnv('PUBLIC_CONTACT_API_URL');
+  const missingWeb3formsKey = provider === 'web3forms' && !web3formsKey;
+  const hasContactEndpoint = Boolean(
+    apiBaseUrl ||
+      /^https?:\/\//i.test(contactEndpoint) ||
+      (provider === 'web3forms' && web3formsKey) ||
+      contactEnvUrl
+  );
+  const contactEmail = String(appConfig?.site?.contactEmail ?? '').trim();
+  const hasPlaceholderEmail = isPlaceholderContactEmail(contactEmail);
+
+  return {
+    provider,
+    rawEnvProvider,
+    invalidEnvProvider,
+    web3formsKey,
+    apiBaseUrl,
+    contactEndpoint,
+    contactEnvUrl,
+    missingWeb3formsKey,
+    hasContactEndpoint,
+    contactEmail,
+    hasPlaceholderEmail,
+  };
+}
+
+/**
  * Detects active showcase/demo forms, `AuthFormCard preview`, and test webhook URLs.
  *
  * @param {string} rootDir
@@ -158,12 +207,14 @@ export function inspectDemoForms(rootDir, appConfig, locales = [], envVars = {})
   /** @type {Array<{ label: string; url: string }>} */
   const testEndpoints = [];
 
+  const endpointEntries = Object.entries(appConfig?.api?.endpoints ?? {}).map(
+    ([key, value]) => /** @type {[string, unknown]} */ ([`api.endpoints.${key}`, value])
+  );
+
   /** @type {Array<[string, unknown]>} */
   const candidateUrls = [
     ['api.baseUrl', appConfig?.api?.baseUrl],
-    ['api.endpoints.contact', appConfig?.api?.endpoints?.contact],
-    ['api.endpoints.newsletter', appConfig?.api?.endpoints?.newsletter],
-    ['api.endpoints.auth', appConfig?.api?.endpoints?.auth],
+    ...endpointEntries,
     ['PUBLIC_API_BASE_URL', envVars.PUBLIC_API_BASE_URL ?? process.env.PUBLIC_API_BASE_URL ?? readDotEnvValue(rootDir, 'PUBLIC_API_BASE_URL')],
     ['PUBLIC_CONTACT_API_URL', envVars.PUBLIC_CONTACT_API_URL ?? process.env.PUBLIC_CONTACT_API_URL ?? readDotEnvValue(rootDir, 'PUBLIC_CONTACT_API_URL')],
     ['PUBLIC_NEWSLETTER_API_URL', envVars.PUBLIC_NEWSLETTER_API_URL ?? process.env.PUBLIC_NEWSLETTER_API_URL ?? readDotEnvValue(rootDir, 'PUBLIC_NEWSLETTER_API_URL')],

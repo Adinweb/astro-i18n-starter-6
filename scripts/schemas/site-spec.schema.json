@@ -207,9 +207,10 @@
         "accessKey": { "type": "string" },
         "turnstileSiteKey": { "type": "string" },
         "timeoutMs": { "type": "integer", "minimum": 1000, "maximum": 60000 },
+        "requirePrivacyConsent": { "type": "boolean" },
         "endpoints": {
           "type": "object",
-          "additionalProperties": false,
+          "additionalProperties": { "type": "string" },
           "properties": {
             "contact": { "type": "string" },
             "newsletter": { "type": "string" }
@@ -217,7 +218,7 @@
         },
         "redirects": {
           "type": "object",
-          "additionalProperties": false,
+          "additionalProperties": { "type": "string" },
           "properties": {
             "contact": { "type": "string" },
             "newsletter": { "type": "string" }

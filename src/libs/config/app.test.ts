@@ -44,7 +44,14 @@ import {
   type BlogConfig,
   type ThemeMode,
 } from './app';
-import { mergeLayeredConfig, sanitizeCmsConfig } from './defaults';
+import {
+  API_CONFIG_DEFAULTS,
+  BUSINESS_CONFIG_DEFAULTS,
+  SOCIAL_CONFIG_DEFAULTS,
+  applyPublicApiEnvOverrides,
+  mergeLayeredConfig,
+  sanitizeCmsConfig,
+} from './defaults';
 import { pageSectionItemSchema } from '@/libs/ui/sections';
 
 describe('src/libs/config/app.ts', () => {
@@ -300,18 +307,67 @@ describe('src/libs/config/app.ts', () => {
       expect(() => apiConfigSchema.parse({ topics: [{ value: '', label: 'Empty' }] })).toThrow();
     });
 
-    it('validates optional post-submit form redirects', () => {
+    it('validates optional post-submit form redirects and arbitrary custom form keys', () => {
       expect(apiRedirectsSchema.parse({})).toEqual({ contact: '', newsletter: '' });
       const parsed = apiConfigSchema.parse({
-        redirects: { contact: '/thank-you/', newsletter: '/subscribed/' },
+        endpoints: { contact: '/contact', newsletter: '/newsletter', quote: '/quote', auth: '/auth' },
+        redirects: { contact: '/thank-you/', newsletter: '/subscribed/', quote: '/quote-received/' },
+      });
+      expect(parsed.endpoints).toEqual({
+        contact: '/contact',
+        newsletter: '/newsletter',
+        quote: '/quote',
+        auth: '/auth',
       });
       expect(parsed.redirects).toEqual({
         contact: '/thank-you/',
         newsletter: '/subscribed/',
+        quote: '/quote-received/',
       });
       expect(apiConfigSchema.parse({ requirePrivacyConsent: true }).requirePrivacyConsent).toBe(
         true
       );
+    });
+
+    it('shares SSOT defaults and applies PUBLIC_* env overrides without mutating custom endpoints', () => {
+      expect(defaultSocialConfig).toEqual(SOCIAL_CONFIG_DEFAULTS);
+      expect(defaultBusinessConfig).toEqual(BUSINESS_CONFIG_DEFAULTS);
+      expect(defaultApiConfig).toEqual(API_CONFIG_DEFAULTS);
+
+      const overridden = applyPublicApiEnvOverrides(
+        {
+          ...defaultApiConfig,
+          endpoints: { contact: '/contact', newsletter: '/newsletter', quote: '/quote' },
+          redirects: { contact: '/thanks/', quote: '/quote-thanks/' },
+        },
+        {
+          PUBLIC_API_PROVIDER: 'formspree',
+          PUBLIC_API_BASE_URL: 'https://formspree.io/f/test123',
+          PUBLIC_CONTACT_API_URL: 'https://hooks.example.com/contact',
+          PUBLIC_NEWSLETTER_API_URL: 'https://hooks.example.com/newsletter',
+          PUBLIC_WEB3FORMS_KEY: 'w3f-env-key',
+          PUBLIC_TURNSTILE_SITE_KEY: '0x4AAAAAA_test',
+        },
+        ['custom', 'web3forms', 'formspree', 'basin', 'webhook']
+      );
+
+      expect(overridden.provider).toBe('formspree');
+      expect(overridden.baseUrl).toBe('https://formspree.io/f/test123');
+      expect(overridden.accessKey).toBe('w3f-env-key');
+      expect(overridden.turnstileSiteKey).toBe('0x4AAAAAA_test');
+      expect(overridden.endpoints).toEqual({
+        contact: 'https://hooks.example.com/contact',
+        newsletter: 'https://hooks.example.com/newsletter',
+        quote: '/quote',
+      });
+      expect(overridden.redirects).toEqual({ contact: '/thanks/', quote: '/quote-thanks/' });
+
+      const ignoredInvalidProvider = applyPublicApiEnvOverrides(
+        { ...defaultApiConfig, provider: 'basin' },
+        { PUBLIC_API_PROVIDER: 'unknown-provider' },
+        ['custom', 'web3forms', 'formspree', 'basin', 'webhook']
+      );
+      expect(ignoredInvalidProvider.provider).toBe('basin');
     });
   });
 

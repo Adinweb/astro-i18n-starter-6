@@ -23,6 +23,9 @@ import Icon from '@/components/ui/Icon.astro';
 import PartnerStrip from '@/components/ui/PartnerStrip.astro';
 import UiBadge from '@/components/ui/UiBadge.astro';
 import type { Locale } from '@/i18n/locales';
+import { localizeHref } from '@/i18n/paths';
+import { resolveConfiguredFormEndpoint, resolvePostSubmitRedirect } from '@/libs/api/client';
+import { API_CONFIG } from '@/libs/config/app';
 import { getHomeHref, getPageUrl } from '@/libs/content/service';
 import { resolveComponentLocale } from '@/libs/ui/locale';
 import type { HeroAnnouncement, HeroCtaAction, HeroPartnerPill } from '@/libs/ui/types';
@@ -160,17 +163,37 @@ const resolvedTrustNote =
     ? undefined
     : trustNote ?? (mode === 'newsletter' ? m.block_hero_sub_note({}, { locale: activeLocale }) : undefined);
 
+const rawNewsletterEndpoint = endpoint.trim();
+const effectiveNewsletterEndpoint =
+  rawNewsletterEndpoint || API_CONFIG.endpoints.newsletter || '';
+const resolvedNewsletterUrl = resolveConfiguredFormEndpoint(API_CONFIG, 'newsletter', {
+  endpoint: rawNewsletterEndpoint || undefined,
+});
+const isLiveNewsletter = resolvedNewsletterUrl !== null;
+const newsletterPreviewOnly = compact && !isLiveNewsletter;
+const newsletterTurnstileSiteKey = isLiveNewsletter ? API_CONFIG.turnstileSiteKey.trim() : '';
+const safeNewsletterRedirect = resolvePostSubmitRedirect(API_CONFIG.redirects?.newsletter);
+const resolvedNewsletterRedirectTo = safeNewsletterRedirect
+  ? safeNewsletterRedirect.startsWith('/')
+    ? localizeHref(safeNewsletterRedirect, activeLocale)
+    : safeNewsletterRedirect
+  : '';
+
 const hasParallax = Boolean(parallaxImage);
 const isHeroSurface = hasParallax || surface === 'hero';
 const effectiveNavSurface = hasParallax ? 'hero' : surface;
 const resolvedBackdrop = backdrop ?? (hasParallax ? 'none' : 'glow');
 const fieldId = `${id ?? `hero-${mode}-${crypto.randomUUID().slice(0, 6)}`}-input-${activeLocale}`;
 const emailLabel = m.block_hero_sub_email_label({}, { locale: activeLocale });
+const subSubmittingLabel = m.newsletter_submitting({}, { locale: activeLocale });
 const invalidEmailMsg = m.block_hero_sub_invalid({}, { locale: activeLocale });
 const subOkMsg = m.block_hero_sub_preview_ok({}, { locale: activeLocale });
 const subLiveOkMsg = m.newsletter_success_desc({}, { locale: activeLocale });
+const subErrTurnstileMsg = m.contact_error_turnstile({}, { locale: activeLocale });
+const subErrTimeoutMsg = m.newsletter_error_timeout({}, { locale: activeLocale });
 const subErrHttpMsg = m.newsletter_error_http({}, { locale: activeLocale });
 const subErrNetworkMsg = m.newsletter_error_network({}, { locale: activeLocale });
+const subErrUnconfiguredMsg = m.newsletter_error_unconfigured({}, { locale: activeLocale });
 const promptOkMsg =
   mode === 'search'
     ? m.block_hero_search_feedback({}, { locale: activeLocale })
@@ -524,51 +547,83 @@ const promptOkMsg =
             <div data-hero-newsletter-root class="mx-auto mt-8 max-w-lg">
               <form
                 data-hero-newsletter-form
-                data-endpoint={endpoint}
-                data-err-invalid={invalidEmailMsg}
+                data-locale={activeLocale}
+                data-provider={API_CONFIG.provider}
+                data-base-url={API_CONFIG.baseUrl}
+                data-endpoint={effectiveNewsletterEndpoint}
+                data-access-key={API_CONFIG.accessKey}
+                data-turnstile-site-key={newsletterTurnstileSiteKey || undefined}
+                data-timeout-ms={String(API_CONFIG.timeoutMs)}
+                data-source="hero-newsletter"
+                data-redirect-to={resolvedNewsletterRedirectTo || undefined}
+                data-preview={newsletterPreviewOnly ? 'true' : undefined}
+                data-label-submit={resolvedSubmitLabel}
+                data-label-submitting={subSubmittingLabel}
+                data-err-validation={invalidEmailMsg}
+                data-err-turnstile={subErrTurnstileMsg}
+                data-err-timeout={subErrTimeoutMsg}
                 data-err-http={subErrHttpMsg}
                 data-err-network={subErrNetworkMsg}
+                data-err-unconfigured={subErrUnconfiguredMsg}
                 data-msg-ok={subOkMsg}
                 data-msg-live-ok={subLiveOkMsg}
                 novalidate
-                class:list={[
-                  'flex flex-col gap-2 rounded-2xl border p-2 shadow-sm sm:flex-row sm:items-center sm:rounded-full',
-                  isHeroSurface
-                    ? 'border-hero-fg/20 bg-hero-fg/10 print:border-border print:bg-surface'
-                    : 'border-border bg-surface',
-                ]}
+                class="space-y-2.5"
               >
-                <label for={fieldId} class="sr-only">
-                  {emailLabel}
-                </label>
-                <div class="flex min-w-0 flex-1 items-center gap-2.5 ps-3">
-                  <Icon
-                    name="mail"
-                    size={17}
-                    class:list={[
-                      'shrink-0',
-                      isHeroSurface ? 'text-hero-fg/70 print:text-muted' : 'text-muted',
-                    ]}
-                  />
+                <div
+                  aria-hidden="true"
+                  class="pointer-events-none absolute -z-10 h-0 w-0 overflow-hidden opacity-0"
+                >
                   <input
-                    id={fieldId}
-                    name="email"
-                    type="email"
-                    dir="ltr"
-                    required
-                    autocomplete="email"
-                    placeholder={resolvedPlaceholder}
-                    class:list={[
-                      'min-w-0 flex-1 bg-transparent py-2 pe-2 text-start text-sm focus:outline-none rtl:text-end',
-                      isHeroSurface
-                        ? 'text-hero-fg placeholder:text-hero-fg/55 print:text-fg print:placeholder:text-muted'
-                        : 'text-fg placeholder:text-muted/75',
-                    ]}
+                    type="text"
+                    name="company_website"
+                    tabindex="-1"
+                    autocomplete="off"
                   />
                 </div>
-                <Button type="submit" variant="primary" size="lg" icon="arrow-right" class="shrink-0">
-                  {resolvedSubmitLabel}
-                </Button>
+                <div
+                  class:list={[
+                    'flex flex-col gap-2 rounded-2xl border p-2 shadow-sm sm:flex-row sm:items-center sm:rounded-full',
+                    isHeroSurface
+                      ? 'border-hero-fg/20 bg-hero-fg/10 print:border-border print:bg-surface'
+                      : 'border-border bg-surface',
+                  ]}
+                >
+                  <label for={fieldId} class="sr-only">
+                    {emailLabel}
+                  </label>
+                  <div class="flex min-w-0 flex-1 items-center gap-2.5 ps-3">
+                    <Icon
+                      name="mail"
+                      size={17}
+                      class:list={[
+                        'shrink-0',
+                        isHeroSurface ? 'text-hero-fg/70 print:text-muted' : 'text-muted',
+                      ]}
+                    />
+                    <input
+                      id={fieldId}
+                      name="email"
+                      type="email"
+                      dir="ltr"
+                      required
+                      autocomplete="email"
+                      placeholder={resolvedPlaceholder}
+                      class:list={[
+                        'min-w-0 flex-1 bg-transparent py-2 pe-2 text-start text-sm focus:outline-none rtl:text-end',
+                        isHeroSurface
+                          ? 'text-hero-fg placeholder:text-hero-fg/55 print:text-fg print:placeholder:text-muted'
+                          : 'text-fg placeholder:text-muted/75',
+                      ]}
+                    />
+                  </div>
+                  <Button type="submit" variant="primary" size="lg" icon="arrow-right" class="shrink-0">
+                    <span data-hero-newsletter-submit-label>{resolvedSubmitLabel}</span>
+                  </Button>
+                </div>
+                {newsletterTurnstileSiteKey && (
+                  <div data-turnstile-container class="flex min-h-[65px] justify-center" />
+                )}
               </form>
 
               <p
@@ -609,6 +664,19 @@ const promptOkMsg =
 </section>
 
 <script>
+  import {
+    dispatchFormConversion,
+    resolvePostSubmitRedirect,
+    submitNewsletterSubscription,
+    validateNewsletterPayload,
+  } from '@/libs/api/client';
+  import {
+    createTurnstileController,
+    readFormErrorMessages,
+    readFormRuntimeConfig,
+    setFormSubmitting,
+  } from '@/libs/api/form-dom';
+
   function initHeroInteractivePrompts() {
     document.querySelectorAll<HTMLElement>('[data-hero-prompt-root]').forEach((root) => {
       if (root.dataset.bound === 'true') return;
@@ -676,10 +744,12 @@ const promptOkMsg =
       const form = root.querySelector<HTMLFormElement>('[data-hero-newsletter-form]');
       const input = root.querySelector<HTMLInputElement>('input[name="email"]');
       const submitBtn = root.querySelector<HTMLButtonElement>('button[type="submit"]');
+      const submitLabel = root.querySelector<HTMLElement>('[data-hero-newsletter-submit-label]');
       const feedback = root.querySelector<HTMLElement>('[data-hero-newsletter-feedback]');
       if (!form || !input || !feedback) return;
 
-      const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      const turnstile = createTurnstileController(form);
+      const errorMessages = readFormErrorMessages(form.dataset);
 
       const showError = (msg: string) => {
         feedback.hidden = false;
@@ -703,41 +773,81 @@ const promptOkMsg =
         event.preventDefault();
         if (submitBtn?.disabled) return;
 
-        const email = input.value.trim();
-        if (!emailPattern.test(email)) {
-          input.setAttribute('aria-invalid', 'true');
-          input.focus();
-          showError(form.dataset.errInvalid ?? '');
-          return;
-        }
+        const formData = new FormData(form);
+        const honeypot = String(formData.get('company_website') ?? '');
+        const runtime = readFormRuntimeConfig(form.dataset);
+        const resolvedToken = turnstile.getToken(formData);
+        const payload = {
+          email: String(formData.get('email') ?? ''),
+          locale: runtime.locale,
+          source: runtime.source ?? 'hero-newsletter',
+          honeypot,
+          ...(resolvedToken ? { turnstileToken: resolvedToken } : {}),
+        };
 
-        const endpoint = (form.dataset.endpoint ?? '').trim();
-        if (!endpoint) {
+        if (form.dataset.preview === 'true') {
+          if (!honeypot.trim() && !validateNewsletterPayload(payload)) {
+            input.setAttribute('aria-invalid', 'true');
+            input.focus();
+            showError(errorMessages.validation);
+            return;
+          }
           form.reset();
           input.removeAttribute('aria-invalid');
           showSuccess(form.dataset.msgOk ?? '');
           return;
         }
 
-        if (submitBtn) submitBtn.disabled = true;
-        try {
-          const response = await fetch(endpoint, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            body: JSON.stringify({ email }),
-          });
-          if (!response.ok) {
-            showError(form.dataset.errHttp ?? '');
-            return;
-          }
+        setFormSubmitting(
+          submitBtn,
+          submitLabel,
+          true,
+          form.dataset.labelSubmit,
+          form.dataset.labelSubmitting
+        );
+
+        const result = await submitNewsletterSubscription(payload, {
+          provider: runtime.provider,
+          baseUrl: runtime.baseUrl,
+          endpoint: runtime.endpoint,
+          accessKey: runtime.accessKey,
+          requireTurnstile: turnstile.enabled,
+          timeoutMs: runtime.timeoutMs,
+        });
+
+        setFormSubmitting(
+          submitBtn,
+          submitLabel,
+          false,
+          form.dataset.labelSubmit,
+          form.dataset.labelSubmitting
+        );
+
+        if (result.ok) {
           form.reset();
           input.removeAttribute('aria-invalid');
+          turnstile.reset();
           showSuccess(form.dataset.msgLiveOk ?? form.dataset.msgOk ?? '');
-        } catch {
-          showError(form.dataset.errNetwork ?? '');
-        } finally {
-          if (submitBtn) submitBtn.disabled = false;
+          if (!honeypot.trim()) {
+            const redirectTarget = resolvePostSubmitRedirect(form.dataset.redirectTo);
+            dispatchFormConversion('newsletter', {
+              locale: runtime.locale,
+              provider: runtime.provider,
+              source: payload.source,
+              ...(redirectTarget ? { redirectTo: redirectTarget } : {}),
+            });
+            if (redirectTarget) {
+              window.location.assign(redirectTarget);
+            }
+          }
+          return;
         }
+
+        if (result.errorCode === 'validation') {
+          input.setAttribute('aria-invalid', 'true');
+          input.focus();
+        }
+        showError(errorMessages[result.errorCode] ?? '');
       });
     });
   }

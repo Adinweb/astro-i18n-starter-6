@@ -2672,6 +2672,12 @@
             <div>
               <h3 style="font-size:13px; color:var(--primary);">.env ${state.projectMeta.env?.exists ? '<span class="badge ok">exists</span>' : '<span class="badge">new</span>'}</h3>
               <div class="field"><label>SITE_URL (http/https)</label><input type="url" class="mono" placeholder="https://example.com" data-pm="env.SITE_URL" value="${esc(pm.env.SITE_URL)}" /></div>
+              <div class="field"><label>PUBLIC_API_PROVIDER</label>
+                <select class="mono" data-pm="env.PUBLIC_API_PROVIDER">
+                  <option value="" ${!pm.env.PUBLIC_API_PROVIDER ? 'selected' : ''}>Inherit from config</option>
+                  ${API_PROVIDERS.map((v) => `<option value="${v}" ${pm.env.PUBLIC_API_PROVIDER === v ? 'selected' : ''}>${v}</option>`).join('')}
+                </select>
+              </div>
               <div class="field"><label>PUBLIC_API_BASE_URL</label><input type="url" class="mono" placeholder="https://api.example.com" data-pm="env.PUBLIC_API_BASE_URL" value="${esc(pm.env.PUBLIC_API_BASE_URL)}" /></div>
               <div class="grid grid-2">
                 <div class="field"><label>PUBLIC_CONTACT_API_URL</label><input type="text" class="mono" data-pm="env.PUBLIC_CONTACT_API_URL" value="${esc(pm.env.PUBLIC_CONTACT_API_URL)}" /></div>
@@ -3094,6 +3100,30 @@
               <div class="field"><label>redirects.contact</label><input type="text" class="mono" data-cfg="api.redirects.contact" value="${esc(api.redirects?.contact || '')}" /></div>
               <div class="field"><label>redirects.newsletter</label><input type="text" class="mono" data-cfg="api.redirects.newsletter" value="${esc(api.redirects?.newsletter || '')}" /></div>
             </div>
+            ${(() => {
+              const customFormKeys = Array.from(
+                new Set([
+                  ...Object.keys(api.endpoints || {}),
+                  ...Object.keys(api.redirects || {}),
+                ])
+              ).filter((k) => k !== 'contact' && k !== 'newsletter');
+              return `
+                <div class="between" style="margin:10px 0 6px;">
+                  <strong style="font-size:13px;">${L('فرم‌های سفارشی (Custom Form Endpoints & Redirects)', 'Custom Form Keys (api.endpoints.* / api.redirects.*)')} (${customFormKeys.length})</strong>
+                  <div class="row">
+                    <input type="text" id="new-api-form-key" class="mono" style="width:160px;" placeholder="e.g. quote, auth" />
+                    <button type="button" class="btn btn-sm btn-primary" data-action="cfg-add-form-key">+ Add Form Key</button>
+                  </div>
+                </div>
+                ${customFormKeys.map((fk) => `
+                  <div class="grid grid-3" style="margin-bottom:6px; align-items:end;">
+                    <div class="field" style="margin:0;"><label>endpoints.${esc(fk)}</label><input type="text" class="mono" placeholder="/${esc(fk)} or https://..." data-cfg="api.endpoints.${esc(fk)}" value="${esc(api.endpoints?.[fk] || '')}" /></div>
+                    <div class="field" style="margin:0;"><label>redirects.${esc(fk)}</label><input type="text" class="mono" placeholder="/thank-you/ or https://..." data-cfg="api.redirects.${esc(fk)}" value="${esc(api.redirects?.[fk] || '')}" /></div>
+                    <div><button type="button" class="btn btn-sm btn-danger" data-cfg-del-form-key="${esc(fk)}">✕ ${esc(fk)}</button></div>
+                  </div>
+                `).join('')}
+              `;
+            })()}
             <div class="between" style="margin:6px 0;">
               <strong style="font-size:13px;">api.topics (${(api.topics || []).length})</strong>
               <button type="button" class="btn btn-sm btn-primary" data-action="cfg-add-topic">+ Add Topic</button>
@@ -5899,6 +5929,13 @@
         render();
         return;
       }
+      if (btn.dataset.cfgDelFormKey) {
+        const fk = btn.dataset.cfgDelFormKey;
+        if (configDraft.api?.endpoints) delete configDraft.api.endpoints[fk];
+        if (configDraft.api?.redirects) delete configDraft.api.redirects[fk];
+        render();
+        return;
+      }
       if (btn.dataset.menuSelect !== undefined) {
         selectedMenuIndex = Number(btn.dataset.menuSelect);
         render();
@@ -6440,6 +6477,23 @@
       } else if (act === 'cfg-add-topic') {
         configDraft.api.topics = configDraft.api.topics || [];
         configDraft.api.topics.push({ value: 'general', label: 'General', labels: {} });
+        render();
+      } else if (act === 'cfg-add-form-key') {
+        const key = document.getElementById('new-api-form-key')?.value.trim();
+        if (!key || !/^[a-zA-Z0-9_-]+$/.test(key)) {
+          return showToast(L('کلید فرم باید شامل حروف انگلیسی، عدد، - یا _ باشد', 'Form key must use letters, digits, - or _'));
+        }
+        if (key === 'contact' || key === 'newsletter') {
+          return showToast(L('کلیدهای contact و newsletter پیش‌فرض وجود دارند', 'contact and newsletter are built-in keys'));
+        }
+        configDraft.api.endpoints = configDraft.api.endpoints || {};
+        configDraft.api.redirects = configDraft.api.redirects || {};
+        if (configDraft.api.endpoints[key] === undefined) {
+          configDraft.api.endpoints[key] = `/${key}`;
+        }
+        if (configDraft.api.redirects[key] === undefined) {
+          configDraft.api.redirects[key] = '';
+        }
         render();
       } else if (act === 'cfg-add-menu') {
         configDraft.ui.navigation = configDraft.ui.navigation || {};

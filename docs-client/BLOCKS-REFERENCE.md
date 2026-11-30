@@ -177,7 +177,7 @@ sections:
 
 ### AuthFormCard
 Sign-in / sign-up UI card (for client auth integration or interactive preview).
-- **Props**: `eyebrow?: string|null`, `heading?: string|null`, `subheading?: string|null`, `mode?: 'login'|'signup' = 'login'`, `allowModeSwitch?: boolean = true`, `showSocialButtons?: boolean = true`, `endpoint?: string`, `socialEndpoints?: { github?: string; sso?: string }`, `preview?: boolean = false`
+- **Props**: `eyebrow?: string|null`, `heading?: string|null`, `subheading?: string|null`, `mode?: 'login'|'signup' = 'login'`, `allowModeSwitch?: boolean = true`, `showSocialButtons?: boolean = true`, `endpoint?: string`, `socialEndpoints?: { github?: string; sso?: string }`, `redirectTo?: string`, `preview?: boolean = false`
 - **`socialEndpoints` item fields**: `github?`: `string` · `sso?`: `string`
 ```yaml
 sections:

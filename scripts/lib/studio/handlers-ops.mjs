@@ -10,6 +10,7 @@ import { syncCollections } from '../../content-sync.mjs';
 import { BLUEPRINTS } from '../blueprints.mjs';
 import { inspectCommercialRtlFontSetup } from '../brand-fonts.mjs';
 import {
+  inspectApiConfigReadiness,
   inspectDemoForms,
   inspectStarterDefaultAssets,
   isPlaceholderContactEmail,
@@ -315,14 +316,16 @@ export function getStudioHealth(rootDir = defaultRootDir) {
     );
   }
 
-  const web3formsKey = String(
-    mergedConfig.api?.accessKey ||
-      envInfo.vars?.PUBLIC_WEB3FORMS_KEY ||
-      process.env.PUBLIC_WEB3FORMS_KEY ||
-      ''
-  ).trim();
-  const contactEndpoint = String(mergedConfig.api?.endpoints?.contact || '').trim();
-  if (mergedConfig.api?.provider === 'web3forms' && !web3formsKey) {
+  const apiReadiness = inspectApiConfigReadiness(rootDir, mergedConfig, envInfo.vars || {});
+  if (apiReadiness.invalidEnvProvider) {
+    pushCheck(
+      'error',
+      `PUBLIC_API_PROVIDER ("${apiReadiness.rawEnvProvider}") is invalid.`,
+      'Set PUBLIC_API_PROVIDER to one of: custom, web3forms, formspree, basin, webhook in Project & Wizard -> .env.',
+      'project'
+    );
+  }
+  if (apiReadiness.missingWeb3formsKey) {
     pushCheck(
       'warn',
       'api.provider is "web3forms" but neither api.accessKey nor PUBLIC_WEB3FORMS_KEY is set.',
@@ -332,15 +335,8 @@ export function getStudioHealth(rootDir = defaultRootDir) {
     );
   }
 
-  const hasEndpoint = Boolean(
-    String(mergedConfig.api?.baseUrl || '').trim() ||
-      /^https?:\/\//i.test(contactEndpoint) ||
-      String(envInfo.vars?.PUBLIC_API_BASE_URL || process.env.PUBLIC_API_BASE_URL || '').trim() ||
-      String(envInfo.vars?.PUBLIC_CONTACT_API_URL || process.env.PUBLIC_CONTACT_API_URL || '').trim() ||
-      (mergedConfig.api?.provider === 'web3forms' && Boolean(web3formsKey))
-  );
-  const contactEmail = String(mergedConfig.site?.contactEmail || '').trim();
-  if (!hasEndpoint && !contactEmail) {
+  const { hasContactEndpoint, contactEmail, hasPlaceholderEmail } = apiReadiness;
+  if (!hasContactEndpoint && !contactEmail) {
     pushCheck(
       'warn',
       'Both api.baseUrl and site.contactEmail are empty.',
@@ -348,7 +344,7 @@ export function getStudioHealth(rootDir = defaultRootDir) {
       'config',
       'analytics'
     );
-  } else if (isPlaceholderContactEmail(contactEmail)) {
+  } else if (hasPlaceholderEmail) {
     pushCheck(
       'warn',
       contactEmail

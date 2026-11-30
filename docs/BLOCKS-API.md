@@ -14,7 +14,7 @@ LandingHeroSplit: title?,titleAccent?,description?,eyebrow?,+21
 
 ## Sections (23)
 AboutSplitSection: eyebrow?,heading?,description?,highlights?,+6
-AuthFormCard: eyebrow?,heading?,subheading?,mode?,+5
+AuthFormCard: eyebrow?,heading?,subheading?,mode?,+6
 BentoCapabilities: eyebrow?,heading?,subheading?,items?,+1
 CarouselSection: eyebrow?,heading?,subheading?,slides?,+2
 ComparisonTable: eyebrow?,heading?,subheading?,featureColumnLabel?,+2

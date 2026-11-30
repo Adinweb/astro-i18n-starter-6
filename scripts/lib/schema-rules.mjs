@@ -113,6 +113,17 @@ export const MENU_DISPLAY_MODES = /** @type {const} */ (['dropdown', 'list']);
 export const ITEM_CHILDREN_DISPLAY_MODES = /** @type {const} */ (['inherit', 'dropdown', 'list']);
 export const FOOTER_SLOT_MODES = /** @type {const} */ (['append', 'replace']);
 
+export const ENV_ALLOWED_KEYS = /** @type {const} */ ([
+  'SITE_URL',
+  'STAGING_NOINDEX',
+  'PUBLIC_API_PROVIDER',
+  'PUBLIC_API_BASE_URL',
+  'PUBLIC_CONTACT_API_URL',
+  'PUBLIC_NEWSLETTER_API_URL',
+  'PUBLIC_TURNSTILE_SITE_KEY',
+  'PUBLIC_WEB3FORMS_KEY',
+]);
+
 // ----------------------------------------------------------------- Sets/Maps ---
 
 export const VALID_FIELD_TYPES = new Set(FIELD_TYPES);

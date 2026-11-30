@@ -19,8 +19,10 @@ import {
 import { readLocaleConfig, writeLocaleConfig } from '../locales.mjs';
 import { readClientMessages, stripSchema, writeClientMessages } from '../merge-messages.mjs';
 import {
+  ENV_ALLOWED_KEYS,
   SAFE_I18N_KEY_RE,
   SAFE_PKG_NAME_RE,
+  VALID_API_PROVIDERS,
   assertSafeLocale,
   assertValidHttpUrl,
   isPlainObject,
@@ -31,15 +33,7 @@ import {
   validateConfigObject,
 } from './validators.mjs';
 
-export const ENV_ALLOWED_KEYS = [
-  'SITE_URL',
-  'STAGING_NOINDEX',
-  'PUBLIC_API_BASE_URL',
-  'PUBLIC_CONTACT_API_URL',
-  'PUBLIC_NEWSLETTER_API_URL',
-  'PUBLIC_TURNSTILE_SITE_KEY',
-  'PUBLIC_WEB3FORMS_KEY',
-];
+export { ENV_ALLOWED_KEYS };
 
 export function parseAllowListedEnv(rootDir) {
   const envPath = path.join(rootDir, '.env');
@@ -181,11 +175,16 @@ export function saveProjectMeta(rootDir, payload) {
     for (const key of ENV_ALLOWED_KEYS) {
       if (!(key in payload.env)) continue;
       const rawVal = String(payload.env[key] ?? '').trim();
+      if (key === 'PUBLIC_API_PROVIDER' && rawVal !== '' && !VALID_API_PROVIDERS.has(rawVal)) {
+        throw new Error(
+          `Invalid .env PUBLIC_API_PROVIDER "${rawVal}". Expected one of: ${[...VALID_API_PROVIDERS].join(', ')}.`
+        );
+      }
       if (
         rawVal !== '' &&
         ['SITE_URL', 'PUBLIC_API_BASE_URL', 'PUBLIC_CONTACT_API_URL', 'PUBLIC_NEWSLETTER_API_URL'].includes(key)
       ) {
-        if (key === 'SITE_URL' || !rawVal.startsWith('/')) {
+        if (key === 'SITE_URL' || !rawVal.startsWith('/') || rawVal.startsWith('//')) {
           assertValidHttpUrl(rawVal, `.env ${key}`);
         }
       }

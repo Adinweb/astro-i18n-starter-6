@@ -12,7 +12,7 @@ import FormFallbackCard from '@/components/ui/FormFallbackCard.astro';
 import FormFeedbackBox from '@/components/ui/FormFeedbackBox.astro';
 import { type Locale } from '@/i18n/locales';
 import { localizeHref } from '@/i18n/paths';
-import { resolveFormEndpoint, resolvePostSubmitRedirect } from '@/libs/api/client';
+import { resolveConfiguredFormEndpoint, resolvePostSubmitRedirect } from '@/libs/api/client';
 import { API_CONFIG, siteConfig } from '@/libs/config/app';
 import { resolveComponentLocale } from '@/libs/ui/locale';
 import * as m from '@/paraglide/messages';
@@ -55,15 +55,10 @@ const effectiveProvider = API_CONFIG.provider;
 const effectiveBaseUrl = baseUrl ?? API_CONFIG.baseUrl;
 const effectiveEndpoint = endpoint ?? API_CONFIG.endpoints.newsletter ?? '';
 const effectiveAccessKey = API_CONFIG.accessKey;
-const isServerlessProvider =
-  effectiveProvider === 'web3forms' ||
-  effectiveProvider === 'formspree' ||
-  effectiveProvider === 'basin' ||
-  effectiveProvider === 'webhook';
-const resolvedEndpoint =
-  isServerlessProvider || Boolean(effectiveEndpoint)
-    ? resolveFormEndpoint(effectiveProvider, effectiveEndpoint, effectiveBaseUrl, effectiveAccessKey)
-    : null;
+const resolvedEndpoint = resolveConfiguredFormEndpoint(API_CONFIG, 'newsletter', {
+  baseUrl,
+  endpoint,
+});
 const isConfigured = resolvedEndpoint !== null;
 const effectiveTimeout = timeoutMs ?? API_CONFIG.timeoutMs;
 const turnstileSiteKey = API_CONFIG.turnstileSiteKey.trim();
@@ -228,13 +223,13 @@ const emailInputId = `${id ?? `newsletter-${crypto.randomUUID().slice(0, 6)}`}-e
 <script>
   import {
     submitNewsletterSubscription,
-    type FormProvider,
     type NewsletterSubscriptionPayload,
   } from '@/libs/api/client';
   import {
     createTurnstileController,
     finalizeFormSuccess,
     readFormErrorMessages,
+    readFormRuntimeConfig,
     renderFormFeedback,
     setFormSubmitting,
     type FeedbackElements,
@@ -287,15 +282,14 @@ const emailInputId = `${id ?? `newsletter-${crypto.randomUUID().slice(0, 6)}`}-e
           form.dataset.labelSubmitting
         );
 
-        const timeoutMs = Number.parseInt(form.dataset.timeoutMs ?? '10000', 10);
-        const provider = (form.dataset.provider as FormProvider | undefined) ?? 'custom';
+        const runtime = readFormRuntimeConfig(form.dataset);
         const result = await submitNewsletterSubscription(payload, {
-          provider,
-          baseUrl: form.dataset.baseUrl ?? '',
-          endpoint: form.dataset.endpoint ?? '',
-          accessKey: form.dataset.accessKey ?? '',
+          provider: runtime.provider,
+          baseUrl: runtime.baseUrl,
+          endpoint: runtime.endpoint,
+          accessKey: runtime.accessKey,
           requireTurnstile: turnstile.enabled,
-          timeoutMs: Number.isFinite(timeoutMs) ? timeoutMs : 10000,
+          timeoutMs: runtime.timeoutMs,
         });
 
         setFormSubmitting(
@@ -311,7 +305,7 @@ const emailInputId = `${id ?? `newsletter-${crypto.randomUUID().slice(0, 6)}`}-e
             form,
             kind: 'newsletter',
             locale: payload.locale,
-            provider,
+            provider: runtime.provider,
             source: payload.source,
             honeypot,
             feedback,

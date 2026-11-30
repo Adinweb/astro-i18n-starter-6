@@ -3,9 +3,11 @@ import {
   dispatchFormConversion,
   getInvalidContactFields,
   resolveApiEndpoint,
+  resolveConfiguredFormEndpoint,
   resolveFormEndpoint,
   resolvePostSubmitRedirect,
   submitContactInquiry,
+  submitExternalForm,
   submitNewsletterSubscription,
   validateContactPayload,
   validateNewsletterPayload,
@@ -418,11 +420,97 @@ describe('src/libs/api/client.ts', () => {
           locale: 'fa',
           source: 'footer',
         });
+
+        dispatchFormConversion('quote', { locale: 'en', provider: 'webhook', source: 'pricing-quote' });
+        expect(gtag).toHaveBeenCalledWith('event', 'generate_lead', {
+          locale: 'en',
+          form_provider: 'webhook',
+          form_kind: 'quote',
+          form_source: 'pricing-quote',
+        });
+        expect(plausible).toHaveBeenCalledWith('FormSubmission', {
+          props: { locale: 'en', kind: 'quote', source: 'pricing-quote' },
+        });
+        expect(umamiTrack).toHaveBeenCalledWith('FormSubmission', {
+          locale: 'en',
+          kind: 'quote',
+          source: 'pricing-quote',
+        });
       } finally {
         (globalThis as Record<string, unknown>).window = prevWindow;
         (globalThis as Record<string, unknown>).document = prevDocument;
         (globalThis as Record<string, unknown>).CustomEvent = prevCustomEvent;
       }
+    });
+  });
+
+  describe('resolveConfiguredFormEndpoint & generic submitExternalForm', () => {
+    it('resolves custom form endpoints from API_CONFIG and rejects unset non-contact keys for custom provider', () => {
+      const config = {
+        provider: 'custom' as const,
+        baseUrl: 'https://api.example.com',
+        accessKey: '',
+        endpoints: { contact: '/contact', newsletter: '', quote: '/quote' },
+      };
+      expect(resolveConfiguredFormEndpoint(config, 'contact')).toBe('https://api.example.com/contact');
+      expect(resolveConfiguredFormEndpoint(config, 'quote')).toBe('https://api.example.com/quote');
+      expect(resolveConfiguredFormEndpoint(config, 'newsletter')).toBeNull();
+      expect(resolveConfiguredFormEndpoint(config, 'booking')).toBeNull();
+      expect(
+        resolveConfiguredFormEndpoint(
+          { provider: 'web3forms', baseUrl: '', accessKey: 'w3f-key', endpoints: {} },
+          'quote'
+        )
+      ).toBe('https://api.web3forms.com/submit');
+      expect(
+        resolveConfiguredFormEndpoint(
+          { provider: 'webhook', baseUrl: 'https://hooks.example.com/all', endpoints: {} },
+          'quote'
+        )
+      ).toBe('https://hooks.example.com/all');
+    });
+
+    it('submits arbitrary custom forms across providers, runs custom validation, and preserves passwords', async () => {
+      const blocked = await submitExternalForm(
+        { locale: 'en', fields: { company: 'Acme', budget: '' } },
+        {
+          formKey: 'quote',
+          endpoint: 'https://api.example.com/quote',
+          validate: (fields) => Boolean(String(fields.budget || '').trim()),
+        }
+      );
+      expect(blocked).toEqual({ ok: false, errorCode: 'validation' });
+
+      const webhookFetch = vi.fn().mockResolvedValue({ ok: true, status: 202 });
+      const webhookRes = await submitExternalForm(
+        {
+          locale: 'fa',
+          source: 'quote-modal',
+          fields: { name: '  Nima  ', service: 'ISO-9001', password: '  KeepSpaces!  ' },
+        },
+        {
+          formKey: 'quote',
+          provider: 'webhook',
+          endpoint: 'https://hooks.example.com/quote',
+          headers: { 'X-Form-Version': '2' },
+          fetchImpl: webhookFetch as unknown as typeof fetch,
+        }
+      );
+      expect(webhookRes).toEqual({ ok: true, status: 202 });
+      const [calledUrl, init] = webhookFetch.mock.calls[0]!;
+      expect(calledUrl).toBe('https://hooks.example.com/quote');
+      expect(init.headers['X-Form-Version']).toBe('2');
+      expect(init.headers['X-Client-Locale']).toBe('fa');
+      const sent = JSON.parse(init.body);
+      expect(sent.event).toBe('quote_submission');
+      expect(sent.form).toBe('quote');
+      expect(sent.data).toEqual({
+        name: 'Nima',
+        service: 'ISO-9001',
+        password: '  KeepSpaces!  ',
+        locale: 'fa',
+        source: 'quote-modal',
+      });
     });
   });
 });

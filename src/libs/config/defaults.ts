@@ -134,6 +134,111 @@ export const ANALYTICS_CONFIG_DEFAULTS = {
   allowCookielessWithoutBanner: false,
 };
 
+/** Default external social profile URLs. */
+export const SOCIAL_CONFIG_DEFAULTS = {
+  github: '',
+  twitter: '',
+  linkedin: '',
+  instagram: '',
+  telegram: '',
+};
+
+/** Default corporate/business metadata & contact details. */
+export const BUSINESS_CONFIG_DEFAULTS = {
+  type: 'Organization' as const,
+  legalName: '',
+  phone: '',
+  whatsapp: '',
+  telegram: '',
+  address: '',
+  city: '',
+  country: '',
+  workingHours: '',
+  mapEmbedUrl: '',
+};
+
+/** Default request timeout (ms) for pure-SSG external API form submissions. */
+export const DEFAULT_API_TIMEOUT_MS = 10000;
+
+export type ApiEndpointsMap = {
+  contact: string;
+  [formKey: string]: string;
+};
+
+export type ApiRedirectsMap = {
+  contact: string;
+  newsletter: string;
+  [formKey: string]: string;
+};
+
+/** Default external API form submission configuration. */
+export const API_CONFIG_DEFAULTS = {
+  provider: 'custom' as const,
+  baseUrl: '',
+  accessKey: '',
+  turnstileSiteKey: '',
+  timeoutMs: DEFAULT_API_TIMEOUT_MS,
+  endpoints: {
+    contact: '/contact',
+  } as ApiEndpointsMap,
+  redirects: {
+    contact: '',
+    newsletter: '',
+  } as ApiRedirectsMap,
+  requirePrivacyConsent: false,
+};
+
+/**
+ * Applies `PUBLIC_*` build-time/client environment overrides over merged `api` config
+ * in one place so `siteConfig.api` (build/SSR) and `CLIENT_API_CONFIG` (browser) stay identical.
+ */
+export function applyPublicApiEnvOverrides<
+  TApi extends {
+    provider: string;
+    baseUrl: string;
+    accessKey?: string;
+    turnstileSiteKey?: string;
+    timeoutMs: number;
+    endpoints: Record<string, string>;
+    redirects?: Record<string, string>;
+    requirePrivacyConsent?: boolean;
+    topics?: unknown[];
+  },
+>(
+  api: TApi,
+  env: Record<string, unknown> | undefined,
+  validProviders: readonly string[]
+): TApi {
+  const readEnv = (key: string): string => {
+    const val = env?.[key];
+    return typeof val === 'string' ? val.trim() : '';
+  };
+
+  const envProvider = readEnv('PUBLIC_API_PROVIDER');
+  const envBaseUrl = readEnv('PUBLIC_API_BASE_URL');
+  const envContactUrl = readEnv('PUBLIC_CONTACT_API_URL');
+  const envNewsletterUrl = readEnv('PUBLIC_NEWSLETTER_API_URL');
+  const envWeb3FormsKey = readEnv('PUBLIC_WEB3FORMS_KEY');
+  const envTurnstileKey = readEnv('PUBLIC_TURNSTILE_SITE_KEY');
+
+  const resolvedProvider =
+    envProvider && validProviders.includes(envProvider) ? envProvider : api.provider;
+
+  const baseEndpoints: Record<string, string> = { ...api.endpoints };
+  if (envContactUrl) baseEndpoints.contact = envContactUrl;
+  if (envNewsletterUrl) baseEndpoints.newsletter = envNewsletterUrl;
+
+  return {
+    ...api,
+    provider: resolvedProvider,
+    baseUrl: envBaseUrl || api.baseUrl,
+    accessKey: envWeb3FormsKey || api.accessKey || '',
+    turnstileSiteKey: envTurnstileKey || api.turnstileSiteKey || '',
+    endpoints: baseEndpoints,
+    redirects: api.redirects ? { ...api.redirects } : undefined,
+  };
+}
+
 /** Default URL redirects emitted to `dist/_redirects` and `deploy/nginx-redirects.conf`. */
 export const REDIRECTS_CONFIG_DEFAULTS: Array<{
   from: string;

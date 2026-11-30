@@ -12,6 +12,7 @@ import readline from 'node:readline';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { VALID_BLUEPRINTS } from './lib/blueprints.mjs';
+import { API_PROVIDERS, VALID_API_PROVIDERS } from './lib/schema-rules.mjs';
 import { listSpecExamples, resolveSpecExampleOrFile } from './lib/spec-examples.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -122,6 +123,7 @@ Workflow steps:
 
 Environment (.env):
   --site-url=<url>               Production SITE_URL (e.g. https://client.com)
+  --api-provider=<provider>      PUBLIC_API_PROVIDER (${API_PROVIDERS.join('|')})
   --api-url=<url>                PUBLIC_API_BASE_URL
   --contact-url=<url>            PUBLIC_CONTACT_API_URL
   --newsletter-url=<url>         PUBLIC_NEWSLETTER_API_URL
@@ -175,6 +177,14 @@ Plus all \`site:init\` flags:
       fromLogoPath = val.trim();
     } else if (key === 'site-url') {
       envUpdates.SITE_URL = val;
+    } else if (key === 'api-provider') {
+      const cleanProvider = val.trim();
+      if (cleanProvider && !VALID_API_PROVIDERS.has(cleanProvider)) {
+        throw new Error(
+          `Invalid --api-provider="${cleanProvider}". Expected one of: ${API_PROVIDERS.join(', ')}.`
+        );
+      }
+      envUpdates.PUBLIC_API_PROVIDER = cleanProvider;
     } else if (key === 'api-url') {
       envUpdates.PUBLIC_API_BASE_URL = val;
     } else if (key === 'contact-url') {

@@ -6,7 +6,7 @@ import UiCheckbox from '@/components/ui/UiCheckbox.astro';
 import UiInput from '@/components/ui/UiInput.astro';
 import { DEFAULT_LOCALE, type Locale } from '@/i18n/locales';
 import { localizeHref } from '@/i18n/paths';
-import { resolveFormEndpoint, resolvePostSubmitRedirect } from '@/libs/api/client';
+import { resolveConfiguredFormEndpoint, resolvePostSubmitRedirect } from '@/libs/api/client';
 import { API_CONFIG, siteConfig } from '@/libs/config/app';
 import { getPageUrl } from '@/libs/content/service';
 import * as m from '@/paraglide/messages';
@@ -27,12 +27,7 @@ interface Props {
 const { id, locale, embedded = false, redirectTo, requirePrivacyConsent, privacyHref } = Astro.props;
 const instancePrefix = id ?? `contact-${crypto.randomUUID().slice(0, 6)}`;
 
-const resolvedEndpoint = resolveFormEndpoint(
-  API_CONFIG.provider,
-  API_CONFIG.endpoints.contact,
-  API_CONFIG.baseUrl,
-  API_CONFIG.accessKey
-);
+const resolvedEndpoint = resolveConfiguredFormEndpoint(API_CONFIG, 'contact');
 const isConfigured = resolvedEndpoint !== null;
 const turnstileSiteKey = API_CONFIG.turnstileSiteKey.trim();
 const safeRawRedirect = resolvePostSubmitRedirect(redirectTo ?? API_CONFIG.redirects?.contact);
@@ -321,12 +316,12 @@ const topicOptions = API_CONFIG.topics?.length
     getInvalidContactFields,
     submitContactInquiry,
     type ContactInquiryPayload,
-    type FormProvider,
   } from '@/libs/api/client';
   import {
     createTurnstileController,
     finalizeFormSuccess,
     readFormErrorMessages,
+    readFormRuntimeConfig,
     renderFormFeedback,
     setFormSubmitting,
     type FeedbackElements,
@@ -441,16 +436,15 @@ const topicOptions = API_CONFIG.topics?.length
           form.dataset.labelSubmitting
         );
 
-        const timeoutMs = Number.parseInt(form.dataset.timeoutMs ?? '10000', 10);
-        const provider = (form.dataset.provider as FormProvider | undefined) ?? 'custom';
+        const runtime = readFormRuntimeConfig(form.dataset, '/contact');
         const result = await submitContactInquiry(payload, {
-          provider,
-          baseUrl: form.dataset.baseUrl ?? '',
-          endpoint: form.dataset.endpoint ?? '/contact',
-          accessKey: form.dataset.accessKey ?? '',
+          provider: runtime.provider,
+          baseUrl: runtime.baseUrl,
+          endpoint: runtime.endpoint,
+          accessKey: runtime.accessKey,
           requireTurnstile: turnstile.enabled,
           requirePrivacyConsent,
-          timeoutMs: Number.isFinite(timeoutMs) ? timeoutMs : 10000,
+          timeoutMs: runtime.timeoutMs,
         });
 
         setFormSubmitting(
@@ -466,7 +460,7 @@ const topicOptions = API_CONFIG.topics?.length
             form,
             kind: 'contact',
             locale: payload.locale,
-            provider,
+            provider: runtime.provider,
             honeypot,
             feedback,
             onReset: () => {

@@ -13,9 +13,10 @@ import SectionHeader from '@/components/ui/SectionHeader.astro';
 import UiBadge from '@/components/ui/UiBadge.astro';
 import UiCheckbox from '@/components/ui/UiCheckbox.astro';
 import UiInput from '@/components/ui/UiInput.astro';
-import { resolveApiEndpoint } from '@/libs/api/client';
+import { resolveFormEndpoint, resolvePostSubmitRedirect } from '@/libs/api/client';
 import { API_CONFIG, siteConfig } from '@/libs/config/app';
 import type { Locale } from '@/i18n/locales';
+import { localizeHref } from '@/i18n/paths';
 import { resolveComponentLocale, resolveOptionalHeader } from '@/libs/ui/locale';
 import * as m from '@/paraglide/messages';
 
@@ -28,10 +29,12 @@ interface Props {
   mode?: 'login' | 'signup';
   allowModeSwitch?: boolean;
   showSocialButtons?: boolean;
-  /** External authentication API endpoint path or absolute URL. */
+  /** External authentication API endpoint path or absolute URL (defaults to `api.endpoints.auth` when configured). */
   endpoint?: string;
   /** Optional external OAuth / SSO start URLs; social buttons only render in live mode when configured. */
   socialEndpoints?: { github?: string; sso?: string };
+  /** Optional safe redirect URL (path or https:// URL) navigated after successful submission. */
+  redirectTo?: string;
   /** Enables interactive UI validation demo on static documentation pages without a backend. */
   preview?: boolean;
   contained?: boolean;
@@ -50,6 +53,7 @@ const {
   showSocialButtons = true,
   endpoint,
   socialEndpoints,
+  redirectTo,
   preview = false,
   contained = false,
   surface = 'surface',
@@ -83,11 +87,12 @@ const resolveOptionalAuthUrl = (raw?: string): string | null => {
   const clean = raw?.trim() ?? '';
   if (!clean) return null;
   if (clean.startsWith('/') && !clean.startsWith('//')) return clean;
-  return resolveApiEndpoint(clean, API_CONFIG.baseUrl);
+  return resolveFormEndpoint('custom', clean, API_CONFIG.baseUrl);
 };
 
-const resolvedEndpoint = endpoint
-  ? resolveApiEndpoint(endpoint, API_CONFIG.baseUrl)
+const configuredAuthEndpoint = (endpoint?.trim() || API_CONFIG.endpoints?.auth?.trim() || '').trim();
+const resolvedEndpoint = configuredAuthEndpoint
+  ? resolveFormEndpoint('custom', configuredAuthEndpoint, API_CONFIG.baseUrl)
   : null;
 const resolvedGithubUrl = resolveOptionalAuthUrl(socialEndpoints?.github);
 const resolvedSsoUrl = resolveOptionalAuthUrl(socialEndpoints?.sso);
@@ -95,6 +100,12 @@ const hasGithubSocial = preview || resolvedGithubUrl !== null;
 const hasSsoSocial = preview || resolvedSsoUrl !== null;
 const renderSocialSection = showSocialButtons && (hasGithubSocial || hasSsoSocial);
 const isInteractive = resolvedEndpoint !== null || preview;
+const safeRawRedirect = resolvePostSubmitRedirect(redirectTo ?? API_CONFIG.redirects?.auth);
+const resolvedRedirectTo = safeRawRedirect
+  ? safeRawRedirect.startsWith('/')
+    ? localizeHref(safeRawRedirect, activeLocale)
+    : safeRawRedirect
+  : '';
 const emailHref = siteConfig.contactEmail ? `mailto:${siteConfig.contactEmail}` : null;
 const isDev = import.meta.env.DEV;
 
@@ -279,7 +290,10 @@ const cardSurface = !contained && surface === 'surface' ? 'bg-bg' : 'bg-surface'
 
             <form
               data-auth-form
+              data-locale={activeLocale}
               data-endpoint={resolvedEndpoint ?? ''}
+              data-timeout-ms={String(API_CONFIG.timeoutMs)}
+              data-redirect-to={resolvedRedirectTo || undefined}
               data-preview={preview ? 'true' : 'false'}
               data-label-login={copy.loginSubmit}
               data-label-signup={copy.signupSubmit}
@@ -399,6 +413,16 @@ const cardSurface = !contained && surface === 'surface' ? 'bg-bg' : 'bg-surface'
 </PageSection>
 
 <script>
+  import {
+    dispatchFormConversion,
+    resolvePostSubmitRedirect,
+    submitExternalForm,
+  } from '@/libs/api/client';
+  import {
+    readFormErrorMessages,
+    readFormRuntimeConfig,
+  } from '@/libs/api/form-dom';
+
   function initAuthCards() {
     const cards = document.querySelectorAll<HTMLElement>('[data-auth-card]');
 
@@ -503,10 +527,10 @@ const cardSurface = !contained && surface === 'surface' ? 'bg-bg' : 'bg-surface'
           return;
         }
 
-        const endpoint = form.dataset.endpoint ?? '';
+        const runtime = readFormRuntimeConfig(form.dataset);
         const isPreview = form.dataset.preview === 'true';
 
-        if (!endpoint) {
+        if (!runtime.endpoint) {
           if (isPreview) {
             setFeedback('success', form.dataset.msgSuccess ?? '');
           } else {
@@ -520,10 +544,7 @@ const cardSurface = !contained && surface === 'surface' ? 'bg-bg' : 'bg-surface'
           submitLabel.textContent = form.dataset.labelSubmitting;
         }
 
-        const controller = new AbortController();
-        const timer = window.setTimeout(() => controller.abort(), 10000);
-
-        const requestBody =
+        const requestFields =
           activeMode === 'signup'
             ? {
                 mode: 'signup',
@@ -539,35 +560,45 @@ const cardSurface = !contained && surface === 'surface' ? 'bg-bg' : 'bg-surface'
                 remember: formData.get('remember') === 'on',
               };
 
-        try {
-          const response = await fetch(endpoint, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            body: JSON.stringify(requestBody),
-            signal: controller.signal,
-          });
-          if (response.ok) {
-            setFeedback('success', form.dataset.msgSuccess ?? '');
-            form.reset();
-          } else {
-            setFeedback('error', form.dataset.errHttp ?? '');
+        const errorMessages = readFormErrorMessages(form.dataset);
+        const result = await submitExternalForm(
+          {
+            locale: runtime.locale,
+            fields: requestFields,
+          },
+          {
+            provider: 'custom',
+            endpoint: runtime.endpoint,
+            timeoutMs: runtime.timeoutMs,
+            formKey: 'auth',
           }
-        } catch (err) {
-          if (err instanceof DOMException && err.name === 'AbortError') {
-            setFeedback('error', form.dataset.errTimeout ?? '');
-          } else {
-            setFeedback('error', form.dataset.errNetwork ?? '');
-          }
-        } finally {
-          window.clearTimeout(timer);
-          submitBtn.disabled = false;
-          if (submitLabel) {
-            submitLabel.textContent =
-              card.dataset.mode === 'signup'
-                ? (form.dataset.labelSignup ?? '')
-                : (form.dataset.labelLogin ?? '');
-          }
+        );
+
+        submitBtn.disabled = false;
+        if (submitLabel) {
+          submitLabel.textContent =
+            card.dataset.mode === 'signup'
+              ? (form.dataset.labelSignup ?? '')
+              : (form.dataset.labelLogin ?? '');
         }
+
+        if (result.ok) {
+          setFeedback('success', form.dataset.msgSuccess ?? '');
+          form.reset();
+          const redirectTarget = resolvePostSubmitRedirect(form.dataset.redirectTo);
+          dispatchFormConversion('auth', {
+            locale: runtime.locale,
+            provider: 'custom',
+            source: activeMode,
+            ...(redirectTarget ? { redirectTo: redirectTarget } : {}),
+          });
+          if (redirectTarget) {
+            window.location.assign(redirectTarget);
+          }
+          return;
+        }
+
+        setFeedback('error', errorMessages[result.errorCode] ?? form.dataset.errNetwork ?? '');
       });
     });
   }
