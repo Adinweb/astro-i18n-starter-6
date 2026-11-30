@@ -312,7 +312,7 @@ export default defineConfig({
     plugins: [
       brandFontsPlugin(),
       tailwindcss(),
-      codeInspectorPlugin({ bundler: 'vite' }),
+      ...(!isBuild ? [codeInspectorPlugin({ bundler: 'vite' })] : []),
       ...(!isBuild && !disableStudio ? [studioDevPlugin()] : []),
     ],
     resolve: {

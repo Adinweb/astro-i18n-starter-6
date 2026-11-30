@@ -792,6 +792,20 @@ assert(
   !fs.existsSync(path.join(distDir, 'assets', 'aistudio')),
   'Production dist/ omits dev-only public/assets/aistudio artifacts'
 );
+assert(
+  !fs.existsSync(path.join(distDir, '__studio')),
+  'Production dist/ omits dev-only /__studio artifacts'
+);
+assert(
+  fs.existsSync(path.join(distDir, '_headers')) &&
+    fs.existsSync(path.join(rootDir, 'deploy', 'nginx-headers.conf')) &&
+    fs.existsSync(path.join(rootDir, 'deploy', '.htaccess-headers')),
+  'Production security & cache headers exist (dist/_headers, deploy/nginx-headers.conf, deploy/.htaccess-headers)'
+);
+assert(
+  clientBundles.every((code) => !code.includes('/__studio') && !code.includes('data-insp-path')),
+  'Client JS bundles contain zero dev-studio or code-inspector artifacts'
+);
 
 const pagesRoot = path.join(rootDir, 'src', 'content', 'pages');
 function readDefaultLocalePageHtml(groupName) {
@@ -842,8 +856,10 @@ const builtHtmlFiles = collectHtmlFiles(distDir);
 const duplicateHeadingPages = [];
 const placeholderPages = [];
 const untranspiledInlineScriptPages = [];
+const devLeakPages = [];
 const inlineTsGenericPattern =
   /\.\s*(?:querySelector|querySelectorAll|getElementById|closest)\s*<\s*[A-Z]\w*\s*>\s*\(/;
+const devLeakPattern = /data-insp-path|astro-dev-toolbar|\/__studio\//i;
 
 // `new:page --publish` can publish a body that is still the localized
 // "content coming soon" sentence. It is not a `[TODO: …]` marker, so it needs
@@ -859,6 +875,9 @@ for (const file of builtHtmlFiles) {
   if (count(html, /<h1[\s>]/g) !== 1) duplicateHeadingPages.push(relative);
   if (html.includes('[TODO') || scaffoldCopy.some((copy) => html.includes(copy))) {
     placeholderPages.push(relative);
+  }
+  if (devLeakPattern.test(html)) {
+    devLeakPages.push(relative);
   }
 
   for (const scriptMatch of html.matchAll(
@@ -882,6 +901,10 @@ assert(
 assert(
   untranspiledInlineScriptPages.length === 0,
   `No built page contains untranspiled TypeScript generics in inline <script> tags${untranspiledInlineScriptPages.length ? ` (offenders: ${untranspiledInlineScriptPages.join(', ')})` : ''}`
+);
+assert(
+  devLeakPages.length === 0,
+  `No built page contains dev-only inspector, toolbar, or studio artifacts${devLeakPages.length ? ` (offenders: ${devLeakPages.join(', ')})` : ''}`
 );
 
 // ---------------------------------------------------------------------------
