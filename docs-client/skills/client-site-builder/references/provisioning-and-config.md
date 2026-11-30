@@ -1,38 +1,80 @@
-# Provisioning & Client Configuration (`client/config.json`, `site:apply`)
+# Provisioning & Client Configuration
 
-All config overrides live in `client/config.json` (developer/CLI) and `client/cms.json` (Pages CMS). Never edit `app.config.json` or inspect `scripts/*.mjs`.
+All configuration overrides live in `client/config.json` (developer/CLI) and `client/cms.json` (Pages CMS Layer 3). **Never read or edit `app.config.json`.**
 
-## 1. One-Shot Provisioning (`npm run site:apply`)
+## 1. One-Shot Provisioning (`site:reset`, `site:apply`, `client:bootstrap`)
 
-Run `npm run site:wizard`, use Dev Studio (`/__studio/`), or apply a `site-spec.json` (validated against `scripts/schemas/site-spec.schema.json`; starter specs exist under `scripts/schemas/examples/`):
+Reset starter demo content first:
+```bash
+npm run site:reset -- --clean-starter --yes
+# Extra flags: --clean-nav --keep-client-code --clean-uploads --clean-messages --clean-aistudio --backup
+```
+
+Apply a complete JSON spec in one shot (pass `--skip-assets` while iterating, `--clear-cms` if `client/cms.json` shadows `client/config.json`, `--json` for machine output):
 ```bash
 npm run site:apply -- --spec=site-spec.json --dry-run
-npm run site:apply -- --spec=site-spec.json --skip-assets
+npm run site:apply -- --spec=site-spec.json
 ```
-Pass `--clear-cms` to reset Layer 3 `client/cms.json` overrides, and `--json` for machine output.
+Or run interactive/CLI alternatives: `npm run client:bootstrap`, `npm run site:wizard`, `npm run site:init`, or live Dev Studio at `/__studio/` while running `npm run dev`.
 
-### Supported Spec / `client/config.json` Keys
-- `blueprint`: `"corporate" | "agency" | "portfolio" | "medical" | "catalog" | "legal"`
-- `site`: `{ name, localizedNames, shortName, description, author, authors, contactEmail, robotsPolicy: "index" | "staging-noindex", socialImage }` (canonical origin comes from `SITE_URL` in `.env`)
-- `brand`: `{ preset: "indigo"|"cobalt"|"emerald"|"amber"|"slate"|"rose", fontPreset: "system"|"jakarta"|"manrope"|"outfit"|"editorial", rtlFontPreset: "vazirmatn"|"noto-arabic"|"iransans"|"yekan-bakh"|"peyda", socialCardMode: "branded"|"artwork"|"default", defaultTheme: "system"|"light"|"dark", themeColor, darkThemeColor, backgroundColor, primaryColor, accentColor, logo: { light, dark?, alt?, showText?, byLocale?: { [locale]: { light?, dark?, alt? } } }, appleTouchIcon?, icons?, ogFontPath?, ogRtlFontPath? }`
-- `business`: `{ type: "Organization"|"LocalBusiness"|"ProfessionalService"|"MedicalBusiness"|"Store", legalName, phone, whatsapp, telegram, address, city, country, workingHours, mapEmbedUrl, geo: { lat, lng } }`
-- `social`: `{ github, twitter, linkedin, instagram, telegram }`
-- `ui`: `{ ctaPage, showSearch, showThemeToggle, showLanguageSwitcher, showTopLoadingBar, stickyHeader, topBanner, navbar, quickContact, motion, navigation, homeSections }`
-- `content`: `{ types: { ... } }`
-- `analytics`: `{ ga4Id, gtmId, plausibleDomain, plausibleSrc, umamiWebsiteId, umamiSrc, clarityId, requireConsent, consentMode, allowCookielessWithoutBanner }`
-- `cookies`: `{ enabled, consentVersion, storageKey, expirationDays }`
-- `api`: `{ provider: "custom"|"web3forms"|"formspree"|"basin"|"webhook", baseUrl, accessKey, turnstileSiteKey, timeoutMs, requirePrivacyConsent, endpoints: { contact, newsletter, auth?, ...customKey }, redirects: { contact, newsletter, auth?, ...customKey }, topics }`
-- `redirects`: `[{ from: "/old/*", to: "/new/:splat", status: 301 }]`
-- `pages`, `entries`, `messages`, `locale`: `{ defaultLocale, solo, calendar?: "persian"|"gregorian"|"islamic"|"islamic-umalqura" }`
+### Complete `site-spec.json` / `client/config.json` Reference
+
+```json
+{
+  "blueprint": "corporate",
+  "site": {
+    "name": "Client Brand",
+    "localizedNames": { "en": "Client Brand", "fa": "برند مشتری" },
+    "shortName": "Client",
+    "description": "One-sentence site summary.",
+    "author": "Client Editorial Team",
+    "contactEmail": "hello@client-domain.com",
+    "robotsPolicy": "index",
+    "socialImage": { "path": "src/assets/og-default.png", "width": 1200, "height": 630 }
+  },
+  "brand": {
+    "preset": "cobalt",
+    "fontPreset": "jakarta",
+    "rtlFontPreset": "vazirmatn",
+    "socialCardMode": "branded",
+    "defaultTheme": "system",
+    "logo": { "light": "src/assets/brand/logo.svg", "alt": "Client Brand", "showText": true }
+  },
+  "business": {
+    "type": "Organization",
+    "legalName": "Client Legal Name",
+    "phone": "+98 21 8800 1200",
+    "city": "Tehran",
+    "country": "IR"
+  },
+  "ui": {
+    "ctaPage": "contact",
+    "showLanguageSwitcher": true,
+    "homeSections": []
+  }
+}
+```
+
+Valid fields & enums (no need to read core schema files):
+- `blueprint`: `"corporate" | "agency" | "portfolio" | "medical" | "catalog" | "legal"` (auto-configures theme preset, fonts, blog/projects toggles, and domain `content.types`).
+- `site`: `name`, `localizedNames`, `shortName`, `description`, `author`, `authors` (`{ [id]: { name, jobTitle?, description?, url?, sameAs?, image? } }`), `contactEmail`, `robotsPolicy` (`"index" | "staging-noindex"`), `socialImage` (string `"src/assets/..."` or `"/..."` or `{ path, width, height }`), `socialImageWidth`, `socialImageHeight`, `url` (validation-only; canonical origin comes from `SITE_URL` in `.env`).
+- `brand`: `preset` (`"indigo"|"cobalt"|"emerald"|"amber"|"slate"|"rose"`), `fontPreset` (`"system"|"jakarta"|"manrope"|"outfit"|"editorial"`), `rtlFontPreset` (`"vazirmatn"|"noto-arabic"|"iransans"|"yekan-bakh"|"peyda"`), `socialCardMode` (`"branded"|"artwork"|"default"`), `defaultTheme` (`"system"|"light"|"dark"`), `primaryColor`, `accentColor`, `themeColor`, `darkThemeColor`, `backgroundColor` (`#RRGGBB`), `ogFontPath`, `ogRtlFontPath`, `appleTouchIcon` (`"file.png"` or `{ file, size }`), `icons` (`[{ file, size, purpose? }]`), `logo` (`{ light, dark?, alt?, width?, height?, showText?, byLocale?: { [loc]: { light?, dark?, alt?, width?, height? } } }`).
+- `business`: `type` (`"Organization"|"LocalBusiness"|"ProfessionalService"|"MedicalBusiness"|"Store"`), `legalName`, `phone`, `whatsapp`, `telegram`, `address`, `city`, `country`, `workingHours`, `mapEmbedUrl`, `geo` (`{ lat, lng }`).
+- `social`: `github`, `twitter`, `linkedin`, `instagram`, `telegram`.
+- `ui`: `ctaPage`, `showSearch`, `showThemeToggle`, `showLanguageSwitcher`, `showTopLoadingBar`, `stickyHeader`, `topBanner`, `navbar`, `quickContact`, `motion`, `navigation`, `homeSections`.
+- `analytics`: `ga4Id`, `gtmId`, `plausibleDomain`, `plausibleSrc`, `umamiWebsiteId`, `umamiSrc`, `clarityId`, `requireConsent`, `consentMode`, `allowCookielessWithoutBanner`.
+- `cookies`: `enabled`, `consentVersion` (int), `storageKey`, `expirationDays` (1–400).
+- `api`: `provider` (`"custom"|"web3forms"|"formspree"|"basin"|"webhook"`), `baseUrl`, `accessKey`, `turnstileSiteKey`, `timeoutMs` (1000–60000), `requirePrivacyConsent`, `endpoints` (`{ contact, newsletter, [formKey]: string }`), `redirects` (`{ contact, newsletter, [formKey]: string }`), `topics` (`[{ value, label?, labels? }]`).
+- `redirects`: `[{ from: "/old/*", to: "/new/:splat", status: 301 | 302 }]`.
+- `content`, `pages`, `entries`, `messages`, `locale` (`{ defaultLocale, solo, deleteContent, allowDraft }`).
 
 ## 2. Config-First Navigation (`ui.navigation` + `client/navigation.ts`)
 
-Declare simple links, multi-level dropdowns, and footer columns in `client/config.json`:
+Declare pages, footer columns, and multi-level menus in `client/config.json`:
 ```json
 {
   "ui": {
     "ctaPage": "contact",
-    "showLanguageSwitcher": true,
     "navigation": {
       "pages": [
         { "group": "services", "icon": "sparkles", "labels": { "en": "Services", "fa": "خدمات" } }
@@ -48,21 +90,21 @@ Declare simple links, multi-level dropdowns, and footer columns in `client/confi
   }
 }
 ```
-- `ui.navigation` merges with `client/navigation.ts` (matching `group`/`key` overrides; new items append). For multi-level dropdown/list menus, define `ui.navigation.menus` and assign `ui.navigation.slots` (`header`, `drawer`, `footer`, `legal`).
-- `ui.ctaPage` hides automatically if that page group is not published.
+- For custom menu trees, define `ui.navigation.menus` (`[{ id, title?, titles?, displayMode: "dropdown"|"list", items: [{ id?, key?, group?, contentType?, href?, external?, icon?, label?, labels?, childrenDisplay?: "inherit"|"dropdown"|"list", children?: [] }] }]`) and bind `ui.navigation.slots` (`header`, `headerDisplayMode`, `drawer`, `drawerDisplayMode`, `footer` as string or `{ id, displayMode }`, `footerDisplayMode`, `footerMode: "append"|"replace"`, `legal`).
+- `ui.ctaPage` hides automatically if that page group is unpublished.
+- If programmatic nav logic is needed in `client/navigation.ts`, export `CLIENT_PAGE_ITEMS`, `getClientPrimaryExtras(ctx)`, `getClientFooterColumns(ctx)`, and `getClientLegalNavigation(ctx)` (`ctx` provides `{ locale, currentUrl, isActive }`).
 
 ## 3. Top Banner, Navbar & Quick Contact
 
-- `ui.topBanner`: `enabled`, `variant` (`"primary"|"hero"|"surface"|"accent"|"info"|"warning"`), `dismissMode` (`"session"|"persistent"`), `dismissTtlDays`, `dismissVersion`, `startsAt`/`endsAt` ISO scheduling, `excludePaths`, and stacked `items[]`.
+- `ui.topBanner`: `enabled`, `id`, `variant` (`"primary"|"hero"|"surface"|"accent"|"info"|"warning"`), `icon`, `heightPx` (24–160), `badge`/`badgeByLocale`, `message`/`messageByLocale`, `ctaLabel`/`ctaLabelByLocale`, `ctaHref`/`ctaHrefByLocale`, `external`, `dismissible`, `dismissMode` (`"session"|"persistent"`), `dismissTtlDays` (1–365), `dismissVersion` (int), `startsAt`/`endsAt` (ISO date/datetime), `excludePaths` (`string[]`), `items[]`.
 - `ui.navbar`: `{ initialTopOffset, stickyScrollThreshold, stickyTopOffset, autoBannerOffset, manualBannerOffset }`.
-- `ui.quickContact`: `{ enabled, mobileOnly, channels: ["phone", "whatsapp", "telegram"] }` — reads contact channels from `business` and hides when modals/drawers/cookie banner open.
+- `ui.quickContact`: `{ enabled, mobileOnly, channels: ["phone", "whatsapp", "telegram"] }` — pulls handles from `business` and auto-hides when drawers/modals/cookie banner open.
+- `ui.motion`: `{ revealDelayMs, revealDurationMs, revealDistancePx, revealSmallDistancePx, revealEasing, staggerStepMs, rootMargin, mobileBehavior: "lightweight"|"disable"|"full", smoothScroll, smoothScrollLerp }`.
 
-## 4. Pure-SSG Forms, Analytics & `.env`
+## 4. Serverless Forms, Analytics & `.env`
 
-- Never build a backend server or SSR route. Set `SITE_URL`, `PUBLIC_API_PROVIDER`, `PUBLIC_WEB3FORMS_KEY`, `PUBLIC_TURNSTILE_SITE_KEY`, `PUBLIC_API_BASE_URL`, `PUBLIC_CONTACT_API_URL`, and `PUBLIC_NEWSLETTER_API_URL` in `.env` (see `.env.example`, or pass `--api-provider=...` to `client:bootstrap`).
-- Built-in forms (`ContactForm`, `NewsletterBanner`, `AuthFormCard`, Hero inline forms) read `api` config + `PUBLIC_*` env overrides automatically.
-- `AuthFormCard` activates live submission ONLY when `endpoint` or `api.endpoints.auth` is explicitly set (preventing preview credentials from posting to general form SaaS endpoints).
-- For additional inquiry forms (quote, booking, demo), set `api.endpoints.<formKey>` and `api.redirects.<formKey>` in `client/config.json` and pass `formKey="<formKey>"` to `ContactSplitSection` or `ContactForm`.
-- Set `api.requirePrivacyConsent: true` to require GDPR privacy consent. Without a configured endpoint, contact/newsletter forms fall back to `site.contactEmail` `mailto:`.
-- Analytics scripts are consent-gated automatically unless `analytics.requireConsent: false` or `analytics.allowCookielessWithoutBanner: true` (Plausible/Umami).
-- Set `STAGING_NOINDEX=true` in `.env` or `site.robotsPolicy: "staging-noindex"` on staging (`doctor:handoff` blocks shipping until removed).
+- Never add SSR routes or backend code. Configure `.env` (from `.env.example`):
+  `SITE_URL`, `STAGING_NOINDEX`, `PUBLIC_API_PROVIDER`, `PUBLIC_API_BASE_URL`, `PUBLIC_CONTACT_API_URL`, `PUBLIC_NEWSLETTER_API_URL`, `PUBLIC_TURNSTILE_SITE_KEY`, `PUBLIC_WEB3FORMS_KEY`.
+- Multi-form support: define `api.endpoints.<formKey>` and `api.redirects.<formKey>` in `client/config.json`, then pass `formKey="<formKey>"` on `ContactSplitSection` (with optional `showPhone`, `showCompany`, `showBudget`, `showTopic`). If unconfigured, forms fall back cleanly to `site.contactEmail` `mailto:`.
+- `AnalyticsScripts` is consent-gated by `CookieConsent` unless `analytics.requireConsent: false` or `analytics.allowCookielessWithoutBanner: true` (Plausible/Umami).
+- Remove `STAGING_NOINDEX=true` and `site.robotsPolicy: "staging-noindex"` before final delivery (`doctor:handoff` blocks shipping if active).

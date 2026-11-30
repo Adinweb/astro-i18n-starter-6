@@ -1,65 +1,69 @@
-# Declarative Collections, i18n, RTL & Client Styling
+# Collections, i18n, RTL Styling & Icons
 
-## 1. Schema-Driven Collections (`content.types`)
+**Never read or edit** core content schemas, CSS files, core messages, or core icon files. Use the contracts below directly.
 
-Declare custom collections (`services`, `products`, `gallery`, `team`, etc.) inside `client/config.json` -> `content.types.<key>`:
-- **Field types**: `string`, `text`, `number`, `boolean`, `date`, `url`, `image`, `enum`, `string[]`, `taxonomy[]`.
-- **Filter modes**: `single`, `multi`, `select`, `toggle`, `range`.
-- **Card config**: `layout` (`grid`, `gallery`, `compact`), `aspectRatio` (`video`, `square`, `portrait`, `auto`), `badgeField`, `badgeLimit`, `metaFields`.
+## 1. Built-In & Schema-Driven Collections (`content.types`)
 
-Run after editing `content.types`:
+### Built-In Frontmatter Keys
+- **All collections**: `title`, `slug`, `description`, `image` (`"src/assets/..."`, `"./photo.jpg"`, `"/..."`, or URL), `author`, `publishedAt`, `updatedAt`, `categories` (`[lowercase-hyphen]`), `tags` (`[lowercase-hyphen]`), `draft` (`boolean`), `noindex` (`boolean`), `template`.
+- **`projects` extra keys**: `client` (`string`), `year` (`int 1990–2100`), `link` (`url`), `stack` (`string[]`).
+
+### Custom Collections in `client/config.json` (`content.types.<key>`)
+Declare `services`, `products`, `gallery`, `team`, etc. without editing code:
+- **Collection options**: `enabled`, `base` (route segment), `index`, `paginated`, `perPage`, `feed`, `nav`, `schemaDriven`, `icon`, `sortBy`, `sortOrder` (`"asc"|"desc"`), `labels` (`{ en, fa }`), `descriptions` (`{ en, fa }`).
+- **`fields[]`**: `{ name, type, required?, default?, options?, optionLabels?, min?, max?, labels?, searchable?, showOnCard?: true|false|"badge"|"meta"|"subtitle", showOnEntry?, cms?, filter?: { enabled, mode: "single"|"multi"|"select"|"toggle"|"range", sort?: "alpha"|"count"|"config", param?, labels?, allLabel? } }`.
+  - Valid `type` values: `"string" | "text" | "number" | "boolean" | "date" | "url" | "image" | "enum" | "string[]" | "taxonomy[]"`.
+- **`card`**: `{ layout: "grid"|"gallery"|"compact", aspectRatio: "video"|"square"|"portrait"|"auto", badgeField, badgeLimit, metaFields: string[] }`.
+- **`search`**: `{ enabled, placeholder: { en, fa }, fields: string[] }`.
+
+Workflow after updating `content.types`:
 ```bash
-npm run content:sync          # updates .pages.yml & creates src/content/<key>/
+npm run content:sync          # updates .pages.yml & scaffolds src/content/<key>/
 npm run i18n:sync-keys        # scaffolds nav_<key>, field & option keys in client/messages/
-npm run content:new <key> <group> -- --title="Title" --publish
+npm run content:new -- <key> <group> -- --title="Title" --publish
 ```
-To hide a built-in collection (`blog` or `projects`), never delete directories — run:
+To hide a built-in collection (`blog` or `projects`), never delete files — run:
 ```bash
-npm run content:disable projects
+npm run content:disable -- projects
 ```
-For custom Zod schema extensions beyond `content.types`, export them from `client/content.ts`.
+(Only use `client/content.ts` exporting `clientCollections` & `CLIENT_CONTENT_TYPES` if a custom Astro `defineCollection` schema is required beyond `content.types`.)
 
-## 2. Pages, Blog Posts & URL Discipline
+## 2. Scaffolding Pages, Posts & URL Discipline
 
-- Scaffold pages: `npm run new:page <group> -- --title:en="About" --slug:en="about" --title:fa="درباره ما" --slug:fa="درباره-ما" [--add-to-nav --nav-icon=<name>]`
-- Scaffold posts: `npm run new:post <group> -- --title:en="..." --slug:en="..."`
-- Never leave placeholder slugs (`-fa`, `-en`); always provide native slugs per locale.
-- Default locale has no URL prefix (`/`, `/about/`); secondary locales are prefixed (`/fa/درباره-ما/`).
-- Never hardcode `/en/` or `/fa/`. In custom `client/` templates, use documented helpers directly without opening their source files:
-```ts
-import * as m from '@/paraglide/messages';
-import { localizeHref } from '@/i18n/paths';
-import { getPageUrl, getContentTypeIndexHref } from '@/libs/content/service';
-```
-Always call `m.<key>({}, { locale })` inside template execution (never at top-level module scope).
+- **Pages**: `npm run new:page -- <group> -- --title:en="About" --slug:en="about" --title:fa="درباره ما" --slug:fa="درباره-ما" --publish` (supports `--hero=none|minimal|default`, `--container=canvas|contained|prose`, `--flush-top`, `--noindex`).
+- **Posts**: `npm run new:post -- <group> -- --title="..." --slug:fa="..." --publish` (supports `--collection=projects`, `--noindex`).
+- **List/Remove**: `npm run content:list`, `npm run content:status`, `npm run remove:page -- <group>`, `npm run remove:post -- <group>`.
+- Always use native localized slugs (never `-fa`/`-en`). Default locale has no URL prefix (`/`, `/about/`); secondary locales use `/<locale>/<slug>/`.
+- Never hardcode `/en/` or `/fa/` in links or templates — use `localizeHref(path, locale)` (`@/i18n/paths`), `getPageUrl(group, locale)` (`@/libs/content/service`), or `getContentTypeIndexHref(type, locale)` (`@/libs/content/types`).
 
-## 3. Two-Tier UI Copy, Locales & Calendars
+## 3. Two-Tier i18n, Calendars & Locale Modes
 
-- Edit only `client/messages/<locale>.json` (never core dictionaries or generated output).
-- Sync missing keys and batch-translate:
+- Never edit `messages/core/*.json`. Add/override keys in `client/messages/<locale>.json`:
 ```bash
 npm run i18n:sync-keys -- --dry-run
 npm run i18n:sync-keys
 npm run i18n:add-batch -- --file=translations.json
 ```
-- Swap default (prefix-less) language: `npm run i18n:set-default fa`
-- Add/remove languages (with calendar):
-  - `npm run i18n:add-lang -- ar --calendar=islamic-umalqura --with-content --from=en` (`persian` | `gregorian` | `islamic` | `islamic-umalqura`)
-  - `npm run i18n:remove-lang -- ar --with-content --force`
-- **Single-language site (recommended)**: set `"ui": { "showLanguageSwitcher": false }` in `client/config.json` (optionally `npm run i18n:solo <locale>` to exclude alternate routes from `dist/`).
+- **Default locale (prefix-less)**: `npm run i18n:set-default -- fa`
+- **Add/Remove language**: `npm run i18n:add-lang -- ar --calendar=islamic-umalqura --with-content --from=en` (`calendar`: `persian | gregorian | islamic | islamic-umalqura`) / `npm run i18n:remove-lang -- ar --with-content --force`
+- **Single-language site**: keep content clean and set `"ui": { "showLanguageSwitcher": false }` in `client/config.json` (or run `npm run i18n:solo -- fa` to exclude secondary routes from `dist/`).
+- In custom `.astro` templates, always call `m.<key>({}, { locale })` inside template markup (never top-level module scope), and switch languages via `window.location.assign(target)`.
 
-## 4. RTL Logical CSS & Semantic OKLCH Tokens
+## 4. RTL Logical CSS, OKLCH Tokens & Persian Fonts
 
-- Use logical Tailwind utilities only: `ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`, `text-start`, `text-end`, `border-s-`, `rounded-s-`.
-- Never use physical `ml-`, `mr-`, `pl-`, `pr-`, `left-`, `right-`, `text-left`, `text-right`.
-- Mirror horizontal gradients: `bg-linear-to-r rtl:bg-linear-l`.
-- Never hardcode hex colors inside components; use semantic tokens (`bg-bg`, `bg-surface`, `text-fg`, `text-muted`, `text-primary`, `bg-primary`, `text-primary-fg`, `border-border`).
-- Keep `<pre>` and `<code>` LTR.
+- **Logical classes only**: `ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`, `text-start`, `text-end`, `border-s-`, `border-e-`, `rounded-s-`, `rounded-e-`. Never use `ml-`, `mr-`, `pl-`, `pr-`, `left-`, `right-`, `text-left`, `text-right`.
+- Mirror horizontal gradients: `bg-linear-to-r rtl:bg-linear-l`. Keep `<pre>`/`<code>` LTR.
+- **Tailwind semantic classes**: `bg-bg`, `bg-surface`, `bg-surface-hover`, `text-fg`, `text-muted`, `border-border`, `bg-primary`, `text-primary`, `text-primary-fg`, `bg-secondary`, `text-secondary-fg`, `bg-accent`, `text-accent-fg`, `bg-neutral`, `text-neutral-fg`, `bg-info`, `bg-success`, `bg-warning`, `bg-error`; layout/utility classes: `.layout-container`, `.cta`, `.btn-secondary`, `.chip`, `.glass-card`, `.hero-glow-primary`, `.hero-glow-accent`.
+- **CSS token overrides (`client/styles.css`)**: Override inside `:root` and `:root[data-theme='dark']`:
+  `--theme-bg`, `--theme-surface`, `--theme-surface-hover`, `--theme-fg`, `--theme-muted`, `--theme-border`, `--theme-primary`, `--theme-primary-fg`, `--theme-secondary`, `--theme-secondary-fg`, `--theme-accent`, `--theme-accent-fg`, `--theme-neutral`, `--theme-neutral-fg`, `--theme-info`, `--theme-success`, `--theme-warning`, `--theme-error`, `--theme-hero-base`, `--theme-hero-fg`, `--font-sans`, `--font-display`, `--font-fa`, `--font-ar`.
+- **Commercial Persian fonts (`IRANSansX`, `Yekan Bakh`, `Peyda`)**: Put licensed `.woff2` files in `public/fonts/`, uncomment the matching `@font-face` block in `client/styles.css`, and set `brand.rtlFontPreset` (`"iransans"|"yekan-bakh"|"peyda"`) in `client/config.json`.
 
-## 5. Custom CSS, Persian Commercial Fonts & Extra Icons
+## 5. Built-In Core Icons (69) & Client Extensions
 
-- **Client CSS & Fonts (`client/styles.css`)**: Add token overrides or uncomment `@font-face` blocks for `IRANSansX`, `Yekan Bakh`, or `Peyda` (place `.woff2` files in `public/fonts/` and set `brand.rtlFontPreset` in `client/config.json`).
-- **Extra Icons (`client/icons.ts` + `client/ClientIcons.astro`)**:
-  1. Add the icon name to `CLIENT_ICONS` (and `CLIENT_DIRECTIONAL_ICONS` if directional) in `client/icons.ts`.
-  2. Import ONLY the deep individual `.mjs` file (`@tabler/icons-astro/dist/esm/icons/<name>.mjs` — never barrel import!) inside `client/ClientIcons.astro`.
-  3. Render via `<Icon name="..." />` (`@/components/ui/Icon.astro`). Never paste raw `<svg>` markup.
+Use any of these 69 built-in icon names directly in `icon:` props, `ui.navigation`, `content.types`, or `<Icon name="..." />`:
+`adjustments-horizontal`, `alert-circle`, `alert-triangle`, `arrow-right`, `award`, `bell`, `bolt`, `book-open`, `brand-github`, `brand-instagram`, `brand-linkedin`, `brand-telegram`, `brand-whatsapp`, `brand-x`, `building`, `calendar`, `check`, `chevron-down`, `chevron-left`, `chevron-right`, `chevron-up`, `circle-check`, `clock`, `close`, `cloud-computing`, `code`, `compass`, `dots-vertical`, `external-link`, `eye`, `eye-off`, `file`, `filter`, `folder`, `globe`, `headset`, `heart`, `home`, `info`, `layers`, `layout-grid`, `lock`, `mail`, `map`, `map-pin`, `menu`, `minus`, `moon`, `newspaper`, `palette`, `phone`, `photo`, `player-play`, `quote`, `refresh`, `rocket`, `search`, `share`, `shield`, `shopping-bag`, `sparkles`, `star`, `star-filled`, `sun`, `tag`, `user`, `users`, `wand`.
+
+To add extra Tabler icons beyond those 69:
+1. Add icon name(s) to `CLIENT_ICONS` (and `CLIENT_DIRECTIONAL_ICONS` if directional) in `client/icons.ts`.
+2. In `client/ClientIcons.astro`, import **only** the per-icon module `@tabler/icons-astro/dist/esm/icons/<name>.mjs` (never barrel-import `@tabler/icons-astro`) and map it in `ICONS`.
+3. Render via `<Icon name="..." />`. Never paste raw `<svg>`.

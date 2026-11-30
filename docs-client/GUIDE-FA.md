@@ -1,7 +1,7 @@
 # راهنمای ساخت وب‌سایت مشتری با Astro i18n Starter
 
 > این راهنما مخصوص **ساخت و تحویل وب‌سایت واقعی برای مشتری** بدون خواندن یا ویرایش فایل‌های هستهٔ استارتر است.
-> تمامی فایل‌های مشتری فقط در `client/`، `src/content/`، `src/assets/`، `public/` و `.env` قرار می‌گیرند. هرگز فایل‌های هسته (`src/components/`، `src/layouts/`، `src/views/`، `src/pages/`، `src/libs/`، `src/styles/`، `src/i18n/`، `app.config.json`، `messages/core/` و `scripts/`) را تغییر ندهید.
+> تمامی فایل‌های مشتری فقط در `client/`، `src/content/`، `src/assets/`، `public/` و `.env` قرار می‌گیرند. هرگز فایل‌های هسته (`src/components/`، `src/layouts/`، `src/views/`، `src/pages/`، `src/libs/`، `src/styles/`، `src/i18n/`، `app.config.json`، `messages/core/` و `scripts/`) را **نخوانید و تغییر ندهید**.
 
 ---
 

@@ -1,16 +1,32 @@
 # Page Composition, Blocks & `client/` Extensions
 
-Pages default to `hero: "none"` and `container: "canvas"`, giving full control over full-bleed bands without touching core layouts or views.
+Pages default to `hero: "none"` and `container: "canvas"`. Compose pages declaratively using `docs/BLOCKS-REFERENCE.md` without reading core views, layouts, or components.
 
-## 1. Declarative Pages (`sections` / `ui.homeSections`)
+## 1. Page Frontmatter & Declarative `sections:`
 
-Compose pages using `sections: [{ block, props }]` in `src/content/pages/<group>/<locale>.mdx` — or via `ui.homeSections` in `client/config.json` for the homepage:
+Page files live at `src/content/pages/<group>/<locale>.mdx`:
 
+| Key | Type / Default | Notes |
+| :--- | :--- | :--- |
+| `title` | `string` (required) | Page title & SEO title |
+| `slug` | `string` (required) | Use `""` for homepage; nested paths like `"services/consulting"` supported |
+| `description` | `string` | Unique meta description (required for clean handoff) |
+| `image` | `string` | `"src/assets/..."` or `"./cover.jpg"` for build-time WebP + OG fallback |
+| `hero` | `"none" \| "minimal" \| "default"` (`"none"`) | `"none"` lets a Hero block inside `sections:` own the page `<h1>` |
+| `container` | `"canvas" \| "contained" \| "prose"` (`"canvas"`) | `"canvas"` is full-bleed; `"contained"`/`"prose"` wrap MDX body |
+| `flushTop` | `boolean` (`false`) | Set `true` when the first block is a full-bleed Hero |
+| `template` | `string` | `"home"` or a key registered in `client/templates/index.ts` |
+| `sections` | `Array<{ block, props }>` | Ordered list of blocks from `docs/BLOCKS-REFERENCE.md` |
+| `draft` | `boolean` (`false`) | Draft entries are excluded from production builds |
+| `noindex` | `boolean` (`false`) | Excludes page from indexing and Pagefind |
+
+### Example Composable Page
 ```yaml
 ---
 title: "Precision Industrial Automation"
 description: "Turnkey control and monitoring systems."
 slug: "home"
+template: "home"
 hero: "none"
 container: "canvas"
 flushTop: true
@@ -30,6 +46,13 @@ sections:
       columns: 3
       items:
         - { icon: "layers", title: "Architecture", description: "Modular PLC & SCADA design." }
+  - block: ContactSplitSection
+    props:
+      surface: "default"
+      heading: "Request Proposal"
+      formKey: "quote"
+      showPhone: true
+      showCompany: true
   - block: CtaBanner
     props:
       surface: "hero"
@@ -38,18 +61,17 @@ sections:
 ---
 ```
 
-Consult `docs/BLOCKS-REFERENCE.md` for all **7 Hero blocks**, **22 Structural Sections**, exact props, nested item fields, and YAML examples. **Never open `.astro` files under `src/`**.
+**Homepage note:** When `src/content/pages/home/<locale>.mdx` uses `template: "home"`, frontmatter `sections:` renders first; if omitted, `ui.homeSections` from `client/config.json` renders instead. Use per-locale `sections:` in `home/<locale>.mdx` for multilingual copy, or `ui.homeSections` for single-language sites.
 
-### Composition Rules
-- **Single `<h1>`**: Every page must emit exactly one `<h1>`. The first Hero block in `sections:` renders as `<h1>` automatically and subsequent Heroes as `<h2>` (unless `hero: "minimal"` or `"default"` already emits the page `<h1>`).
+### Composition Guardrails
+- **Single `<h1>`**: Every page must emit exactly one `<h1>`. The first Hero block in `sections:` automatically renders `<h1>` and subsequent Hero blocks render `<h2>` (unless `hero: "minimal"` or `"default"` already emits `<h1>`).
 - **Surface Rhythm**: Alternate `surface: "default"` with `"surface"` or `"subtle"` across consecutive sections; use `surface: "hero"` for high-contrast CTAs.
-- **Image Paths**: Store all images under `src/assets/` (`"src/assets/uploads/..."`, `"src/assets/content/..."`) for build-time WebP optimization. Always provide descriptive `imageAlt`.
-- **Nested Usage**: Inside a `container: "contained"` page, pass `contained: true` to section blocks.
-- **Multi-Purpose Inquiry Forms**: Reuse `ContactSplitSection` (or `ContactForm` in MDX/templates) for quote, demo, or consultation forms via `formKey`, `source`, `showTopic`, `showPhone`, `showCompany`, `showBudget`, `submitLabel`, and `redirectTo`.
+- **Images**: Store assets in `src/assets/` (`"src/assets/uploads/..."`, `"src/assets/content/..."`) or beside the `.mdx` file (`"./photo.jpg"`) for automatic WebP optimization. Always provide descriptive `imageAlt`.
+- **Nested Usage**: Pass `contained: true` when rendering a section block inside a `container: "contained"` page.
 
 ## 2. Embedding `<CollectionBrowser />`
 
-Embed any enabled collection (`blog`, `projects`, or custom `content.types.<id>`) in MDX or `client/templates/*.astro`:
+Embed any enabled collection (`blog`, `projects`, or `content.types.<id>`) inside MDX or a `client/templates/*.astro` file with built-in search, filters, and pagination:
 
 ```mdx
 import CollectionBrowser from "@/components/CollectionBrowser.astro";
@@ -57,42 +79,58 @@ import CollectionBrowser from "@/components/CollectionBrowser.astro";
 <CollectionBrowser
   collection="projects"
   columns={3}
-  initialFilters={{ categories: ["enterprise"] }}
+  perPage={6}
+  initialFilters={{ categories: ["industrial"] }}
   lockedFilters={["categories"]}
-  syncUrl={false}
   contained
 />
 ```
-- `initialFilters`: `{ query?, categories?, tags?, fields?: Record<string, string | string[] | { min?, max? }> }`
-- `lockedFilters`: `true` (locks search + all filters) or array of field names / `"query"` / `"categories"` / `"tags"`.
+Pass `lockedFilters={true}` to lock all `initialFilters`, or an array of field keys (e.g. `['categories']`, `['query']`) to build pre-filtered landing sections. See `docs/BLOCKS-REFERENCE.md` for all `CollectionBrowser` props.
 
-## 3. Custom Client Hooks (`client/LayoutHooks.astro` & `client/CollectionHooks.astro`)
+## 3. Client Extension Hooks
 
-Inject custom slots without modifying core files:
-- `client/LayoutHooks.astro` slots: `"head"`, `"top-banner"`, `"brand-badge"`, `"header-actions"`, `"footer-top"`, `"footer-bottom"`.
-- `client/CollectionHooks.astro` slots: `"before-content"`, `"after-content"`, `"after-entry"`, `"sidebar"`, `"before-index"`, `"after-index"`.
+Inject shared chrome or per-collection UI without editing core layouts or views:
+
+- **`client/LayoutHooks.astro`** (`slot: 'head' | 'top-banner' | 'brand-badge' | 'header-actions' | 'footer-top' | 'footer-bottom'`, `locale`, `url`):
+  ```astro
+  {slot === 'header-actions' && <Button href={localizeHref('/portal/', locale)} size="sm">Portal</Button>}
+  ```
+- **`client/CollectionHooks.astro`** (`hook: 'before-content' | 'after-content' | 'after-entry' | 'sidebar' | 'before-index' | 'after-index'`, `collection`, `view: 'entry' | 'index' | 'page'`, `locale`, `url`, `entry?`):
+  ```astro
+  {hook === 'after-entry' && collection === 'blog' && <NewsletterBanner locale={locale} surface="surface" />}
+  ```
 
 ## 4. Custom Templates (`client/templates/index.ts`)
 
-When a page or collection entry needs bespoke Astro markup beyond `sections:`:
+Only create custom `.astro` templates when declarative `sections:` and hooks cannot achieve a layout:
+
 1. Create `client/templates/<MyTemplate>.astro`.
-2. Register it in `CLIENT_PAGE_TEMPLATES` or `CLIENT_COLLECTION_TEMPLATES` in `client/templates/index.ts`.
-3. Set `template: "<MyTemplate>"` in the entry's MDX frontmatter.
+2. Register in `client/templates/index.ts`:
+   - `CLIENT_PAGE_TEMPLATES`: `{ myLanding: MyLanding }` → reference `template: "myLanding"` in page frontmatter.
+   - `CLIENT_COLLECTION_TEMPLATES`: keys `"<collection>:entry"`, `"<collection>"`, `"<collection>:index"`, or a custom `entry.data.template` name.
+3. Custom page template props & `BaseLayout` wrapper:
+   ```astro
+   ---
+   import BaseLayout from '@/layouts/BaseLayout.astro';
+   import Button from '@/components/ui/Button.astro';
+   import Icon from '@/components/ui/Icon.astro';
+   import { localizeHref } from '@/i18n/paths';
+   import * as m from '@/paraglide/messages';
+   // Props received: { entry, locale, alternates, url, schema, ogContext }
+   const { entry, locale, alternates, url, schema, ogContext } = Astro.props;
+   ---
+   <BaseLayout title={entry.data.title} description={entry.data.description} image={entry.data.image} {ogContext} {schema} {locale} {url} {alternates} flushTop canvas>
+     <section class="layout-container py-16">
+       <h1>{entry.data.title}</h1>
+       <Button href={localizeHref('/contact/', locale)}>{m.nav_contact({}, { locale })}</Button>
+     </section>
+   </BaseLayout>
+   ```
+   Public UI helpers available under `@/components/ui/`: `Button`, `IconButton`, `Icon`, `ResponsiveImage`, `Card`, `UiBadge`, `SectionHeader`, `UiAlert` (props summarized in `docs/BLOCKS-REFERENCE.md`).
 
-Use documented UI helpers directly (do not read their source files):
-```ts
-import Button from '@/components/ui/Button.astro';
-import Icon from '@/components/ui/Icon.astro';
-import IconButton from '@/components/ui/IconButton.astro';
-import ContactForm from '@/components/ContactForm.astro';
-```
-Prefer `<ContactForm embedded formKey="..." showPhone showCompany showBudget />` for bespoke inquiry forms. If writing a fully custom JS form, submit via `submitConfiguredForm(formKey, { locale, fields, honeypot, turnstileToken })` imported from `@/libs/api/client` (never inspect `src/libs/api/client.ts`).
+## 5. Motion, Performance & Script Rules (Custom Markup Only)
 
-## 5. ChronoTrig Motion & Performance Rules in `client/`
-
-- Always add `data-trig-once="true"` on custom `[data-trig]` and `[data-trig-stagger]` elements.
-- Use additive `.trig-delay-100`..`.trig-delay-1000` classes (never `data-trig-delay`).
-- Use logical horizontal directions: `data-trig-direction="start"` or `"end"`.
+- Add `data-trig-once="true"` on custom `[data-trig]` and `[data-trig-stagger]` elements; use `.trig-delay-100`..`.trig-delay-1000` (never `data-trig-delay`) and logical `data-trig-direction="start" | "end"`.
 - Put hover `transition` classes on inner child wrappers, never directly on `[data-trig]` roots.
-- Default below-the-fold images to `loading="lazy"`; avoid `blur-2xl`/`blur-3xl` glow classes (use `.hero-glow-primary` / `.hero-glow-accent`).
-- Guard client scripts on `astro:page-load` with `if (el.dataset.bound === 'true') return; el.dataset.bound = 'true';`.
+- Default below-the-fold images to `loading="lazy"`; use `.hero-glow-primary` / `.hero-glow-accent` instead of `blur-2xl`/`blur-3xl`.
+- Guard `astro:page-load` script listeners with `if (el.dataset.bound === 'true') return; el.dataset.bound = 'true';`.
