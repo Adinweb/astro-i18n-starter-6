@@ -945,13 +945,19 @@
       const parts = dotPath.split('.');
       let cur = obj;
       for (let i = 0; i < parts.length - 1; i++) {
-        const k = parts[i];
-        if (!cur[k] || typeof cur[k] !== 'object' || Array.isArray(cur[k])) {
-          cur[k] = {};
+        const rawKey = parts[i];
+        const key = Array.isArray(cur) && /^\d+$/.test(rawKey) ? Number(rawKey) : rawKey;
+        const nextIsIdx = /^\d+$/.test(parts[i + 1]);
+        if (cur[key] === null || cur[key] === undefined || typeof cur[key] !== 'object') {
+          cur[key] = nextIsIdx ? [] : {};
+        } else if (Array.isArray(cur[key]) && !nextIsIdx) {
+          cur[key] = {};
         }
-        cur = cur[k];
+        cur = cur[key];
       }
-      cur[parts[parts.length - 1]] = value;
+      const lastRaw = parts[parts.length - 1];
+      const lastKey = Array.isArray(cur) && /^\d+$/.test(lastRaw) ? Number(lastRaw) : lastRaw;
+      cur[lastKey] = value;
     }
 
     function showToast(msg) {

@@ -23,9 +23,9 @@ function record(ok, label, detail = '') {
   console.log(`${ok ? '✅ PASS' : '❌ FAIL'} — ${label}${detail ? ` (${detail})` : ''}`);
 }
 
-// The sandbox lives in the system temp directory: it must never be picked up
+// The sandbox lives in a unique system temp directory: it must never be picked up
 // by the test runner, the type checker or the dead-code check of the project.
-const SANDBOX_ROOT = path.join(os.tmpdir(), 'astro-i18n-starter-verify');
+const SANDBOX_ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'astro-i18n-starter-verify-'));
 
 /**
  * Writes `pnpm` and `npm` shims into the sandbox.

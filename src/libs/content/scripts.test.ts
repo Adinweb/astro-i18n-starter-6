@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -1553,6 +1554,59 @@ describe('site-init.mjs LocalBusiness/Geo flags & site-reset.mjs --clean-aistudi
     expect(mainMenuAfterRemove.items.some((i: { group?: string }) => i.group === 'offers')).toBe(false);
     const enClientMsgs = JSON.parse(fs.readFileSync(path.join(sandboxDir, 'client', 'messages', 'en.json'), 'utf-8'));
     expect(enClientMsgs.nav_offers).toBeUndefined();
+  }, 20000);
+
+  it('warns on active client/cms.json overrides in site-init.mjs and resets them with --clear-cms', () => {
+    const cmsPath = path.join(sandboxDir, 'client', 'cms.json');
+    fs.writeFileSync(
+      cmsPath,
+      JSON.stringify({ site: { contactEmail: 'cms-shadow@example.com' } }, null, 2),
+      'utf-8'
+    );
+
+    const warnOut = execFileSync(
+      process.execPath,
+      [
+        path.join(sandboxDir, 'scripts', 'site-init.mjs'),
+        '--name=Init Warn Brand',
+        '--short-name=InitWarn',
+        '--desc=Clean description',
+        '--email=dev@example.com',
+        '--preset=indigo',
+        '--font=system',
+        '--rtl-font=vazirmatn',
+        '--og-mode=branded',
+        '--blog=true',
+        '--skip-assets',
+        '--yes',
+      ],
+      { cwd: sandboxDir, encoding: 'utf-8' }
+    );
+    expect(warnOut).toContain('client/cms.json');
+    expect(warnOut).toContain('--clear-cms');
+    expect(JSON.parse(fs.readFileSync(cmsPath, 'utf-8')).site.contactEmail).toBe('cms-shadow@example.com');
+
+    const clearedOut = execFileSync(
+      process.execPath,
+      [
+        path.join(sandboxDir, 'scripts', 'site-init.mjs'),
+        '--name=Init Clear Brand',
+        '--short-name=InitClear',
+        '--desc=Clean description',
+        '--email=dev@example.com',
+        '--preset=indigo',
+        '--font=system',
+        '--rtl-font=vazirmatn',
+        '--og-mode=branded',
+        '--blog=true',
+        '--skip-assets',
+        '--clear-cms',
+        '--yes',
+      ],
+      { cwd: sandboxDir, encoding: 'utf-8' }
+    );
+    expect(clearedOut).toContain('Cleared');
+    expect(JSON.parse(fs.readFileSync(cmsPath, 'utf-8'))).toEqual({});
   }, 20000);
 });
 
