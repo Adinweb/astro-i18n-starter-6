@@ -239,11 +239,20 @@ const panelId = 'quick-contact-panel';
       };
       observeDialogs();
 
-      const dialogMountObserver = new MutationObserver(() => {
+      const nodeHasDialog = (node: Node): boolean =>
+        node instanceof Element && (node.tagName === 'DIALOG' || Boolean(node.querySelector('dialog')));
+
+      const dialogMountObserver = new MutationObserver((mutations) => {
+        const changedDialog = mutations.some(
+          (mutation) =>
+            [...mutation.addedNodes].some(nodeHasDialog) ||
+            [...mutation.removedNodes].some(nodeHasDialog)
+        );
+        if (!changedDialog) return;
         observeDialogs();
         syncOverlapVisibility();
       });
-      dialogMountObserver.observe(document.body, { childList: true });
+      dialogMountObserver.observe(document.body, { childList: true, subtree: true });
       controller.signal.addEventListener('abort', () => {
         observer.disconnect();
         dialogMountObserver.disconnect();

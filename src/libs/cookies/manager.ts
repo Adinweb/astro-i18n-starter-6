@@ -48,6 +48,8 @@ const INTERNAL_SCRIPT_DATASET_KEYS = new Set([
   'cookieAsync',
   'cookieDefer',
   'cookieActivated',
+  'cookieOnce',
+  'cookieLoadedOnce',
   'cookieId',
 ]);
 
@@ -211,9 +213,20 @@ export function applyScriptGatekeeper(
 
     if (placeholder.dataset.cookieActivated === 'true') return;
 
+    if (
+      placeholder.dataset.cookieOnce === 'true' &&
+      placeholder.dataset.cookieLoadedOnce === 'true'
+    ) {
+      placeholder.dataset.cookieActivated = 'true';
+      return;
+    }
+
     const existingId = placeholder.dataset.cookieId;
     if (existingId && typeof document.getElementById === 'function' && document.getElementById(existingId)) {
       placeholder.dataset.cookieActivated = 'true';
+      if (placeholder.dataset.cookieOnce === 'true') {
+        placeholder.dataset.cookieLoadedOnce = 'true';
+      }
       return;
     }
 
@@ -253,6 +266,9 @@ export function applyScriptGatekeeper(
 
     liveScript.dataset.cookieManagedCategory = rawCategory;
     placeholder.dataset.cookieActivated = 'true';
+    if (placeholder.dataset.cookieOnce === 'true') {
+      placeholder.dataset.cookieLoadedOnce = 'true';
+    }
     placeholder.parentNode?.insertBefore(liveScript, placeholder.nextSibling);
     activatedCount += 1;
   });

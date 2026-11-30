@@ -390,8 +390,9 @@ const schema = [
     }
   }
 
-  if (document.documentElement.dataset.blogTocBound !== 'true') {
-    document.documentElement.dataset.blogTocBound = 'true';
+  const tocWin = window as Window & { __blogTocBound?: boolean };
+  if (!tocWin.__blogTocBound) {
+    tocWin.__blogTocBound = true;
     document.addEventListener('astro:page-load', setupTocHighlight);
   }
 

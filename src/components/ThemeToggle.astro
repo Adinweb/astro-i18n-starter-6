@@ -86,8 +86,9 @@ const { locale } = Astro.props;
     syncToggleButtons(getActiveTheme());
     syncThemeColorMeta(getActiveTheme());
 
-    if (document.documentElement.dataset.themeToggleBound === 'true') return;
-    document.documentElement.dataset.themeToggleBound = 'true';
+    const win = window as Window & { __themeToggleBound?: boolean };
+    if (win.__themeToggleBound) return;
+    win.__themeToggleBound = true;
 
     document.addEventListener('click', (event) => {
       const target = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>(

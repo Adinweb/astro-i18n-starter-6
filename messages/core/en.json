@@ -455,6 +455,8 @@
   "blog_tags": "Tags",
   "blog_toc_title": "On this page",
   "collection_back_to_index": "Back to {label}",
+  "collection_catalog_error": "Could not load the full filtered catalog. Showing matches from the current page instead.",
+  "collection_catalog_retry": "Retry",
   "collection_filter_all": "All",
   "collection_filter_category": "Category",
   "collection_filter_clear": "Clear filters",

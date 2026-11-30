@@ -9,6 +9,16 @@ import * as m from '@/paraglide/messages';
  * so the app name, language, direction, colours, description, and icons are
  * derived from one source of truth regardless of which locale is default.
  */
+function resolveIconMimeType(file: string): string {
+  const clean = file.split('?')[0]?.split('#')[0]?.toLowerCase() ?? '';
+  if (clean.endsWith('.svg')) return 'image/svg+xml';
+  if (clean.endsWith('.webp')) return 'image/webp';
+  if (clean.endsWith('.ico')) return 'image/x-icon';
+  if (clean.endsWith('.jpg') || clean.endsWith('.jpeg')) return 'image/jpeg';
+  if (clean.endsWith('.avif')) return 'image/avif';
+  return 'image/png';
+}
+
 export const GET: APIRoute = async () => {
   const meta = getLocaleMeta(DEFAULT_LOCALE);
   const localizedName = resolveLocalizedSiteName(
@@ -22,10 +32,11 @@ export const GET: APIRoute = async () => {
       .split(/\s+/)
       .filter(Boolean);
     const uniquePurposes = purposes.length > 0 ? [...new Set(purposes)] : ['any'];
+    const mimeType = resolveIconMimeType(file);
     return uniquePurposes.map((entryPurpose) => ({
       src: `/${file.replace(/^\/+/, '')}`,
       sizes: `${size}x${size}`,
-      type: 'image/png',
+      type: mimeType,
       purpose: entryPurpose,
     }));
   });

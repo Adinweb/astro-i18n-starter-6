@@ -187,6 +187,7 @@ const nextLabel = m.block_carousel_next({}, { locale: activeLocale });
   import EmblaCarousel, { type EmblaCarouselType } from 'embla-carousel';
 
   const activePostCarousels: EmblaCarouselType[] = [];
+  const activePostCarouselCleanups: Array<() => void> = [];
 
   function initLatestPostsCarousels() {
     const roots = document.querySelectorAll<HTMLElement>('[data-embla-posts]');
@@ -194,13 +195,17 @@ const nextLabel = m.block_carousel_next({}, { locale: activeLocale });
 
     roots.forEach((root) => {
       if (root.dataset.bound === 'true') return;
-      root.dataset.bound = 'true';
 
       const viewport = root.querySelector<HTMLElement>('[data-embla-viewport]');
       const prevBtn = root.querySelector<HTMLButtonElement>('[data-embla-prev]');
       const nextBtn = root.querySelector<HTMLButtonElement>('[data-embla-next]');
       const dots = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-embla-dot]'));
       if (!viewport) return;
+
+      root.dataset.bound = 'true';
+
+      const abortController = new AbortController();
+      const { signal } = abortController;
 
       const embla = EmblaCarousel(viewport, {
         loop: false,
@@ -230,19 +235,27 @@ const nextLabel = m.block_carousel_next({}, { locale: activeLocale });
         });
       };
 
-      prevBtn?.addEventListener('click', () => embla.scrollPrev());
-      nextBtn?.addEventListener('click', () => embla.scrollNext());
+      prevBtn?.addEventListener('click', () => embla.scrollPrev(), { signal });
+      nextBtn?.addEventListener('click', () => embla.scrollNext(), { signal });
       dots.forEach((dot, idx) => {
-        dot.addEventListener('click', () => embla.scrollTo(idx));
+        dot.addEventListener('click', () => embla.scrollTo(idx), { signal });
       });
 
       embla.on('select', syncControls);
       embla.on('reInit', syncControls);
       syncControls();
+
+      activePostCarouselCleanups.push(() => {
+        abortController.abort();
+        delete root.dataset.bound;
+      });
     });
   }
 
   function destroyLatestPostsCarousels() {
+    while (activePostCarouselCleanups.length > 0) {
+      activePostCarouselCleanups.pop()?.();
+    }
     while (activePostCarousels.length > 0) {
       activePostCarousels.pop()?.destroy();
     }

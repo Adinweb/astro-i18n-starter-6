@@ -2,6 +2,7 @@
 import type { CollectionEntry } from 'astro:content';
 import { getCollection } from 'astro:content';
 import PostCard from '@/components/PostCard.astro';
+import Button from '@/components/ui/Button.astro';
 import ResponsiveImage from '@/components/ui/ResponsiveImage.astro';
 import type { ContentImage } from '@/libs/content/media';
 import Divider from '@/components/ui/Divider.astro';
@@ -504,6 +505,29 @@ const GridTag = isBlog ? 'div' : 'ul';
           </details>
         )}
 
+        <div
+          data-collection-error
+          role="alert"
+          hidden
+          class="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-error/30 bg-error/10 px-4 py-3 text-sm text-fg"
+        >
+          <div class="flex min-w-0 items-center gap-2.5">
+            <Icon name="alert-circle" size={18} class="shrink-0 text-error" />
+            <span>{m.collection_catalog_error({}, { locale: activeLocale })}</span>
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            icon="refresh"
+            iconPosition="start"
+            data-collection-retry
+            class="shrink-0"
+          >
+            {m.collection_catalog_retry({}, { locale: activeLocale })}
+          </Button>
+        </div>
+
         <GridTag
           data-collection-grid
           class:list={['mt-8 grid gap-6', gridColumnsClass]}
@@ -730,7 +754,7 @@ const GridTag = isBlog ? 'div' : 'ul';
   import { paginate } from '@/libs/content/pagination';
   import { cloneTemplateIcon, renderDynamicPagination } from '@/libs/ui/pagination-dom';
   import { scrollToElement } from '@/scripts/lenis';
-  import { replayStaggerGrid } from '@/scripts/chronotrig';
+  import { refreshChronoTrig, replayStaggerGrid } from '@/scripts/chronotrig';
 
   const catalogCache = new Map<string, Promise<SerializedCollectionEntry[]>>();
 
@@ -999,7 +1023,10 @@ const GridTag = isBlog ? 'div' : 'ul';
       const abortController = new AbortController();
       document.addEventListener(
         'astro:before-swap',
-        () => abortController.abort(),
+        () => {
+          abortController.abort();
+          delete root.dataset.bound;
+        },
         { once: true }
       );
 
@@ -1028,6 +1055,8 @@ const GridTag = isBlog ? 'div' : 'ul';
       const countEl = root.querySelector<HTMLElement>('[data-collection-count]');
       const clearBtn = root.querySelector<HTMLButtonElement>('[data-collection-clear]');
       const emptyEl = root.querySelector<HTMLElement>('[data-collection-empty]');
+      const errorEl = root.querySelector<HTMLElement>('[data-collection-error]');
+      const retryBtn = root.querySelector<HTMLButtonElement>('[data-collection-retry]');
       const grid = root.querySelector<HTMLElement>('[data-collection-grid]');
       const pagerWrap = root.querySelector<HTMLElement>('[data-collection-pager-wrap]');
       const serverPagerHtml = pagerWrap?.innerHTML ?? '';
@@ -1112,9 +1141,11 @@ const GridTag = isBlog ? 'div' : 'ul';
         const { updateUrl = true, replay = true } = options;
         const token = ++renderToken;
         const hasFilter = hasActiveGenericCollectionFilters(state);
+        let fetchFailed = false;
 
         if (totalPages > 1 && hasFilter && grid) {
           try {
+            if (errorEl) errorEl.hidden = true;
             const entries = await fetchCollectionCatalog(contentType, locale);
             if (token !== renderToken) return;
 
@@ -1187,12 +1218,15 @@ const GridTag = isBlog ? 'div' : 'ul';
             if (clearBtn) clearBtn.hidden = !hasFilter;
             if (emptyEl) emptyEl.hidden = matching.length > 0;
             if (replay) replayStaggerGrid(grid);
+            else refreshChronoTrig();
             return;
           } catch {
             if (token !== renderToken) return;
+            fetchFailed = true;
           }
         }
 
+        if (errorEl) errorEl.hidden = !fetchFailed;
         clearDynamicCards();
         restoreServerPager();
 
@@ -1408,7 +1442,20 @@ const GridTag = isBlog ? 'div' : 'ul';
         );
       }
 
+      retryBtn?.addEventListener(
+        'click',
+        () => {
+          if (errorEl) errorEl.hidden = true;
+          void applyFilters({ updateUrl: false });
+        },
+        { signal: abortController.signal }
+      );
+
       grid?.querySelectorAll<HTMLImageElement>('img').forEach((img) => {
+        if (img.complete && img.naturalWidth === 0) {
+          img.replaceWith(createCoverPlaceholder());
+          return;
+        }
         img.addEventListener(
           'error',
           () => {
@@ -1425,8 +1472,9 @@ const GridTag = isBlog ? 'div' : 'ul';
     });
   }
 
-  if (document.documentElement.dataset.collectionFilterBound !== 'true') {
-    document.documentElement.dataset.collectionFilterBound = 'true';
+  const win = window as Window & { __collectionFilterBound?: boolean };
+  if (!win.__collectionFilterBound) {
+    win.__collectionFilterBound = true;
     window.addEventListener('popstate', () => {
       document.dispatchEvent(new CustomEvent('collection:filters-restore'));
     });

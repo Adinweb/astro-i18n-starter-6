@@ -455,6 +455,8 @@
   "blog_tags": "برچسب‌ها",
   "blog_toc_title": "در این صفحه",
   "collection_back_to_index": "بازگشت به {label}",
+  "collection_catalog_error": "بارگذاری فهرست کامل نتایج ممکن نشد. موارد مطابق در همین صفحه نمایش داده می‌شوند.",
+  "collection_catalog_retry": "تلاش مجدد",
   "collection_filter_all": "همه",
   "collection_filter_category": "دسته‌بندی",
   "collection_filter_clear": "پاک‌کردن فیلترها",

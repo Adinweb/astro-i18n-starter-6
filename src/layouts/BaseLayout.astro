@@ -229,8 +229,8 @@ const structuredData = schema ?? [
     <script is:inline>
       (function () {
         document.documentElement.classList.add('js');
-        if (typeof document !== 'undefined' && document.documentElement.dataset.jsSwapBound !== 'true') {
-          document.documentElement.dataset.jsSwapBound = 'true';
+        if (typeof window !== 'undefined' && typeof document !== 'undefined' && !window.__astroJsSwapBound) {
+          window.__astroJsSwapBound = true;
           document.addEventListener('astro:after-swap', function () {
             document.documentElement.classList.add('js');
           });
@@ -321,8 +321,8 @@ const structuredData = schema ?? [
           }
         }
         applyToDocument(document, resolveTheme(), resolveConsentSnapshot(), resolveMotion());
-        if (document.documentElement.dataset.themeSwapBound !== 'true') {
-          document.documentElement.dataset.themeSwapBound = 'true';
+        if (typeof window !== 'undefined' && !window.__astroThemeSwapBound) {
+          window.__astroThemeSwapBound = true;
           document.addEventListener('astro:before-swap', function (event) {
             var ds = document.documentElement.dataset;
             var current = ds.theme || resolveTheme();
@@ -530,7 +530,7 @@ const structuredData = schema ?? [
                     data-cta-link="get-started"
                     class={ctaHref ? undefined : 'hidden'}
                   >
-                    {m.common_get_started({}, { locale })}
+                    <span data-cta-label>{m.common_get_started({}, { locale })}</span>
                   </Button>
                 )
               }
@@ -795,7 +795,7 @@ const structuredData = schema ?? [
               (ctaHref || preserveCtaSlot) && (
                 <div class:list={['pt-2 pb-2', !ctaHref && 'hidden']} data-cta-wrapper="get-started">
                   <Button href={ctaHref ?? homeHref} block data-cta-link="get-started" class={ctaHref ? undefined : 'hidden'}>
-                    {m.common_get_started({}, { locale })}
+                    <span data-cta-label>{m.common_get_started({}, { locale })}</span>
                   </Button>
                 </div>
               )
@@ -1386,8 +1386,9 @@ const structuredData = schema ?? [
         });
       }
 
-      if (document.documentElement.dataset.baseLayoutBound !== 'true') {
-        document.documentElement.dataset.baseLayoutBound = 'true';
+      const layoutWin = window as Window & { __baseLayoutBound?: boolean };
+      if (!layoutWin.__baseLayoutBound) {
+        layoutWin.__baseLayoutBound = true;
         document.addEventListener('astro:page-load', () => {
           updateYear();
           setupDesktopDropdowns();

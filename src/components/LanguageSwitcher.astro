@@ -86,8 +86,9 @@ const { currentLocale, alternates } = Astro.props;
   function setupLanguageSwitcher() {
     // Delegated listeners are bound once per document; they keep working across
     // ClientRouter transitions because the elements are queried at event time.
-    if (document.documentElement.dataset.langSwitcherGlobal === 'true') return;
-    document.documentElement.dataset.langSwitcherGlobal = 'true';
+    const win = window as Window & { __langSwitcherBound?: boolean };
+    if (win.__langSwitcherBound) return;
+    win.__langSwitcherBound = true;
 
     document.addEventListener('click', (event) => {
       const target = event.target as HTMLElement | null;

@@ -692,6 +692,42 @@ describe('TDDDG § 25 & DSGVO Cookie Consent System', () => {
       // Helper applyConsentDataset works directly on arbitrary Document objects
       applyConsentDataset(document, null);
       expect(env.docElement.dataset.consentState).toBe('undecided');
+
+      // Singleton script with data-cookie-once="true" activates only once across revoke -> re-grant
+      const onceParent = createMockParent();
+      const onceScript: MockScriptElement = {
+        id: '',
+        type: 'text/plain',
+        src: '',
+        async: false,
+        defer: false,
+        textContent: '',
+        dataset: {
+          cookieCategory: 'analytics',
+          cookieId: 'ga4-gtag-sdk',
+          cookieOnce: 'true',
+          cookieSrc: 'https://www.googletagmanager.com/gtag/js?id=G-TEST',
+        },
+        attributes: {},
+        hasAttribute: () => false,
+        getAttribute: () => null,
+        setAttribute: () => {},
+        parentNode: onceParent,
+        nextSibling: null,
+      };
+      env.setBlockedScripts([onceScript]);
+      rejectOptionalCookies(TEST_CONFIG);
+      saveCookiePreferences({ analytics: true }, TEST_CONFIG);
+      expect(onceParent.inserted).toHaveLength(1);
+      expect(onceScript.dataset.cookieLoadedOnce).toBe('true');
+      expect(onceParent.inserted[0]!.dataset.cookieOnce).toBeUndefined();
+
+      rejectOptionalCookies(TEST_CONFIG);
+      expect(onceParent.inserted).toHaveLength(0);
+
+      saveCookiePreferences({ analytics: true }, TEST_CONFIG);
+      expect(onceParent.inserted).toHaveLength(0);
+      expect(onceScript.dataset.cookieActivated).toBe('true');
     });
   });
 
@@ -746,6 +782,11 @@ describe('TDDDG § 25 & DSGVO Cookie Consent System', () => {
       expect(analyticsSrc).toContain('transition:persist="analytics-gatekeeper"');
       expect(analyticsSrc).toContain('data-cookie-id="consent-mode-sync"');
       expect(analyticsSrc).toContain('data-cookie-id="gtm-sdk"');
+      expect(analyticsSrc).toContain('data-cookie-once="true"');
+      expect(analyticsSrc).toContain('__ga4Bootstrapped');
+      expect(analyticsSrc).toContain('__gtmBootstrapped');
+      expect(analyticsSrc).toContain('__clarityBootstrapped');
+      expect(analyticsSrc).toContain('__analyticsSpaBound');
       expect(analyticsSrc.indexOf('consent-mode-sync')).toBeLessThan(
         analyticsSrc.indexOf('ga4-gtag-init')
       );

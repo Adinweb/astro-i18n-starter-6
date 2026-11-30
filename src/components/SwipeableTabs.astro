@@ -249,6 +249,7 @@ const instancePrefix = id ?? `embla-tabs-${crypto.randomUUID().slice(0, 6)}`;
   import EmblaCarousel, { type EmblaCarouselType } from 'embla-carousel';
 
   const activeTabInstances: EmblaCarouselType[] = [];
+  const activeTabCleanups: Array<() => void> = [];
 
   function initEmblaTabs() {
     const roots = document.querySelectorAll<HTMLElement>('[data-embla-tabs]');
@@ -257,7 +258,6 @@ const instancePrefix = id ?? `embla-tabs-${crypto.randomUUID().slice(0, 6)}`;
 
     roots.forEach((root) => {
       if (root.dataset.bound === 'true') return;
-      root.dataset.bound = 'true';
 
       const variant = root.dataset.variant ?? 'pills';
       const tablist = root.querySelector<HTMLElement>('[data-embla-tablist]');
@@ -265,6 +265,11 @@ const instancePrefix = id ?? `embla-tabs-${crypto.randomUUID().slice(0, 6)}`;
       const tabButtons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-embla-tab]'));
       const dots = Array.from(root.querySelectorAll<HTMLElement>('[data-embla-dot]'));
       if (!viewport || tabButtons.length === 0) return;
+
+      root.dataset.bound = 'true';
+
+      const abortController = new AbortController();
+      const { signal } = abortController;
 
       const embla = EmblaCarousel(viewport, {
         loop: false,
@@ -321,39 +326,55 @@ const instancePrefix = id ?? `embla-tabs-${crypto.randomUUID().slice(0, 6)}`;
       };
 
       tabButtons.forEach((btn, idx) => {
-        btn.addEventListener('click', () => {
-          embla.scrollTo(idx);
-        });
+        btn.addEventListener(
+          'click',
+          () => {
+            embla.scrollTo(idx);
+          },
+          { signal }
+        );
 
-        btn.addEventListener('keydown', (event) => {
-          const nextKey = isRtl ? 'ArrowLeft' : 'ArrowRight';
-          const prevKey = isRtl ? 'ArrowRight' : 'ArrowLeft';
-          let targetIdx: number | null = null;
+        btn.addEventListener(
+          'keydown',
+          (event) => {
+            const nextKey = isRtl ? 'ArrowLeft' : 'ArrowRight';
+            const prevKey = isRtl ? 'ArrowRight' : 'ArrowLeft';
+            let targetIdx: number | null = null;
 
-          if (event.key === nextKey) {
-            targetIdx = (idx + 1) % tabButtons.length;
-          } else if (event.key === prevKey) {
-            targetIdx = (idx - 1 + tabButtons.length) % tabButtons.length;
-          } else if (event.key === 'Home') {
-            targetIdx = 0;
-          } else if (event.key === 'End') {
-            targetIdx = tabButtons.length - 1;
-          }
+            if (event.key === nextKey) {
+              targetIdx = (idx + 1) % tabButtons.length;
+            } else if (event.key === prevKey) {
+              targetIdx = (idx - 1 + tabButtons.length) % tabButtons.length;
+            } else if (event.key === 'Home') {
+              targetIdx = 0;
+            } else if (event.key === 'End') {
+              targetIdx = tabButtons.length - 1;
+            }
 
-          if (targetIdx !== null) {
-            event.preventDefault();
-            embla.scrollTo(targetIdx);
-            tabButtons[targetIdx]?.focus();
-          }
-        });
+            if (targetIdx !== null) {
+              event.preventDefault();
+              embla.scrollTo(targetIdx);
+              tabButtons[targetIdx]?.focus();
+            }
+          },
+          { signal }
+        );
       });
 
       embla.on('select', () => syncActiveTab(true));
       syncActiveTab(false);
+
+      activeTabCleanups.push(() => {
+        abortController.abort();
+        delete root.dataset.bound;
+      });
     });
   }
 
   function destroyEmblaTabs() {
+    while (activeTabCleanups.length > 0) {
+      activeTabCleanups.pop()?.();
+    }
     while (activeTabInstances.length > 0) {
       activeTabInstances.pop()?.destroy();
     }

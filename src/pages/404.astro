@@ -249,7 +249,8 @@ const hasAnyCta = LOCALES.some((loc) => Boolean(i18nData[loc]?.ctaHref));
       // locale, so it moves to the detected locale's page too — and hides when
       // that locale has not published the page, exactly like the layout does.
       document.querySelectorAll('[data-cta-link="get-started"]').forEach((el) => {
-        el.textContent = data.cta;
+        const labelEl = el.querySelector('[data-cta-label]') ?? el;
+        labelEl.textContent = data.cta;
         const wrapper = el.closest('[data-cta-wrapper="get-started"]');
         if (data.ctaHref) {
           el.setAttribute('href', data.ctaHref);
@@ -482,8 +483,8 @@ const hasAnyCta = LOCALES.some((loc) => Boolean(i18nData[loc]?.ctaHref));
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', updateNotFoundPage, { once: true });
     }
-    if (document.documentElement.dataset.notFoundBound !== 'true') {
-      document.documentElement.dataset.notFoundBound = 'true';
+    if (!window.__notFoundBound) {
+      window.__notFoundBound = true;
       document.addEventListener('astro:page-load', updateNotFoundPage);
     }
   </script>

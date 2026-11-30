@@ -261,5 +261,76 @@ describe('Template Audit Fixes & Agency CLI Guards', () => {
     );
     expect(layoutSrc).toContain("siteConfig.appleTouchIcon.replace(/^\\/+/, '')");
     expect(manifestSrc).toContain("`/${file.replace(/^\\/+/, '')}`");
+
+    const mimeFnMatch = manifestSrc.match(/function resolveIconMimeType\(file: string\): string \{[\s\S]*?\n\}/);
+    expect(mimeFnMatch).toBeTruthy();
+    const resolveMime = new Function(
+      `${mimeFnMatch![0].replace('(file: string): string', '(file)')}\nreturn resolveIconMimeType;`
+    )() as (file: string) => string;
+    expect(resolveMime('/favicon.svg')).toBe('image/svg+xml');
+    expect(resolveMime('/icon.webp?v=2')).toBe('image/webp');
+    expect(resolveMime('/favicon.ico')).toBe('image/x-icon');
+    expect(resolveMime('/photo.jpeg')).toBe('image/jpeg');
+    expect(resolveMime('/icon-192.png')).toBe('image/png');
+  });
+
+  it('CollectionBrowser refreshes ChronoTrig on initial filtered load and renders retryable catalog error alert', () => {
+    const src = fs.readFileSync(
+      path.join(rootDir, 'src/components/CollectionBrowser.astro'),
+      'utf-8'
+    );
+    expect(src).toContain('refreshChronoTrig');
+    expect(src).toContain('data-collection-error');
+    expect(src).toContain('data-collection-retry');
+    expect(src).toContain('img.complete && img.naturalWidth === 0');
+    expect(src).toContain('__collectionFilterBound');
+  });
+
+  it('LatestPostsCarousel and SwipeableTabs abort listeners and reset dataset.bound on astro:before-swap', () => {
+    for (const file of ['LatestPostsCarousel.astro', 'SwipeableTabs.astro']) {
+      const src = fs.readFileSync(path.join(rootDir, 'src/components', file), 'utf-8');
+      expect(src).toContain('new AbortController()');
+      expect(src).toContain('abortController.abort()');
+      expect(src).toContain('delete root.dataset.bound');
+    }
+  });
+
+  it('QuickContactWidget observes nested dialog mounts, SearchModal avoids dialog stacking, and SPA guards live on window', () => {
+    const quickContact = fs.readFileSync(
+      path.join(rootDir, 'src/components/QuickContactWidget.astro'),
+      'utf-8'
+    );
+    expect(quickContact).toContain('{ childList: true, subtree: true }');
+
+    const searchModal = fs.readFileSync(
+      path.join(rootDir, 'src/components/SearchModal.astro'),
+      'utf-8'
+    );
+    expect(searchModal).toContain("document.querySelector('dialog[open]')");
+    expect(searchModal).toContain('__searchShortcutsBound');
+
+    const notFoundSrc = fs.readFileSync(path.join(rootDir, 'src/pages/404.astro'), 'utf-8');
+    expect(notFoundSrc).toContain("el.querySelector('[data-cta-label]') ?? el");
+    expect(notFoundSrc).toContain('__notFoundBound');
+
+    const layoutSrc = fs.readFileSync(path.join(rootDir, 'src/layouts/BaseLayout.astro'), 'utf-8');
+    expect(layoutSrc).toContain('<span data-cta-label>');
+
+    const guardedFiles = [
+      'src/layouts/BaseLayout.astro',
+      'src/components/LanguageSwitcher.astro',
+      'src/components/ThemeToggle.astro',
+      'src/components/SiteTopBanner.astro',
+      'src/components/SearchModal.astro',
+      'src/components/CollectionBrowser.astro',
+      'src/components/AnalyticsScripts.astro',
+      'src/views/BlogPostView.astro',
+      'src/pages/404.astro',
+    ];
+    for (const rel of guardedFiles) {
+      const fileSrc = fs.readFileSync(path.join(rootDir, rel), 'utf-8');
+      expect(fileSrc).not.toMatch(/document\.documentElement\.dataset\.[a-zA-Z0-9_]*Bound/);
+      expect(fileSrc).not.toContain('document.documentElement.dataset.langSwitcherGlobal');
+    }
   });
 });
