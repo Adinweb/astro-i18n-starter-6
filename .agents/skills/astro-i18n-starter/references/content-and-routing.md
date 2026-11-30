@@ -118,9 +118,9 @@ Physical dynamic routes are consolidated into a single dispatcher file (`src/pag
 ## 5. Feeds, Sitemap & SEO Endpoints
 
 * **Atom 1.0 Feeds (`src/libs/content/feed.ts`)**:
-  - `/rss.xml`: Atom feed for default locale (`en`).
-  - `/rss/[locale].xml`: Per-locale Atom feeds (`/rss/fa.xml`, `/rss/de.xml`, etc.).
-  - Emits `xml:lang`, per-locale alternates, and localized category taxonomy.
+  - `/rss.xml` and `/rss/[locale].xml`: Blog Atom feeds for the default locale (`/rss.xml`) and secondary locales (`/rss/fa.xml`, `/rss/de.xml`, etc.) when `blog` is enabled with `feed: true`.
+  - `/rss/[type].xml` and `/rss/[type]/[locale].xml`: Collection Atom feeds for any enabled non-`pages`, non-`blog` collection configured with `feed: true` (for example `/rss/projects.xml` and `/rss/projects/fa.xml`).
+  - Emits `xml:lang`, per-locale alternates, and localized category taxonomy (respecting `draft` and `noindex`).
 * **Multi-lingual Sitemap (`src/pages/sitemap.xml.ts`)**:
   - Emits `<xhtml:link rel="alternate" hreflang="..." />` for all language versions + `x-default`.
   - Computes `lastmod` accurately from the latest modified/published date of each entry.
@@ -183,7 +183,7 @@ A content type is a collection directory (`src/content/<key>/`) plus its declara
 | `index` | Whether the type has a listing route. |
 | `paginated` | Whether the listing is split into `/<base>/page/<n>/` like the blog (`perPage` overrides `blog.postsPerPage`). |
 | `perPage` | Optional per-collection page size (defaults to `blog.postsPerPage` when `paginated: true`). |
-| `feed` | Whether a type-specific Atom feed is produced (blog only today). |
+| `feed` | Whether an Atom 1.0 feed is generated (`/rss.xml` + `/rss/<locale>.xml` for `blog`; `/rss/<base>.xml` + `/rss/<base>/<locale>.xml` for any other enabled collection with `feed: true`). |
 | `nav` | Whether `getContentTypeNavItems()` includes the type in header, drawer and footer. |
 | `icon` | Optional semantic Tabler icon name (e.g. `"photo"`, `"briefcase"`). |
 | `labels` / `descriptions` | Optional locale-keyed titles & index meta descriptions (`{ "en": "Gallery", "fa": "گالری" }`), fallback to Paraglide keys (`nav_<key>`, `<key>_index_description`). |

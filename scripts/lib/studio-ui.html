@@ -1253,18 +1253,22 @@
         if (String(val ?? '').trim()) cleanLocalizedNames[loc] = String(val).trim();
       }
 
+      const nextSite = {
+        ...(baseSpec.site || {}),
+        name: wizardDraft.site.name,
+        shortName: wizardDraft.site.shortName,
+        description: wizardDraft.site.description,
+        contactEmail: wizardDraft.site.contactEmail,
+        author: wizardDraft.site.author,
+      };
+      if (wizardDraft.site.robotsPolicy) nextSite.robotsPolicy = wizardDraft.site.robotsPolicy;
+      else delete nextSite.robotsPolicy;
+      if (Object.keys(cleanLocalizedNames).length > 0) nextSite.localizedNames = cleanLocalizedNames;
+      else delete nextSite.localizedNames;
+
       const spec = {
         ...baseSpec,
-        site: {
-          ...(baseSpec.site || {}),
-          name: wizardDraft.site.name,
-          shortName: wizardDraft.site.shortName,
-          description: wizardDraft.site.description,
-          contactEmail: wizardDraft.site.contactEmail,
-          author: wizardDraft.site.author,
-          ...(wizardDraft.site.robotsPolicy ? { robotsPolicy: wizardDraft.site.robotsPolicy } : {}),
-          ...(Object.keys(cleanLocalizedNames).length > 0 ? { localizedNames: cleanLocalizedNames } : {}),
-        },
+        site: nextSite,
         brand: {
           ...(baseSpec.brand || {}),
           preset: wizardDraft.brand.preset,
@@ -1287,42 +1291,51 @@
       for (const k of ['type', 'legalName', 'phone', 'whatsapp', 'telegram', 'address', 'mapEmbedUrl', 'workingHours', 'city', 'country']) {
         const val = String(wizardDraft.business?.[k] ?? '').trim();
         if (val) bizOut[k] = val;
-        else if (!wizardDraft.baseSpec) delete bizOut[k];
+        else delete bizOut[k];
       }
       if (Object.keys(bizOut).length > 0) spec.business = bizOut;
+      else delete spec.business;
 
       if (wizardDraft.brand.primaryColor) spec.brand.primaryColor = wizardDraft.brand.primaryColor;
       else delete spec.brand.primaryColor;
       if (wizardDraft.brand.accentColor) spec.brand.accentColor = wizardDraft.brand.accentColor;
       else delete spec.brand.accentColor;
 
-      if (wizardDraft.brand.logoLight || wizardDraft.brand.logoDark) {
-        spec.brand.logo = {
-          ...(baseSpec.brand?.logo || {}),
-          ...(wizardDraft.brand.logoLight ? { light: wizardDraft.brand.logoLight } : {}),
-          ...(wizardDraft.brand.logoDark ? { dark: wizardDraft.brand.logoDark } : {}),
-          showText: true,
-        };
+      const nextLogo = {
+        ...(baseSpec.brand?.logo || {}),
+        showText: baseSpec.brand?.logo?.showText ?? true,
+      };
+      const logoLight = String(wizardDraft.brand.logoLight || '').trim();
+      const logoDark = String(wizardDraft.brand.logoDark || '').trim();
+      if (logoLight) nextLogo.light = logoLight;
+      else delete nextLogo.light;
+      if (logoDark) nextLogo.dark = logoDark;
+      else delete nextLogo.dark;
+      if (nextLogo.light || nextLogo.dark || nextLogo.alt || nextLogo.showText === false) {
+        spec.brand.logo = nextLogo;
+      } else {
+        delete spec.brand.logo;
       }
 
       const wizApi = wizardDraft.api || {};
-      const hasWizApiOverrides = Boolean(
-        baseSpec.api ||
-          (wizApi.provider && wizApi.provider !== 'custom') ||
-          String(wizApi.baseUrl || '').trim() ||
-          String(wizApi.accessKey || '').trim() ||
-          String(wizApi.turnstileSiteKey || '').trim() ||
-          wizApi.requirePrivacyConsent
-      );
-      if (hasWizApiOverrides) {
-        spec.api = {
-          ...(baseSpec.api || {}),
-          provider: wizApi.provider || 'custom',
-          ...(String(wizApi.baseUrl || '').trim() ? { baseUrl: String(wizApi.baseUrl).trim() } : {}),
-          ...(String(wizApi.accessKey || '').trim() ? { accessKey: String(wizApi.accessKey).trim() } : {}),
-          ...(String(wizApi.turnstileSiteKey || '').trim() ? { turnstileSiteKey: String(wizApi.turnstileSiteKey).trim() } : {}),
-          ...(wizApi.requirePrivacyConsent ? { requirePrivacyConsent: true } : {}),
-        };
+      const apiBaseUrl = String(wizApi.baseUrl || '').trim();
+      const apiAccessKey = String(wizApi.accessKey || '').trim();
+      const apiTurnstile = String(wizApi.turnstileSiteKey || '').trim();
+      const apiProvider = wizApi.provider || 'custom';
+      const nextApi = { ...(baseSpec.api || {}), provider: apiProvider };
+      if (apiBaseUrl) nextApi.baseUrl = apiBaseUrl;
+      else delete nextApi.baseUrl;
+      if (apiAccessKey) nextApi.accessKey = apiAccessKey;
+      else delete nextApi.accessKey;
+      if (apiTurnstile) nextApi.turnstileSiteKey = apiTurnstile;
+      else delete nextApi.turnstileSiteKey;
+      if (wizApi.requirePrivacyConsent) nextApi.requirePrivacyConsent = true;
+      else delete nextApi.requirePrivacyConsent;
+      const hasExtraApiKeys = Object.keys(nextApi).some((k) => k !== 'provider');
+      if (apiProvider !== 'custom' || hasExtraApiKeys) {
+        spec.api = nextApi;
+      } else {
+        delete spec.api;
       }
 
       const nextPages = baseSpec.pages ? deepClone(baseSpec.pages) : {};

@@ -226,7 +226,7 @@ npm run content:enable projects
 * Writes sparse overrides (`content.types.<type>.enabled`) to `client/config.json` without mutating upstream `app.config.json`.
 * A disabled type loses its index/entry routes, sitemap entries, navigation links and the home-page CTA on the next build. **Content files are never touched**, so re-enabling restores the section.
 * `pages` is refused (it owns the home page); unknown keys are refused with the list of known types.
-* Static `/api/blog-posts.json` and `/rss.xml` keep working when `blog` is disabled, deliberately, so external consumers do not break.
+* When `blog` is disabled, `/api/blog-posts.json` and `/api/blog-posts/<locale>.json` emit empty `[]` arrays, `/rss.xml` returns `404`, and `/rss/<locale>.xml` generates no locale feeds (re-enabling `blog` restores all entries and feeds).
 
 ### 6.3 Starter Demo Package (`starter:seed`) & Upstream Check (`upstream:check`)
 ```bash

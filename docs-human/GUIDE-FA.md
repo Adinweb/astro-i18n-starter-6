@@ -161,7 +161,7 @@ npx astro dev stop           # توقف سرور
 | `npm run check` | کامپایل پیام‌ها + `astro check` |
 | `npm run check:quick` | حلقهٔ سریع: کامپایل پیام‌ها + `tsc --noEmit` + `vitest run --no-isolate` |
 | `npm run lint` | کامپایل پیام‌ها + `astro check` + `tsc --noEmit` |
-| `npm test` | کامپایل پیام‌ها + `vitest run` (۳۹ فایل، ۴۳۵ تست) |
+| `npm test` | کامپایل پیام‌ها + `vitest run` (۳۹ فایل، ۴۴۵ تست) |
 | `npm run build` | کامپایل پیام‌ها + ممیزی i18n + `astro build` + `node scripts/index-pagefind.mjs` |
 | `npm run preview` | `astro preview` روی خروجی `dist/` |
 | `npm run smoke` | تست دود روی `dist/` |
@@ -248,7 +248,7 @@ SITE_URL=https://example.com npm run build
 ├── tsconfig.json            # TypeScript strict + alias `@/*` → `src/*` و `@client/*` → `client/*`
 ├── vitest.config.ts         # Vitest: alias `@`/`@client` و mock ماژول `astro:content`
 ├── .npmrc                   # تنظیمات npm/pnpm
-├── .env.example             # متغیرهای محیطی (SITE_URL, STAGING_NOINDEX, PUBLIC_API_BASE_URL, PUBLIC_CONTACT_API_URL, PUBLIC_NEWSLETTER_API_URL, PUBLIC_WEB3FORMS_KEY, PUBLIC_TURNSTILE_SITE_KEY)
+├── .env.example             # متغیرهای محیطی (SITE_URL, STAGING_NOINDEX, PUBLIC_API_PROVIDER, PUBLIC_API_BASE_URL, PUBLIC_CONTACT_API_URL, PUBLIC_NEWSLETTER_API_URL, PUBLIC_WEB3FORMS_KEY, PUBLIC_TURNSTILE_SITE_KEY)
 ├── public/                  # _headers، chronotrig.min.js، favicon، آیکون‌ها، کارت OG پیش‌فرض
 ├── scripts/                 # ۴۲ اسکریپت CLI (از جمله site-wizard.mjs، media-optimize.mjs، site-restore.mjs، handoff-report.mjs و mode-switch.mjs)، بررسی سلامت، sync، تست مرورگر qa:browser/qa:lighthouse، Studio، Pagefind و upstream:check
 │   └── lib/                 # ۴۲ ماژول مشترک (۳۵ ماژول در lib/ + ۷ ماژول در lib/studio/) + studio-ui.html: config, blueprints, merge-messages, locales, locale-mutations,
@@ -292,6 +292,8 @@ SITE_URL=https://example.com npm run build
     │   ├── site.webmanifest.ts
     │   ├── rss.xml.ts       # فید Atom زبان پیش‌فرض
     │   ├── rss/[locale].xml.ts # فیدهای Atom سایر زبان‌ها
+    │   ├── rss/[type].xml.ts # فیدهای Atom کالکشن‌های دارای feed: true
+    │   ├── rss/[type]/[locale].xml.ts # فیدهای Atom چندزبانهٔ کالکشن‌ها
     │   ├── sitemap.xml.ts   # نقشهٔ سایت چندزبانه
     │   ├── robots.txt.ts
     │   ├── api/collections/[type]/[locale].json.ts # کاتالوگ استاتیک برای همهٔ کالکشن‌های فعال
@@ -1873,8 +1875,9 @@ getReadingTime(body);   // ≈ ۲۰۰ کلمه بر دقیقه، حداقل ۱
 
 | مسیر | زبان |
 | --- | --- |
-| `/rss.xml` | زبان پیش‌فرض (`DEFAULT_LOCALE`) |
-| `/rss/<locale>.xml` | هر زبان غیرپیش‌فرض (`/rss/fa.xml`, `/rss/de.xml`, …) |
+| `/rss.xml` | زبان پیش‌فرض (`DEFAULT_LOCALE`) برای وبلاگ |
+| `/rss/<locale>.xml` | هر زبان غیرپیش‌فرض برای وبلاگ (`/rss/fa.xml`, `/rss/de.xml`, …) |
+| `/rss/<type>.xml` و `/rss/<type>/<locale>.xml` | فید Atom برای هر کالکشن فعالِ دارای `feed: true` (غیراز `pages`/`blog`) |
 
 هر صفحه لینک `rel="alternate" type="application/rss+xml"` را به فید زبان
 خودش می‌دهد (`getRssFeedHref(locale)`)، پس خوانندهٔ فید فقط مقالات زبان
@@ -1966,6 +1969,7 @@ const card = await getSocialCard(entry.data.image);
 | `/sitemap.xml` | XML | همهٔ مسیرها + `xhtml:link` برای هر زبان + `x-default` + `lastmod` + `changefreq` |
 | `/rss.xml` | Atom | مقالات منتشرشدهٔ زبان پیش‌فرض با `category` |
 | `/rss/<locale>.xml` | Atom | مقالات منتشرشدهٔ همان زبان (غیرپیش‌فرض) |
+| `/rss/<type>.xml` و `/rss/<type>/<locale>.xml` | Atom | فید Atom کالکشن‌های فعال دارای `feed: true` به تفکیک زبان |
 | `/robots.txt` | متن | `User-agent: *` / `Allow: /` / `Disallow: /api/` / `Sitemap: <مطلق>` |
 | `/llms.txt` | متن | نقشهٔ ساختاریافتهٔ خلاصهٔ سایت، زبان‌ها، صفحات و مقالات برای مدل‌ها و خزنده‌های هوش مصنوعی |
 | `/og/[...slug].png` | PNG | کارت‌های OG برنددار هر مسیر در حالت `brand.socialCardMode === 'branded'` |
@@ -2017,7 +2021,7 @@ canonical و `hreflang` آن روی زبان پیش‌فرض (`/`) می‌مان
 ```bash
 npm run upstream:check # بررسی جداسازی لایهٔ هسته و client/
 npm run lint           # کامپایل پیام‌ها + astro check + tsc --noEmit
-npm test               # ۳۹ فایل تست (۴۳۵ تست Vitest در دو پروژهٔ unit و astro)
+npm test               # ۳۹ فایل تست (۴۴۵ تست Vitest در دو پروژهٔ unit و astro)
 npm run audit:i18n
 npm run doctor:handoff # گیت سخت‌گیرانهٔ پیش از تحویل به مشتری
 SITE_URL=https://example.com npm run build
@@ -2070,7 +2074,7 @@ npm run verify:cli     # تست سرتاسری گردش‌کارهای CLI
 | `src/libs/ui/icons.test.ts` | یکتایی و kebab-case بودن `SITE_ICONS` (۶۹ آیکون هسته)، `resolveIconName`، آیکون‌های جهت‌دار RTL و پوشش آیکون‌های ناوبری |
 | `src/libs/ui/blocks.test.ts` | ۶۷ بلوک آماده (۲۹ بلوک سکشن شامل ۷ هیرو + ۲۲ سکشن محتوا و ۳۸ پریمیتیو رابط کاربری در `src/components/ui/`)؛ خواص منطقی، نبود `<svg>` خام، کلیدهای Paraglide و توکن‌های معنایی |
 
-> **۳۹ فایل تست (۴۳۵ تست در پروژه‌های `unit` و `astro`).** در پروژهٔ `unit`، ماژول `astro:content` با
+> **۳۹ فایل تست (۴۴۵ تست در پروژه‌های `unit` و `astro`).** در پروژهٔ `unit`، ماژول `astro:content` با
 > `src/test/astro-content-mock.ts` جایگزین می‌شود و در پروژهٔ `astro` کامپوننت‌های واقعی با `AstroContainer` رندر می‌شوند.
 
 ### ممیزی i18n — ۶ بخش
@@ -2084,7 +2088,7 @@ npm run verify:cli     # تست سرتاسری گردش‌کارهای CLI
 | ۵. اسکنر متن هاردکد | هشدار دربارهٔ رشته‌های ترجمه‌نشده در قالب‌ها (هشدار، نه خطا) |
 | ۶. نگهبان RTL | نبود کلاس جهت‌دار فیزیکی (`ml-`, `pr-`, `text-left`, `left/right`) و بردارهای فیزیکی انیمیشن |
 
-خروجی واقعی روی وضعیت فعلی مخزن: ۲ زبان (`en`, `fa`)، ۶۵۸ کلید پایه در فرهنگ‌های هسته (۶۷۹ کلید پس از ادغام با `client/messages/`) با placeholder یکسان، بدون برخورد مسیر و صفر تخلف RTL.
+خروجی واقعی روی وضعیت فعلی مخزن: ۲ زبان (`en`, `fa`)، ۶۶۱ کلید پایه در فرهنگ‌های هسته (۶۸۱ کلید پس از ادغام با `client/messages/`) با placeholder یکسان، بدون برخورد مسیر و صفر تخلف RTL.
 
 ### تست دود — ۷ بخش روی `dist/`
 
@@ -2277,7 +2281,7 @@ dist/
 | `npm run check` | `astro check` |
 | `npm run check:quick` | کامپایل پیام‌ها + `tsc --noEmit` + `vitest run --no-isolate` |
 | `npm run lint` | کامپایل پیام‌ها + astro check + tsc |
-| `npm test` | تست‌های Vitest (۳۹ فایل، ۴۳۵ تست) |
+| `npm test` | تست‌های Vitest (۳۹ فایل، ۴۴۵ تست) |
 | `npm run build` | بیلد تولیدی + Pagefind |
 | `npm run preview` | پیش‌نمایش خروجی |
 | `npm run smoke` | تست دود روی `dist/` |

@@ -2391,6 +2391,96 @@ Hello
     expect(clearedRes.json.cmsShadowingPaths).toEqual([]);
     expect(JSON.parse(fs.readFileSync(path.join(tmpRoot, 'client', 'cms.json'), 'utf-8'))).toEqual({});
   }, 20000);
+
+  it('clears stale baseSpec site/business/logo/api overrides in buildWizardSpec() when fields are emptied', async () => {
+    const handler = createStudioHandler({ rootDir: tmpRoot });
+    const htmlRes = await invokeStudio(handler, { method: 'GET', url: '/', originalUrl: '/__studio/' });
+    expect(htmlRes.status).toBe(200);
+    const script = htmlRes.text!.match(/<script\b[^>]*>([\s\S]*?)<\/script>/)![1];
+    const wizFnMatch = script.match(/function buildWizardSpec\(\)[\s\S]*?\n    \}/);
+    expect(wizFnMatch).toBeTruthy();
+
+    const makeRun = new Function(
+      'wizardDraft',
+      `const STARTER_PAGES = [];
+       const state = { locales: { defaultLocale: 'en', locales: ['en', 'fa'] }, coreAndClientConfig: { ui: { homeSections: [] } } };
+       function deepClone(v) { return JSON.parse(JSON.stringify(v)); }
+       ${wizFnMatch![0]}
+       return buildWizardSpec();`
+    );
+
+    const spec = makeRun({
+      baseSpec: {
+        site: {
+          name: 'Demo',
+          localizedNames: { fa: 'دمو' },
+          robotsPolicy: 'staging-noindex',
+        },
+        business: { type: 'LocalBusiness', phone: '+98210000', address: 'Tehran' },
+        brand: {
+          preset: 'indigo',
+          logo: { light: 'src/assets/brand/logo.svg', dark: 'src/assets/brand/logo-dark.svg', showText: true },
+        },
+        api: {
+          provider: 'web3forms',
+          baseUrl: 'https://api.example.com',
+          accessKey: 'secret-key',
+          turnstileSiteKey: 'turnstile-key',
+          requirePrivacyConsent: true,
+        },
+      },
+      blueprint: '',
+      homeSectionsMode: 'shared',
+      site: {
+        name: 'Clean Brand',
+        shortName: 'Clean',
+        description: 'Desc',
+        contactEmail: 'hi@example.com',
+        author: 'Team',
+        robotsPolicy: '',
+        localizedNames: { fa: '' },
+      },
+      business: {
+        type: '',
+        legalName: '',
+        phone: '',
+        whatsapp: '',
+        telegram: '',
+        address: '',
+        mapEmbedUrl: '',
+        workingHours: '',
+        city: '',
+        country: '',
+      },
+      brand: {
+        preset: 'emerald',
+        primaryColor: '',
+        accentColor: '',
+        fontPreset: 'system',
+        rtlFontPreset: 'vazirmatn',
+        socialCardMode: 'branded',
+        defaultTheme: 'system',
+        logoLight: '',
+        logoDark: '',
+      },
+      api: {
+        provider: 'custom',
+        baseUrl: '',
+        accessKey: '',
+        turnstileSiteKey: '',
+        requirePrivacyConsent: false,
+      },
+      locales: { defaultLocale: 'en', solo: false, allowDraft: false },
+      selectedPages: new Set(),
+      homeSections: [],
+    });
+
+    expect(spec.site.localizedNames).toBeUndefined();
+    expect(spec.site.robotsPolicy).toBeUndefined();
+    expect(spec.business).toBeUndefined();
+    expect(spec.brand.logo).toBeUndefined();
+    expect(spec.api).toBeUndefined();
+  });
 });
 
 
