@@ -111,6 +111,15 @@ sections:
 
 ---
 
+## ۵.۱ فرم‌های استاتیک و اتصال به API خارجی
+
+خروجی سایت ۱۰۰٪ استاتیک (بدون سرور بک‌اند) است و تمام فرم‌های آماده (`ContactForm`، `NewsletterBanner`، `AuthFormCard` و فرم‌های خبرنامهٔ هیرو در `LandingHeroSplit` / `HeroInteractivePrompt`) داده‌ها را مستقیم از یک منبع تنظیمات واحد (`api` در `client/config.json` و متغیرهای `PUBLIC_*` در `.env`) می‌خوانند:
+- **تنظیمات متمرکز `api`**: از طریق بخش `api` در `client/config.json` (یا تب `Config & Branding -> analytics` و بخش `.env` در `/__studio/`) می‌توانید `provider` (`custom`، `web3forms`، `formspree`، `basin` یا `webhook`)، `baseUrl`، `accessKey`، `turnstileSiteKey`، `requirePrivacyConsent` و مسیرهای `endpoints` و `redirects` را تنظیم کنید.
+- **بازنویسی با `.env`**: متغیرهای `PUBLIC_API_PROVIDER`، `PUBLIC_API_BASE_URL`، `PUBLIC_CONTACT_API_URL`، `PUBLIC_NEWSLETTER_API_URL`، `PUBLIC_WEB3FORMS_KEY` و `PUBLIC_TURNSTILE_SITE_KEY` در هر محیط ساخت به‌صورت خودکار روی تنظیمات پایه اعمال می‌شوند (همچنین با `--api-provider` در `npm run client:bootstrap`).
+- **افزودن فرم‌های سفارشی جدید**: اگر در قالب اختصاصی مشتری فرم جدیدی (مثل فرم ثبت سفارش یا دریافت پیش‌فاکتور) نیاز دارید، کلید آن را در `api.endpoints.<key>` و `api.redirects.<key>` ثبت کنید و با تابع `submitExternalForm()` (در `src/libs/api/client.ts`) و پیکربندی سمت مرورگر `CLIENT_API_CONFIG` (`src/libs/config/client.ts`) مستقیماً به API خارجی متصل شوید.
+
+---
+
 ## ۶. چک‌لیست نهایی قبل از تحویل به مشتری
 
 پیش از بیلد و انتشار نهایی روی سرور یا Cloudflare Pages / Netlify:

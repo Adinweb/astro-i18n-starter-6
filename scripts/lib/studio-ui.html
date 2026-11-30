@@ -1030,6 +1030,13 @@
           logoLight: cfg.brand?.logo?.light || '',
           logoDark: cfg.brand?.logo?.dark || '',
         },
+        api: {
+          provider: cfg.api?.provider || 'custom',
+          baseUrl: cfg.api?.baseUrl || '',
+          accessKey: cfg.api?.accessKey || '',
+          turnstileSiteKey: cfg.api?.turnstileSiteKey || '',
+          requirePrivacyConsent: Boolean(cfg.api?.requirePrivacyConsent),
+        },
         locales: {
           defaultLocale: s.locales.defaultLocale,
           solo: s.locales.locales.length === 1,
@@ -1092,6 +1099,14 @@
         if (cloned.locale.defaultLocale) base.locales.defaultLocale = cloned.locale.defaultLocale;
         if (cloned.locale.solo !== undefined) base.locales.solo = Boolean(cloned.locale.solo);
         if (cloned.locale.allowDraft !== undefined) base.locales.allowDraft = Boolean(cloned.locale.allowDraft);
+      }
+
+      if (cloned.api) {
+        if (cloned.api.provider) base.api.provider = cloned.api.provider;
+        base.api.baseUrl = cloned.api.baseUrl || '';
+        base.api.accessKey = cloned.api.accessKey || '';
+        base.api.turnstileSiteKey = cloned.api.turnstileSiteKey || '';
+        base.api.requirePrivacyConsent = Boolean(cloned.api.requirePrivacyConsent);
       }
 
       const starterSet = new Set();
@@ -1255,6 +1270,26 @@
           ...(wizardDraft.brand.logoLight ? { light: wizardDraft.brand.logoLight } : {}),
           ...(wizardDraft.brand.logoDark ? { dark: wizardDraft.brand.logoDark } : {}),
           showText: true,
+        };
+      }
+
+      const wizApi = wizardDraft.api || {};
+      const hasWizApiOverrides = Boolean(
+        baseSpec.api ||
+          (wizApi.provider && wizApi.provider !== 'custom') ||
+          String(wizApi.baseUrl || '').trim() ||
+          String(wizApi.accessKey || '').trim() ||
+          String(wizApi.turnstileSiteKey || '').trim() ||
+          wizApi.requirePrivacyConsent
+      );
+      if (hasWizApiOverrides) {
+        spec.api = {
+          ...(baseSpec.api || {}),
+          provider: wizApi.provider || 'custom',
+          ...(String(wizApi.baseUrl || '').trim() ? { baseUrl: String(wizApi.baseUrl).trim() } : {}),
+          ...(String(wizApi.accessKey || '').trim() ? { accessKey: String(wizApi.accessKey).trim() } : {}),
+          ...(String(wizApi.turnstileSiteKey || '').trim() ? { turnstileSiteKey: String(wizApi.turnstileSiteKey).trim() } : {}),
+          ...(wizApi.requirePrivacyConsent ? { requirePrivacyConsent: true } : {}),
         };
       }
 
@@ -2498,6 +2533,22 @@
                 <div class="field"><label>City</label><input type="text" data-wiz="business.city" value="${esc(wizardDraft.business?.city || '')}" /></div>
                 <div class="field"><label>Country</label><input type="text" data-wiz="business.country" value="${esc(wizardDraft.business?.country || '')}" /></div>
                 <div class="field"><label>Working Hours</label><input type="text" class="mono" data-wiz="business.workingHours" value="${esc(wizardDraft.business?.workingHours || '')}" /></div>
+              </div>
+              <div class="divider"></div>
+              <div class="grid grid-3">
+                <div class="field"><label>${L('ارائه‌دهنده فرم (api.provider)', 'Form Provider (api.provider)')}</label>
+                  <select class="mono" data-wiz="api.provider">
+                    ${API_PROVIDERS.map((v) => `<option value="${v}" ${(wizardDraft.api?.provider || 'custom') === v ? 'selected' : ''}>${v}</option>`).join('')}
+                  </select>
+                </div>
+                <div class="field"><label>API Base / Webhook URL</label><input type="text" class="mono" placeholder="https://api.example.com" data-wiz="api.baseUrl" value="${esc(wizardDraft.api?.baseUrl || '')}" /></div>
+                <div class="field"><label>${L('رضایت حریم خصوصی', 'GDPR Consent')}</label>
+                  <label class="check-pill" style="margin-top:2px;"><input type="checkbox" data-wiz-bool="api.requirePrivacyConsent" ${wizardDraft.api?.requirePrivacyConsent ? 'checked' : ''} /><span>requirePrivacyConsent</span></label>
+                </div>
+              </div>
+              <div class="grid grid-2">
+                <div class="field"><label>api.accessKey (Web3Forms)</label><input type="text" class="mono" data-wiz="api.accessKey" value="${esc(wizardDraft.api?.accessKey || '')}" /></div>
+                <div class="field"><label>api.turnstileSiteKey</label><input type="text" class="mono" data-wiz="api.turnstileSiteKey" value="${esc(wizardDraft.api?.turnstileSiteKey || '')}" /></div>
               </div>
             </div>
           </div>

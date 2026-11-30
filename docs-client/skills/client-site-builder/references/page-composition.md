@@ -69,6 +69,9 @@ If a page or collection entry needs custom Astro markup beyond declarative `sect
 2. Register it in `CLIENT_PAGE_TEMPLATES` or `CLIENT_COLLECTION_TEMPLATES` inside `client/templates/index.ts`.
 3. Reference `template: "<MyTemplate>"` in the entry's MDX frontmatter.
 
+### Custom External Forms in Client Templates
+For bespoke client forms (e.g. quote, booking, onboarding), define `api.endpoints.<key>` & `api.redirects.<key>` in `client/config.json` and post directly using `submitExternalForm()` + `CLIENT_API_CONFIG` (browser-safe zero-Zod SSOT config) alongside `resolveConfiguredFormEndpoint()`, `resolvePostSubmitRedirect()`, and `dispatchFormConversion()` from `src/libs/api/client.ts`.
+
 ## 5. ChronoTrig Motion & Performance Rules in Custom Markup
 
 - Always add `data-trig-once="true"` on custom `[data-trig]` and `[data-trig-stagger]` elements.

@@ -23,7 +23,7 @@
 ## 2. Non-Negotiable Client Rules
 
 1. **Read `docs/BLOCKS-REFERENCE.md` First**: Check full props, nested item schemas, and YAML `sections:` snippets before opening `.astro` files.
-2. **Pure SSG (Zero Backend)**: Never add SSR routes or `src/pages/[lang]/...` files. Forms post to `api.provider` (`custom|web3forms|formspree|basin|webhook`) + Turnstile, or fall back to `site.contactEmail` `mailto:`.
+2. **Pure SSG (Zero Backend)**: Never add SSR routes or `src/pages/[lang]/...` files. Built-in forms (`ContactForm`, `NewsletterBanner`, `AuthFormCard`, Hero inline forms) and custom client forms (`submitExternalForm()` + `CLIENT_API_CONFIG`) use SSOT config (`api.provider` / `PUBLIC_API_PROVIDER`: `custom|web3forms|formspree|basin|webhook`, `api.endpoints.<key>`, `api.redirects.<key>`, `api.requirePrivacyConsent`, Turnstile) or fall back to `site.contactEmail` `mailto:`.
 3. **Prefix-less Default Locale & URL Helpers**: Default locale (`client/locales.json`) has no prefix (`/`, `/about/`); secondary locales are prefixed (`/fa/درباره-ما/`). Never hardcode `/en/` or `/fa/` — use `localizeHref()`, `getPageUrl()`, or `getContentTypeIndexHref()`.
 4. **RTL-Native Logical CSS**: Use logical Tailwind utilities only (`ms-`, `me-`, `ps-`, `pe-`, `start-*`, `end-*`, `text-start`, `text-end`, `border-s-*`, `rounded-s-*`) and mirror horizontal gradients (`bg-linear-to-r rtl:bg-linear-l`). Keep `<pre>`/`<code>` LTR.
 5. **Semantic OKLCH Tokens & UI Primitives**: Never hardcode hex colors inside components. Use `<Button>`, `<IconButton>`, and `<Icon>` (no raw `<svg>` or `<button><Icon>`).

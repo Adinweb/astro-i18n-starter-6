@@ -56,9 +56,9 @@ npm run site:init -- [--name="Acme Studio"] [--short-name="Acme"] [--desc="..."]
   ```bash
   npm run client:bootstrap -- [--reset] [--seed=all|clean|pages] [--client-docs] [--name="Acme Studio"] [--blueprint=corporate|agency|...] \
     [--business-type=LocalBusiness] [--phone="..."] [--city="..."] [--geo=<lat,lng>] \
-    [--logo=logo.svg] [--from-logo=logo.svg] [--site-url=https://acme.com] [--contact-url=...] [--turnstile-key=...] [--handoff] [--yes]
+    [--logo=logo.svg] [--from-logo=logo.svg] [--site-url=https://acme.com] [--api-provider=web3forms] [--api-url=...] [--contact-url=...] [--newsletter-url=...] [--turnstile-key=...] [--web3forms-key=...] [--handoff] [--yes]
   ```
-  Orchestrates workspace reset/seeding, optional `--client-docs` mode switch, `site:init` (passing through branding, blueprint, social, and `business`/`--geo` flags), `.env` updates (`SITE_URL`, `PUBLIC_API_BASE_URL`, `PUBLIC_CONTACT_API_URL`, `PUBLIC_NEWSLETTER_API_URL`, `PUBLIC_TURNSTILE_SITE_KEY`, `PUBLIC_WEB3FORMS_KEY`), logo-derived favicon/PWA icon generation, and `doctor` / `doctor --handoff` in one command.
+  Orchestrates workspace reset/seeding, optional `--client-docs` mode switch, `site:init` (passing through branding, blueprint, social, and `business`/`--geo` flags), `.env` updates (`SITE_URL`, `PUBLIC_API_PROVIDER`, `PUBLIC_API_BASE_URL`, `PUBLIC_CONTACT_API_URL`, `PUBLIC_NEWSLETTER_API_URL`, `PUBLIC_TURNSTILE_SITE_KEY`, `PUBLIC_WEB3FORMS_KEY`), logo-derived favicon/PWA icon generation, and `doctor` / `doctor --handoff` in one command.
 
 ### 2.1 Static Pages (`new:page`)
 ```bash

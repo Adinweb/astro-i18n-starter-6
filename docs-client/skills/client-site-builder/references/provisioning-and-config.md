@@ -22,7 +22,7 @@ Pass `--skip-assets` while iterating and `--json` for machine output.
 - `content`: `{ types: { ... } }`
 - `analytics`: `{ ga4Id, gtmId, plausibleDomain, plausibleSrc, umamiWebsiteId, umamiSrc, clarityId, requireConsent, consentMode, allowCookielessWithoutBanner }`
 - `cookies`: `{ enabled, consentVersion, storageKey, expirationDays }`
-- `api`: `{ provider: "custom"|"web3forms"|"formspree"|"basin"|"webhook", baseUrl, accessKey, turnstileSiteKey, timeoutMs, endpoints: { contact, newsletter }, redirects: { contact, newsletter }, topics }`
+- `api`: `{ provider: "custom"|"web3forms"|"formspree"|"basin"|"webhook", baseUrl, accessKey, turnstileSiteKey, timeoutMs, requirePrivacyConsent, endpoints: { contact, newsletter, ...customKey }, redirects: { contact, newsletter, ...customKey }, topics }`
 - `redirects`: `[{ from: "/old/*", to: "/new/:splat", status: 301 }]`
 - `pages`, `entries`, `messages`, `locale` (`{ defaultLocale, solo }`)
 
@@ -60,7 +60,8 @@ Declare simple links, multi-level dropdowns, and footer columns in `client/confi
 
 ## 4. Serverless Forms, Analytics & `.env`
 
-- Never build a backend server or SSR route. Set `SITE_URL`, `PUBLIC_WEB3FORMS_KEY`, `PUBLIC_TURNSTILE_SITE_KEY`, `PUBLIC_API_BASE_URL`, `PUBLIC_CONTACT_API_URL`, and `PUBLIC_NEWSLETTER_API_URL` in `.env` (see `.env.example`).
-- If no form endpoint is configured, `ContactForm` falls back gracefully to a `site.contactEmail` `mailto:` card.
+- Never build a backend server or SSR route. Set `SITE_URL`, `PUBLIC_API_PROVIDER`, `PUBLIC_WEB3FORMS_KEY`, `PUBLIC_TURNSTILE_SITE_KEY`, `PUBLIC_API_BASE_URL`, `PUBLIC_CONTACT_API_URL`, and `PUBLIC_NEWSLETTER_API_URL` in `.env` (see `.env.example`, or pass `--api-provider=...` to `client:bootstrap`).
+- All built-in forms (`ContactForm`, `NewsletterBanner`, `AuthFormCard`, Hero inline forms) read the unified `api` SSOT (`API_CONFIG` / `CLIENT_API_CONFIG`). For additional custom client forms (e.g. quote, booking), define `api.endpoints.<key>` & `api.redirects.<key>` in `client/config.json` and post via `submitExternalForm()` + `CLIENT_API_CONFIG` (`src/libs/api/client.ts` & `src/libs/config/client.ts`).
+- Enable `api.requirePrivacyConsent: true` when an explicit GDPR privacy checkbox is required before submission. If no form endpoint is configured, built-in contact/newsletter blocks fall back gracefully to `site.contactEmail` `mailto:`.
 - `AnalyticsScripts` is consent-gated by `CookieConsent` unless `analytics.requireConsent: false` or `analytics.allowCookielessWithoutBanner: true` (Plausible/Umami).
 - Set `STAGING_NOINDEX=true` in `.env` or `site.robotsPolicy: "staging-noindex"` on staging previews (`doctor:handoff` blocks shipping until removed).

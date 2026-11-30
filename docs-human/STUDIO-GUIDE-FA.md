@@ -59,13 +59,13 @@ Studio به دو روش قابل دسترسی است و هر دو روش دقی�
 ### الف) هویت پروژه، ریپازیتوری و متغیرهای `.env`
 - ویرایش **`package.json`**: نام پکیج (`name`)، نسخه (`version`)، لایسنس، نویسنده و توضیحات.
 - ویرایش **`metadata.json`**: نام و توضیحات اپلیکیشن.
-- ویرایش کلیدهای مجاز **`.env`**: مقادیری مانند `SITE_URL`، `STAGING_NOINDEX` (حالت پیش‌نمایش و مسدودسازی خزنده در `robots.txt` و `Seo.astro`)، `PUBLIC_API_BASE_URL`، `PUBLIC_CONTACT_API_URL`، `PUBLIC_NEWSLETTER_API_URL`، `PUBLIC_TURNSTILE_SITE_KEY` و `PUBLIC_WEB3FORMS_KEY`.
+- ویرایش کلیدهای مجاز **`.env`**: مقادیری مانند `SITE_URL`، `STAGING_NOINDEX` (حالت پیش‌نمایش و مسدودسازی خزنده در `robots.txt` و `Seo.astro`)، `PUBLIC_API_PROVIDER`، `PUBLIC_API_BASE_URL`، `PUBLIC_CONTACT_API_URL`، `PUBLIC_NEWSLETTER_API_URL`، `PUBLIC_TURNSTILE_SITE_KEY` و `PUBLIC_WEB3FORMS_KEY`.
 - با دکمهٔ **«ذخیره هویت پروژه و .env»** این سه فایل به‌روزرسانی می‌شوند.
 
 ### ب) ویزارد ۴ مرحله‌ای راه‌اندازی سریع سایت (`site:apply` / `npm run site:wizard`)
 در این بخش می‌توانید کل ساختار اولیهٔ سایت را در ۴ گام هدایت‌شده (یا از طریق ترمینال با `npm run site:wizard`) بسازید:
 1. **گام ۱ — انتخاب نمونه Spec آماده یا بلوپرینت (`scripts/schemas/examples/`):** انتخاب یکی از الگوهای کامل دوزبانه (`corporate`، `agency`، `medical`، `legal` برای دفتر حقوقی و مشاوره)، ایمپورت فایل `site-spec.json` دلخواه، یا شروع سفارشی با انتخاب بلوپرینت دامنه.
-2. **گام ۲ — هویت سایت، کسب‌وکار، زبان و برندینگ:** نام سایت، نام‌های محلی‌شده (`localizedNames`)، ایمیل تماس، نویسنده، سیاست ایندکس، مشخصات کسب‌وکار (`business`)، زبان پیش‌فرض/حالت تک‌زبانه (`solo`)، پالت رنگی، فونت لاتین/RTL و آپلود لوگوی روشن و تیره.
+2. **گام ۲ — هویت سایت، کسب‌وکار، زبان، برندینگ و API فرم‌ها:** نام سایت، نام‌های محلی‌شده (`localizedNames`)، ایمیل تماس، نویسنده، سیاست ایندکس، مشخصات کسب‌وکار (`business`)، زبان پیش‌فرض/حالت تک‌زبانه (`solo`)، پالت رنگی، فونت لاتین/RTL، آپلود لوگوی روشن و تیره و تنظیمات اختیاری API فرم‌ها (`provider`، `baseUrl`، `accessKey`، `turnstileSiteKey`، `requirePrivacyConsent`).
 3. **گام ۳ — صفحات استارتر و ترکیب‌بندی صفحه اصلی:** انتخاب صفحاتی مثل `about`، `features`، `pricing`، `contact`، `privacy` و `terms` به‌همراه انتخاب حالت چیدمان صفحه اصلی (حفظ چیدمان دوزبانهٔ الگو یا ویرایش سکشن‌های مشترک `ui.homeSections` با قابلیت Undo/Redo).
 4. **گام ۴ — بازبینی و اجرا:** بررسی خلاصهٔ تنظیمات، مشاهده/کپی/دانلود فایل `site-spec.json` نهایی، پیش‌نمایش تغییرات بدون نوشتن روی دیسک (**`Dry-Run`**) و ساخت نهایی یک‌جا (**`اعمال و ساخت سایت`**).
 
@@ -81,7 +81,7 @@ Studio به دو روش قابل دسترسی است و هر دو روش دقی�
 3. **رابط کاربری، نوبار و موشن (`ui`):** دکمهٔ CTA هدر (`ui.ctaPage`)، نمایش جستجو/سوییچر زبان/تغییر تم، تنظیمات چسبندگی نوبار (`ui.navbar`)، پارامترهای انیمیشن ChronoTrig/Lenis (`ui.motion`) و مدیریت سکشن‌های صفحه اصلی (`ui.homeSections`).
 4. **بنر اطلاع‌رسانی و تماس سریع (`banner`):** مدیریت `ui.topBanner` (ارتفاع `heightPx`، لینک خارجی `external`، زمان‌بندی، بنرهای چندگانه، متن به تفکیک زبان، مسیرهای مستثنا) و ویجت شناور `ui.quickContact` (تنظیم `enabled`، `mobileOnly` و انتخاب کانال‌های `phone` / `whatsapp` / `telegram`).
 5. **کسب‌وکار، سوشال و وبلاگ (`business`):** نوع Schema.org (`Organization`, `LocalBusiness`, ...)، آدرس و مختصات نقشه (`business.geo.lat` و `business.geo.lng` عددی معتبر)، شبکه‌های اجتماعی و تنظیمات وبلاگ (`postsPerPage`, `showReadingTime`, `showTableOfContents`, `showRelatedPosts`).
-6. **آنالیتیکس، کوکی و API فرم‌ها (`analytics`):** شناسهٔ GA4 / GTM / Clarity / Plausible / Umami، تنظیمات بنر کوکی (`cookies`) و انتخاب ارائه‌دهندهٔ فرم‌ها (`custom`, `web3forms`, `formspree`, `basin`, `webhook` به‌همراه `accessKey`، کلید Turnstile، `endpoints`، مسیرهای `api.redirects.{contact,newsletter}` و `api.topics`).
+6. **آنالیتیکس، کوکی و API فرم‌ها (`analytics`):** شناسهٔ GA4 / GTM / Clarity / Plausible / Umami، تنظیمات بنر کوکی (`cookies`) و انتخاب ارائه‌دهندهٔ فرم‌ها (`custom`, `web3forms`, `formspree`, `basin`, `webhook` به‌همراه `accessKey`، کلید Turnstile، `requirePrivacyConsent`، `endpoints`/`redirects` برای `contact`/`newsletter`، افزودن و مدیریت کلیدهای فرم سفارشی مثل `quote` یا `auth` در بخش `Custom Form Keys` و `api.topics`).
 7. **منوها، ناوبری و سرور (`nav`):** مدیریت منوهای درختی با آیدی یکتا، اتصال به جایگاه‌ها (`ui.navigation.slots`)، تنظیمات آکاردئونی `pages`/`footerColumns`، ریدایرکت‌ها (`redirects`) و تنظیمات هاست/پورت سرور.
 
 > **نکته:** در پایین این تب دکمه‌های **«نمایش/مخفی کردن Diff فعلی»**، **«خروجی / ورودی پکیج کلاینت»** (انتقال یک‌جای تنظیمات کلاینت بین پروژه‌ها)، **«بازنشانی `client/config.json`»** (`site:reset`)، **«لغو تغییرات»** (`Discard`) و **«ذخیره تغییرات در `client/config.json`»** قرار دارند. همچنین در سکشن‌ها (`ui.homeSections` و سکشن صفحات) علاوه بر فیلدهای متنی و `surface`/`spacing`، فیلدهای `columns`، انتخابگر تصویر از مدیر رسانه (`🖼`)، دکمه‌های `primaryCta`/`secondaryCta` و دکمه‌های **«بازگشت / جلو» (`↶ / ↷`)** برای Undo/Redo محلی تغییرات سکشن در همان فرم در دسترس هستند.
