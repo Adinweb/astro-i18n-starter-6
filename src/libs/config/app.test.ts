@@ -6,6 +6,7 @@ import {
   siteConfig,
   appConfig,
   appConfigSchema,
+  brandIconSchema,
   brandLogoSchema,
   themeModeSchema,
   navbarConfigSchema,
@@ -415,6 +416,21 @@ describe('src/libs/config/app.ts', () => {
       });
       expect(parsed.light).toBe('/logo-light.svg');
       expect(parsed.showText).toBe(false);
+    });
+
+    it('defaults omitted brandIconSchema purpose to "any" and validates file/size', () => {
+      const defaulted = brandIconSchema.parse({ file: 'icon-192.png', size: 192 });
+      expect(defaulted).toEqual({ file: 'icon-192.png', size: 192, purpose: 'any' });
+
+      const explicit = brandIconSchema.parse({
+        file: '/icon-maskable.png',
+        size: 512,
+        purpose: 'maskable',
+      });
+      expect(explicit.purpose).toBe('maskable');
+
+      expect(() => brandIconSchema.parse({ file: '', size: 192 })).toThrow();
+      expect(() => brandIconSchema.parse({ file: 'icon-192.png', size: 0 })).toThrow();
     });
   });
 

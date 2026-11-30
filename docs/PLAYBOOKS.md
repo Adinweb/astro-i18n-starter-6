@@ -43,7 +43,7 @@ This document holds the full directory layout and step-by-step verified playbook
 ├── src/
 │   ├── assets/hero/hero-0.jpg # Shared hero photograph fallback
 │   ├── components/            # Core chrome (`HomeHero`, `SiteTopBanner`, `QuickContactWidget`, `AnalyticsScripts`, `ThemeToggle`, `DevThemePreview`, `LanguageSwitcher`, `DrawerNavLink`, `PageHeader`, `PageHero`, `PageSection`, `SectionComposer`, `HeroCopy`, `BlogPostHeroContent`, `PostCard`, `CollectionBrowser`, `SearchModal`, `DrawerSearch`, `CookieConsent`, `ContactForm`, `Seo`, `TopLoadingBar`)
-│   │                          # + 29 section blocks (7 hero + 22 structural) & 4 interactive/motion showcases (`BentoGrid`, `LatestPostsCarousel`, `SwipeableTabs`, `TestimonialMarquee`) + `ui/` (35 guarded UI primitives + 3 form/image UI helpers — 38 files total)
+│   │                          # + 29 section blocks (7 hero + 22 structural) & 4 interactive/motion showcases (`BentoGrid`, `LatestPostsCarousel`, `SwipeableTabs`, `TestimonialMarquee`) + `ui/` (38 guarded UI primitives)
 │   ├── content/               # Symmetrical content collections:
 │   │   ├── pages/<group>/     # Static pages (<locale>.mdx per active locale + hero artwork; optional `sections: [{ block, props }]`)
 │   │   ├── blog/<group>/      # Blog posts with localized slugs (+ cover artwork)
@@ -126,7 +126,7 @@ npm run check:quick && npm run upstream:check && npm run doctor && npm run build
 ## Playbook 3: Composable Blocks, Blueprints & Declarative Composition
 
 1. **Inspect `docs/BLOCKS-API.md` First (`npm run blocks:catalog`)**:
-   Before reading source `.astro` files, check `docs/BLOCKS-API.md` (< 5 KB) for exact Props & defaults across all **7 heroes**, **22 structural sections + `SectionComposer`**, **4 interactive showcases**, core components, and **35 UI primitives**.
+   Before reading source `.astro` files, check `docs/BLOCKS-API.md` (< 5 KB) for exact Props & defaults across all **7 heroes**, **22 structural sections + `SectionComposer`**, **4 interactive showcases**, core components, and **38 UI primitives**.
 2. **Industry Blueprints (`corporate`, `agency`, `portfolio`, `medical`, `catalog`, `legal`)**:
    Every blueprint in `scripts/lib/blueprints.mjs` configures palette, font pairing, enabled built-ins (`blog`/`projects`), and **domain `content.types`**, automatically invoking `content:sync` without seeding dummy entries.
 3. **Declarative Page Composition via `SectionComposer.astro` (`sections` / `ui.homeSections`)**:
@@ -238,4 +238,4 @@ Always use `--from`, `--title:<locale>`, `--slug:<locale>`, `npm run new:page`, 
 * **Playbook E (Blog Pagination)**: Set `blog.postsPerPage` in `client/config.json`; use `getBlogPageHref` + `paginate()`.
 * **Playbook F (ChronoTrig & Lenis)**: See Playbook 7 & `references/scroll-and-motion.md`.
 * **Playbook G (Content Types)**: Declare `content.types.<key>` -> `npm run content:sync` -> `npm run i18n:sync-keys` -> `npm run content:new` -> `<CollectionBrowser collection="<key>" />`.
-* **Playbook H (64 Guarded Blocks + 4 Showcases)**: Consult `docs/BLOCKS-API.md` (`npm run blocks:catalog`) before building custom markup; compose declaratively via `SectionComposer` (`sections` / `ui.homeSections`).
+* **Playbook H (67 Guarded Blocks + 4 Showcases)**: Consult `docs/BLOCKS-API.md` (`npm run blocks:catalog`) before building custom markup; compose declaratively via `SectionComposer` (`sections` / `ui.homeSections`).

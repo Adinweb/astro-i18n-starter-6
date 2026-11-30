@@ -81,12 +81,15 @@ const PURE_UI_PRIMITIVES = [
   'BackdropLayer',
   'Button',
   'Card',
+  'FormFallbackCard',
+  'FormFeedbackBox',
   'HeroHeadline',
   'Icon',
   'IconBox',
   'IconButton',
   'Kbd',
   'PartnerStrip',
+  'ResponsiveImage',
   'SectionHeader',
 ] as const;
 
@@ -164,7 +167,14 @@ describe('PrebuiltUI-Adapted Reusable Corporate & Landing Blocks', () => {
     }
   });
 
-  it('all 35 UI primitives never emit hardcoded <h1> tags', () => {
+  it('all 38 UI primitives cover every file in src/components/ui/ and never emit hardcoded <h1> tags', () => {
+    const uiFilesOnDisk = fs
+      .readdirSync(path.join(rootDir, 'src/components/ui'))
+      .filter((f) => f.endsWith('.astro'))
+      .map((f) => f.replace(/\.astro$/, ''))
+      .sort();
+    expect([...UI_PRIMITIVES].sort()).toEqual(uiFilesOnDisk);
+
     for (const primitive of UI_PRIMITIVES) {
       const source = fs.readFileSync(
         path.join(rootDir, `src/components/ui/${primitive}.astro`),

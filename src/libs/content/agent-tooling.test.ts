@@ -887,6 +887,72 @@ describe('Nested YAML Frontmatter & Agent DX Automation Tools', () => {
       expect(badErrors.some((e) => e.includes('$.brand.primaryColor'))).toBe(true);
       expect(badErrors.some((e) => e.includes('$.ui.quickContact.channels[0]'))).toBe(true);
     });
+
+    it('normalizes brand.icons[].purpose to "any", rejects invalid brand icons, and supports clearCms for Layer 3 overrides', () => {
+      // 1. Validation catches invalid brand.appleTouchIcon & brand.icons
+      const invalidErrs = validateSiteSpec(
+        {
+          site: { name: 'Bad Icons Co' },
+          brand: {
+            appleTouchIcon: { file: '', size: -1 },
+            icons: [{ file: '', size: 0, purpose: 123 as never }],
+          },
+        },
+        { rootDir: tmpRoot }
+      );
+      expect(invalidErrs.some((e) => e.includes('brand.appleTouchIcon'))).toBe(true);
+      expect(invalidErrs.some((e) => e.includes('brand.icons[0].file'))).toBe(true);
+      expect(invalidErrs.some((e) => e.includes('brand.icons[0].size'))).toBe(true);
+      expect(invalidErrs.some((e) => e.includes('brand.icons[0].purpose'))).toBe(true);
+
+      // 2. Seed Layer 3 client/cms.json override to test shadowing detection & clearCms
+      fs.writeFileSync(
+        path.join(tmpRoot, 'client', 'cms.json'),
+        JSON.stringify({ site: { contactEmail: 'old-cms@example.com' }, business: { phone: '000' } }, null, 2),
+        'utf-8'
+      );
+
+      const iconSpec = {
+        site: { name: 'Icons Parity Co', contactEmail: 'new-dev@example.com' },
+        brand: {
+          preset: 'emerald',
+          appleTouchIcon: { file: 'custom-touch.png', size: 152 },
+          icons: [
+            { file: 'custom-192.png', size: 192 },
+            { file: 'custom-512.png', size: 512, purpose: 'maskable' },
+          ],
+        },
+      };
+      expect(validateSiteSpec(iconSpec, { rootDir: tmpRoot })).toEqual([]);
+
+      // Apply without clearCms preserves cms.json and reports cmsShadowingPaths
+      const keepCmsRes = applySiteSpec(iconSpec, { rootDir: tmpRoot, dryRun: false, skipAssets: true });
+      expect(keepCmsRes.ok).toBe(true);
+      expect(keepCmsRes.cmsCleared).toBe(false);
+      expect(keepCmsRes.cmsShadowingPaths).toEqual(['site.contactEmail', 'business.phone']);
+
+      const writtenCfg = JSON.parse(fs.readFileSync(path.join(tmpRoot, 'client', 'config.json'), 'utf-8'));
+      expect(writtenCfg.brand.appleTouchIcon).toEqual({ file: 'custom-touch.png', size: 152 });
+      expect(writtenCfg.brand.icons).toEqual([
+        { file: 'custom-192.png', size: 192, purpose: 'any' },
+        { file: 'custom-512.png', size: 512, purpose: 'maskable' },
+      ]);
+      expect(
+        JSON.parse(fs.readFileSync(path.join(tmpRoot, 'client', 'cms.json'), 'utf-8')).site.contactEmail
+      ).toBe('old-cms@example.com');
+
+      // Apply with clearCms resets client/cms.json to {}
+      const clearCmsRes = applySiteSpec(iconSpec, {
+        rootDir: tmpRoot,
+        dryRun: false,
+        skipAssets: true,
+        clearCms: true,
+      });
+      expect(clearCmsRes.ok).toBe(true);
+      expect(clearCmsRes.cmsCleared).toBe(true);
+      expect(clearCmsRes.cmsShadowingPaths).toEqual([]);
+      expect(JSON.parse(fs.readFileSync(path.join(tmpRoot, 'client', 'cms.json'), 'utf-8'))).toEqual({});
+    }, 25000);
   });
 });
 

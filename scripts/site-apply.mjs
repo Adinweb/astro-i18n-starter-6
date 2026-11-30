@@ -8,7 +8,7 @@
  * Paraglide compilation in one command.
  *
  * Usage:
- *   npm run site:apply -- --spec=client-spec.json [--dry-run] [--skip-assets] [--json]
+ *   npm run site:apply -- --spec=client-spec.json [--dry-run] [--skip-assets] [--clear-cms] [--json]
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,12 +16,13 @@ import { applySiteSpec } from './lib/site-apply.mjs';
 
 const args = process.argv.slice(2);
 if (args.includes('--help') || args.includes('-h')) {
-  console.log(`Usage: npm run site:apply -- --spec=<path.json> [--dry-run] [--skip-assets] [--json]
+  console.log(`Usage: npm run site:apply -- --spec=<path.json> [--dry-run] [--skip-assets] [--clear-cms] [--json]
 
 Options:
   --spec=<path>    Path to declarative client site specification JSON (or "-" for stdin)
   --dry-run        Validate spec and preview all planned changes without writing files
   --skip-assets    Skip regenerating brand icons and content cover placeholders
+  --clear-cms      Reset Layer 3 overrides (client/cms.json) back to {} so config values take effect
   --json           Emit machine-readable JSON summary
 `);
   process.exit(0);
@@ -32,6 +33,7 @@ const positionalSpec = args.find((arg) => !arg.startsWith('--'));
 const specPath = specArg ? specArg.slice('--spec='.length).trim() : positionalSpec;
 const dryRun = args.includes('--dry-run');
 const skipAssets = args.includes('--skip-assets');
+const clearCms = args.includes('--clear-cms');
 const wantsJson = args.includes('--json');
 
 if (!specPath) {
@@ -60,7 +62,7 @@ try {
 }
 
 try {
-  const result = applySiteSpec(spec, { rootDir, dryRun, skipAssets });
+  const result = applySiteSpec(spec, { rootDir, dryRun, skipAssets, clearCms });
   if (wantsJson) {
     console.log(JSON.stringify(result, null, 2));
   } else {
@@ -70,6 +72,15 @@ try {
     console.log(`   - Pages affected: ${result.pages.length}`);
     console.log(`   - Collection entries affected: ${result.entries.length}`);
     console.log(`   - Missing dictionary keys synced: ${result.i18nSync.totalAdded}`);
+    if (result.cmsCleared) {
+      console.log('   - Cleared Layer 3 client/cms.json overrides.');
+    } else if (Array.isArray(result.cmsShadowingPaths) && result.cmsShadowingPaths.length > 0) {
+      const preview = result.cmsShadowingPaths.slice(0, 6).join(', ');
+      const suffix = result.cmsShadowingPaths.length > 6 ? ` (+${result.cmsShadowingPaths.length - 6} more)` : '';
+      console.warn(
+        `⚠️  Warning: client/cms.json contains active Layer 3 override(s) (${preview}${suffix}) that shadow client/config.json. Pass --clear-cms to reset them.`
+      );
+    }
     if (!dryRun) {
       console.log('   Next: run `npm run check:quick && npm run audit:i18n && npm run build`.');
     }

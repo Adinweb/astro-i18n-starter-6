@@ -79,3 +79,22 @@ export function writeClientConfig(nextConfig, { rootDir = defaultRootDir, sparse
   fs.writeFileSync(filePath, `${json}${eol}`, 'utf-8');
   return payload;
 }
+
+/**
+ * Flattens active Layer 3 override keys in `client/cms.json` to dot-paths for warnings/UI.
+ */
+export function listCmsOverridePaths(obj, prefix = '') {
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return [];
+  const out = [];
+  for (const [k, v] of Object.entries(obj)) {
+    if (v === undefined) continue;
+    const nextPath = prefix ? `${prefix}.${k}` : k;
+    if (v && typeof v === 'object' && !Array.isArray(v)) {
+      out.push(...listCmsOverridePaths(v, nextPath));
+    } else if (!Array.isArray(v) || v.length > 0) {
+      out.push(nextPath);
+    }
+  }
+  return out;
+}
+

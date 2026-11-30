@@ -1029,6 +1029,10 @@
           type: cfg.business?.type || 'Organization',
           legalName: cfg.business?.legalName || '',
           phone: cfg.business?.phone || '',
+          whatsapp: cfg.business?.whatsapp || '',
+          telegram: cfg.business?.telegram || '',
+          address: cfg.business?.address || '',
+          mapEmbedUrl: cfg.business?.mapEmbedUrl || '',
           workingHours: cfg.business?.workingHours || '',
           city: cfg.business?.city || '',
           country: cfg.business?.country || '',
@@ -1059,6 +1063,7 @@
         selectedPages: new Set(),
         homeSections: deepClone(cfg.ui?.homeSections || []),
         skipAssets: false,
+        clearCms: false,
       };
     }
 
@@ -1085,7 +1090,7 @@
       }
 
       if (cloned.business) {
-        for (const k of ['type', 'legalName', 'phone', 'workingHours', 'city', 'country']) {
+        for (const k of ['type', 'legalName', 'phone', 'whatsapp', 'telegram', 'address', 'mapEmbedUrl', 'workingHours', 'city', 'country']) {
           if (cloned.business[k] !== undefined) base.business[k] = cloned.business[k];
         }
       } else if (bp?.businessType) {
@@ -1165,6 +1170,13 @@
       cfg.site.socialImage = cfg.site.socialImage || { path: 'src/assets/og-default.png', width: 1200, height: 630 };
       cfg.brand = cfg.brand || {};
       cfg.brand.logo = cfg.brand.logo || { light: '', dark: '', alt: '', showText: true };
+      cfg.brand.appleTouchIcon = cfg.brand.appleTouchIcon || { file: 'apple-touch-icon.png', size: 180 };
+      cfg.brand.icons = Array.isArray(cfg.brand.icons) && cfg.brand.icons.length > 0
+        ? cfg.brand.icons
+        : [
+            { file: 'icon-192.png', size: 192, purpose: 'any' },
+            { file: 'icon-512.png', size: 512, purpose: 'any' },
+          ];
       cfg.ui = cfg.ui || {};
       cfg.ui.navbar = cfg.ui.navbar || {};
       cfg.ui.motion = cfg.ui.motion || {};
@@ -1266,7 +1278,7 @@
       else delete spec.blueprint;
 
       const bizOut = { ...(baseSpec.business || {}) };
-      for (const k of ['type', 'legalName', 'phone', 'workingHours', 'city', 'country']) {
+      for (const k of ['type', 'legalName', 'phone', 'whatsapp', 'telegram', 'address', 'mapEmbedUrl', 'workingHours', 'city', 'country']) {
         const val = String(wizardDraft.business?.[k] ?? '').trim();
         if (val) bizOut[k] = val;
         else if (!wizardDraft.baseSpec) delete bizOut[k];
@@ -2059,6 +2071,14 @@
         setPath(configDraft, target.slice(4), assetPath);
         return;
       }
+      if (target.startsWith('cfgIcon:')) {
+        const [, idxStr, field] = target.split(':');
+        const idx = Number(idxStr);
+        if (Array.isArray(configDraft.brand?.icons) && configDraft.brand.icons[idx]) {
+          configDraft.brand.icons[idx][field] = assetPath;
+        }
+        return;
+      }
       if (target.startsWith('sec:')) {
         const [, scope, idxStr, prop] = target.split(':');
         const sec = resolveScopedSection(scope, idxStr, parentModal);
@@ -2555,6 +2575,14 @@
                 <div class="field"><label>Country</label><input type="text" data-wiz="business.country" value="${esc(wizardDraft.business?.country || '')}" /></div>
                 <div class="field"><label>Working Hours</label><input type="text" class="mono" data-wiz="business.workingHours" value="${esc(wizardDraft.business?.workingHours || '')}" /></div>
               </div>
+              <div class="grid grid-2">
+                <div class="field"><label>WhatsApp</label><input type="text" class="mono" placeholder="+98912..." data-wiz="business.whatsapp" value="${esc(wizardDraft.business?.whatsapp || '')}" /></div>
+                <div class="field"><label>Telegram</label><input type="text" class="mono" placeholder="@channel or https://t.me/..." data-wiz="business.telegram" value="${esc(wizardDraft.business?.telegram || '')}" /></div>
+              </div>
+              <div class="grid grid-2">
+                <div class="field"><label>Address</label><input type="text" data-wiz="business.address" value="${esc(wizardDraft.business?.address || '')}" /></div>
+                <div class="field"><label>Map Embed URL (https://...)</label><input type="url" class="mono" placeholder="https://www.openstreetmap.org/export/embed.html?..." data-wiz="business.mapEmbedUrl" value="${esc(wizardDraft.business?.mapEmbedUrl || '')}" /></div>
+              </div>
               <div class="divider"></div>
               <div class="grid grid-3">
                 <div class="field"><label>${L('ارائه‌دهنده فرم (api.provider)', 'Form Provider (api.provider)')}</label>
@@ -2621,7 +2649,21 @@
       } else {
         const pageSummary = activeSpec.pages ? Object.keys(activeSpec.pages).join(', ') : L('بدون صفحه جدید', 'None');
         const entrySummary = activeSpec.entries ? Object.keys(activeSpec.entries).join(', ') : L('ندارد', 'None');
+        const cmsActivePaths = listCmsOverridePaths();
         stepBody = `
+          ${cmsActivePaths.length > 0 ? `
+            <div class="cms-shadow-banner between" style="margin-bottom:12px;">
+              <div>
+                <strong>${L('هشدار همپوشانی لایه ۳ (client/cms.json):', 'Layer 3 Shadowing Warning (client/cms.json):')}</strong>
+                <span>${L(`${cmsActivePaths.length} فیلد در client/cms.json مقدار فعالی دارند که روی client/config.json اولویت پیدا می‌کنند:`, `${cmsActivePaths.length} active override(s) in client/cms.json will shadow client/config.json:`)}</span>
+                <span class="mono" style="font-size:11.5px;">${esc(cmsActivePaths.slice(0, 6).join(', '))}${cmsActivePaths.length > 6 ? ' ...' : ''}</span>
+              </div>
+              <label class="check-pill" style="background:var(--surface);">
+                <input type="checkbox" data-wiz-bool="clearCms" ${wizardDraft.clearCms ? 'checked' : ''} />
+                <span>${L('پاک‌سازی client/cms.json (--clear-cms)', 'Clear CMS overrides (--clear-cms)')}</span>
+              </label>
+            </div>
+          ` : ''}
           <div class="grid grid-4" style="margin-bottom:12px;">
             <div class="sec-item"><div class="muted">${L('الگوی Spec', 'Spec Template')}</div><strong class="mono">${esc(wizardDraft.selectedSpecId || 'custom')}</strong></div>
             <div class="sec-item"><div class="muted">${L('بلوپرینت و پالت', 'Blueprint & Palette')}</div><strong class="mono">${esc((wizardDraft.blueprint || 'none') + ' · ' + wizardDraft.brand.preset)}</strong></div>
@@ -2993,6 +3035,40 @@
               <div class="field"><label>logo.height (px)</label><input type="number" class="mono" data-cfg-num-opt="brand.logo.height" value="${esc(cfg.brand.logo?.height ?? '')}" /></div>
               <div class="field"><label>logo.showText</label><label class="check-pill"><input type="checkbox" data-cfg-bool="brand.logo.showText" ${cfg.brand.logo?.showText !== false ? 'checked' : ''} /><span>Show brand text</span></label></div>
             </div>
+            <div class="divider"></div>
+            <h4 style="margin:0 0 8px; font-size:13.5px;">brand.appleTouchIcon & brand.icons (PWA / Manifest)</h4>
+            <div class="grid grid-2">
+              <div class="field"><label>appleTouchIcon.file</label>
+                <div class="row" style="flex-wrap:nowrap;">
+                  <input type="text" class="mono" data-cfg="brand.appleTouchIcon.file" value="${esc(cfg.brand.appleTouchIcon?.file || 'apple-touch-icon.png')}" />
+                  <button type="button" class="btn btn-sm" title="${L('انتخاب از مدیر رسانه', 'Pick from Media Manager')}" data-pick-asset="cfg:brand.appleTouchIcon.file">🖼</button>
+                </div>
+              </div>
+              <div class="field"><label>appleTouchIcon.size (px)</label><input type="number" min="1" class="mono" data-cfg-num="brand.appleTouchIcon.size" value="${esc(cfg.brand.appleTouchIcon?.size ?? 180)}" /></div>
+            </div>
+            <div class="between" style="margin:8px 0;">
+              <strong style="font-size:12.5px;">brand.icons (${(cfg.brand.icons || []).length})</strong>
+              <button type="button" class="btn btn-sm btn-primary" data-action="cfg-add-icon">+ ${L('افزودن آیکون', 'Add Icon')}</button>
+            </div>
+            ${(cfg.brand.icons || []).map((ic, ii) => `
+              <div class="sec-item">
+                <div class="grid grid-4" style="align-items:end;">
+                  <div class="field" style="margin-bottom:0;"><label>file *</label>
+                    <div class="row" style="flex-wrap:nowrap;">
+                      <input type="text" class="mono" data-cfg-brand-icon="${ii}:file" value="${esc(ic.file || '')}" />
+                      <button type="button" class="btn btn-sm" title="${L('انتخاب از مدیر رسانه', 'Pick from Media Manager')}" data-pick-asset="cfgIcon:${ii}:file">🖼</button>
+                    </div>
+                  </div>
+                  <div class="field" style="margin-bottom:0;"><label>size (px) *</label><input type="number" min="1" class="mono" data-cfg-brand-icon-num="${ii}:size" value="${esc(ic.size ?? 192)}" /></div>
+                  <div class="field" style="margin-bottom:0;"><label>purpose</label>
+                    <input type="text" class="mono" placeholder="any" data-cfg-brand-icon="${ii}:purpose" value="${esc(ic.purpose || 'any')}" />
+                  </div>
+                  <div class="row" style="justify-content:flex-end;">
+                    <button type="button" class="btn btn-sm btn-danger" data-cfg-del-icon="${ii}" ${(cfg.brand.icons || []).length <= 1 ? 'disabled' : ''}>✕</button>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
           </div>
         `;
       } else if (configSubTab === 'ui') {
@@ -5288,6 +5364,14 @@
           const colInp = document.querySelector(`[data-cfg-color="${el.dataset.cfg}"]`);
           if (colInp && /^#[0-9a-fA-F]{6}$/.test(el.value)) colInp.value = el.value;
         }
+      } else if (el.dataset.cfgBrandIcon) {
+        const [idxStr, field] = el.dataset.cfgBrandIcon.split(':');
+        const ic = configDraft.brand?.icons?.[Number(idxStr)];
+        if (ic) ic[field] = el.value;
+      } else if (el.dataset.cfgBrandIconNum) {
+        const [idxStr, field] = el.dataset.cfgBrandIconNum.split(':');
+        const ic = configDraft.brand?.icons?.[Number(idxStr)];
+        if (ic) ic[field] = el.value === '' ? '' : Number(el.value);
       } else if (el.dataset.menuCopyMode !== undefined) {
         navCopyDisplayMode = el.value || 'inherit';
         if (isChange) render();
@@ -6091,6 +6175,15 @@
         render();
         return;
       }
+      if (btn.dataset.cfgDelIcon !== undefined) {
+        if ((configDraft.brand?.icons || []).length <= 1) {
+          showToast(L('حداقل یک آیکون مانیفست الزامی است', 'At least one manifest icon is required'));
+          return;
+        }
+        configDraft.brand.icons.splice(Number(btn.dataset.cfgDelIcon), 1);
+        render();
+        return;
+      }
       if (btn.dataset.cfgDelTopic !== undefined) {
         configDraft.api.topics.splice(Number(btn.dataset.cfgDelTopic), 1);
         render();
@@ -6646,6 +6739,7 @@
               spec: buildWizardSpec(),
               dryRun,
               skipAssets: Boolean(wizardDraft.skipAssets),
+              clearCms: Boolean(wizardDraft.clearCms),
             });
             logConsole('site:apply' + (dryRun ? ' --dry-run' : ''), JSON.stringify(res, null, 2), true);
             showToast(dryRun ? 'Dry-run OK' : 'Site configured ✓');
@@ -6655,6 +6749,10 @@
             logConsole('site:apply', err.message, false);
           }
         });
+      } else if (act === 'cfg-add-icon') {
+        configDraft.brand.icons = configDraft.brand.icons || [];
+        configDraft.brand.icons.push({ file: 'icon-192.png', size: 192, purpose: 'any' });
+        render();
       } else if (act === 'cfg-add-author') {
         const id = document.getElementById('new-author-id')?.value.trim();
         if (!id || !/^[a-zA-Z0-9_-]+$/.test(id)) return showToast(L('کلید نویسنده باید حروف انگلیسی، عدد، - یا _ باشد', 'Author key must use letters, digits, - or _'));

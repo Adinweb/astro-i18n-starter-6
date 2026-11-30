@@ -15,7 +15,13 @@ import path from 'node:path';
 import readline from 'node:readline';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { readCoreAndClientConfig, writeClientConfig } from './lib/config.mjs';
+import {
+  cmsConfigPathFor,
+  listCmsOverridePaths,
+  readCmsConfig,
+  readCoreAndClientConfig,
+  writeClientConfig,
+} from './lib/config.mjs';
 import { applyBlueprintToConfig, VALID_BLUEPRINTS } from './lib/blueprints.mjs';
 import { compileMessages } from './lib/compile-messages.mjs';
 import { syncCollections } from './content-sync.mjs';
@@ -90,6 +96,7 @@ Languages & Content Modules:
 
 Social & Execution:
   --github=<url>  --twitter=<url>  --linkedin=<url>  --instagram=<url>  --telegram=<url>
+  --clear-cms                    Reset Layer 3 overrides (client/cms.json) back to {}
   --skip-assets                  Skip regenerating brand PNG icons & og-default.png
   --yes / -y                     Apply flags/defaults without interactive prompts
 `);
@@ -106,6 +113,7 @@ function parseBool(value, flagName) {
 const opts = {
   yes: args.includes('--yes') || args.includes('-y') || args.includes('--force'),
   skipAssets: args.includes('--skip-assets'),
+  clearCms: args.includes('--clear-cms'),
   allowDraft: args.includes('--allow-draft'),
   keepContent: !(args.includes('--delete-content') || args.includes('--with-content')),
   keepDemoBanner: args.includes('--keep-demo-banner'),
@@ -566,6 +574,22 @@ config.business = nextBusiness;
 
 writeClientConfig(config, { rootDir, sparse: true });
 console.log('✅ Updated client/config.json.');
+
+const cmsShadowPaths = listCmsOverridePaths(readCmsConfig(rootDir));
+if (opts.clearCms) {
+  const cmsPath = cmsConfigPathFor(rootDir);
+  fs.mkdirSync(path.dirname(cmsPath), { recursive: true });
+  fs.writeFileSync(cmsPath, '{}\n', 'utf-8');
+  if (cmsShadowPaths.length > 0) {
+    console.log('✅ Cleared Layer 3 client/cms.json overrides.');
+  }
+} else if (cmsShadowPaths.length > 0) {
+  const preview = cmsShadowPaths.slice(0, 6).join(', ');
+  const suffix = cmsShadowPaths.length > 6 ? ` (+${cmsShadowPaths.length - 6} more)` : '';
+  console.warn(
+    `⚠️  Warning: client/cms.json contains active Layer 3 override(s) (${preview}${suffix}) that shadow client/config.json. Pass --clear-cms to reset them.`
+  );
+}
 
 if (opts.blueprint !== undefined) {
   const syncResult = syncCollections(rootDir);

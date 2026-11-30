@@ -129,6 +129,7 @@ export function createStudioHandler({ rootDir = defaultRootDir, previewUrl = '' 
         const spec = body.spec && typeof body.spec === 'object' ? body.spec : body;
         const dryRun = Boolean(body.dryRun);
         const skipAssets = body.skipAssets !== undefined ? Boolean(body.skipAssets) : false;
+        const clearCms = Boolean(body.clearCms);
 
         const errors = validateSiteSpec(spec, { rootDir });
         if (errors.length > 0) {
@@ -137,7 +138,7 @@ export function createStudioHandler({ rootDir = defaultRootDir, previewUrl = '' 
         }
 
         const result = await withWriteLock(() =>
-          applySiteSpec(spec, { rootDir, dryRun, skipAssets })
+          applySiteSpec(spec, { rootDir, dryRun, skipAssets, clearCms })
         );
         sendJson(res, 200, result);
         return;

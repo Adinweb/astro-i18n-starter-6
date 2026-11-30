@@ -2302,7 +2302,97 @@ Hello
     expect(saveAssetsCfg.json.clientOverrides.site.socialImage.path).toBe('src/assets/hero/hero-0.jpg');
     expect(saveAssetsCfg.json.clientOverrides.brand.logo.light).toBe('src/assets/brand/logo.svg');
   });
+
+  it('supports clearCms in /api/site-apply, brand.appleTouchIcon/icons validation in /api/config-save, and renders Wizard business & Brand icon controls', async () => {
+    const handler = createStudioHandler({ rootDir: tmpRoot });
+
+    // 1. UI exposes Wizard Step 2 extra business fields, Step 4 clearCms, and Brand PWA icon inputs, with valid JS syntax
+    const htmlRes = await invokeStudio(handler, { method: 'GET', url: '/', originalUrl: '/__studio/' });
+    expect(htmlRes.status).toBe(200);
+    const script = htmlRes.text!.match(/<script\b[^>]*>([\s\S]*?)<\/script>/)![1];
+    expect(() => new Function(script)).not.toThrow();
+    expect(script).toContain('business.whatsapp');
+    expect(script).toContain('business.telegram');
+    expect(script).toContain('business.address');
+    expect(script).toContain('business.mapEmbedUrl');
+    expect(script).toContain('brand.appleTouchIcon.file');
+    expect(script).toContain('cfg-add-icon');
+    expect(script).toContain('data-wiz-bool="clearCms"');
+    expect(script).toContain('clearCms: Boolean(wizardDraft.clearCms)');
+
+    // 2. /api/config-save validates brand.appleTouchIcon and brand.icons[] and defaults purpose to 'any'
+    const badBrandCfg = await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/config-save',
+      body: {
+        patch: {
+          brand: {
+            appleTouchIcon: { file: '', size: 180 },
+            icons: [],
+          },
+        },
+      },
+    });
+    expect(badBrandCfg.status).toBe(400);
+
+    const goodBrandCfg = await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/config-save',
+      body: {
+        patch: {
+          brand: {
+            appleTouchIcon: { file: 'custom-touch.png', size: '152' },
+            icons: [
+              { file: 'custom-192.png', size: '192', purpose: '' },
+              { file: 'custom-512.png', size: 512, purpose: 'maskable' },
+            ],
+          },
+        },
+      },
+    });
+    expect(goodBrandCfg.status).toBe(200);
+    expect(goodBrandCfg.json.clientOverrides.brand.appleTouchIcon).toEqual({
+      file: 'custom-touch.png',
+      size: 152,
+    });
+    expect(goodBrandCfg.json.clientOverrides.brand.icons).toEqual([
+      { file: 'custom-192.png', size: 192, purpose: 'any' },
+      { file: 'custom-512.png', size: 512, purpose: 'maskable' },
+    ]);
+
+    // 3. /api/site-apply reports cmsShadowingPaths and honors clearCms: true
+    await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/cms-save',
+      body: { cms: { site: { contactEmail: 'cms@example.com' } } },
+    });
+
+    const spec = {
+      site: { name: 'Clear CMS Studio Co', contactEmail: 'dev@example.com' },
+      brand: { preset: 'indigo' },
+    };
+
+    const keptRes = await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/site-apply',
+      body: { spec, dryRun: false, skipAssets: true, clearCms: false },
+    });
+    expect(keptRes.status).toBe(200);
+    expect(keptRes.json.cmsCleared).toBe(false);
+    expect(keptRes.json.cmsShadowingPaths).toEqual(['site.contactEmail']);
+
+    const clearedRes = await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/site-apply',
+      body: { spec, dryRun: false, skipAssets: true, clearCms: true },
+    });
+    expect(clearedRes.status).toBe(200);
+    expect(clearedRes.json.cmsCleared).toBe(true);
+    expect(clearedRes.json.cmsShadowingPaths).toEqual([]);
+    expect(JSON.parse(fs.readFileSync(path.join(tmpRoot, 'client', 'cms.json'), 'utf-8'))).toEqual({});
+  }, 20000);
 });
+
 
 
 

@@ -20,7 +20,15 @@ import { fileURLToPath } from 'node:url';
 import { applyBlueprintToConfig, VALID_BLUEPRINTS } from './blueprints.mjs';
 import { ALL_SECTION_BLOCK_NAMES } from './blocks-catalog.mjs';
 import { compileMessages } from './compile-messages.mjs';
-import { deepMergeConfig, readCoreAndClientConfig, writeClientConfig } from './config.mjs';
+import {
+  cmsConfigPathFor,
+  deepMergeConfig,
+  listCmsOverridePaths,
+  readCmsConfig,
+  readCoreAndClientConfig,
+  writeClientConfig,
+} from './config.mjs';
+export { listCmsOverridePaths };
 import { contentStub, postStub } from './content-stub.mjs';
 import { getKnownTypes } from './content-types.mjs';
 import { parseFrontmatter, stringifyFrontmatter } from './frontmatter.mjs';
@@ -211,6 +219,46 @@ export function validateSiteSpec(spec, { rootDir = defaultRootDir } = {}) {
               }
             }
           }
+        }
+      }
+      if (b.appleTouchIcon !== undefined) {
+        if (typeof b.appleTouchIcon === 'string') {
+          if (!b.appleTouchIcon.trim()) {
+            errors.push('spec.brand.appleTouchIcon cannot be empty.');
+          }
+        } else if (isPlainObject(b.appleTouchIcon)) {
+          if (!String(b.appleTouchIcon.file ?? '').trim()) {
+            errors.push('spec.brand.appleTouchIcon.file cannot be empty.');
+          }
+          if (
+            b.appleTouchIcon.size !== undefined &&
+            (!Number.isInteger(b.appleTouchIcon.size) || b.appleTouchIcon.size <= 0)
+          ) {
+            errors.push('spec.brand.appleTouchIcon.size must be a positive integer.');
+          }
+        } else {
+          errors.push('spec.brand.appleTouchIcon must be a string path or an object { file, size }.');
+        }
+      }
+      if (b.icons !== undefined) {
+        if (!Array.isArray(b.icons) || b.icons.length === 0) {
+          errors.push('spec.brand.icons must be a non-empty array.');
+        } else {
+          b.icons.forEach((icon, idx) => {
+            if (!isPlainObject(icon)) {
+              errors.push(`spec.brand.icons[${idx}] must be an object.`);
+              return;
+            }
+            if (!String(icon.file ?? '').trim()) {
+              errors.push(`spec.brand.icons[${idx}].file cannot be empty.`);
+            }
+            if (!Number.isInteger(icon.size) || icon.size <= 0) {
+              errors.push(`spec.brand.icons[${idx}].size must be a positive integer.`);
+            }
+            if (icon.purpose !== undefined && (typeof icon.purpose !== 'string' || !icon.purpose.trim())) {
+              errors.push(`spec.brand.icons[${idx}].purpose must be a non-empty string when specified.`);
+            }
+          });
         }
       }
     }
@@ -798,14 +846,24 @@ function buildConfigFromSpec(spec, rootDir, { dryRun = false } = {}) {
   }
 
   if (spec.brand) {
-    const { logo, appleTouchIcon, icon192: _ignored192, icon512: _ignored512, ...brandRest } = spec.brand;
+    const { logo, appleTouchIcon, icons, icon192: _ignored192, icon512: _ignored512, ...brandRest } = spec.brand;
     if (typeof appleTouchIcon === 'string' && appleTouchIcon.trim()) {
       brandRest.appleTouchIcon = {
         size: config.brand?.appleTouchIcon?.size ?? 180,
         file: appleTouchIcon.trim(),
       };
     } else if (isPlainObject(appleTouchIcon)) {
-      brandRest.appleTouchIcon = appleTouchIcon;
+      brandRest.appleTouchIcon = {
+        size: appleTouchIcon.size ?? config.brand?.appleTouchIcon?.size ?? 180,
+        file: String(appleTouchIcon.file).trim(),
+      };
+    }
+    if (Array.isArray(icons)) {
+      brandRest.icons = icons.map((ic) => ({
+        file: String(ic.file).trim(),
+        size: ic.size,
+        purpose: typeof ic.purpose === 'string' && ic.purpose.trim() ? ic.purpose.trim() : 'any',
+      }));
     }
     const presetChanged = brandRest.preset !== undefined && brandRest.preset !== config.brand?.preset;
     config.brand = deepMergeConfig(config.brand ?? {}, brandRest);
@@ -1014,7 +1072,7 @@ function resolveImageForGroup(rawImage, rootDir, groupDir, collection, group, dr
 
 export function applySiteSpec(
   spec,
-  { rootDir = defaultRootDir, dryRun = false, skipAssets = false } = {}
+  { rootDir = defaultRootDir, dryRun = false, skipAssets = false, clearCms = false } = {}
 ) {
   const validationErrors = validateSiteSpec(spec, { rootDir });
   if (validationErrors.length > 0) {
@@ -1028,6 +1086,23 @@ export function applySiteSpec(
   const activeLocalesAfterSwitch = targetSolo ? [targetDefaultLocale] : localeConfig.locales;
 
   const { config, copiedBrandFiles } = buildConfigFromSpec(spec, rootDir, { dryRun });
+
+  const existingCms = readCmsConfig(rootDir);
+  const activeCmsPaths = listCmsOverridePaths(existingCms);
+  let cmsCleared = false;
+  let cmsShadowingPaths = activeCmsPaths;
+
+  if (clearCms) {
+    if (activeCmsPaths.length > 0) {
+      cmsCleared = !dryRun;
+      cmsShadowingPaths = [];
+    }
+    if (!dryRun) {
+      const cmsPath = cmsConfigPathFor(rootDir);
+      fs.mkdirSync(path.dirname(cmsPath), { recursive: true });
+      fs.writeFileSync(cmsPath, '{}\n', 'utf-8');
+    }
+  }
 
   const plannedPages = [];
   const plannedEntries = [];
@@ -1414,6 +1489,8 @@ export function applySiteSpec(
     blueprint: spec.blueprint ?? null,
     configKeysUpdated: Object.keys(configChanges),
     copiedBrandFiles,
+    cmsCleared,
+    cmsShadowingPaths,
     collectionSync,
     locale: localeResult,
     messagesUpdated: plannedMessages,

@@ -88,10 +88,10 @@ const optionalHttpUrlSchema = z
   .trim()
   .refine((val) => val === '' || isValidHttpUrl(val), 'Use a valid http:// or https:// URL.');
 
-const brandIconSchema = z.object({
+export const brandIconSchema = z.object({
   file: z.string().min(1),
   size: z.number().int().positive(),
-  purpose: z.string().min(1),
+  purpose: z.string().min(1).default('any'),
 });
 
 export const brandLogoSchema = z.object({

@@ -286,6 +286,41 @@ export function validateConfigObject(cfg, rootDir) {
           }
         }
       }
+      if (cfg.brand.appleTouchIcon !== undefined) {
+        if (!isPlainObject(cfg.brand.appleTouchIcon)) {
+          errors.push('brand.appleTouchIcon must be an object.');
+        } else {
+          if (!String(cfg.brand.appleTouchIcon.file ?? '').trim()) {
+            errors.push('brand.appleTouchIcon.file cannot be empty.');
+          }
+          const size = Number(cfg.brand.appleTouchIcon.size);
+          if (!Number.isInteger(size) || size <= 0) {
+            errors.push('brand.appleTouchIcon.size must be a positive integer.');
+          }
+        }
+      }
+      if (cfg.brand.icons !== undefined) {
+        if (!Array.isArray(cfg.brand.icons) || cfg.brand.icons.length === 0) {
+          errors.push('brand.icons must be a non-empty array of icon objects.');
+        } else {
+          cfg.brand.icons.forEach((icon, idx) => {
+            if (!isPlainObject(icon)) {
+              errors.push(`brand.icons[${idx}] must be an object.`);
+              return;
+            }
+            if (!String(icon.file ?? '').trim()) {
+              errors.push(`brand.icons[${idx}].file cannot be empty.`);
+            }
+            const size = Number(icon.size);
+            if (!Number.isInteger(size) || size <= 0) {
+              errors.push(`brand.icons[${idx}].size must be a positive integer.`);
+            }
+            if (icon.purpose !== undefined && typeof icon.purpose !== 'string') {
+              errors.push(`brand.icons[${idx}].purpose must be a string.`);
+            }
+          });
+        }
+      }
     }
   }
 
@@ -783,6 +818,28 @@ export function cleanConfigBeforeWrite(cfg) {
       if (!next.brand.logo.light && !next.brand.logo.dark && !next.brand.logo.alt && next.brand.logo.showText !== false) {
         delete next.brand.logo;
       }
+    }
+    if (isPlainObject(next.brand.appleTouchIcon)) {
+      if (typeof next.brand.appleTouchIcon.file === 'string') {
+        next.brand.appleTouchIcon.file = next.brand.appleTouchIcon.file.trim();
+      }
+      if (next.brand.appleTouchIcon.size !== undefined && next.brand.appleTouchIcon.size !== '') {
+        next.brand.appleTouchIcon.size = Number(next.brand.appleTouchIcon.size);
+      }
+    }
+    if (Array.isArray(next.brand.icons)) {
+      next.brand.icons = next.brand.icons
+        .filter((ic) => isPlainObject(ic))
+        .map((ic) => {
+          const file = typeof ic.file === 'string' ? ic.file.trim() : ic.file;
+          const size = ic.size !== undefined && ic.size !== '' ? Number(ic.size) : ic.size;
+          const rawPurpose = typeof ic.purpose === 'string' ? ic.purpose.trim() : '';
+          return {
+            file,
+            size,
+            purpose: rawPurpose || 'any',
+          };
+        });
     }
   }
 

@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { readCoreConfig, readClientConfig, readCmsConfig, readMergedConfig } from './lib/config.mjs';
 import { getKnownTypes, rootDir } from './lib/content-types.mjs';
+import { getDocsMode } from './lib/docs-mode.mjs';
 import { readLocaleConfig } from './lib/locales.mjs';
 import {
   extractMessagePlaceholders,
@@ -257,11 +258,25 @@ if (!fs.existsSync(path.join(rootDir, '.gitattributes'))) {
   pass('.gitignore and .gitattributes upstream-sync guards are present.');
 }
 
-// 7. Starter kit presence
+// 7. Starter kit & docs-human deduplication
 if (!fs.existsSync(path.join(rootDir, 'starter-kit'))) {
   warn('starter-kit/ directory is absent (optional demo package removed).');
 } else {
   pass('starter-kit/ demo package is present and decoupled from src/content/.');
+}
+
+if (getDocsMode(rootDir) === 'template-dev') {
+  const docsDir = path.join(rootDir, 'docs');
+  const humanDocsDir = path.join(rootDir, 'docs-human');
+  if (fs.existsSync(docsDir) && fs.existsSync(humanDocsDir)) {
+    const humanFiles = new Set(fs.readdirSync(humanDocsDir).filter((f) => f.endsWith('.md')));
+    const duplicates = fs.readdirSync(docsDir).filter((f) => humanFiles.has(f));
+    if (duplicates.length > 0) {
+      warn(`docs/ contains duplicate copy of docs-human/ file(s) in template-dev mode: ${duplicates.join(', ')}`);
+    } else {
+      pass('docs/ stays lean (no duplicate docs-human/ files in template-dev mode).');
+    }
+  }
 }
 
 for (const msg of ok) console.log(`✅ ${msg}`);
