@@ -2,7 +2,7 @@
 title: "بخش‌های هیرو (Hero Sections)"
 slug: "کامپوننت‌ها/herosections"
 description: "نمایش کامل هر ۴۳ الگوی Hero Section از PrebuiltUI، هماهنگ‌شده با پالت رنگی OKLCH، پس‌زمینه‌های پارالاکس ChronoTrig و پشتیبانی بومی از RTL/LTR در Astro v7."
-image: "./herosections.jpg"
+image: "src/assets/content/pages/components-herosections/herosections.jpg"
 hero: "none"
 container: "canvas"
 flushTop: true
@@ -25,7 +25,7 @@ import HomeHero from '@/components/HomeHero.astro';
 import LandingHeroSplit from '@/components/LandingHeroSplit.astro';
 import PageSection from '@/components/PageSection.astro';
 import UiBadge from '@/components/ui/UiBadge.astro';
-import heroVisual from './herosections.jpg';
+import heroVisual from '@/assets/content/pages/components-herosections/herosections.jpg';
 import hero0Visual from '@/assets/hero/hero-0.jpg';
 import auditVisual from '@/assets/germancert/hero-audit.jpg';
 import hqVisual from '@/assets/germancert/hq-tuntenhausen.jpg';
@@ -441,7 +441,7 @@ import trustVisual from '@/assets/germancert/trustmark.jpg';
       { name: "partnerLogos / featureCards / bottomImage", type: "Array / ImageMetadata", description: "نوار لوگوی برندها (#۱۵، #۱۹)، ردیف ۳ کارتی (#۰۷) یا تصویر قوسی/مستطیلی پایین هیرو (#۰۸، #۱۸، #۲۱)." }
     ]}
     usage={`import HeroCenteredEditorial from '@/components/HeroCenteredEditorial.astro';
-import heroPhoto from './herosections.jpg';
+import heroPhoto from '@/assets/content/pages/components-herosections/herosections.jpg';
 
 <HeroCenteredEditorial
   parallaxImage={heroPhoto}
@@ -1220,7 +1220,7 @@ import bgPhoto from '@/assets/germancert/hero-audit.jpg';
       { name: "mediaStatsOverlay", type: "HeroSplitMediaStat[] | null", description: "قراردادن دو کارت شیشه‌ای آمار یا پروفایل روی لبه پایینی تصویر (#۲۸، #۳۲)." }
     ]}
     usage={`import LandingHeroSplit from '@/components/LandingHeroSplit.astro';
-import showcaseImg from './herosections.jpg';
+import showcaseImg from '@/assets/content/pages/components-herosections/herosections.jpg';
 
 <LandingHeroSplit
   parallaxImage={showcaseImg}

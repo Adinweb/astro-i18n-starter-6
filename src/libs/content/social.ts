@@ -55,7 +55,7 @@ async function getDefaultSocialImage(): Promise<SocialImage> {
  * When `brand.socialCardMode` is `'branded'` and an `ogContext` is provided,
  * points at the build-time rendered `/og/<routeKey>.png` card. Otherwise
  * falls back to cropping `image` (in `'artwork'` mode) or serving the site-wide
- * default card (`'/og-default.png'`).
+ * default card (`'src/assets/og-default.png'`).
  */
 export async function getSocialCard(
   image?: ContentImage | null,

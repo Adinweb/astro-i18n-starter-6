@@ -81,7 +81,10 @@ if (targetLocale) {
     process.exit(1);
   }
 } else {
-  // The group's cover lives inside the group folder, so it is removed with it.
   fs.rmSync(targetGroupDir, { recursive: true, force: true });
+  const targetAssetDir = path.join(rootDir, 'src', 'assets', 'content', collection, groupSlug);
+  if (fs.existsSync(targetAssetDir)) {
+    fs.rmSync(targetAssetDir, { recursive: true, force: true });
+  }
   console.log(`✅ Successfully removed article group: src/content/${collection}/${groupSlug}/`);
 }

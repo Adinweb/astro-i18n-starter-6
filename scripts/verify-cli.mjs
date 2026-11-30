@@ -189,7 +189,7 @@ const readBytes = (relative) => fs.readFileSync(path.join(sandbox, relative));
 
 // Captured before any command runs: scaffolding must never replace artwork or
 // brand assets that already exist in a client project.
-const homeArtworkBefore = readBytes('src/content/pages/home/home.png');
+const homeArtworkBefore = readBytes('src/assets/content/pages/home/home.png');
 const brandIconBefore = readBytes('public/icon-192.png');
 const sandboxLocaleConfig = JSON.parse(read('client/locales.json'));
 const sandboxLocales = sandboxLocaleConfig.locales;
@@ -248,12 +248,17 @@ try {
     'new:page does not duplicate the localized title in the body'
   );
   record(
-    read(`src/content/pages/contact/${baseLoc}.mdx`).includes('image: "./contact.png"'),
+    read(`src/content/pages/contact/${baseLoc}.mdx`).includes(
+      'image: "src/assets/content/pages/contact/contact.png"'
+    ),
     'new:page points the hero at the group artwork'
   );
-  record(exists('src/content/pages/contact/contact.png'), 'new:page generates the group artwork');
   record(
-    readBytes('src/content/pages/home/home.png').equals(homeArtworkBefore),
+    exists('src/assets/content/pages/contact/contact.png'),
+    'new:page generates the group artwork'
+  );
+  record(
+    readBytes('src/assets/content/pages/home/home.png').equals(homeArtworkBefore),
     'new:page leaves the artwork of existing pages untouched'
   );
   record(
@@ -326,8 +331,9 @@ try {
     'new:post does not invent a placeholder description'
   );
   record(
-    read(`src/content/blog/ai-agents/${baseLoc}.mdx`).includes('image: "./ai-agents.png"') &&
-      exists('src/content/blog/ai-agents/ai-agents.png'),
+    read(`src/content/blog/ai-agents/${baseLoc}.mdx`).includes(
+      'image: "src/assets/content/blog/ai-agents/ai-agents.png"'
+    ) && exists('src/assets/content/blog/ai-agents/ai-agents.png'),
     'new:post falls back to the group artwork when the named one is missing'
   );
   record(
@@ -704,7 +710,7 @@ try {
   record(
     result.code === 0 &&
       fs.existsSync(
-        path.join(sandbox, 'src', 'content', 'projects', 'dormant-work', 'dormant-work.png')
+        path.join(sandbox, 'src', 'assets', 'content', 'projects', 'dormant-work', 'dormant-work.png')
       ),
     'content:new covers an entry of a disabled type too (re-enabling cannot break the build)'
   );
@@ -746,7 +752,7 @@ try {
     );
   }
   record(
-    fs.existsSync(path.join(sandbox, 'src', 'content', 'projects', 'demo-work', 'demo-work.png')),
+    fs.existsSync(path.join(sandbox, 'src', 'assets', 'content', 'projects', 'demo-work', 'demo-work.png')),
     'content:new generates the group cover instead of shipping a broken image reference'
   );
 
@@ -859,7 +865,7 @@ try {
       /flushTop:\s*true/.test(offerSource) &&
       offerSource.includes('LandingHeroSplit') &&
       offerSource.includes('FaqAccordion') &&
-      exists('src/content/pages/offer/offer.png'),
+      exists('src/assets/content/pages/offer/offer.png'),
     'new:page --preset=landing scaffolds canvas landing blocks and artwork'
   );
   run(sandbox, 'node', ['scripts/remove-page.mjs', 'offer', '--force']);

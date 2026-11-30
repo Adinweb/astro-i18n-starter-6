@@ -4,7 +4,7 @@ slug: "first-post"
 description: "An overview of the prefix-less routing architecture, symmetrical content folders, and single-source configuration in Astro i18n Starter."
 publishedAt: 2026-01-15
 author: "Astro Starter Team"
-image: "./first-post.png"
+image: "src/assets/content/blog/first-post/first-post.png"
 categories:
   - guides
   - announcements
@@ -23,12 +23,14 @@ Your default locale renders directly at the domain root (`/`, `/about/`, `/blog/
 
 ## Symmetrical Content Collections
 
-Each page, blog post, or project lives inside its own group folder containing one Markdown/MDX file per active locale alongside shared cover artwork:
+Each page, blog post, or project lives inside its own group folder containing one Markdown/MDX file per active locale, while its cover artwork lives in `src/assets/content/` for build-time optimization:
 
 ```text
 src/content/blog/first-post/
 ├── en.mdx
-├── fa.mdx
+└── fa.mdx
+
+src/assets/content/blog/first-post/
 └── first-post.png
 ```
 

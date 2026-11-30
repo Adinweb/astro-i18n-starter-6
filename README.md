@@ -306,7 +306,7 @@ This will:
 1. Create `src/content/pages/team/<locale>.mdx` across all active locales in `client/locales.json` (`en.mdx`, `fa.mdx` out of the box).
 2. Generate localized slugs (`slug: "team"`, `slug: "team-fa"`, etc.).
 3. Register the `nav_team` translation key in `client/messages/*.json`.
-4. Point every locale's `image` frontmatter at `./team.png` — the artwork sits next to the entries — and generate that artwork.
+4. Point every locale's `image` frontmatter at `src/assets/content/pages/team/team.png` and generate that artwork.
 5. Merge core + client dictionaries and recompile Paraglide messages automatically.
 
 Only the **source locale** is published by default (`draft: false`); every other locale
@@ -316,7 +316,7 @@ is written as `draft: true` so an untranslated page never goes live. Pass
 placeholders stay drafts. `--draft` keeps every locale as a draft, and
 `--slug:fa="تیم-ما"` sets a native slug per language.
 
-Pass `--image=cover.png` to use a different file: the path is looked up next to the content group and in the project root, then copied into the group folder, because the frontmatter reference is relative to the entry file. Pass `--image=none` to leave the page without artwork of its own. A named image that does not exist is reported as a warning and the group artwork is used instead, so the build never breaks.
+Pass `--image=cover.png` to use a different file: the path is looked up next to the content group, inside `src/assets/`, and in the project root, then copied into `src/assets/content/pages/team/` if outside `src/assets/`, so Astro optimizes it during build. Pass `--image=none` to leave the page without artwork of its own. A named image that does not exist is reported as a warning and the group artwork is used instead, so the build never breaks.
 
 To display the new page in the navigation bar immediately during scaffolding, pass `--add-to-nav` (with optional `--nav-icon=<name>`), or add it visually in Dev Studio (Tab 4 checkbox / Tab 2 Navigation), or register `{ group: 'team', icon: 'users', label: (locale: Locale) => m.nav_team({}, { locale }) }` in `CLIENT_PAGE_ITEMS` (`client/navigation.ts`) — the merged config feeds both the desktop header **and** the mobile drawer from a single source (custom footer columns and legal links work the same way):
 ```ts
@@ -344,12 +344,12 @@ This generates synchronized files in `src/content/blog/modern-web/` across all s
 `--clone-from=<group>` to start from the body of an existing one. Like `new:page`,
 only the source locale is published unless you pass `--publish`.
 
-Without `--image`, the post points at its group cover `./<group>.png` — next to the entries — and that artwork is generated for you. Pass `--image=none` to use the shared hero artwork instead.
+Without `--image`, the post points at its group cover `src/assets/content/blog/<group>/<group>.png` and that artwork is generated for you. Pass `--image=none` to use the shared hero artwork instead.
 
 #### Blog frontmatter
 | Field | Purpose |
 | :--- | :--- |
-| `image` | Featured cover (`./<file>.png`, relative to the entry), rendered on cards, the article hero, and `og:image`. Astro resolves it against the entry file and optimizes it. |
+| `image` | Featured cover (`src/assets/content/<collection>/<group>/<file>.png`), rendered on cards, the article hero, and `og:image`. Astro resolves and optimizes it at build time. |
 | `categories` | Language-neutral keys such as `engineering`. Rendered from `blog_category_<key>`. |
 | `tags` | Language-neutral keys such as `i18n`. Rendered from `blog_tag_<key>`. |
 | `author` | Optional byline, also emitted in the `BlogPosting` JSON-LD. |
@@ -375,10 +375,10 @@ Unlike `blog` posts (which render uniformly through `BlogPostView.astro` + `Page
 #### The image pipeline
 Every picture on the site is served through Astro's image pipeline, never as a raw file:
 
-* A group's artwork lives next to its entries (`src/content/<collection>/<group>/<group>.png`), because the frontmatter reference is relative to the entry file. The shared photograph is imported from `src/assets/hero/`.
-* Astro's `image()` schema helper (`src/content.config.ts`) resolves the frontmatter reference against the entry file and checks that the file exists, so a path with no asset behind it fails the build instead of silently rendering a broken hero.
+* A group's artwork lives inside `src/assets/content/<collection>/<group>/<group>.png` so every image in the project sits under `src/assets/`. The shared photograph is imported from `src/assets/hero/`.
+* `resolveAssetImage` (`src/libs/content/assets.ts`) and Astro's image pipeline resolve the `src/assets/...` reference and optimize it to WebP, while `scripts/doctor.mjs` & `scripts/audit-i18n.mjs` verify the referenced asset exists before shipping.
 * `<Image>` renders WebP with a responsive `srcset`; the hero offers `sizes="100vw"` and the blog cards `(min-width: 1280px) 390px, (min-width: 1024px) 31vw, (min-width: 640px) 46vw, 94vw` (aligned to the `1280px` `.layout-container`). The widths are capped at the width of the source, so a picture is never upscaled.
-* `og:image` is resolved by `src/libs/content/social.ts`: with `brand.socialCardMode: 'branded'` (the shipped `app.config.json` default), `/og/[...slug].png.ts` renders deterministic `1200×630` RTL/LTR SVG→PNG cards via `@resvg/resvg-js` + bundled `@fontsource-variable/*` fonts (`wawoff2`), optional custom `.ttf`/`.otf`/`.woff2` client fonts (`brand.ogFontPath` / `brand.ogRtlFontPath`), and `brand.logo` badge overlays (`src/libs/content/og-card.ts`); with `'artwork'`, the entry artwork is cropped to 1.91:1 JPEG; with `'default'`, `/og-default.png` is used.
+* `og:image` is resolved by `src/libs/content/social.ts`: with `brand.socialCardMode: 'branded'` (the shipped `app.config.json` default), `/og/[...slug].png.ts` renders deterministic `1200×630` RTL/LTR SVG→PNG cards via `@resvg/resvg-js` + bundled `@fontsource-variable/*` fonts (`wawoff2`), optional custom `.ttf`/`.otf`/`.woff2` client fonts (`brand.ogFontPath` / `brand.ogRtlFontPath`), and `brand.logo` badge overlays (`src/libs/content/og-card.ts`); with `'artwork'`, the entry artwork is cropped to 1.91:1 JPEG; with `'default'`, `src/assets/og-default.png` is used and optimized at build time.
 
 #### Blog listing, filtering, and taxonomy
 * The index at `/blog/` delegates to `<CollectionBrowser collection="blog" />`, rendering a collapsible `<details open>` filter bar (expanded by default, user-toggleable to minimize) above a responsive card grid with cover art, category badge, tags, date, and optional reading time (`blog.showReadingTime`).

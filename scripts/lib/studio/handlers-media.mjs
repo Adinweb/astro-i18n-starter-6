@@ -102,12 +102,13 @@ export function readStudioAssetPreview(rootDir, rawAssetPath) {
     throw Object.assign(new Error('Asset path is required.'), { statusCode: 400 });
   }
   let targetPath;
-  if (relRaw.startsWith('/')) {
+  if (/^\/?src\/assets\//i.test(relRaw)) {
+    const assetsDir = path.join(rootDir, 'src', 'assets');
+    const rel = relRaw.replace(/^\/?src\/assets\//i, '');
+    targetPath = assertConfinedPath(assetsDir, path.join(assetsDir, rel));
+  } else if (relRaw.startsWith('/')) {
     const publicDir = path.join(rootDir, 'public');
     targetPath = assertConfinedPath(publicDir, path.join(publicDir, relRaw.slice(1)));
-  } else if (relRaw.startsWith('src/assets/')) {
-    const assetsDir = path.join(rootDir, 'src', 'assets');
-    targetPath = assertConfinedPath(assetsDir, path.join(assetsDir, relRaw.slice('src/assets/'.length)));
   } else {
     throw Object.assign(new Error('Asset preview path must start with "/" or "src/assets/".'), {
       statusCode: 400,

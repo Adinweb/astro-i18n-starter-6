@@ -244,6 +244,10 @@ if (targetLocale) {
   console.log(`ℹ️ The key "nav_${pageKey}" stays in the dictionaries, so every locale keeps the same key set.`);
 } else {
   fs.rmSync(targetGroupDir, { recursive: true, force: true });
+  const targetAssetDir = path.join(rootDir, 'src', 'assets', 'content', 'pages', pageKey);
+  if (fs.existsSync(targetAssetDir)) {
+    fs.rmSync(targetAssetDir, { recursive: true, force: true });
+  }
   console.log(`✅ Successfully removed page group: src/content/pages/${pageKey}/`);
 
   if (cleanNav) {

@@ -1162,7 +1162,7 @@
       cfg.site = cfg.site || {};
       cfg.site.localizedNames = cfg.site.localizedNames || {};
       cfg.site.authors = cfg.site.authors || {};
-      cfg.site.socialImage = cfg.site.socialImage || { path: '/og-default.png', width: 1200, height: 630 };
+      cfg.site.socialImage = cfg.site.socialImage || { path: 'src/assets/og-default.png', width: 1200, height: 630 };
       cfg.brand = cfg.brand || {};
       cfg.brand.logo = cfg.brand.logo || { light: '', dark: '', alt: '', showText: true };
       cfg.ui = cfg.ui || {};
@@ -2879,7 +2879,7 @@
             <div class="grid grid-3">
               <div class="field"><label>path (/... or src/assets/...)</label>
                 <div class="row" style="flex-wrap:nowrap;">
-                  <input type="text" class="mono" data-cfg="site.socialImage.path" value="${esc(cfg.site.socialImage?.path || '/og-default.png')}" />
+                  <input type="text" class="mono" data-cfg="site.socialImage.path" value="${esc(cfg.site.socialImage?.path || 'src/assets/og-default.png')}" />
                   ${cfg.site.socialImage?.path ? `<img class="logo-preview" src="${esc(studioImgPreviewUrl(cfg.site.socialImage.path))}" alt="og preview" />` : ''}
                   <button type="button" class="btn btn-sm" title="${L('انتخاب از مدیر رسانه', 'Pick from Media Manager')}" data-pick-asset="cfg:site.socialImage.path">🖼</button>
                 </div>

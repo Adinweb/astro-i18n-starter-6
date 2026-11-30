@@ -3,7 +3,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { resolveImageOption, placeArtworkFor } from './lib/image-reference.mjs';
+import {
+  contentAssetDir,
+  contentAssetRef,
+  placeArtworkFor,
+  resolveImageOption,
+} from './lib/image-reference.mjs';
 import { postStub, stripLeadingHeading } from './lib/content-stub.mjs';
 import { findPlaceholderSlugs, placeholderSlugNotice, resolveSlug } from './lib/slug.mjs';
 import { collectionError, entryKeyError } from './lib/validate.mjs';
@@ -17,8 +22,9 @@ import {
 export { parseFrontmatter, stringifyFrontmatter };
 
 /**
- * The post's cover is referenced relative to the entry file, so Astro resolves
- * and optimizes it (see `scripts/lib/image-reference.mjs`).
+ * The post's cover lives under `src/assets/content/<collection>/<group>/` and is
+ * referenced as `src/assets/...`, so Astro resolves and optimizes it during the
+ * build (see `scripts/lib/image-reference.mjs`).
  */
 export function runCli() {
   const args = process.argv.slice(2);
@@ -163,7 +169,7 @@ Creation Options:
   --noindex / --no-noindex     Exclude/include post in robots, sitemap, Atom, llms.txt & search
   --category="a,b"             Blog category keys (repeatable, comma-separated)
   --tags="x,y"                 Blog tag keys (repeatable, comma-separated)
-  --image=cover.png            Featured image, referenced relative to the content file
+  --image=cover.png            Featured image copied into src/assets/content/<col>/<slug>/
   --image=none                 Use the shared hero artwork instead of a group-specific cover
   --slug:<locale>="<slug>"     Native slug of one language (default: <group> for the source locale)
 
@@ -237,20 +243,21 @@ Update / Sync Options:
     console.log(`🔄 Updating existing article group: src/content/${collection}/${groupSlug}/`);
     const updatedLocales = [];
 
-    // A custom cover has to sit next to the content, so it is copied into the
-    // group folder before the frontmatter is rewritten.
+    const assetTargetDir = contentAssetDir(rootDir, collection, groupSlug);
     if (customImage) {
       const placed = placeArtworkFor({
         value: customImage,
         rootDir,
         groupDir: targetDir,
+        targetDir: assetTargetDir,
+        collection,
         group: groupSlug,
       });
       if (!placed) {
         console.warn(
-          `⚠️ Artwork "${customImage}" was not found next to the content (${path.relative(rootDir, targetDir)}) or in the project root.`
+          `⚠️ Artwork "${customImage}" was not found next to the content (${path.relative(rootDir, targetDir)}), in ${path.relative(rootDir, assetTargetDir)}, or in the project root.`
         );
-        console.warn(`   The group artwork "./${groupSlug}.png" is used instead.`);
+        console.warn(`   The group artwork "${contentAssetRef(collection, groupSlug)}" is used instead.`);
         customImage = '';
       } else {
         customImage = placed;
@@ -439,21 +446,21 @@ Update / Sync Options:
       .trim();
   }
 
-  // A custom cover is copied into the group folder, because the frontmatter
-  // reference is relative to the entry file. This runs before the group
-  // folder is created, so a missing artwork leaves nothing behind.
+  const assetTargetDir = contentAssetDir(rootDir, collection, groupSlug);
   if (customImage) {
     const placed = placeArtworkFor({
       value: customImage,
       rootDir,
       groupDir: targetDir,
+      targetDir: assetTargetDir,
+      collection,
       group: groupSlug,
     });
     if (!placed) {
       console.warn(
-        `⚠️ Artwork "${customImage}" was not found next to the content (${path.relative(rootDir, targetDir)}) or in the project root.`
+        `⚠️ Artwork "${customImage}" was not found next to the content (${path.relative(rootDir, targetDir)}), in ${path.relative(rootDir, assetTargetDir)}, or in the project root.`
       );
-      console.warn(`   The group artwork "./${groupSlug}.png" is used instead.`);
+      console.warn(`   The group artwork "${contentAssetRef(collection, groupSlug)}" is used instead.`);
       customImage = '';
     } else {
       customImage = placed;
@@ -462,11 +469,10 @@ Update / Sync Options:
 
   fs.mkdirSync(targetDir, { recursive: true });
 
-  // Every group owns its cover. The artwork is drawn from code by
-  // `assets:generate`, so the referenced file always exists once it is run.
-  // `--image=none` opts out, and the post falls back to the shared artwork.
+  // Every group owns its cover inside `src/assets/content/<collection>/<group>/`.
+  // `assets:generate` draws it there when missing. `--image=none` opts out.
   const defaultGroupImage = ['blog', 'pages'].includes(collection)
-    ? `./${groupSlug}.png`
+    ? contentAssetRef(collection, groupSlug)
     : '';
   const groupImage = noImage ? '' : customImage || defaultGroupImage;
 

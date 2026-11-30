@@ -24,7 +24,12 @@ import { stringifyFrontmatter } from './lib/frontmatter.mjs';
 import { readLocaleConfig } from './lib/locales.mjs';
 import { resolveSlug } from './lib/slug.mjs';
 import { entryKeyError } from './lib/validate.mjs';
-import { resolveImageOption } from './lib/image-reference.mjs';
+import {
+  contentAssetDir,
+  contentAssetRef,
+  placeArtworkFor,
+  resolveImageOption,
+} from './lib/image-reference.mjs';
 import {
   contentDirFor,
   contentTypeKeyError,
@@ -135,6 +140,32 @@ if (fs.existsSync(groupDir)) {
 const configuredFields = Array.isArray(declared?.fields) ? declared.fields : [];
 const reservedKeys = new Set(BASE_FRONTMATTER_KEYS);
 
+const assetTargetDir = contentAssetDir(rootDir, type, group);
+let resolvedEntryImage = '';
+if (!options.noImage) {
+  if (options.image) {
+    const placed = placeArtworkFor({
+      value: options.image,
+      rootDir,
+      groupDir,
+      targetDir: assetTargetDir,
+      collection: type,
+      group,
+    });
+    if (!placed) {
+      console.warn(
+        `⚠️ Artwork "${options.image}" was not found in ${path.relative(rootDir, assetTargetDir)} or the project root.`
+      );
+      console.warn(`   The group artwork "${contentAssetRef(type, group)}" is used instead.`);
+      resolvedEntryImage = contentAssetRef(type, group);
+    } else {
+      resolvedEntryImage = placed;
+    }
+  } else {
+    resolvedEntryImage = contentAssetRef(type, group);
+  }
+}
+
 const baseTitle = options.title || group.replace(/[-_]+/g, ' ');
 fs.mkdirSync(groupDir, { recursive: true });
 
@@ -158,7 +189,7 @@ for (const locale of locales) {
     slug,
     ...(description ? { description } : {}),
     ...extraFields,
-    ...(options.noImage ? {} : { image: options.image || `./${group}.png` }),
+    ...(options.noImage ? {} : { image: resolvedEntryImage }),
     // Only the source locale of a `--publish` run goes live; a placeholder
     // title must never be published as if it were translated copy.
     draft: !(isSource && options.publish),

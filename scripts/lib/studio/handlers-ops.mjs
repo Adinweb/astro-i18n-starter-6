@@ -289,7 +289,7 @@ export function getStudioHealth(rootDir = defaultRootDir) {
     pushCheck(
       'error',
       `site.socialImage.path ("${rawOgPath}") does not exist in src/assets/.`,
-      'Pick a valid image in Media Manager or reset site.socialImage.path to /og-default.png.',
+      'Pick a valid image in Media Manager or reset site.socialImage.path to src/assets/og-default.png.',
       'config',
       'site'
     );
@@ -330,7 +330,7 @@ export function getStudioHealth(rootDir = defaultRootDir) {
     pushCheck(
       'warn',
       `Starter default OG image is unchanged (${starterAssets.unchangedOg.join(', ')}).`,
-      'Replace public/og-default.png or run assets:generate --force for the client social preview.',
+      'Replace src/assets/og-default.png or run assets:generate --force for the client social preview.',
       'tools',
       'assets'
     );

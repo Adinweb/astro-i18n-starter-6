@@ -154,6 +154,16 @@ if (isClean) {
     ? removeGroupDirs(path.join(starterDir, 'content', 'projects'), path.join(rootDir, 'src', 'content', 'projects'))
     : 0;
 
+  if (wantPages || wantAssets) {
+    removeGroupDirs(path.join(starterDir, 'assets', 'content', 'pages'), path.join(rootDir, 'src', 'assets', 'content', 'pages'));
+  }
+  if (wantBlog || wantAssets) {
+    removeGroupDirs(path.join(starterDir, 'assets', 'content', 'blog'), path.join(rootDir, 'src', 'assets', 'content', 'blog'));
+  }
+  if (wantProjects || wantAssets) {
+    removeGroupDirs(path.join(starterDir, 'assets', 'content', 'projects'), path.join(rootDir, 'src', 'assets', 'content', 'projects'));
+  }
+
   if (wantAssets) {
     fs.rmSync(path.join(rootDir, 'src', 'assets', 'germancert'), { recursive: true, force: true });
   }
@@ -198,6 +208,16 @@ const stats = {
     ? copyGroupDirs(path.join(starterDir, 'content', 'projects'), path.join(rootDir, 'src', 'content', 'projects'), 'projects')
     : 0,
 };
+
+if (wantPages || wantAssets) {
+  copyGroupDirs(path.join(starterDir, 'assets', 'content', 'pages'), path.join(rootDir, 'src', 'assets', 'content', 'pages'), 'assets/pages');
+}
+if (wantBlog || wantAssets) {
+  copyGroupDirs(path.join(starterDir, 'assets', 'content', 'blog'), path.join(rootDir, 'src', 'assets', 'content', 'blog'), 'assets/blog');
+}
+if (wantProjects || wantAssets) {
+  copyGroupDirs(path.join(starterDir, 'assets', 'content', 'projects'), path.join(rootDir, 'src', 'assets', 'content', 'projects'), 'assets/projects');
+}
 
 if (wantAssets && fs.existsSync(path.join(starterDir, 'assets', 'germancert'))) {
   fs.cpSync(path.join(starterDir, 'assets', 'germancert'), path.join(rootDir, 'src', 'assets', 'germancert'), {

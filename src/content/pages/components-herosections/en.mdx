@@ -2,7 +2,7 @@
 title: "Hero Sections"
 slug: "components/herosections"
 description: "Complete showcase of all 43 PrebuiltUI & custom RTL Hero Section patterns adapted to Astro v7 SSG, OKLCH semantic themes, scroll-driven ChronoTrig parallax backgrounds, and bidirectional RTL/LTR layouts."
-image: "./herosections.jpg"
+image: "src/assets/content/pages/components-herosections/herosections.jpg"
 hero: "none"
 container: "canvas"
 flushTop: true
@@ -25,7 +25,7 @@ import HomeHero from '@/components/HomeHero.astro';
 import LandingHeroSplit from '@/components/LandingHeroSplit.astro';
 import PageSection from '@/components/PageSection.astro';
 import UiBadge from '@/components/ui/UiBadge.astro';
-import heroVisual from './herosections.jpg';
+import heroVisual from '@/assets/content/pages/components-herosections/herosections.jpg';
 import hero0Visual from '@/assets/hero/hero-0.jpg';
 import auditVisual from '@/assets/germancert/hero-audit.jpg';
 import hqVisual from '@/assets/germancert/hq-tuntenhausen.jpg';
@@ -441,7 +441,7 @@ import trustVisual from '@/assets/germancert/trustmark.jpg';
       { name: "partnerLogos / featureCards / bottomImage", type: "Array / ImageMetadata", description: "Monochrome brand logos row (#15, #19), 3-card feature row (#07), or rounded/arch bottom capture (#08, #18, #21)." }
     ]}
     usage={`import HeroCenteredEditorial from '@/components/HeroCenteredEditorial.astro';
-import heroPhoto from './herosections.jpg';
+import heroPhoto from '@/assets/content/pages/components-herosections/herosections.jpg';
 
 <HeroCenteredEditorial
   parallaxImage={heroPhoto}
@@ -1220,7 +1220,7 @@ import bgPhoto from '@/assets/germancert/hero-audit.jpg';
       { name: "mediaStatsOverlay", type: "HeroSplitMediaStat[] | null", description: "Pins glass-surface KPI or profile cards cleanly over the showcase image (#28, #32)." }
     ]}
     usage={`import LandingHeroSplit from '@/components/LandingHeroSplit.astro';
-import showcaseImg from './herosections.jpg';
+import showcaseImg from '@/assets/content/pages/components-herosections/herosections.jpg';
 
 <LandingHeroSplit
   parallaxImage={showcaseImg}

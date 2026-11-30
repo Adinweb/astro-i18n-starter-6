@@ -534,14 +534,12 @@ for (const { collection, group, groupDir } of groups) {
 
     const image = frontmatter.image;
     if (image) {
-      if (!image.startsWith('./') && !image.startsWith('../')) {
-        fatal(
-          `Image "${image}" in ${relative} must be a path relative to the content file (for example "./cover.png")`
-        );
-        slugFatal = true;
-      } else {
-        const asset = path.resolve(path.dirname(file), image);
-        if (!fs.existsSync(asset)) {
+      if (/^https?:\/\//i.test(image)) {
+        // Remote social/external URLs do not require a local file check.
+      } else if (/^\/?src\/assets\//i.test(image)) {
+        const assetsRoot = path.resolve(rootDir, 'src', 'assets');
+        const asset = path.resolve(rootDir, image.replace(/^\/+/, ''));
+        if (!asset.startsWith(assetsRoot + path.sep) || !fs.existsSync(asset)) {
           fatal(`Image "${image}" in ${relative} has no file at ${path.relative(rootDir, asset)}`);
           slugFatal = true;
         } else if (!IMAGE_EXTENSIONS.has(path.extname(asset).slice(1).toLowerCase())) {
@@ -550,6 +548,33 @@ for (const { collection, group, groupDir } of groups) {
           );
           slugFatal = true;
         }
+      } else if (image.startsWith('./') || image.startsWith('../')) {
+        const asset = path.resolve(path.dirname(file), image);
+        const assetsRoot = path.resolve(rootDir, 'src', 'assets');
+        if (!fs.existsSync(asset)) {
+          fatal(`Image "${image}" in ${relative} has no file at ${path.relative(rootDir, asset)}`);
+          slugFatal = true;
+        } else if (!asset.startsWith(assetsRoot + path.sep)) {
+          fatal(
+            `Image "${image}" in ${relative} resolves outside src/assets/. Move the image to src/assets/content/... and reference "src/assets/..." so Astro optimizes it during build.`
+          );
+          slugFatal = true;
+        } else if (!IMAGE_EXTENSIONS.has(path.extname(asset).slice(1).toLowerCase())) {
+          fatal(
+            `Image "${image}" in ${relative} is not a format Astro can optimize (${[...IMAGE_EXTENSIONS].join(', ')})`
+          );
+          slugFatal = true;
+        }
+      } else if (image.startsWith('/') && !image.startsWith('//')) {
+        fatal(
+          `Image "${image}" in ${relative} points into public/ instead of src/assets/. Move it under src/assets/ so Astro optimizes it during build.`
+        );
+        slugFatal = true;
+      } else {
+        fatal(
+          `Image "${image}" in ${relative} must point inside src/assets/ (for example "src/assets/content/...")`
+        );
+        slugFatal = true;
       }
     }
   }

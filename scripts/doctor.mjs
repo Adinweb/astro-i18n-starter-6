@@ -42,6 +42,7 @@ import {
 import { parseFrontmatter } from './lib/frontmatter.mjs';
 import {
   collectSectionAssetRefs,
+  findImagesInContentDir,
   findUnoptimizedPublicUploads,
   isExistingAssetRef,
 } from './lib/image-reference.mjs';
@@ -245,7 +246,7 @@ if (appConfig) {
     add(
       strictLevel,
       `Starter default social share image is unchanged (${starterAssets.unchangedOg.join(', ')}).`,
-      'Replace public/og-default.png with the client social preview or run `npm run assets:generate -- --force`.'
+      'Replace src/assets/og-default.png with the client social preview or run `npm run assets:generate -- --force`.'
     );
   }
 
@@ -277,7 +278,7 @@ if (appConfig) {
     add(
       'error',
       `site.socialImage.path ("${rawOgPath}") does not exist in src/assets/.`,
-      'Choose an existing image from Media Manager or reset site.socialImage.path to /og-default.png.'
+      'Choose an existing image from Media Manager or reset site.socialImage.path to src/assets/og-default.png.'
     );
   }
 
@@ -751,7 +752,7 @@ for (const type of types.filter(
     add(
       'error',
       `${type.key}: ${brokenImages} frontmatter/section image reference(s) point at files that do not exist (${brokenImageRefs.slice(0, 3).join(', ')}${brokenImageRefs.length > 3 ? ', …' : ''}).`,
-      'Fix the `image` path (`src/assets/...` or `./<file>`) or run `npm run assets:generate`.'
+      'Fix the `image` path (`src/assets/...`) or run `npm run assets:generate`.'
     );
   }
   if (todoEntries > 0) {
@@ -785,6 +786,15 @@ if (unoptimizedRasters.length > 0) {
     'warn',
     `${unoptimizedRasters.length} raster image(s) in public/uploads/ bypass build-time WebP optimization (${unoptimizedRasters.slice(0, 3).join(', ')}${unoptimizedRasters.length > 3 ? ', …' : ''}).`,
     'Run `npm run media:optimize` to migrate them into src/assets/uploads/ (.webp) and update references.'
+  );
+}
+
+const imagesInContent = findImagesInContentDir(rootDir);
+if (imagesInContent.length > 0) {
+  add(
+    'error',
+    `${imagesInContent.length} image file(s) found inside src/content/ instead of src/assets/ (${imagesInContent.slice(0, 3).join(', ')}${imagesInContent.length > 3 ? ', …' : ''}).`,
+    'Move all images under src/assets/ (e.g. src/assets/content/<collection>/<group>/) so Astro optimizes them during build.'
   );
 }
 

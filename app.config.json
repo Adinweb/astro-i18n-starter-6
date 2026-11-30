@@ -6,7 +6,7 @@
     "author": "Astro Starter Team",
     "contactEmail": "",
     "socialImage": {
-      "path": "/og-default.png",
+      "path": "src/assets/og-default.png",
       "width": 1200,
       "height": 630
     }

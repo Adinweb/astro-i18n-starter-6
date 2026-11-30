@@ -538,7 +538,7 @@ if (notFound) {
 
   // The 404 has no artwork, so it uses the site-wide card. Its declared
   // dimensions must describe the generated PNG: a stale or resized
-  // `public/og-default.png` would otherwise ship a lying og:image card.
+  // `src/assets/og-default.png` would otherwise ship a lying og:image card.
   const card = notFound.match(
     /<meta[^>]+property="og:image"[^>]*content="([^"]+)"/i
   );

@@ -80,7 +80,7 @@ sections:
       eyebrow: "استاندارد ایزو"
       title: "اتوماسیون دقیق"
       titleAccent: "صنعتی"
-      image: "./hero.jpg"
+      image: "src/assets/uploads/hero.jpg"
       imageAlt: "خط تولید هوشمند"
   - block: FeatureCardGrid
     props:
@@ -95,7 +95,7 @@ sections:
 نکات کلیدی چیدمان:
 - پس‌زمینهٔ سکشن‌های پشت‌سرهم را بین `surface: "default"` و `"surface"` یا `"subtle"` متناوب کنید.
 - برای صفحات غیرتخصصی نیز هر صفحه باید **فقط یک `<h1>`** داشته باشد (`SectionComposer` به‌طور خودکار اولین هیرو را `h1` می‌گذارد).
-- تصاویر صفحه را کنار فایل `.mdx` بگذارید و با `"./image.jpg"` ارجاع دهید.
+- تمام تصاویر صفحه و سایت را داخل `src/assets/` (مانند `src/assets/uploads/...` یا `src/assets/content/...`) بگذارید و با مسیر `"src/assets/..."` ارجاع دهید تا در بیلد بهینه‌سازی شوند.
 
 ---
 

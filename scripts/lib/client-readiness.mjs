@@ -15,7 +15,7 @@ import { readDotEnvValue } from './validate.mjs';
 export const STARTER_DEFAULT_ASSET_HASHES = Object.freeze({
   'public/favicon.svg': '2d7a310283d6f9cc753210d83224cd6db6348cb82a5536348884e5831d46203f',
   'public/favicon.ico': '09d2ac08d8cca9b6e1f90221f345a8c4dd0371c64a0dc52b6f96fc589b1e3d67',
-  'public/og-default.png': '3c63cd2b2d19bcf44813db44c4208711acad7441e7529a7f13ac7b6af0382c68',
+  'src/assets/og-default.png': '3c63cd2b2d19bcf44813db44c4208711acad7441e7529a7f13ac7b6af0382c68',
 });
 
 const PLACEHOLDER_EMAIL_RE =
@@ -37,7 +37,7 @@ function sha256File(absPath) {
 }
 
 /**
- * Checks whether starter default brand/social files (`favicon.*`, `og-default.png`)
+ * Checks whether starter default brand/social files (`favicon.*`, `src/assets/og-default.png`)
  * are still byte-identical to the upstream starter template assets.
  *
  * @param {string} rootDir
@@ -58,7 +58,7 @@ export function inspectStarterDefaultAssets(rootDir) {
     }
   }
 
-  const ogRel = 'public/og-default.png';
+  const ogRel = 'src/assets/og-default.png';
   const ogAbs = path.join(rootDir, ogRel);
   if (fs.existsSync(ogAbs) && fs.statSync(ogAbs).isFile()) {
     checkedCount += 1;

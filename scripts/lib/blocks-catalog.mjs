@@ -710,7 +710,7 @@ export const CLIENT_SECTION_YAML_EXAMPLES = {
       description: "Turnkey control systems built for reliability."
       primaryCta: { label: "Request Quote", href: "/contact/" }
       secondaryCta: { label: "Our Work", href: "/projects/" }
-      image: "./hero.jpg"
+      image: "src/assets/uploads/hero.jpg"
       imageAlt: "Industrial control facility"
       featuresRow:
         - { icon: "shield", label: "ISO Certified" }
@@ -722,7 +722,7 @@ export const CLIENT_SECTION_YAML_EXAMPLES = {
       titleAccent: "Decisions"
       description: "Strategic consulting for growing enterprises."
       primaryCta: { label: "Book Consultation", href: "/contact/" }
-      bottomImage: "./overview.jpg"
+      bottomImage: "src/assets/uploads/overview.jpg"
       bottomImageAlt: "Advisory workshop"
       featureCards:
         - { icon: "compass", title: "Roadmaps", description: "Clear quarterly milestones" }`,
@@ -735,7 +735,7 @@ export const CLIENT_SECTION_YAML_EXAMPLES = {
       primaryCta: { label: "Start Trial", href: "/pricing/" }
       windowTitle: "operations.example.com"
       statusText: "99.98% Uptime"
-      image: "./dashboard.jpg"
+      image: "src/assets/uploads/dashboard.jpg"
       imageAlt: "Operations dashboard preview"
       stats:
         - { label: "Active Nodes", value: "1,420", accent: true }
@@ -778,7 +778,7 @@ export const CLIENT_SECTION_YAML_EXAMPLES = {
       titleHighlight: "Diagnostics"
       description: "Same-day 3D imaging and treatment planning."
       primaryCta: { label: "Book Visit", href: "/contact/" }
-      image: "./clinic.jpg"
+      image: "src/assets/uploads/clinic.jpg"
       imageAlt: "Modern dental clinic"
       topCard: { icon: "shield", eyebrow: "Sterilization", title: "Class-B Autoclave" }
       progressCard: { title: "Patient Satisfaction", label: "Verified Reviews", percent: 98 }`,
@@ -792,7 +792,7 @@ export const CLIENT_SECTION_YAML_EXAMPLES = {
       stats:
         - { count: 15, suffix: "+", label: "Years Active" }
         - { count: 240, suffix: "+", label: "Projects Delivered" }
-      image: "./team.jpg"
+      image: "src/assets/uploads/team.jpg"
       imageAlt: "Engineering team"`,
   AuthFormCard: `  - block: AuthFormCard
     props:
@@ -814,7 +814,7 @@ export const CLIENT_SECTION_YAML_EXAMPLES = {
       eyebrow: "Highlights"
       heading: "Facility Tour"
       slides:
-        - { badge: "Lab 01", title: "Testing Bay", description: "Automated load verification.", image: "./lab.jpg", imageAlt: "Testing bay" }`,
+        - { badge: "Lab 01", title: "Testing Bay", description: "Automated load verification.", image: "src/assets/uploads/lab.jpg", imageAlt: "Testing bay" }`,
   ComparisonTable: `  - block: ComparisonTable
     props:
       eyebrow: "Compare Plans"
@@ -874,7 +874,7 @@ export const CLIENT_SECTION_YAML_EXAMPLES = {
       enableFilter: true
       enableLightbox: true
       items:
-        - { title: "Munich Plant", category: "Industrial", image: "./plant.jpg", alt: "Munich plant" }`,
+        - { title: "Munich Plant", category: "Industrial", image: "src/assets/uploads/plant.jpg", alt: "Munich plant" }`,
   LatestPostsSection: `  - block: LatestPostsSection
     props:
       eyebrow: "Journal"
@@ -892,7 +892,7 @@ export const CLIENT_SECTION_YAML_EXAMPLES = {
     props:
       variant: "full"
       height: "md"
-      image: "./facility.jpg"
+      image: "src/assets/uploads/facility.jpg"
       imageAlt: "Production floor"
       title: "Engineered for Longevity"
       primaryCta: { label: "See Projects", href: "/projects/" }`,
@@ -947,7 +947,7 @@ export const CLIENT_SECTION_YAML_EXAMPLES = {
           category: "Sensors"
           price: 450
           availability: "InStock"
-          image: "./sensor.jpg"
+          image: "src/assets/uploads/sensor.jpg"
           alt: "Sensor Unit X1"`,
   PromoBanner: `  - block: PromoBanner
     props:
@@ -968,7 +968,7 @@ export const CLIENT_SECTION_YAML_EXAMPLES = {
       eyebrow: "Leadership"
       heading: "Meet the Principals"
       members:
-        - { name: "Sara Rahimi", role: "Lead Architect", bio: "12 years in enterprise systems.", avatar: "./sara.jpg", avatarAlt: "Sara Rahimi" }`,
+        - { name: "Sara Rahimi", role: "Lead Architect", bio: "12 years in enterprise systems.", avatar: "src/assets/uploads/sara.jpg", avatarAlt: "Sara Rahimi" }`,
   TestimonialGrid: `  - block: TestimonialGrid
     props:
       eyebrow: "Testimonials"
@@ -1065,7 +1065,7 @@ export function renderClientBlocksReferenceMarkdown(catalog, detailedSchemas) {
   lines.push('- **Shared Section Props** (all 29 blocks): `id?: string`, `locale?: Locale`, `surface?: "default" | "hero" | "surface" | "subtle"`, `spacing?: "sm" | "md" | "lg"`, `contained?: boolean`, `class?: string`. Alternate `default` and `surface`/`subtle` across adjacent bands.');
   lines.push('- **Shared Hero Props** (all 7 Hero blocks): `backdrop?: "glow" | "grid" | "dots" | "orbital" | "wash" | "noise" | "net" | "none"`, `framedRails?: "none" | "dashed" | "solid"`, `parallaxImage?: Image`, `parallaxAlt?: string`, `parallaxSpeed?: "subtle" | "medium" | "deep"`, `parallaxOverlay?: "hero" | "gradient" | "dark" | "subtle"`, `topBanner?: { badge?, label, href?, ctaLabel? }`, `showPreviewNav?: boolean`, `previewNavVariant?: "minimal" | "pill"`, `previewBrand?: string`, `previewLinks?: { label, href }[]`, `previewCta?: HeroCtaAction`, `headingTag?: "h1" | "h2"` (auto-assigned by `SectionComposer`), `compact?: boolean`.');
   lines.push('- **Common Object Shapes**: `HeroCtaAction` (`{ label, href, icon?, variant?: "primary"|"secondary"|"outline"|"ghost", external? }`), `ActionLink` (`CtaAction` / `AboutCtaAction` / `ParallaxAction` / `ProcessCta` / `PromoBannerCta`: `{ label, href, icon?, external? }`), `HeroAnnouncement` (`{ badge?, badgeVariant?: "primary"|"accent"|"success"|"neutral", label, href?, ctaLabel?, pulse? }`), `AvatarItem` (`{ name, image?, alt? }`), `HeroPartnerPill` (`{ icon?, name, tag? }`).');
-  lines.push('- **Images**: Place local page images next to the `.mdx` file and pass `"./photo.jpg"`, or store brand/shared images in `src/assets/` (`"src/assets/uploads/..."`, `"src/assets/brand/..."`) so Astro optimizes them to WebP at build time. `SectionComposer` resolves relative `image`, `parallaxImage`, `bottomImage`, and `avatar` paths automatically.');
+  lines.push('- **Images**: Store all content, section, and brand images inside `src/assets/` (`"src/assets/content/..."`, `"src/assets/uploads/..."`, `"src/assets/brand/..."`) so Astro optimizes them to WebP at build time. `SectionComposer` resolves `image`, `parallaxImage`, `bottomImage`, and `avatar` paths automatically.');
   lines.push('- **H1 Rule**: Every page must emit exactly one `<h1>`. `SectionComposer` sets the first Hero block to `h1` and subsequent ones to `h2` automatically unless `hasPageH1` is already true.');
   lines.push('');
 

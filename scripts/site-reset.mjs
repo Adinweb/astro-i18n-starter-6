@@ -87,15 +87,14 @@ if (wantsBackup) {
     'deploy',
     '.pages.yml',
     ...[
-      'favicon.ico',
-      'favicon.svg',
-      'apple-touch-icon.png',
-      'icon-192.png',
-      'icon-512.png',
-      'og-default.png',
-    ]
-      .map((name) => path.join('public', name))
-      .filter((rel) => fs.existsSync(path.join(resolvedRoot, rel))),
+      path.join('src', 'assets', 'og-default.png'),
+      path.join('public', 'favicon.ico'),
+      path.join('public', 'favicon.svg'),
+      path.join('public', 'apple-touch-icon.png'),
+      path.join('public', 'icon-192.png'),
+      path.join('public', 'icon-512.png'),
+      path.join('public', 'og-default.png'),
+    ].filter((rel) => fs.existsSync(path.join(resolvedRoot, rel))),
     ...(cleanStarter ? [path.join('src', 'content')] : []),
   ];
 

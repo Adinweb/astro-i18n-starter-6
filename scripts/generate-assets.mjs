@@ -550,8 +550,9 @@ async function renderLogoOgPng(logoPath, width, height) {
     .toBuffer();
 }
 
-function writeBufferIfAllowed(filename, buffer) {
-  const filePath = path.join(publicDir, filename);
+function writeTargetBufferIfAllowed(relFromRoot, buffer) {
+  const cleanRel = relFromRoot.replace(/\\/g, '/').replace(/^\/+/, '');
+  const filePath = path.join(rootDir, cleanRel);
   if (!force && fs.existsSync(filePath)) {
     skippedAssets.push(path.relative(rootDir, filePath));
     return false;
@@ -559,26 +560,31 @@ function writeBufferIfAllowed(filename, buffer) {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
   fs.writeFileSync(filePath, buffer);
   const kb = (buffer.length / 1024).toFixed(1);
-  console.log(`✅ public/${filename} (${kb} KB)`);
+  console.log(`✅ ${cleanRel} (${kb} KB)`);
   return true;
 }
 
-/** Writes the generated artwork of a content group next to its entries. */
+function writeBufferIfAllowed(filename, buffer) {
+  return writeTargetBufferIfAllowed(path.posix.join('public', filename), buffer);
+}
+
+/** Writes the generated artwork of a content group under `src/assets/content/`. */
 function writeArtwork(collection, group, width, height, hue) {
-  const targetDir = path.join(contentDir, collection, group);
-  const filePath = path.join(targetDir, `${group}.png`);
+  const relPath = path.posix.join('src', 'assets', 'content', collection, group, `${group}.png`);
+  const filePath = path.join(rootDir, relPath);
   if (!force && fs.existsSync(filePath)) {
     skippedAssets.push(path.relative(rootDir, filePath));
     return;
   }
-  fs.mkdirSync(targetDir, { recursive: true });
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
   fs.writeFileSync(filePath, encodePng(width, height, artPixel(width, height, hue)));
   const kb = (fs.statSync(filePath).size / 1024).toFixed(1);
-  console.log(`✅ src/content/${collection}/${group}/${group}.png (${width}×${height}, ${kb} KB)`);
+  console.log(`✅ ${relPath} (${width}×${height}, ${kb} KB)`);
 }
 
-function writeAsset(filename, width, height, options) {
-  const filePath = path.join(publicDir, filename);
+function writeTargetAsset(relFromRoot, width, height, options) {
+  const cleanRel = relFromRoot.replace(/\\/g, '/').replace(/^\/+/, '');
+  const filePath = path.join(rootDir, cleanRel);
   if (!force && fs.existsSync(filePath)) {
     skippedAssets.push(path.relative(rootDir, filePath));
     return;
@@ -586,7 +592,11 @@ function writeAsset(filename, width, height, options) {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
   fs.writeFileSync(filePath, encodePng(width, height, brandPixel(width, height, options)));
   const kb = (fs.statSync(filePath).size / 1024).toFixed(1);
-  console.log(`✅ public/${filename} (${width}×${height}, ${kb} KB)`);
+  console.log(`✅ ${cleanRel} (${width}×${height}, ${kb} KB)`);
+}
+
+function writeAsset(filename, width, height, options) {
+  writeTargetAsset(path.posix.join('public', filename), width, height, options);
 }
 
 fs.mkdirSync(publicDir, { recursive: true });
@@ -594,6 +604,13 @@ fs.mkdirSync(publicDir, { recursive: true });
 const logoSourcePath = resolveLogoSourcePath();
 const { appleTouchIcon, icons } = appConfig.brand;
 const { socialImage } = appConfig.site;
+
+const resolveOgTargetRel = () => {
+  const raw = String(socialImage.path || 'src/assets/og-default.png').trim().replace(/^\/+/, '');
+  if (!raw) return 'src/assets/og-default.png';
+  if (/^src\/assets\//i.test(raw)) return raw;
+  return path.posix.join('public', raw);
+};
 
 if (logoSourcePath) {
   console.log(`🎨 Generating brand icon suite from logo: ${path.relative(rootDir, logoSourcePath)}`);
@@ -626,22 +643,15 @@ if (logoSourcePath) {
     socialImage.width,
     socialImage.height
   );
-  const ogIsInAssets = /^\/?src\/assets\//i.test(String(socialImage.path || ''));
-  writeBufferIfAllowed(ogIsInAssets ? 'og-default.png' : socialImage.path.replace(/^\/+/, ''), defaultOgBuffer);
+  writeTargetBufferIfAllowed(resolveOgTargetRel(), defaultOgBuffer);
 } else {
   writeAsset(appleTouchIcon.file, appleTouchIcon.size, appleTouchIcon.size, { icon: true });
   for (const icon of icons) {
     writeAsset(icon.file, icon.size, icon.size, { icon: true });
   }
-  const ogIsInAssets = /^\/?src\/assets\//i.test(String(socialImage.path || ''));
-  writeAsset(
-    ogIsInAssets ? 'og-default.png' : socialImage.path.replace(/^\/+/, ''),
-    socialImage.width,
-    socialImage.height,
-    {
-      icon: false,
-    }
-  );
+  writeTargetAsset(resolveOgTargetRel(), socialImage.width, socialImage.height, {
+    icon: false,
+  });
 }
 
 // The shared hero background is a photograph (`src/assets/hero/hero-0.jpg`),
@@ -664,10 +674,8 @@ const TYPE_HUES = {
   projects: [212, 168, 318, 24, 276],
 };
 
-// Artwork is generated for every declared collection, including a disabled one:
-// `content:new` writes `image: "./<group>.png"` into the entry, and a scaffold
-// that produced a missing reference would break the build the moment the type
-// is switched back on.
+// Artwork is generated into `src/assets/content/<type>/<group>/<group>.png` for every
+// declared collection so Astro optimizes every cover during the build.
 if (!brandOnly) {
   for (const [type] of Object.entries(appConfig.content?.types ?? {})) {
     if (type === 'pages') continue;

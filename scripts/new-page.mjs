@@ -3,7 +3,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { resolveImageOption, placeArtworkFor } from './lib/image-reference.mjs';
+import {
+  contentAssetDir,
+  contentAssetRef,
+  placeArtworkFor,
+  resolveImageOption,
+} from './lib/image-reference.mjs';
 import { contentStub } from './lib/content-stub.mjs';
 import { findPlaceholderSlugs, placeholderSlugNotice, resolveSlug } from './lib/slug.mjs';
 import { entryKeyError } from './lib/validate.mjs';
@@ -23,8 +28,9 @@ import {
 export { parseFrontmatter, stringifyFrontmatter };
 
 /**
- * The page's hero artwork is referenced relative to the entry file, so Astro
- * resolves and optimizes it (see `scripts/lib/image-reference.mjs`).
+ * The page's hero artwork is stored inside `src/assets/content/pages/<key>/`
+ * and referenced as `src/assets/...`, so Astro resolves and optimizes it at
+ * build time (see `scripts/lib/image-reference.mjs`).
  */
 export function runCli() {
   const args = process.argv.slice(2);
@@ -190,7 +196,7 @@ Creation Options:
   --preset=standard|landing    Page template preset (default: standard; "landing" scaffolds composable canvas blocks)
   --hero=none|minimal|default  Page hero presentation mode (default: default, or none for --preset=landing)
   --container=canvas|contained|prose  Page body container mode (default: contained, or canvas when --hero=none / --preset=landing)
-  --image=cover.png            Hero background, referenced relative to the content file
+  --image=cover.png            Hero background copied into src/assets/content/pages/<key>/
   --image=none                 Use the shared hero artwork instead of a page-specific one
   --slug:<locale>="<slug>"     Native slug of one language (default: <page-key> for the source locale)
 
@@ -318,20 +324,21 @@ Update / Sync Options:
     const updatedLocales = [];
     const bodyHeadingLocales = [];
 
-    // A custom artwork has to sit next to the content, so it is copied into
-    // the group folder before the frontmatter is rewritten.
+    const assetTargetDir = contentAssetDir(rootDir, 'pages', pageKey);
     if (customImage) {
       const placed = placeArtworkFor({
         value: customImage,
         rootDir,
         groupDir: targetDir,
+        targetDir: assetTargetDir,
+        collection: 'pages',
         group: pageKey,
       });
       if (!placed) {
         console.warn(
-          `⚠️ Artwork "${customImage}" was not found next to the content (${path.relative(rootDir, targetDir)}) or in the project root.`
+          `⚠️ Artwork "${customImage}" was not found next to the content (${path.relative(rootDir, targetDir)}), in ${path.relative(rootDir, assetTargetDir)}, or in the project root.`
         );
-        console.warn(`   The group artwork "./${pageKey}.png" is used instead.`);
+        console.warn(`   The group artwork "${contentAssetRef('pages', pageKey)}" is used instead.`);
         customImage = '';
       } else {
         customImage = placed;
@@ -514,21 +521,21 @@ Update / Sync Options:
   // -------------------------------------------------------------
   // NEW PAGE CREATION MODE
   // -------------------------------------------------------------
-  // A custom artwork is copied into the group folder, because the frontmatter
-  // reference is relative to the entry file. This runs before the group
-  // folder is created, so a missing artwork leaves nothing behind.
+  const assetTargetDir = contentAssetDir(rootDir, 'pages', pageKey);
   if (customImage) {
     const placed = placeArtworkFor({
       value: customImage,
       rootDir,
       groupDir: targetDir,
+      targetDir: assetTargetDir,
+      collection: 'pages',
       group: pageKey,
     });
     if (!placed) {
       console.warn(
-        `⚠️ Artwork "${customImage}" was not found next to the content (${path.relative(rootDir, targetDir)}) or in the project root.`
+        `⚠️ Artwork "${customImage}" was not found next to the content (${path.relative(rootDir, targetDir)}), in ${path.relative(rootDir, assetTargetDir)}, or in the project root.`
       );
-      console.warn(`   The group artwork "./${pageKey}.png" is used instead.`);
+      console.warn(`   The group artwork "${contentAssetRef('pages', pageKey)}" is used instead.`);
       customImage = '';
     } else {
       customImage = placed;
@@ -537,10 +544,9 @@ Update / Sync Options:
 
   fs.mkdirSync(targetDir, { recursive: true });
 
-  // Every page owns its hero background. The artwork is drawn from code by
-  // `assets:generate`, so the referenced file always exists once it is run.
-  // `--image=none` opts out, and the page falls back to the shared artwork.
-  const pageImage = noImage ? '' : customImage || `./${pageKey}.png`;
+  // Every page owns its hero background inside `src/assets/content/pages/<page-key>/`.
+  // `assets:generate` creates `<page-key>.png` there when missing. `--image=none` opts out.
+  const pageImage = noImage ? '' : customImage || contentAssetRef('pages', pageKey);
 
   for (const loc of LOCALES) {
     const isSource = loc === sourceLocale;
@@ -580,8 +586,11 @@ Update / Sync Options:
     const buildLandingBody = () => {
       const isFa = loc === 'fa';
       const isAr = loc === 'ar';
-      const heroImport = pageImage ? `import heroVisual from '${pageImage}';\n` : '';
-      const heroImageProp = pageImage ? `\n  image={heroVisual}\n  imageAlt=${JSON.stringify(pageTitle)}` : '';
+      const isAssetImport = pageImage && /^\/?src\//i.test(pageImage);
+      const heroImportSpec = isAssetImport ? `@/${pageImage.replace(/^\/?src\//i, '')}` : pageImage;
+      const heroImport = isAssetImport ? `import heroVisual from '${heroImportSpec}';\n` : '';
+      const heroImageExpr = isAssetImport ? '{heroVisual}' : pageImage ? JSON.stringify(pageImage) : '';
+      const heroImageProp = heroImageExpr ? `\n  image=${heroImageExpr}\n  imageAlt=${JSON.stringify(pageTitle)}` : '';
       const heroDesc =
         pageDesc ||
         (isFa

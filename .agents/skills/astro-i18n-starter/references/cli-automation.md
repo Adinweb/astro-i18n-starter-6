@@ -65,7 +65,7 @@ npm run site:init -- [--name="Acme Studio"] [--short-name="Acme"] [--desc="..."]
 ```bash
 npm run new:page <page-key> -- [--title="<Title>"] [--desc="<Desc>"] [--title:<locale>="..."] [--desc:<locale>="..."] [--slug:<locale>="<native-slug>"] [--from=<locale>] [--preset=standard|landing] [--hero=none|minimal|default] [--container=canvas|contained|prose] [--image=<path>|none] [--add-to-nav] [--nav-icon=<name>] [--data='{...}'|--file=copy.json] [--publish] [--noindex|--no-noindex]
 ```
-* **Files Created**: `src/content/pages/<page-key>/<locale>.mdx` across all active locales in `client/locales.json` (`en.mdx`, `fa.mdx` out of the box) + `./<page-key>.png`.
+* **Files Created**: `src/content/pages/<page-key>/<locale>.mdx` across all active locales in `client/locales.json` (`en.mdx`, `fa.mdx` out of the box) + `src/assets/content/pages/<page-key>/<page-key>.png`.
 * **Three Presentation Layers**:
   - Content schema (`src/content.config.ts`): `hero: 'none'`, `container: 'canvas'`.
   - Standard CLI scaffold (`--preset=standard`, default): `hero: 'default'`, `container: 'contained'`.
@@ -85,7 +85,7 @@ npm run new:page <page-key> -- [--title="<Title>"] [--desc="<Desc>"] [--title:<l
 ```bash
 npm run new:post <group-slug> -- [--title="<Title>"] [--desc="<Desc>"] [--title:<locale>="..."] [--desc:<locale>="..."] [--slug:<locale>="<native-slug>"] [--date="YYYY-MM-DD"] [--from=<locale>] [--category=<cat>] [--tags=<tags>] [--image=<path>|none] [--clone-from=<group>] [--data='{...}'|--file=copy.json] [--publish] [--noindex|--no-noindex]
 ```
-* **Files Created**: `src/content/blog/<group-slug>/<locale>.mdx` across all active locales + `./<group-slug>.png`.
+* **Files Created**: `src/content/blog/<group-slug>/<locale>.mdx` across all active locales + `src/assets/content/blog/<group-slug>/<group-slug>.png`.
 * **SEO-Ready Creation Pattern**: Pass localized `--title:<locale>`, `--desc:<locale>` (~140–160 chars), native `--slug:<locale>`, `--category`, and `--tags` immediately on scaffold, then add localized taxonomy labels via `npm run i18n:add-batch` (`blog_category_<key>`, `blog_tag_<key>`), write the prose body, and optionally set `author` / `updatedAt` in frontmatter.
 * **Cloning Body**: Use `--clone-from=<existing-group>` to clone the body copy from another post; without it the body is the scaffold sentence that `npm run smoke` refuses to publish.
 * **Placeholder Slugs**: non-source locales start with `<group>-<locale>`; pass `--slug:<locale>="..."` directly or update later with `--update --slug:<locale>="..."`. `npm run doctor` reports any leftovers.
@@ -195,7 +195,7 @@ npm run assets:generate
 npm run assets:generate -- --from-logo=path/to/logo.svg --brand-only --force
 npm run media:optimize [-- --dry-run] [--quiet] [--json]
 ```
-* `assets:generate`: When `--from-logo[=<path>]` is provided or `brand.logo.light` resolves to a file in `src/assets/` or `public/`, uses `sharp` to derive `apple-touch-icon.png` (180×180), PWA `icon-192.png`/`icon-512.png`, multi-size `favicon.ico` (16×16 + 32×32 PNG-in-ICO), `favicon.svg` (when SVG source without `<script>`), and logo-badged `og-default.png`, alongside all per-group hero/cover artwork (`src/content/<type>/<group>/<group>.png`). Without a logo, falls back deterministically to pure PNG generation.
+* `assets:generate`: When `--from-logo[=<path>]` is provided or `brand.logo.light` resolves to a file in `src/assets/` or `public/`, uses `sharp` to derive `apple-touch-icon.png` (180×180), PWA `icon-192.png`/`icon-512.png`, multi-size `favicon.ico` (16×16 + 32×32 PNG-in-ICO), `favicon.svg` (when SVG source without `<script>`), and logo-badged `src/assets/og-default.png`, alongside all per-group hero/cover artwork (`src/assets/content/<type>/<group>/<group>.png`). Without a logo, falls back deterministically to pure PNG generation.
 * `media:optimize`: Migrates images in `public/uploads/` into `src/assets/uploads/` (converting PNG/JPG/JPEG to WebP) and updates references across `client/` and `src/content/` so Astro optimizes them at build time.
 
 ### 5.5 Post-Build Pagefind Indexing (`scripts/index-pagefind.mjs`)
@@ -241,7 +241,7 @@ npm run content:new <type> <slug> -- [--title="<Title>"] [--desc="<Desc>"] \
   [--from=<locale>] [--slug:<locale>="<native-slug>"] [--image=cover.png|none] [--publish] [--noindex]
 ```
 * `pages` and `blog` are forwarded to `new:page` / `new:post` (their frontmatter and taxonomy stay authoritative).
-* Other types get `src/content/<type>/<slug>/<locale>.mdx` for every active locale, plus a generated `./<slug>.png` cover.
+* Other types get `src/content/<type>/<slug>/<locale>.mdx` for every active locale, plus a generated `src/assets/content/<type>/<slug>/<slug>.png` cover.
 * **Schema-driven field scaffolding**: `content:new` inspects `content.types.<type>.fields` and automatically populates `default` values and safe placeholders for `required` fields in the generated `.mdx` frontmatter (`enum` picks the first `options` entry unless a `default` is set; `string[]`/`taxonomy[]` become `[]`, etc.).
 * Only the source locale is published with `--publish`; other locales get a `[TODO: <locale>]` title and `draft: true`, so untranslated placeholder copy never reaches production.
 * Group slugs are validated before any write (`../blog`, `/etc`, `.` are rejected, as is the reserved pagination slug `page`), and an existing group is never overwritten.

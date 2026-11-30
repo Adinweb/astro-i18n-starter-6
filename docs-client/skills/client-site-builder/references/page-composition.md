@@ -20,7 +20,7 @@ sections:
       eyebrow: "ISO Certified"
       title: "Engineered for"
       titleAccent: "Reliability"
-      image: "./hero.jpg"
+      image: "src/assets/uploads/hero.jpg"
       imageAlt: "Control room"
       primaryCta: { label: "Request Quote", href: "/contact/" }
   - block: FeatureCardGrid
@@ -43,7 +43,7 @@ Consult `docs/BLOCKS-REFERENCE.md` for all **7 Hero blocks**, **22 Structural Se
 ### Composition Guardrails
 - **Single `<h1>`**: Every page must emit exactly one `<h1>`. `SectionComposer` assigns `h1` to the first Hero block and `h2` to subsequent Hero blocks automatically (unless `hasPageH1` is already true, e.g., when using `hero: "minimal"` or `hero: "default"`).
 - **Surface Rhythm**: Alternate `surface: "default"` with `"surface"` or `"subtle"` across consecutive sections; use `surface: "hero"` for high-contrast CTAs.
-- **Image Paths**: Put local images beside the `.mdx` file and pass `"./photo.jpg"`, or store brand/shared assets in `src/assets/` (`"src/assets/uploads/..."`, `"src/assets/brand/..."`) so Astro optimizes them to WebP during `npm run build`. Always set descriptive `imageAlt`.
+- **Image Paths**: Store all images under `src/assets/` (`"src/assets/content/..."`, `"src/assets/uploads/..."`, `"src/assets/brand/..."`) so Astro optimizes them to WebP during `npm run build`. Always set descriptive `imageAlt`.
 - **Nested Usage**: When placing a section block inside a `container: "contained"` page, pass `contained: true`.
 
 ## 2. Embedding `<CollectionBrowser />`

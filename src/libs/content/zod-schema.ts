@@ -61,7 +61,7 @@ export const externalOrPublicImageSchema = z
   );
 
 function flexibleImageSchema(image: ImageFunction) {
-  return z.union([image(), externalOrPublicImageSchema]);
+  return z.union([externalOrPublicImageSchema, image()]);
 }
 
 /**

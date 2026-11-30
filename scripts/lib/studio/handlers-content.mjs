@@ -272,6 +272,11 @@ export function deleteContentType(rootDir, payload) {
     if (fs.existsSync(colDir)) {
       fs.rmSync(colDir, { recursive: true, force: true });
     }
+    const assetsContentRoot = path.join(rootDir, 'src', 'assets', 'content');
+    const assetColDir = assertConfinedPath(assetsContentRoot, path.join(assetsContentRoot, key));
+    if (fs.existsSync(assetColDir)) {
+      fs.rmSync(assetColDir, { recursive: true, force: true });
+    }
   }
 
   const syncResult = syncCollections(rootDir, { check: false });

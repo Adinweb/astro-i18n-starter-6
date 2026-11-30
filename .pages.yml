@@ -3,7 +3,7 @@
 
 media:
   input: src/assets
-  output: ../../assets
+  output: /src/assets
 
 content:
   - name: pages

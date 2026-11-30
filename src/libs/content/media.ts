@@ -31,7 +31,7 @@ export function isImageMetadata(value: unknown): value is ImageMetadata {
   );
 }
 
-export function isSvgMetadata(value: unknown): value is ImageMetadata {
+export function isSvgMetadata(value: unknown): value is ImageMetadata & { format: 'svg' } {
   return isImageMetadata(value) && value.format === 'svg';
 }
 

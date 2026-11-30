@@ -25,7 +25,7 @@ import { contentStub, postStub } from './content-stub.mjs';
 import { getKnownTypes } from './content-types.mjs';
 import { parseFrontmatter, stringifyFrontmatter } from './frontmatter.mjs';
 import { syncDictionaryKeys } from './i18n-sync.mjs';
-import { placeArtworkFor } from './image-reference.mjs';
+import { contentAssetDir, contentAssetRef, placeArtworkFor } from './image-reference.mjs';
 import { readLocaleConfig } from './locales.mjs';
 import { switchDefaultLocale, switchToSingleLocale } from './locale-mutations.mjs';
 import {
@@ -973,19 +973,43 @@ function resolvePageLocalePayload(pageSpec, locale, defaultLocale) {
   };
 }
 
-function resolveImageForGroup(rawImage, rootDir, groupDir, group, dryRun) {
+function resolveImageForGroup(rawImage, rootDir, groupDir, collection, group, dryRun) {
   if (rawImage === undefined || rawImage === '') return undefined;
   const trimmed = String(rawImage).trim();
   if (trimmed === 'none') return null;
-  if (trimmed.startsWith('./') || trimmed.startsWith('../')) {
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (/^\/?src\/assets\//i.test(trimmed)) {
+    const clean = trimmed.replace(/^\/+/, '');
+    if (!dryRun) {
+      const placed = placeArtworkFor({
+        value: clean,
+        rootDir,
+        groupDir,
+        targetDir: contentAssetDir(rootDir, collection, group),
+        collection,
+        group,
+      });
+      if (placed) return placed;
+    }
+    return clean;
+  }
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
     return trimmed;
   }
+  const targetDir = contentAssetDir(rootDir, collection, group);
   if (!dryRun) {
-    const placed = placeArtworkFor({ value: trimmed, rootDir, groupDir, group });
+    const placed = placeArtworkFor({
+      value: trimmed,
+      rootDir,
+      groupDir,
+      targetDir,
+      collection,
+      group,
+    });
     if (placed) return placed;
   }
   const baseName = path.basename(trimmed);
-  return baseName ? `./${baseName}` : `./${group}.png`;
+  return contentAssetRef(collection, group, baseName || `${group}.png`);
 }
 
 export function applySiteSpec(
@@ -1058,7 +1082,7 @@ export function applySiteSpec(
   if (isPlainObject(spec.pages)) {
     for (const [group, pageSpec] of Object.entries(spec.pages)) {
       const groupDir = path.join(rootDir, 'src', 'content', 'pages', group);
-      const imageRef = resolveImageForGroup(pageSpec.image, rootDir, groupDir, group, dryRun);
+      const imageRef = resolveImageForGroup(pageSpec.image, rootDir, groupDir, 'pages', group, dryRun);
 
       for (const locale of activeLocalesAfterSwitch) {
         const existingFile = findExistingEntryFile(groupDir, locale);
@@ -1113,7 +1137,7 @@ export function applySiteSpec(
 
         const locImageRef =
           payload.image !== pageSpec.image
-            ? resolveImageForGroup(payload.image, rootDir, groupDir, group, dryRun)
+            ? resolveImageForGroup(payload.image, rootDir, groupDir, 'pages', group, dryRun)
             : imageRef;
         if (locImageRef === null) delete data.image;
         else if (locImageRef !== undefined) data.image = locImageRef;
@@ -1156,7 +1180,10 @@ export function applySiteSpec(
         if (!dryRun) {
           fs.mkdirSync(groupDir, { recursive: true });
           fs.writeFileSync(outPath, stringifyFrontmatter(data, body), 'utf-8');
-          if (typeof data.image === 'string' && data.image.startsWith('./')) {
+          if (typeof data.image === 'string' && /^\/?src\/assets\//i.test(data.image)) {
+            const targetAsset = path.resolve(rootDir, data.image.replace(/^\/+/, ''));
+            if (!fs.existsSync(targetAsset)) generatedArtTargets.push(targetAsset);
+          } else if (typeof data.image === 'string' && data.image.startsWith('./')) {
             const targetAsset = path.resolve(groupDir, data.image);
             if (!fs.existsSync(targetAsset)) generatedArtTargets.push(targetAsset);
           }
@@ -1172,7 +1199,7 @@ export function applySiteSpec(
     for (const [collection, groups] of Object.entries(spec.entries)) {
       for (const [group, entrySpec] of Object.entries(groups)) {
         const groupDir = path.join(rootDir, 'src', 'content', collection, group);
-        const imageRef = resolveImageForGroup(entrySpec.image, rootDir, groupDir, group, dryRun);
+        const imageRef = resolveImageForGroup(entrySpec.image, rootDir, groupDir, collection, group, dryRun);
 
         const sharedExtra = {};
         for (const [k, v] of Object.entries(entrySpec)) {
@@ -1261,11 +1288,11 @@ export function applySiteSpec(
 
           const locImageRef =
             locOverride.image !== undefined
-              ? resolveImageForGroup(locOverride.image, rootDir, groupDir, group, dryRun)
+              ? resolveImageForGroup(locOverride.image, rootDir, groupDir, collection, group, dryRun)
               : imageRef;
           if (locImageRef === null) delete data.image;
           else if (locImageRef !== undefined) data.image = locImageRef;
-          else if (!data.image) data.image = `./${group}.png`;
+          else if (!data.image) data.image = contentAssetRef(collection, group);
 
           const draft =
             locOverride.draft ??
@@ -1302,7 +1329,10 @@ export function applySiteSpec(
           if (!dryRun) {
             fs.mkdirSync(groupDir, { recursive: true });
             fs.writeFileSync(outPath, stringifyFrontmatter(data, body), 'utf-8');
-            if (typeof data.image === 'string' && data.image.startsWith('./')) {
+            if (typeof data.image === 'string' && /^\/?src\/assets\//i.test(data.image)) {
+              const targetAsset = path.resolve(rootDir, data.image.replace(/^\/+/, ''));
+              if (!fs.existsSync(targetAsset)) generatedArtTargets.push(targetAsset);
+            } else if (typeof data.image === 'string' && data.image.startsWith('./')) {
               const targetAsset = path.resolve(groupDir, data.image);
               if (!fs.existsSync(targetAsset)) generatedArtTargets.push(targetAsset);
             }

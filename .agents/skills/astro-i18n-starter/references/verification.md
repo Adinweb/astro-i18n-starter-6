@@ -61,5 +61,5 @@ Vitest splits tests cleanly into two workspace projects (`vitest.config.ts`):
 * **Fix**: `npm run content:list` shows the state; `npm run content:enable <type>` restores routes, sitemap entries and navigation links. `npm run link:check` reports any hand-written MDX links that still point at the removed section.
 
 ### Issue: Missing Hero Artwork Build Failure
-* **Cause**: An entry's `image:` frontmatter references a relative file that does not exist.
-* **Fix**: Ensure the image exists next to the entry (`./<group>.png`), or run `npm run assets:generate`.
+* **Cause**: An entry's `image:` frontmatter references a file that does not exist.
+* **Fix**: Ensure the image exists under `src/assets/` (for example `src/assets/content/<collection>/<group>/<group>.png`), or run `npm run assets:generate`.

@@ -101,6 +101,7 @@ describe('src/libs/content/media.ts & externalOrPublicImageSchema', () => {
     expect(externalOrPublicImageSchema.safeParse('javascript:alert(1)').success).toBe(false);
 
     expect(isValidSocialImagePath('/og-default.png')).toBe(true);
+    expect(isValidSocialImagePath('src/assets/og-default.png')).toBe(true);
     expect(isValidSocialImagePath('src/assets/uploads/og-cover.jpg')).toBe(true);
     expect(isValidSocialImagePath('/src/assets/brand/logo.png')).toBe(true);
     expect(isValidSocialImagePath('//evil.example/og.png')).toBe(false);
@@ -115,6 +116,12 @@ describe('src/libs/content/media.ts & externalOrPublicImageSchema', () => {
 
     const resolved = await resolveAssetImage('src/assets/hero/hero-0.jpg');
     expect(resolved).toBeTruthy();
+
+    const resolvedOg = await resolveAssetImage('src/assets/og-default.png');
+    expect(resolvedOg).toBeTruthy();
+
+    const resolvedHomeContent = await resolveAssetImage('src/assets/content/pages/home/home.png');
+    expect(resolvedHomeContent).toBeTruthy();
 
     const resolvedLeadingSlash = await resolveAssetImage('/src/assets/hero/hero-0.jpg');
     expect(resolvedLeadingSlash).toEqual(resolved);

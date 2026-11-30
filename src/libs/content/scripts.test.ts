@@ -399,6 +399,38 @@ describe('Artwork placement (scripts/lib/image-reference.mjs)', () => {
     expect(fs.existsSync(path.join(groupDir, 'contact-custom.png'))).toBe(true);
   });
 
+  it('copies external artwork into src/assets/content/<collection>/<group>/ when rootDir & collection are provided', () => {
+    const source = path.join(rootDir, 'brand.png');
+    fs.writeFileSync(source, 'x');
+
+    const reference = placeArtwork({
+      sourceFile: source,
+      rootDir,
+      collection: 'pages',
+      group: 'contact',
+    });
+
+    expect(reference).toBe('src/assets/content/pages/contact/brand.png');
+    expect(fs.existsSync(path.join(rootDir, 'src', 'assets', 'content', 'pages', 'contact', 'brand.png'))).toBe(true);
+  });
+
+  it('keeps an existing file already in src/assets/ and resolves src/assets/... references', () => {
+    const sharedDir = path.join(rootDir, 'src', 'assets', 'uploads');
+    fs.mkdirSync(sharedDir, { recursive: true });
+    const sharedFile = path.join(sharedDir, 'hero.webp');
+    fs.writeFileSync(sharedFile, 'x');
+
+    const reference = placeArtworkFor({
+      value: 'src/assets/uploads/hero.webp',
+      rootDir,
+      groupDir,
+      collection: 'pages',
+      group: 'contact',
+    });
+
+    expect(reference).toBe('src/assets/uploads/hero.webp');
+  });
+
   it('reports a missing artwork instead of a broken reference', () => {
     expect(
       placeArtworkFor({ value: './missing.png', rootDir, groupDir, group: 'contact' })
@@ -1389,13 +1421,14 @@ describe('site-init.mjs LocalBusiness/Geo flags & site-reset.mjs --clean-aistudi
 
     // 2. doctor.mjs --strict flags starter favicon/og-default.png, empty contactEmail, demo forms, and test endpoints
     fs.mkdirSync(path.join(sandboxDir, 'public'), { recursive: true });
+    fs.mkdirSync(path.join(sandboxDir, 'src', 'assets'), { recursive: true });
     fs.copyFileSync(
       path.join(process.cwd(), 'public', 'favicon.svg'),
       path.join(sandboxDir, 'public', 'favicon.svg')
     );
     fs.copyFileSync(
-      path.join(process.cwd(), 'public', 'og-default.png'),
-      path.join(sandboxDir, 'public', 'og-default.png')
+      path.join(process.cwd(), 'src', 'assets', 'og-default.png'),
+      path.join(sandboxDir, 'src', 'assets', 'og-default.png')
     );
 
     const demoPageDir = path.join(sandboxDir, 'src', 'content', 'pages', 'sandbox-form');
