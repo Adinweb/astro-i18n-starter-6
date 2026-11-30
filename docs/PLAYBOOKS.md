@@ -202,7 +202,7 @@ Always use `--from`, `--title:<locale>`, `--slug:<locale>`, `npm run new:page`, 
 ## Playbook 5: Removing Languages & Content (Clean Lifecycle)
 * `npm run i18n:remove-lang -- ar --with-content --force` (guards `DEFAULT_LOCALE`, cleans `client/locales.json`, `client/messages/`, optional `.mdx` files, recompiles Paraglide).
 * `npm run remove:post <slug> [--locale=de] -- --force`
-* `npm run remove:page <page-key> [--locale=de] -- --force` (cleans `nav_<key>` and warns on any remaining references).
+* `npm run remove:page <page-key> [--locale=de] -- --force` (cleans `nav_<key>` and prunes `{ group }` from `client/config.json` `ui.navigation`, warning on remaining code references).
 
 ---
 
@@ -231,7 +231,7 @@ Always use `--from`, `--title:<locale>`, `--slug:<locale>`, `npm run new:page`, 
 
 ## Playbooks A–H Quick Lookup
 
-* **Playbook A (Add Nav Link)**: Create page (`new:page <key>`), add `{ group, icon, labels }` in `ui.navigation.pages` (`client/config.json`) or `CLIENT_PAGE_ITEMS` (`client/navigation.ts`), run `i18n:sync-keys` + `check:quick`.
+* **Playbook A (Add Nav Link)**: Create page (`new:page <key> -- --add-to-nav --nav-icon=<name>`), or manually add `{ group, icon, labels }` in `ui.navigation.pages` (`client/config.json`) / `CLIENT_PAGE_ITEMS` (`client/navigation.ts`), then run `i18n:sync-keys` + `check:quick`.
 * **Playbook B (Swap Default / Single-Language)**: `npm run i18n:set-default fa` + `"ui": { "showLanguageSwitcher": false }` (or optional `i18n:solo fa`).
 * **Playbook C (Canvas Pages & Heroes)**: Use `hero: "none"`, `container: "canvas"`, optional `flushTop: true`, declarative `sections: [{ block, props }]` (`SectionComposer.astro`), or `template: "<name>"`; keep **exactly one `<h1>`**.
 * **Playbook D (Add Icon)**: Import individual `@tabler/icons-astro/dist/esm/icons/<name>.mjs` modules inside `client/ClientIcons.astro` + list in `client/icons.ts`. Never import barrel or paste raw `<svg>`. Clone `<template data-icon-template>` in JS.

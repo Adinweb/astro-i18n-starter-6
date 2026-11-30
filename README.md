@@ -262,9 +262,9 @@ All automation scripts run from the terminal using `npm run <command>` (or `pnpm
 | `npm run check:quick` | Fast dev check: `messages:compile` + `tsc --noEmit` + Vitest (`--no-isolate`) | `npm run check:quick` |
 | `npm run site:reset` | Resets `client/config.json` & `client/cms.json` cleanly between projects (`--clean-starter`, `--clean-aistudio`, `--backup`) | `npm run site:reset -- --backup --yes` |
 | `npm run site:restore` | Restores a workspace snapshot saved in `.backup/` by `site:reset --backup` (`--list`, `--dry-run`, `--latest`) | `npm run site:restore -- --latest --dry-run` |
-| `npm run new:page` | Scaffolds a new page across all locales (`standard` or `landing` preset) | `npm run new:page offer -- --preset=landing --title="Product Launch"` |
+| `npm run new:page` | Scaffolds a new page across all locales (`standard` or `landing` preset, optional `--add-to-nav`) | `npm run new:page offer -- --preset=landing --title="Product Launch"` |
 | `npm run new:post` | Scaffolds a new blog post across all locales | `npm run new:post ai-trends -- --title="AI Trends" --publish` |
-| `npm run remove:page` | Deletes a page and cleans `client/messages/` navigation keys | `npm run remove:page contact -- --force` |
+| `npm run remove:page` | Deletes a page and cleans `client/messages/` + `ui.navigation` references | `npm run remove:page contact -- --force` |
 | `npm run remove:post` | Deletes a blog post across all locales | `npm run remove:post ai-trends -- --force` |
 | `npm run i18n:add-lang` | Adds a new language, dictionary (`client/messages/`), and content files | `npm run i18n:add-lang -- es --name="Español" --with-content` |
 | `npm run i18n:remove-lang` | Removes a language from `client/` and cleans associated files | `npm run i18n:remove-lang -- es --with-content --force` |
@@ -318,7 +318,7 @@ placeholders stay drafts. `--draft` keeps every locale as a draft, and
 
 Pass `--image=cover.png` to use a different file: the path is looked up next to the content group and in the project root, then copied into the group folder, because the frontmatter reference is relative to the entry file. Pass `--image=none` to leave the page without artwork of its own. A named image that does not exist is reported as a warning and the group artwork is used instead, so the build never breaks.
 
-To display the new page in the navigation bar, either add it to `ui.navigation.pages` / `ui.navigation.menus` in `client/config.json` (also editable visually in Dev Studio → Config → Navigation) or add one entry to `CLIENT_PAGE_ITEMS` in `client/navigation.ts` — the merged config feeds both the desktop header **and** the mobile drawer from a single source (custom footer columns and legal links work the same way):
+To display the new page in the navigation bar immediately during scaffolding, pass `--add-to-nav` (with optional `--nav-icon=<name>`), or add it visually in Dev Studio (Tab 4 checkbox / Tab 2 Navigation), or register `{ group: 'team', icon: 'users', label: (locale: Locale) => m.nav_team({}, { locale }) }` in `CLIENT_PAGE_ITEMS` (`client/navigation.ts`) — the merged config feeds both the desktop header **and** the mobile drawer from a single source (custom footer columns and legal links work the same way):
 ```ts
 // client/navigation.ts
 export const CLIENT_PAGE_ITEMS = [
@@ -501,7 +501,7 @@ npm run upstream:check
 # 2. TypeScript Strict Check
 npm run lint
 
-# 3. Vitest Unit & .astro Container Tests (39 files, 432 tests: paths, ICU, routes, declarative collection schemas/filters, redirects, cookies, blocks, theme, schema, SEO/robots, OG, API/conversions, Navbar, ChronoTrig, TopLoadingBar, Studio API/UI, CLI/QA helpers, and AstroContainer .astro rendering)
+# 3. Vitest Unit & .astro Container Tests (39 files, 435 tests: paths, ICU, routes, declarative collection schemas/filters, redirects, cookies, blocks, theme, schema, SEO/robots, OG, API/conversions, Navbar, ChronoTrig, TopLoadingBar, Studio API/UI, CLI/QA helpers, and AstroContainer .astro rendering)
 npm test
 
 # 4. i18n Parity, Placeholder, Content & Route Audit

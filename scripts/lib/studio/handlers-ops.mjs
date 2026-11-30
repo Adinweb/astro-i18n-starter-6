@@ -700,6 +700,8 @@ export function buildAllowListedCommand(action, payload, rootDir) {
       if (payload.locale) args.push(`--from=${targetLocale}`);
       if (payload.preset === 'landing') args.push('--preset=landing');
       if (payload.publish) args.push('--publish');
+      if (payload.addToNav) args.push('--add-to-nav');
+      if (payload.navIcon) args.push(`--nav-icon=${assertSafeKey(payload.navIcon, 'nav icon')}`);
       return { cmd: node, args };
     }
     case 'remove:page': {

@@ -608,6 +608,12 @@ ${stackedItemFields}
                 label: Show on Mobile Only
                 type: boolean
                 default: true
+              - name: channels
+                label: Active Channels
+                type: select
+                options:
+                  multiple: true
+                  values: ["phone", "whatsapp", "telegram"]
       - name: redirects
         label: URL Redirects
         type: object

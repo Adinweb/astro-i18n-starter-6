@@ -161,7 +161,7 @@ npx astro dev stop           # توقف سرور
 | `npm run check` | کامپایل پیام‌ها + `astro check` |
 | `npm run check:quick` | حلقهٔ سریع: کامپایل پیام‌ها + `tsc --noEmit` + `vitest run --no-isolate` |
 | `npm run lint` | کامپایل پیام‌ها + `astro check` + `tsc --noEmit` |
-| `npm test` | کامپایل پیام‌ها + `vitest run` (۳۹ فایل، ۴۳۲ تست) |
+| `npm test` | کامپایل پیام‌ها + `vitest run` (۳۹ فایل، ۴۳۵ تست) |
 | `npm run build` | کامپایل پیام‌ها + ممیزی i18n + `astro build` + `node scripts/index-pagefind.mjs` |
 | `npm run preview` | `astro preview` روی خروجی `dist/` |
 | `npm run smoke` | تست دود روی `dist/` |
@@ -870,6 +870,7 @@ npm run new:page contact -- --title="Contact Us" --from=en --hero=minimal --cont
 | `--desc:fa="…"` | توضیح مخصوص یک زبان |
 | `--data='{"fa":{"title":"…"}}'` | دادهٔ JSON برای چند زبان |
 | `--file=path.json` | همان، از یک فایل |
+| `--add-to-nav` / `--nav-icon=<name>` | افزودن خودکار `{ group, icon }` به `ui.navigation.pages` (و در صورت تعریف `slots.header` به منوی فعال هدر) در `client/config.json` |
 | `--skip-nav` / `--no-nav` | ثبت نکردن در ناوبری |
 | `--no-update-heading` | دست‌نخورده گذاشتن `# Title` داخل بدنه |
 | `--update` | به‌روزرسانی گروه موجود بدون بازنویسی بدنه |
@@ -2016,7 +2017,7 @@ canonical و `hreflang` آن روی زبان پیش‌فرض (`/`) می‌مان
 ```bash
 npm run upstream:check # بررسی جداسازی لایهٔ هسته و client/
 npm run lint           # کامپایل پیام‌ها + astro check + tsc --noEmit
-npm test               # ۳۹ فایل تست (۴۳۲ تست Vitest در دو پروژهٔ unit و astro)
+npm test               # ۳۹ فایل تست (۴۳۵ تست Vitest در دو پروژهٔ unit و astro)
 npm run audit:i18n
 npm run doctor:handoff # گیت سخت‌گیرانهٔ پیش از تحویل به مشتری
 SITE_URL=https://example.com npm run build
@@ -2069,7 +2070,7 @@ npm run verify:cli     # تست سرتاسری گردش‌کارهای CLI
 | `src/libs/ui/icons.test.ts` | یکتایی و kebab-case بودن `SITE_ICONS` (۶۹ آیکون هسته)، `resolveIconName`، آیکون‌های جهت‌دار RTL و پوشش آیکون‌های ناوبری |
 | `src/libs/ui/blocks.test.ts` | ۶۴ بلوک آماده (۲۹ بلوک سکشن شامل ۷ هیرو + ۲۲ سکشن محتوا و ۳۵ پریمیتیو رابط در `src/components/ui/`؛ به‌همراه ۳ کامپوننت کمکی فرم/تصویر در `ui/`)؛ خواص منطقی، نبود `<svg>` خام، کلیدهای Paraglide و توکن‌های معنایی |
 
-> **۳۹ فایل تست (۴۳۲ تست در پروژه‌های `unit` و `astro`).** در پروژهٔ `unit`، ماژول `astro:content` با
+> **۳۹ فایل تست (۴۳۵ تست در پروژه‌های `unit` و `astro`).** در پروژهٔ `unit`، ماژول `astro:content` با
 > `src/test/astro-content-mock.ts` جایگزین می‌شود و در پروژهٔ `astro` کامپوننت‌های واقعی با `AstroContainer` رندر می‌شوند.
 
 ### ممیزی i18n — ۶ بخش
@@ -2276,7 +2277,7 @@ dist/
 | `npm run check` | `astro check` |
 | `npm run check:quick` | کامپایل پیام‌ها + `tsc --noEmit` + `vitest run --no-isolate` |
 | `npm run lint` | کامپایل پیام‌ها + astro check + tsc |
-| `npm test` | تست‌های Vitest (۳۹ فایل، ۴۳۲ تست) |
+| `npm test` | تست‌های Vitest (۳۹ فایل، ۴۳۵ تست) |
 | `npm run build` | بیلد تولیدی + Pagefind |
 | `npm run preview` | پیش‌نمایش خروجی |
 | `npm run smoke` | تست دود روی `dist/` |

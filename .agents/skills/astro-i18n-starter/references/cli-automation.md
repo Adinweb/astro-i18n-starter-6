@@ -63,14 +63,14 @@ npm run site:init -- [--name="Acme Studio"] [--short-name="Acme"] [--desc="..."]
 
 ### 2.1 Static Pages (`new:page`)
 ```bash
-npm run new:page <page-key> -- [--title="<Title>"] [--desc="<Desc>"] [--title:<locale>="..."] [--desc:<locale>="..."] [--slug:<locale>="<native-slug>"] [--from=<locale>] [--preset=standard|landing] [--hero=none|minimal|default] [--container=canvas|contained|prose] [--image=<path>|none] [--data='{...}'|--file=copy.json] [--publish] [--noindex|--no-noindex]
+npm run new:page <page-key> -- [--title="<Title>"] [--desc="<Desc>"] [--title:<locale>="..."] [--desc:<locale>="..."] [--slug:<locale>="<native-slug>"] [--from=<locale>] [--preset=standard|landing] [--hero=none|minimal|default] [--container=canvas|contained|prose] [--image=<path>|none] [--add-to-nav] [--nav-icon=<name>] [--data='{...}'|--file=copy.json] [--publish] [--noindex|--no-noindex]
 ```
 * **Files Created**: `src/content/pages/<page-key>/<locale>.mdx` across all active locales in `client/locales.json` (`en.mdx`, `fa.mdx` out of the box) + `./<page-key>.png`.
 * **Three Presentation Layers**:
   - Content schema (`src/content.config.ts`): `hero: 'none'`, `container: 'canvas'`.
   - Standard CLI scaffold (`--preset=standard`, default): `hero: 'default'`, `container: 'contained'`.
   - Landing preset (`--preset=landing`): `hero: 'none'`, `container: 'canvas'`, `flushTop: true` — scaffolds an MDX landing page composed with `<LandingHeroSplit>`, `<ProofStatsRow>`, `<BentoCapabilities>`, `<FaqAccordion>`, and `<CtaBanner>`.
-* **Dictionary Key**: Automatically registers `nav_<page-key>` across `client/messages/*.json` and prints the follow-up. The key is only a label — the page appears in a menu once it is added to `CLIENT_PAGE_ITEMS` (header + drawer) or to `getClientFooterColumns` / `getClientLegalNavigation` in `client/navigation.ts` (pass `--no-nav` / `--skip-nav` when scaffolding pages intentionally excluded from `nav_*`).
+* **Dictionary Key & Navigation Registration**: Automatically registers `nav_<page-key>` across `client/messages/*.json`. Pass `--add-to-nav` (with optional `--nav-icon=<name>`) to also register `{ group: '<page-key>' }` in `client/config.json` `ui.navigation.pages` and append to the active `ui.navigation.slots.header` menu when defined (cannot be combined with `--skip-nav`); otherwise add it manually in `client/config.json` / `client/navigation.ts` (`CLIENT_PAGE_ITEMS`). Pass `--no-nav` / `--skip-nav` when scaffolding pages intentionally excluded from `nav_*`.
 * **Publication State**:
   - Default: Only the source locale (`--from`, defaults to `DEFAULT_LOCALE`) is published (`draft: false`); other locales remain `draft: true` until translated.
   - `--publish` / `--draft=false`: Publishes locales that have real translations (`--title:<locale>` / `--desc:<locale>` or `--data`). Locales retaining `[TODO: ...]` placeholders remain drafts. The body is still the localized "content coming soon" sentence, so the command warns and `npm run smoke` fails while that sentence is in `dist/`.
@@ -110,7 +110,7 @@ npm run remove:page <page-key> -- --locale=fa --force
 ```
 * When `--locale` is used, the navigation key **remains** in dictionaries to maintain invariant key parity across all languages.
 * In non-interactive environments (CI), `--force` (or `-y` / `--yes`) is mandatory.
-* A whole-group removal deletes `nav_<key>` and recompiles Paraglide. Because the footer's pages column is derived from `CLIENT_PAGE_ITEMS` (`client/navigation.ts`), the remaining step is removing the group's entry there: the command scans `src/` and `client/` for surviving `m.nav_<key>(` calls and lists the files to fix, so a dangling key fails loudly here instead of breaking the next build with an undefined message.
+* A whole-group removal deletes `nav_<key>`, prunes matching `{ group: '<key>' }` references from `client/config.json` `ui.navigation` (`pages`, `footerColumns[].items`, `menus[].items`), and recompiles Paraglide (pass `--no-clean-nav` to leave navigation dictionaries and `client/config.json` untouched). The command also scans `src/` and `client/` for surviving `m.nav_<key>(` references in `CLIENT_PAGE_ITEMS` / components and lists any remaining files to fix cleanly.
 
 ### 3.2 Removing Posts (`remove:post`)
 ```bash

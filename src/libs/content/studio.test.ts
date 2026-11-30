@@ -2205,7 +2205,64 @@ Hello
     expect(domNodes['[data-serp-noindex]'].classList.contains('hidden')).toBe(false);
     expect(domNodes['[data-serp-desc-count]'].classList.contains('ok')).toBe(true);
   });
+
+  it('supports CMS override indicators, quickContact.channels in CMS save, --add-to-nav command forwarding, and media quick assign actions', async () => {
+    const handler = createStudioHandler({ rootDir: tmpRoot });
+
+    // 1. Studio UI compiles cleanly and exposes all 4 new enhancements
+    const htmlRes = await invokeStudio(handler, { method: 'GET', url: '/', originalUrl: '/__studio/' });
+    expect(htmlRes.status).toBe(200);
+    const script = htmlRes.text!.match(/<script\b[^>]*>([\s\S]*?)<\/script>/)![1];
+    expect(() => new Function(script)).not.toThrow();
+    expect(script).toContain('cmsOverrideBadge');
+    expect(script).toContain('hasCmsOverride');
+    expect(script).toContain('listCmsOverridePaths');
+    expect(script).toContain('data-jump-tab');
+    expect(script).toContain('data-cms-qc-ch');
+    expect(script).toContain('cms-qc-ch-inherit');
+    expect(script).toContain('new-entry-addnav');
+    expect(script).toContain('data-asset-assign');
+
+    // 2. buildAllowListedCommand forwards --add-to-nav and --nav-icon for new:page
+    const cmdWithNav = buildAllowListedCommand(
+      'new:page',
+      { group: 'offers', title: 'Offers', addToNav: true, navIcon: 'star', publish: true },
+      tmpRoot
+    ) as { cmd: string; args: string[] };
+    expect(cmdWithNav.args).toContain('--add-to-nav');
+    expect(cmdWithNav.args).toContain('--nav-icon=star');
+    expect(cmdWithNav.args).not.toContain('--skip-nav');
+
+    // 3. POST /api/cms-save persists ui.quickContact.channels and rejects invalid channel values
+    const badCms = await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/cms-save',
+      body: {
+        cms: {
+          ui: { quickContact: { enabled: true, channels: ['phone', 'icq'] } },
+        },
+      },
+    });
+    expect(badCms.status).toBe(400);
+
+    const goodCms = await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/cms-save',
+      body: {
+        cms: {
+          ui: { quickContact: { enabled: true, mobileOnly: false, channels: ['whatsapp', 'telegram'] } },
+        },
+      },
+    });
+    expect(goodCms.status).toBe(200);
+    expect(goodCms.json.cmsOverrides.ui.quickContact).toEqual({
+      enabled: true,
+      mobileOnly: false,
+      channels: ['whatsapp', 'telegram'],
+    });
+  });
 });
+
 
 
 

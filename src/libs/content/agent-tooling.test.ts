@@ -710,6 +710,184 @@ describe('Nested YAML Frontmatter & Agent DX Automation Tools', () => {
       expect(parsedPracticeFa.data.practice_area).toBe('corporate');
       expect(parsedPracticeFa.data.draft).toBe(false);
     }, 25000);
+
+    it('validates all *.site-spec.json examples and shorthand specs directly against scripts/schemas/site-spec.schema.json (Draft-07)', () => {
+      const rootSchema = JSON.parse(
+        fs.readFileSync(path.join(repoRoot, 'scripts', 'schemas', 'site-spec.schema.json'), 'utf-8')
+      );
+
+      const resolveRef = (ref: string): Record<string, any> => {
+        if (!ref.startsWith('#/')) throw new Error(`Unsupported $ref: ${ref}`);
+        const parts = ref.slice(2).split('/');
+        let node: any = rootSchema;
+        for (const part of parts) {
+          node = node?.[part];
+        }
+        if (!node || typeof node !== 'object') {
+          throw new Error(`Unresolved $ref: ${ref}`);
+        }
+        return node;
+      };
+
+      const matchesPrimitiveType = (val: unknown, t: string): boolean => {
+        if (t === 'null') return val === null;
+        if (t === 'boolean') return typeof val === 'boolean';
+        if (t === 'string') return typeof val === 'string';
+        if (t === 'integer') return typeof val === 'number' && Number.isInteger(val);
+        if (t === 'number') return typeof val === 'number' && Number.isFinite(val);
+        if (t === 'array') return Array.isArray(val);
+        if (t === 'object') return Boolean(val) && typeof val === 'object' && !Array.isArray(val);
+        return false;
+      };
+
+      const validateAgainstSchema = (
+        value: unknown,
+        rawSchema: Record<string, any>,
+        pointer = '$'
+      ): string[] => {
+        const schema = rawSchema.$ref ? resolveRef(rawSchema.$ref) : rawSchema;
+        const errors: string[] = [];
+
+        if (Array.isArray(schema.oneOf)) {
+          const branchErrors = schema.oneOf.map((branch: Record<string, any>) =>
+            validateAgainstSchema(value, branch, pointer)
+          );
+          const matchCount = branchErrors.filter((errs: string[]) => errs.length === 0).length;
+          if (matchCount !== 1) {
+            errors.push(`${pointer}: expected exactly 1 oneOf branch to match (matched ${matchCount})`);
+          }
+          return errors;
+        }
+
+        if (schema.type !== undefined) {
+          const allowedTypes = Array.isArray(schema.type) ? schema.type : [schema.type];
+          if (!allowedTypes.some((t: string) => matchesPrimitiveType(value, t))) {
+            errors.push(`${pointer}: expected type ${allowedTypes.join('|')}, got ${value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value}`);
+            return errors;
+          }
+        }
+
+        if (Array.isArray(schema.enum)) {
+          if (!schema.enum.some((candidate: unknown) => JSON.stringify(candidate) === JSON.stringify(value))) {
+            errors.push(`${pointer}: value ${JSON.stringify(value)} not in enum [${schema.enum.join(', ')}]`);
+          }
+        }
+
+        if (typeof value === 'string') {
+          if (typeof schema.minLength === 'number' && value.length < schema.minLength) {
+            errors.push(`${pointer}: length ${value.length} < minLength ${schema.minLength}`);
+          }
+          if (typeof schema.pattern === 'string') {
+            const re = new RegExp(schema.pattern);
+            if (!re.test(value)) {
+              errors.push(`${pointer}: "${value}" does not match pattern ${schema.pattern}`);
+            }
+          }
+        }
+
+        if (typeof value === 'number') {
+          if (typeof schema.minimum === 'number' && value < schema.minimum) {
+            errors.push(`${pointer}: ${value} < minimum ${schema.minimum}`);
+          }
+          if (typeof schema.maximum === 'number' && value > schema.maximum) {
+            errors.push(`${pointer}: ${value} > maximum ${schema.maximum}`);
+          }
+        }
+
+        if (Array.isArray(value)) {
+          if (typeof schema.minItems === 'number' && value.length < schema.minItems) {
+            errors.push(`${pointer}: array length ${value.length} < minItems ${schema.minItems}`);
+          }
+          if (schema.items && typeof schema.items === 'object') {
+            value.forEach((item, idx) => {
+              errors.push(...validateAgainstSchema(item, schema.items, `${pointer}[${idx}]`));
+            });
+          }
+        }
+
+        if (value && typeof value === 'object' && !Array.isArray(value)) {
+          const obj = value as Record<string, unknown>;
+          if (Array.isArray(schema.required)) {
+            for (const reqKey of schema.required) {
+              if (!Object.prototype.hasOwnProperty.call(obj, reqKey)) {
+                errors.push(`${pointer}: missing required property "${reqKey}"`);
+              }
+            }
+          }
+          const props = schema.properties && typeof schema.properties === 'object' ? schema.properties : {};
+          for (const [key, propVal] of Object.entries(obj)) {
+            if (Object.prototype.hasOwnProperty.call(props, key)) {
+              errors.push(...validateAgainstSchema(propVal, props[key], `${pointer}.${key}`));
+            } else if (schema.additionalProperties === false) {
+              errors.push(`${pointer}.${key}: additional property not allowed`);
+            } else if (schema.additionalProperties && typeof schema.additionalProperties === 'object') {
+              errors.push(
+                ...validateAgainstSchema(propVal, schema.additionalProperties, `${pointer}.${key}`)
+              );
+            }
+          }
+        }
+
+        return errors;
+      };
+
+      const examplesDir = path.join(repoRoot, 'scripts', 'schemas', 'examples');
+      const files = fs.readdirSync(examplesDir).filter((f) => f.endsWith('.site-spec.json')).sort();
+      for (const file of files) {
+        const spec = JSON.parse(fs.readFileSync(path.join(examplesDir, file), 'utf-8'));
+        expect(validateAgainstSchema(spec, rootSchema), `Schema errors in ${file}`).toEqual([]);
+      }
+
+      const shorthandSpec = {
+        blueprint: 'agency',
+        site: {
+          name: 'Shorthand Co',
+          robotsPolicy: 'index',
+          socialImage: 'og-custom.png',
+          socialImageWidth: 1200,
+          socialImageHeight: 630,
+        },
+        brand: {
+          preset: 'cobalt',
+          appleTouchIcon: 'touch.png',
+          logo: { light: '/brand/logo.svg', showText: true },
+        },
+        ui: {
+          quickContact: { enabled: true, mobileOnly: false, channels: ['phone', 'whatsapp'] },
+          navigation: {
+            menus: [
+              {
+                id: 'main-nav',
+                displayMode: 'dropdown',
+                items: [
+                  { group: 'home', icon: 'home' },
+                  {
+                    id: 'services-branch',
+                    labels: { en: 'Services' },
+                    children: [{ group: 'pricing' }],
+                  },
+                ],
+              },
+            ],
+            slots: { header: 'main-nav', headerDisplayMode: 'dropdown', footerMode: 'append' },
+          },
+        },
+      };
+      expect(validateAgainstSchema(shorthandSpec, rootSchema)).toEqual([]);
+
+      const malformedSpec = {
+        unknownTopKey: true,
+        site: { robotsPolicy: 'allow-all' },
+        brand: { primaryColor: 'red' },
+        ui: { quickContact: { channels: ['icq'] } },
+      };
+      const badErrors = validateAgainstSchema(malformedSpec, rootSchema);
+      expect(badErrors.some((e) => e.includes('$.unknownTopKey'))).toBe(true);
+      expect(badErrors.some((e) => e.includes('$.site.robotsPolicy'))).toBe(true);
+      expect(badErrors.some((e) => e.includes('$.brand.primaryColor'))).toBe(true);
+      expect(badErrors.some((e) => e.includes('$.ui.quickContact.channels[0]'))).toBe(true);
+    });
   });
 });
+
 

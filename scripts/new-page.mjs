@@ -9,6 +9,12 @@ import { findPlaceholderSlugs, placeholderSlugNotice, resolveSlug } from './lib/
 import { entryKeyError } from './lib/validate.mjs';
 import { readLocaleConfig } from './lib/locales.mjs';
 import {
+  deepMergeConfig,
+  readClientConfig,
+  readCoreConfig,
+  writeClientConfig,
+} from './lib/config.mjs';
+import {
   escapeRegex,
   parseFrontmatter,
   stringifyFrontmatter,
@@ -38,6 +44,8 @@ export function runCli() {
   let syncAll = false;
   let updateHeading = true;
   let skipNav = false;
+  let addToNav = false;
+  let navIcon = '';
   let customImage = '';
   let noImage = false;
   let heroOption = '';
@@ -112,6 +120,17 @@ export function runCli() {
       updateHeading = false;
     } else if (arg === '--no-nav' || arg === '--skip-nav') {
       skipNav = true;
+    } else if (arg === '--add-to-nav') {
+      addToNav = true;
+    } else if (arg.startsWith('--nav-icon=')) {
+      const rawIcon = arg.slice(11).trim();
+      if (rawIcon && !/^[a-z0-9-]+$/.test(rawIcon)) {
+        console.error(
+          `❌ Invalid --nav-icon value: "${rawIcon}". Use lowercase letters, digits, or hyphens.`
+        );
+        process.exit(1);
+      }
+      navIcon = rawIcon;
     } else if (arg.startsWith('--image=')) {
       const raw = arg.slice(8).trim();
       // The path is relative to the content file, the way Astro's `image()`
@@ -183,8 +202,15 @@ Update / Sync Options:
   --data='{...}'               JSON string mapping locales to { title, description }
   --sync-all                   Force propagate source title/description placeholders to all locales
   --no-update-heading          Do not auto-update markdown # Title heading in body
+  --add-to-nav                 Register the page in client/config.json (ui.navigation)
+  --nav-icon=<name>            Optional Tabler icon name when using --add-to-nav
   --skip-nav                   Do not update or register navigation translation key
 `);
+    process.exit(1);
+  }
+
+  if (addToNav && skipNav) {
+    console.error('❌ Cannot combine --add-to-nav with --skip-nav.');
     process.exit(1);
   }
 
@@ -231,6 +257,54 @@ Update / Sync Options:
       navArgs.push(`--${loc}=${label}`);
     }
     return navArgs;
+  };
+
+  const addPageToClientNav = () => {
+    const coreCfg = readCoreConfig(rootDir);
+    const clientCfg = readClientConfig(rootDir);
+    const mergedCfg = deepMergeConfig(coreCfg, clientCfg);
+    mergedCfg.ui = mergedCfg.ui || {};
+    mergedCfg.ui.navigation = mergedCfg.ui.navigation || {};
+
+    let changed = false;
+    const pages = Array.isArray(mergedCfg.ui.navigation.pages)
+      ? [...mergedCfg.ui.navigation.pages]
+      : [];
+    const existingIdx = pages.findIndex((p) => p && p.group === pageKey);
+    if (existingIdx === -1) {
+      pages.push(navIcon ? { group: pageKey, icon: navIcon } : { group: pageKey });
+      mergedCfg.ui.navigation.pages = pages;
+      changed = true;
+    } else if (navIcon && pages[existingIdx].icon !== navIcon) {
+      pages[existingIdx] = { ...pages[existingIdx], icon: navIcon };
+      mergedCfg.ui.navigation.pages = pages;
+      changed = true;
+    }
+
+    const headerSlotId =
+      typeof mergedCfg.ui.navigation.slots?.header === 'string'
+        ? mergedCfg.ui.navigation.slots.header.trim()
+        : '';
+    if (headerSlotId && Array.isArray(mergedCfg.ui.navigation.menus)) {
+      const targetMenu = mergedCfg.ui.navigation.menus.find((m) => m && m.id === headerSlotId);
+      if (targetMenu) {
+        const hasGroupInItems = (items) =>
+          Array.isArray(items) &&
+          items.some((it) => it?.group === pageKey || hasGroupInItems(it?.children));
+        targetMenu.items = Array.isArray(targetMenu.items) ? [...targetMenu.items] : [];
+        if (!hasGroupInItems(targetMenu.items)) {
+          targetMenu.items.push(navIcon ? { group: pageKey, icon: navIcon } : { group: pageKey });
+          changed = true;
+        }
+      }
+    }
+
+    if (changed) {
+      writeClientConfig(mergedCfg, { rootDir, sparse: true });
+      console.log(`🧭 Added "${pageKey}" to client/config.json (ui.navigation).`);
+    } else {
+      console.log(`ℹ️ "${pageKey}" is already registered in client/config.json (ui.navigation).`);
+    }
   };
 
   const publishedLocales = [];
@@ -420,6 +494,9 @@ Update / Sync Options:
       } catch (e) {
         console.warn('⚠️ Warning: Failed to update nav key:', e.message);
       }
+    }
+    if (!skipNav && addToNav) {
+      addPageToClientNav();
     }
 
     process.exit(0);
@@ -659,11 +736,15 @@ Update / Sync Options:
       console.warn('⚠️ Warning: Failed to auto-register nav key:', e.message);
     }
 
-    // The client dictionary now has the label; the menu order is still the
-    // project's decision, so point at the one place that decides it.
-    console.log(
-      `   ↳ Add "${pageKey}" (label: nav_${pageKey}) to CLIENT_PAGE_ITEMS in client/navigation.ts to show it in the menus.`
-    );
+    if (addToNav) {
+      addPageToClientNav();
+    } else {
+      // The client dictionary now has the label; the menu order is still the
+      // project's decision, so point at the one place that decides it.
+      console.log(
+        `   ↳ Add "${pageKey}" (label: nav_${pageKey}) to ui.navigation in client/config.json (or pass --add-to-nav) or CLIENT_PAGE_ITEMS in client/navigation.ts.`
+      );
+    }
   }
 }
 

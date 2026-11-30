@@ -1450,7 +1450,79 @@ describe('site-init.mjs LocalBusiness/Geo flags & site-reset.mjs --clean-aistudi
     }
     expect(ciStdout).toContain('::error title=client:doctor::');
   }, 20000);
+
+  it('adds page to client/config.json navigation with new-page --add-to-nav and prunes it on remove-page --force', async () => {
+    const { execFileSync } = await import('node:child_process');
+
+    const cfgPath = path.join(sandboxDir, 'client', 'config.json');
+    fs.writeFileSync(
+      cfgPath,
+      JSON.stringify(
+        {
+          ui: {
+            navigation: {
+              menus: [
+                {
+                  id: 'main-nav',
+                  displayMode: 'dropdown',
+                  items: [{ group: 'home' }],
+                },
+              ],
+              slots: { header: 'main-nav' },
+            },
+          },
+        },
+        null,
+        2
+      ),
+      'utf-8'
+    );
+
+    // Rejects invalid combination --add-to-nav + --skip-nav
+    expect(() =>
+      execFileSync(
+        process.execPath,
+        [path.join(sandboxDir, 'scripts', 'new-page.mjs'), 'offers', '--title=Offers', '--add-to-nav', '--skip-nav'],
+        { cwd: sandboxDir, stdio: 'pipe' }
+      )
+    ).toThrow();
+
+    // Scaffolds page and registers it in client/config.json ui.navigation.pages + active header menu
+    execFileSync(
+      process.execPath,
+      [
+        path.join(sandboxDir, 'scripts', 'new-page.mjs'),
+        'offers',
+        '--title=Offers',
+        '--slug:fa=پیشنهادها',
+        '--add-to-nav',
+        '--nav-icon=star',
+        '--publish',
+      ],
+      { cwd: sandboxDir, stdio: 'pipe' }
+    );
+
+    const cfgAfterAdd = JSON.parse(fs.readFileSync(cfgPath, 'utf-8'));
+    expect(cfgAfterAdd.ui.navigation.pages).toContainEqual({ group: 'offers', icon: 'star' });
+    const mainMenuAfterAdd = cfgAfterAdd.ui.navigation.menus.find((m: { id: string }) => m.id === 'main-nav');
+    expect(mainMenuAfterAdd.items.some((i: { group?: string }) => i.group === 'offers')).toBe(true);
+
+    // Full page removal prunes { group: 'offers' } from client/config.json and nav_offers from client/messages
+    execFileSync(
+      process.execPath,
+      [path.join(sandboxDir, 'scripts', 'remove-page.mjs'), 'offers', '--force'],
+      { cwd: sandboxDir, stdio: 'pipe' }
+    );
+
+    const cfgAfterRemove = JSON.parse(fs.readFileSync(cfgPath, 'utf-8'));
+    expect((cfgAfterRemove.ui?.navigation?.pages || []).some((p: { group?: string }) => p.group === 'offers')).toBe(false);
+    const mainMenuAfterRemove = cfgAfterRemove.ui.navigation.menus.find((m: { id: string }) => m.id === 'main-nav');
+    expect(mainMenuAfterRemove.items.some((i: { group?: string }) => i.group === 'offers')).toBe(false);
+    const enClientMsgs = JSON.parse(fs.readFileSync(path.join(sandboxDir, 'client', 'messages', 'en.json'), 'utf-8'));
+    expect(enClientMsgs.nav_offers).toBeUndefined();
+  }, 20000);
 });
+
 
 
 

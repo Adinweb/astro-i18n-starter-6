@@ -21,7 +21,7 @@ npm run content:disable projects
 
 ## 2. Pages, Blog Posts & URL Discipline
 
-- Scaffold pages: `npm run new:page <group> -- --title:en="About" --slug:en="about" --title:fa="درباره ما" --slug:fa="درباره-ما"`
+- Scaffold pages: `npm run new:page <group> -- --title:en="About" --slug:en="about" --title:fa="درباره ما" --slug:fa="درباره-ما" [--add-to-nav --nav-icon=<name>]`
 - Scaffold posts: `npm run new:post <group> -- --title:en="..." --slug:en="..."`
 - Never use placeholder slugs like `-fa` or `-en`; always provide native slugs per locale.
 - Default locale has no URL prefix (`/`, `/about/`); secondary locales are prefixed (`/fa/درباره-ما/`).

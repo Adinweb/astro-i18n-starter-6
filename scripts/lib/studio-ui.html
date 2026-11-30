@@ -239,6 +239,13 @@
     .serp-counter { font-size: 11px; font-weight: 600; color: var(--muted); }
     .serp-counter.ok { color: var(--accent); }
     .serp-counter.warn { color: var(--warn); }
+    .cms-shadow-banner {
+      margin-bottom: 12px; padding: 9px 12px; border-radius: 10px;
+      border: 1px solid color-mix(in srgb, var(--warn) 48%, transparent);
+      background: color-mix(in srgb, var(--warn) 10%, var(--surface));
+      font-size: 12.5px;
+    }
+    .cms-shadow-badge { font-size: 10px; padding: 1px 6px; margin-inline-start: 4px; vertical-align: middle; }
     .workspace-split {
       display: grid;
       grid-template-columns: 1fr;
@@ -2759,7 +2766,7 @@
     }
 
     // ---------- Tab 2: Full Config & Branding ----------
-    function renderLocalizedMapInputs(obj, pathPrefix, label) {
+    function renderLocalizedMapInputs(obj, pathPrefix, label, checkCms = false) {
       return `
         <div class="field">
           <label>${esc(label)}</label>
@@ -2768,6 +2775,7 @@
               <div class="row" style="flex-wrap:nowrap;">
                 <span class="badge mono">${esc(loc)}</span>
                 <input type="text" data-cfg="${esc(pathPrefix + '.' + loc)}" value="${esc(getPath(configDraft, pathPrefix + '.' + loc, ''))}" />
+                ${checkCms ? cmsOverrideBadge(pathPrefix + '.' + loc) : ''}
               </div>
             `).join('')}
           </div>
@@ -2775,11 +2783,63 @@
       `;
     }
 
+    function hasCmsOverride(dotPath) {
+      const cms = state?.cmsOverrides;
+      if (!cms || typeof cms !== 'object') return false;
+      const parts = dotPath.split('.');
+      let cur = cms;
+      for (let i = 0; i < parts.length; i++) {
+        if (!cur || typeof cur !== 'object' || Array.isArray(cur)) return false;
+        const k = parts[i];
+        if (!Object.prototype.hasOwnProperty.call(cur, k)) return false;
+        cur = cur[k];
+      }
+      return cur !== undefined;
+    }
+
+    function cmsOverrideBadge(dotPath) {
+      if (!hasCmsOverride(dotPath)) return '';
+      const val = getPath(state?.cmsOverrides, dotPath);
+      const preview = typeof val === 'object' ? JSON.stringify(val) : String(val);
+      const tip = L(
+        `این فیلد در client/cms.json بازنویسی شده است (مقدار فعال: ${preview}). در سایت نهایی مقدار تب ۳ (CMS) اعمال می‌شود.`,
+        `Overridden in client/cms.json (active value: ${preview}). The live site uses the Tab 3 (CMS) value.`
+      );
+      return ` <span class="badge warn cms-shadow-badge" title="${esc(tip)}">CMS override</span>`;
+    }
+
+    function listCmsOverridePaths(obj = state?.cmsOverrides, prefix = '') {
+      if (!obj || typeof obj !== 'object') return [];
+      if (Array.isArray(obj)) return obj.length > 0 && prefix ? [prefix] : [];
+      const out = [];
+      for (const [k, v] of Object.entries(obj)) {
+        if (v === undefined) continue;
+        const nextPath = prefix ? `${prefix}.${k}` : k;
+        if (v && typeof v === 'object' && !Array.isArray(v)) {
+          out.push(...listCmsOverridePaths(v, nextPath));
+        } else if (!Array.isArray(v) || v.length > 0) {
+          out.push(nextPath);
+        }
+      }
+      return out;
+    }
+
     function renderConfigTab() {
       const c = t();
       const subBtns = Object.entries(c.configSubtabs).map(([k, lbl]) =>
         `<button type="button" class="subtab-btn ${configSubTab === k ? 'active' : ''}" data-cfg-sub="${esc(k)}">${esc(lbl)}</button>`
       ).join('');
+      const cmsActivePaths = listCmsOverridePaths();
+      const cmsShadowNotice = cmsActivePaths.length > 0 ? `
+        <div class="cms-shadow-banner between">
+          <span>
+            <strong>${L('همپوشانی لایه ۳ (client/cms.json) فعال است:', 'Layer 3 Overrides Active (client/cms.json):')}</strong>
+            ${L(`${cmsActivePaths.length} فیلد در CMS بازنویسی شده و بر مقادیر اینجا اولویت دارد`, `${cmsActivePaths.length} field(s) overridden in CMS take precedence over Config`)}:
+            <span class="mono" style="font-size:11.5px;">${esc(cmsActivePaths.slice(0, 6).join(', '))}${cmsActivePaths.length > 6 ? ' ...' : ''}</span>
+          </span>
+          <button type="button" class="btn btn-sm btn-warn" data-jump-tab="cms">${L('مشاهده در تب CMS', 'Open Tab 3 (CMS)')}</button>
+        </div>
+      ` : '';
 
       const presets = state.themePresets;
       const cfg = configDraft;
@@ -2798,7 +2858,7 @@
             <div class="field"><label>site.description *</label><textarea data-cfg="site.description">${esc(cfg.site.description)}</textarea></div>
             <div class="grid grid-3">
               <div class="field"><label>site.author</label><input type="text" data-cfg="site.author" value="${esc(cfg.site.author || '')}" /></div>
-              <div class="field"><label>site.contactEmail (Mailto fallback)</label><input type="email" class="mono" data-cfg="site.contactEmail" value="${esc(cfg.site.contactEmail || '')}" /></div>
+              <div class="field"><label>site.contactEmail (Mailto fallback)${cmsOverrideBadge('site.contactEmail')}</label><input type="email" class="mono" data-cfg="site.contactEmail" value="${esc(cfg.site.contactEmail || '')}" /></div>
               <div class="field"><label>site.robotsPolicy</label>
                 <select data-cfg="site.robotsPolicy">
                   <option value="index" ${(cfg.site.robotsPolicy || 'index') === 'index' ? 'selected' : ''}>index (Production)</option>
@@ -2994,59 +3054,59 @@
           <div class="card">
             <h3>${L('بنر اطلاع‌رسانی بالای صفحه (ui.topBanner)', 'Top Announcement Banner (ui.topBanner)')}</h3>
             <div class="row" style="margin-bottom:10px;">
-              <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.topBanner.enabled" ${tb.enabled ? 'checked' : ''} /><span>enabled</span></label>
-              <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.topBanner.dismissible" ${tb.dismissible !== false ? 'checked' : ''} /><span>dismissible</span></label>
-              <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.topBanner.external" ${tb.external ? 'checked' : ''} /><span>external link</span></label>
+              <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.topBanner.enabled" ${tb.enabled ? 'checked' : ''} /><span>enabled${cmsOverrideBadge('ui.topBanner.enabled')}</span></label>
+              <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.topBanner.dismissible" ${tb.dismissible !== false ? 'checked' : ''} /><span>dismissible${cmsOverrideBadge('ui.topBanner.dismissible')}</span></label>
+              <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.topBanner.external" ${tb.external ? 'checked' : ''} /><span>external link${cmsOverrideBadge('ui.topBanner.external')}</span></label>
             </div>
             <div class="grid grid-4">
-              <div class="field"><label>id *</label><input type="text" class="mono" data-cfg="ui.topBanner.id" value="${esc(tb.id || 'site-announcement')}" /></div>
-              <div class="field"><label>variant</label>
+              <div class="field"><label>id *${cmsOverrideBadge('ui.topBanner.id')}</label><input type="text" class="mono" data-cfg="ui.topBanner.id" value="${esc(tb.id || 'site-announcement')}" /></div>
+              <div class="field"><label>variant${cmsOverrideBadge('ui.topBanner.variant')}</label>
                 <select data-cfg="ui.topBanner.variant">${BANNER_VARIANTS.map((v) => `<option value="${v}" ${tb.variant === v ? 'selected' : ''}>${v}</option>`).join('')}</select>
               </div>
-              <div class="field"><label>icon</label>
+              <div class="field"><label>icon${cmsOverrideBadge('ui.topBanner.icon')}</label>
                 <div class="row" style="flex-wrap:nowrap;">
                   <input type="text" class="mono" data-cfg="ui.topBanner.icon" value="${esc(tb.icon || 'sparkles')}" />
                   <button type="button" class="btn btn-sm" data-pick-icon="cfg:ui.topBanner.icon">🎨</button>
                 </div>
               </div>
-              <div class="field"><label>heightPx (24-160)</label><input type="number" class="mono" data-cfg-num-opt="ui.topBanner.heightPx" value="${esc(tb.heightPx ?? '')}" /></div>
+              <div class="field"><label>heightPx (24-160)${cmsOverrideBadge('ui.topBanner.heightPx')}</label><input type="number" class="mono" data-cfg-num-opt="ui.topBanner.heightPx" value="${esc(tb.heightPx ?? '')}" /></div>
             </div>
             <div class="grid grid-2">
-              <div class="field"><label>badge (fallback)</label><input type="text" data-cfg="ui.topBanner.badge" value="${esc(tb.badge || '')}" /></div>
-              <div class="field"><label>message (fallback)</label><input type="text" data-cfg="ui.topBanner.message" value="${esc(tb.message || '')}" /></div>
+              <div class="field"><label>badge (fallback)${cmsOverrideBadge('ui.topBanner.badge')}</label><input type="text" data-cfg="ui.topBanner.badge" value="${esc(tb.badge || '')}" /></div>
+              <div class="field"><label>message (fallback)${cmsOverrideBadge('ui.topBanner.message')}</label><input type="text" data-cfg="ui.topBanner.message" value="${esc(tb.message || '')}" /></div>
             </div>
             <div class="grid grid-2">
-              <div class="field"><label>ctaLabel (fallback)</label><input type="text" data-cfg="ui.topBanner.ctaLabel" value="${esc(tb.ctaLabel || '')}" /></div>
-              <div class="field"><label>ctaHref (fallback)</label><input type="text" class="mono" data-cfg="ui.topBanner.ctaHref" value="${esc(tb.ctaHref || '')}" /></div>
+              <div class="field"><label>ctaLabel (fallback)${cmsOverrideBadge('ui.topBanner.ctaLabel')}</label><input type="text" data-cfg="ui.topBanner.ctaLabel" value="${esc(tb.ctaLabel || '')}" /></div>
+              <div class="field"><label>ctaHref (fallback)${cmsOverrideBadge('ui.topBanner.ctaHref')}</label><input type="text" class="mono" data-cfg="ui.topBanner.ctaHref" value="${esc(tb.ctaHref || '')}" /></div>
             </div>
-            ${renderLocalizedMapInputs(tb.badgeByLocale, 'ui.topBanner.badgeByLocale', 'badgeByLocale')}
-            ${renderLocalizedMapInputs(tb.messageByLocale, 'ui.topBanner.messageByLocale', 'messageByLocale')}
-            ${renderLocalizedMapInputs(tb.ctaLabelByLocale, 'ui.topBanner.ctaLabelByLocale', 'ctaLabelByLocale')}
-            ${renderLocalizedMapInputs(tb.ctaHrefByLocale, 'ui.topBanner.ctaHrefByLocale', 'ctaHrefByLocale')}
+            ${renderLocalizedMapInputs(tb.badgeByLocale, 'ui.topBanner.badgeByLocale', 'badgeByLocale', true)}
+            ${renderLocalizedMapInputs(tb.messageByLocale, 'ui.topBanner.messageByLocale', 'messageByLocale', true)}
+            ${renderLocalizedMapInputs(tb.ctaLabelByLocale, 'ui.topBanner.ctaLabelByLocale', 'ctaLabelByLocale', true)}
+            ${renderLocalizedMapInputs(tb.ctaHrefByLocale, 'ui.topBanner.ctaHrefByLocale', 'ctaHrefByLocale', true)}
             <div class="grid grid-4">
-              <div class="field"><label>dismissMode</label>
+              <div class="field"><label>dismissMode${cmsOverrideBadge('ui.topBanner.dismissMode')}</label>
                 <select data-cfg="ui.topBanner.dismissMode">
                   ${['session', 'persistent'].map((v) => `<option value="${v}" ${tb.dismissMode === v ? 'selected' : ''}>${v}</option>`).join('')}
                 </select>
               </div>
-              <div class="field"><label>dismissTtlDays</label><input type="number" class="mono" data-cfg-num-opt="ui.topBanner.dismissTtlDays" value="${esc(tb.dismissTtlDays ?? '')}" /></div>
-              <div class="field"><label>dismissVersion</label><input type="number" class="mono" data-cfg-num-opt="ui.topBanner.dismissVersion" value="${esc(tb.dismissVersion ?? 1)}" /></div>
-              <div class="field"><label>excludePaths (comma-sep)</label><input type="text" class="mono" placeholder="/contact/, /fa/تماس-با-ما/" data-cfg-list="ui.topBanner.excludePaths" value="${esc((tb.excludePaths || []).join(', '))}" /></div>
+              <div class="field"><label>dismissTtlDays${cmsOverrideBadge('ui.topBanner.dismissTtlDays')}</label><input type="number" class="mono" data-cfg-num-opt="ui.topBanner.dismissTtlDays" value="${esc(tb.dismissTtlDays ?? '')}" /></div>
+              <div class="field"><label>dismissVersion${cmsOverrideBadge('ui.topBanner.dismissVersion')}</label><input type="number" class="mono" data-cfg-num-opt="ui.topBanner.dismissVersion" value="${esc(tb.dismissVersion ?? 1)}" /></div>
+              <div class="field"><label>excludePaths (comma-sep)${cmsOverrideBadge('ui.topBanner.excludePaths')}</label><input type="text" class="mono" placeholder="/contact/, /fa/تماس-با-ما/" data-cfg-list="ui.topBanner.excludePaths" value="${esc((tb.excludePaths || []).join(', '))}" /></div>
             </div>
             <div class="grid grid-2">
-              <div class="field"><label>startsAt (ISO)</label><input type="text" class="mono" placeholder="2026-01-01" data-cfg="ui.topBanner.startsAt" value="${esc(tb.startsAt || '')}" /></div>
-              <div class="field"><label>endsAt (ISO)</label><input type="text" class="mono" placeholder="2026-12-31" data-cfg="ui.topBanner.endsAt" value="${esc(tb.endsAt || '')}" /></div>
+              <div class="field"><label>startsAt (ISO)${cmsOverrideBadge('ui.topBanner.startsAt')}</label><input type="text" class="mono" placeholder="2026-01-01" data-cfg="ui.topBanner.startsAt" value="${esc(tb.startsAt || '')}" /></div>
+              <div class="field"><label>endsAt (ISO)${cmsOverrideBadge('ui.topBanner.endsAt')}</label><input type="text" class="mono" placeholder="2026-12-31" data-cfg="ui.topBanner.endsAt" value="${esc(tb.endsAt || '')}" /></div>
             </div>
             <details style="margin-top:6px;">
-              <summary class="muted" style="cursor:pointer;">Stacked Banners JSON (ui.topBanner.items · ${(tb.items || []).length})</summary>
+              <summary class="muted" style="cursor:pointer;">Stacked Banners JSON (ui.topBanner.items · ${(tb.items || []).length})${cmsOverrideBadge('ui.topBanner.items')}</summary>
               <textarea class="mono" style="margin-top:6px; min-height:110px;" data-cfg-json="ui.topBanner.items">${esc(JSON.stringify(tb.items || [], null, 2))}</textarea>
             </details>
 
             <div class="divider"></div>
-            <h3>${L('ویجت تماس سریع شناور (ui.quickContact)', 'Quick Contact Widget (ui.quickContact)')}</h3>
+            <h3>${L('ویجت تماس سریع شناور (ui.quickContact)', 'Quick Contact Widget (ui.quickContact)')}${cmsOverrideBadge('ui.quickContact.channels')}</h3>
             <div class="row">
-              <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.quickContact.enabled" ${qc.enabled !== false ? 'checked' : ''} /><span>enabled</span></label>
-              <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.quickContact.mobileOnly" ${qc.mobileOnly !== false ? 'checked' : ''} /><span>mobileOnly</span></label>
+              <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.quickContact.enabled" ${qc.enabled !== false ? 'checked' : ''} /><span>enabled${cmsOverrideBadge('ui.quickContact.enabled')}</span></label>
+              <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.quickContact.mobileOnly" ${qc.mobileOnly !== false ? 'checked' : ''} /><span>mobileOnly${cmsOverrideBadge('ui.quickContact.mobileOnly')}</span></label>
               ${['phone', 'whatsapp', 'telegram'].map((ch) => `
                 <label class="check-pill"><input type="checkbox" data-cfg-qc-ch="${ch}" ${(qc.channels || []).includes(ch) ? 'checked' : ''} /><span>${ch}</span></label>
               `).join('')}
@@ -3064,33 +3124,33 @@
               <div class="field"><label>business.type</label>
                 <select data-cfg="business.type">${BUSINESS_TYPES.map((v) => `<option value="${v}" ${biz.type === v ? 'selected' : ''}>${v}</option>`).join('')}</select>
               </div>
-              <div class="field"><label>business.legalName</label><input type="text" data-cfg="business.legalName" value="${esc(biz.legalName || '')}" /></div>
-              <div class="field"><label>business.workingHours</label><input type="text" data-cfg="business.workingHours" value="${esc(biz.workingHours || '')}" /></div>
+              <div class="field"><label>business.legalName${cmsOverrideBadge('business.legalName')}</label><input type="text" data-cfg="business.legalName" value="${esc(biz.legalName || '')}" /></div>
+              <div class="field"><label>business.workingHours${cmsOverrideBadge('business.workingHours')}</label><input type="text" data-cfg="business.workingHours" value="${esc(biz.workingHours || '')}" /></div>
             </div>
             <div class="grid grid-3">
-              <div class="field"><label>business.phone</label><input type="text" class="mono" data-cfg="business.phone" value="${esc(biz.phone || '')}" /></div>
-              <div class="field"><label>business.whatsapp</label><input type="text" class="mono" data-cfg="business.whatsapp" value="${esc(biz.whatsapp || '')}" /></div>
-              <div class="field"><label>business.telegram</label><input type="text" class="mono" data-cfg="business.telegram" value="${esc(biz.telegram || '')}" /></div>
+              <div class="field"><label>business.phone${cmsOverrideBadge('business.phone')}</label><input type="text" class="mono" data-cfg="business.phone" value="${esc(biz.phone || '')}" /></div>
+              <div class="field"><label>business.whatsapp${cmsOverrideBadge('business.whatsapp')}</label><input type="text" class="mono" data-cfg="business.whatsapp" value="${esc(biz.whatsapp || '')}" /></div>
+              <div class="field"><label>business.telegram${cmsOverrideBadge('business.telegram')}</label><input type="text" class="mono" data-cfg="business.telegram" value="${esc(biz.telegram || '')}" /></div>
             </div>
             <div class="grid grid-3">
-              <div class="field"><label>business.address (string)</label><input type="text" data-cfg="business.address" value="${esc(biz.address || '')}" /></div>
-              <div class="field"><label>business.city</label><input type="text" data-cfg="business.city" value="${esc(biz.city || '')}" /></div>
-              <div class="field"><label>business.country</label><input type="text" data-cfg="business.country" value="${esc(biz.country || '')}" /></div>
+              <div class="field"><label>business.address (string)${cmsOverrideBadge('business.address')}</label><input type="text" data-cfg="business.address" value="${esc(biz.address || '')}" /></div>
+              <div class="field"><label>business.city${cmsOverrideBadge('business.city')}</label><input type="text" data-cfg="business.city" value="${esc(biz.city || '')}" /></div>
+              <div class="field"><label>business.country${cmsOverrideBadge('business.country')}</label><input type="text" data-cfg="business.country" value="${esc(biz.country || '')}" /></div>
             </div>
             <div class="grid grid-3">
-              <div class="field"><label>business.mapEmbedUrl</label><input type="url" class="mono" data-cfg="business.mapEmbedUrl" value="${esc(biz.mapEmbedUrl || '')}" /></div>
-              <div class="field"><label>business.geo.lat</label><input type="number" step="any" class="mono" data-cfg-num-opt="business.geo.lat" value="${esc(biz.geo?.lat ?? '')}" /></div>
-              <div class="field"><label>business.geo.lng</label><input type="number" step="any" class="mono" data-cfg-num-opt="business.geo.lng" value="${esc(biz.geo?.lng ?? '')}" /></div>
+              <div class="field"><label>business.mapEmbedUrl${cmsOverrideBadge('business.mapEmbedUrl')}</label><input type="url" class="mono" data-cfg="business.mapEmbedUrl" value="${esc(biz.mapEmbedUrl || '')}" /></div>
+              <div class="field"><label>business.geo.lat${cmsOverrideBadge('business.geo.lat')}</label><input type="number" step="any" class="mono" data-cfg-num-opt="business.geo.lat" value="${esc(biz.geo?.lat ?? '')}" /></div>
+              <div class="field"><label>business.geo.lng${cmsOverrideBadge('business.geo.lng')}</label><input type="number" step="any" class="mono" data-cfg-num-opt="business.geo.lng" value="${esc(biz.geo?.lng ?? '')}" /></div>
             </div>
 
             <div class="divider"></div>
             <h3>${L('شبکه‌های اجتماعی (social)', 'Social Links (social)')}</h3>
             <div class="grid grid-3">
-              <div class="field"><label>github</label><input type="url" class="mono" data-cfg="social.github" value="${esc(soc.github || '')}" /></div>
-              <div class="field"><label>twitter</label><input type="url" class="mono" data-cfg="social.twitter" value="${esc(soc.twitter || '')}" /></div>
-              <div class="field"><label>linkedin</label><input type="url" class="mono" data-cfg="social.linkedin" value="${esc(soc.linkedin || '')}" /></div>
-              <div class="field"><label>instagram</label><input type="url" class="mono" data-cfg="social.instagram" value="${esc(soc.instagram || '')}" /></div>
-              <div class="field"><label>telegram</label><input type="url" class="mono" data-cfg="social.telegram" value="${esc(soc.telegram || '')}" /></div>
+              <div class="field"><label>github${cmsOverrideBadge('social.github')}</label><input type="url" class="mono" data-cfg="social.github" value="${esc(soc.github || '')}" /></div>
+              <div class="field"><label>twitter${cmsOverrideBadge('social.twitter')}</label><input type="url" class="mono" data-cfg="social.twitter" value="${esc(soc.twitter || '')}" /></div>
+              <div class="field"><label>linkedin${cmsOverrideBadge('social.linkedin')}</label><input type="url" class="mono" data-cfg="social.linkedin" value="${esc(soc.linkedin || '')}" /></div>
+              <div class="field"><label>instagram${cmsOverrideBadge('social.instagram')}</label><input type="url" class="mono" data-cfg="social.instagram" value="${esc(soc.instagram || '')}" /></div>
+              <div class="field"><label>telegram${cmsOverrideBadge('social.telegram')}</label><input type="url" class="mono" data-cfg="social.telegram" value="${esc(soc.telegram || '')}" /></div>
             </div>
 
             <div class="divider"></div>
@@ -3609,7 +3669,7 @@
 
           <div class="card">
             <div class="between" style="margin-bottom:8px;">
-              <h3>${L('تغییر مسیرها (redirects)', 'URL Redirects (redirects)')}</h3>
+              <h3>${L('تغییر مسیرها (redirects)', 'URL Redirects (redirects)')}${cmsOverrideBadge('redirects')}</h3>
               <button type="button" class="btn btn-sm btn-primary" data-action="cfg-add-redirect">+ Add Redirect</button>
             </div>
             ${redirects.map((r, ri) => `
@@ -3636,6 +3696,7 @@
 
       return `
         <div class="subtabs">${subBtns}</div>
+        ${cmsShadowNotice}
         ${panel}
         ${showDiffJson ? `
           <div class="card" style="margin-top:14px;">
@@ -3823,6 +3884,24 @@
                 <option value="false" ${qc.mobileOnly === false ? 'selected' : ''}>false</option>
               </select>
             </div>
+            <div class="field" style="grid-column: 1 / -1;">
+              <label>quickContact.channels
+                ${Array.isArray(qc.channels)
+                  ? `<span class="badge warn">${L('بازنویسی فعال', 'Override active')}</span>`
+                  : `<span class="badge">${L('(ارث‌بری از config.json)', '(inherit)')}</span>`}
+              </label>
+              <div class="row">
+                ${['phone', 'whatsapp', 'telegram'].map((ch) => `
+                  <label class="check-pill">
+                    <input type="checkbox" data-cms-qc-ch="${ch}" ${(qc.channels || []).includes(ch) ? 'checked' : ''} />
+                    <span>${ch}</span>
+                  </label>
+                `).join('')}
+                ${Array.isArray(qc.channels)
+                  ? `<button type="button" class="btn btn-sm" data-action="cms-qc-ch-inherit">↺ ${L('ارث‌بری از config', 'Inherit')}</button>`
+                  : ''}
+              </div>
+            </div>
           </div>
           <div class="grid grid-4">
             <div class="field"><label>topBanner.id</label><input type="text" class="mono" data-cms="ui.topBanner.id" value="${esc(tb.id || '')}" /></div>
@@ -4002,6 +4081,7 @@
                 <option value="default">Standard Page</option>
                 <option value="landing">Landing Preset</option>
               </select>
+              <label class="check-pill"><input id="new-entry-addnav" type="checkbox" /><span>${L('افزودن به منو (--add-to-nav)', 'Add to Navigation (--add-to-nav)')}</span></label>
             ` : activeCollection === 'blog' ? `
               <input id="new-entry-cats" type="text" style="width:200px;" placeholder="categories (comma-sep)" />
               <input id="new-entry-tags" type="text" style="width:200px;" placeholder="tags (comma-sep)" />
@@ -4894,6 +4974,7 @@
           <div class="asset-grid">
             ${list.map((a) => {
               const isUpload = String(a.path || '').startsWith('src/assets/uploads/');
+              const isPublicWebPath = String(a.path || '').startsWith('/');
               const isDelArmed = isUpload && d.confirmDeletePath === a.path;
               return `
               <div class="asset-card">
@@ -4903,6 +4984,11 @@
                 <div class="row">
                   ${d.target ? `<button type="button" class="btn btn-sm btn-primary" data-asset-choose="${esc(a.path)}">${L('انتخاب', 'Use')}</button>` : ''}
                   <button type="button" class="btn btn-sm" data-asset-copy="${esc(a.path)}">${L('کپی مسیر', 'Copy')}</button>
+                  ${!d.target && isPublicWebPath ? `
+                    <button type="button" class="btn btn-sm" title="${L('تنظیم به‌عنوان لوگوی روشن', 'Set as brand.logo.light')}" data-asset-assign="brand.logo.light|${esc(a.path)}">${L('لوگو روشن', 'Light Logo')}</button>
+                    <button type="button" class="btn btn-sm" title="${L('تنظیم به‌عنوان لوگوی تیره', 'Set as brand.logo.dark')}" data-asset-assign="brand.logo.dark|${esc(a.path)}">${L('لوگو تیره', 'Dark Logo')}</button>
+                    <button type="button" class="btn btn-sm" title="${L('تنظیم به‌عنوان تصویر اشتراک‌گذاری (OG)', 'Set as site.socialImage.path')}" data-asset-assign="site.socialImage.path|${esc(a.path)}">OG</button>
+                  ` : ''}
                   ${isUpload ? (
                     isDelArmed
                       ? `<button type="button" class="btn btn-sm btn-danger" data-asset-del-exec="${esc(a.path)}">${L('تأیید حذف', 'Confirm')}</button><button type="button" class="btn btn-sm" data-asset-del-cancel="1">✕</button>`
@@ -5738,6 +5824,15 @@
         const list = new Set(configDraft.ui.quickContact.channels || []);
         if (el.checked) list.add(ch); else list.delete(ch);
         configDraft.ui.quickContact.channels = [...list];
+      } else if (el.dataset.cmsQcCh) {
+        const ch = el.dataset.cmsQcCh;
+        cmsDraft.ui = cmsDraft.ui || {};
+        cmsDraft.ui.quickContact = cmsDraft.ui.quickContact || {};
+        const list = new Set(Array.isArray(cmsDraft.ui.quickContact.channels) ? cmsDraft.ui.quickContact.channels : []);
+        if (el.checked) list.add(ch); else list.delete(ch);
+        if (list.size === 0) delete cmsDraft.ui.quickContact.channels;
+        else cmsDraft.ui.quickContact.channels = ['phone', 'whatsapp', 'telegram'].filter((k) => list.has(k));
+        render();
       } else if (el.dataset.uploadLogo) {
         const [variant, target] = el.dataset.uploadLogo.split(':');
         uploadLogoFile(el.files?.[0], variant, target);
@@ -6109,6 +6204,27 @@
         if (!parentModal) render();
         updateDirtyUi();
         showToast(L('مسیر تصویر جایگذاری شد: ', 'Selected: ') + assetPath);
+        return;
+      }
+      if (btn.dataset.jumpTab) {
+        activeTab = btn.dataset.jumpTab;
+        localStorage.setItem('studio_tab', activeTab);
+        render();
+        return;
+      }
+      if (btn.dataset.assetAssign && modalState?.type === 'assets') {
+        const sepIdx = btn.dataset.assetAssign.indexOf('|');
+        const cfgKey = btn.dataset.assetAssign.slice(0, sepIdx);
+        const assetPath = btn.dataset.assetAssign.slice(sepIdx + 1);
+        setPath(configDraft, cfgKey, assetPath);
+        closeModal();
+        activeTab = 'config';
+        configSubTab = cfgKey.startsWith('brand.') ? 'brand' : 'site';
+        localStorage.setItem('studio_tab', activeTab);
+        localStorage.setItem('studio_config_subtab', configSubTab);
+        render();
+        updateDirtyUi();
+        showToast(L(`در ${cfgKey} قرار گرفت — برای ثبت نهایی ذخیره را بزنید`, `Assigned to ${cfgKey} — click Save in Config tab`));
         return;
       }
       if (btn.dataset.assetCopy) {
@@ -6700,6 +6816,12 @@
             logConsole('cms-save', err.message, false);
           }
         });
+      } else if (act === 'cms-qc-ch-inherit') {
+        if (cmsDraft.ui?.quickContact) {
+          delete cmsDraft.ui.quickContact.channels;
+          render();
+          updateDirtyUi();
+        }
       } else if (act === 'optimize-public-uploads') {
         const cliRes = await runCliAction('media:optimize', {}, 'media:optimize');
         if (cliRes && modalState?.type === 'assets') {
@@ -6762,7 +6884,8 @@
         }
         if (activeCollection === 'pages') {
           const preset = document.getElementById('new-entry-preset')?.value;
-          await runCliAction('new:page', { group, title, slug, locale, preset, publish }, 'new:page ' + group);
+          const addToNav = Boolean(document.getElementById('new-entry-addnav')?.checked);
+          await runCliAction('new:page', { group, title, slug, locale, preset, publish, addToNav }, 'new:page ' + group);
         } else if (activeCollection === 'blog') {
           const categories = document.getElementById('new-entry-cats')?.value.trim();
           const tags = document.getElementById('new-entry-tags')?.value.trim();
