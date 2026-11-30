@@ -10,11 +10,14 @@ export function isLocale(value: string): value is Locale {
   return (LOCALES as readonly string[]).includes(value);
 }
 
+type LocaleCalendar = 'persian' | 'gregorian' | 'islamic' | 'islamic-umalqura';
+
 export interface LocaleMeta {
   dir: 'ltr' | 'rtl';
   htmlLang: string;
   name: string;
   fontFamily: string;
+  calendar?: LocaleCalendar;
 }
 
 export const LOCALE_METADATA: Record<Locale, LocaleMeta> =

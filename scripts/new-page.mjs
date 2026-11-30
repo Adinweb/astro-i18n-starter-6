@@ -465,7 +465,9 @@ Update / Sync Options:
 
       // `hero: "minimal"` renders the frontmatter title as the page's only
       // `<h1>`; a body that still carries its own heading would duplicate it.
-      if (heroOption === 'minimal' && /<h1[\s>]/i.test(body)) bodyHeadingLocales.push(loc);
+      if ((heroOption ?? fmData.hero) === 'minimal' && /<h1[\s>]/i.test(body)) {
+        bodyHeadingLocales.push(loc);
+      }
 
       const newContent = stringifyFrontmatter(fmData, body);
       fs.writeFileSync(filePath, newContent, 'utf-8');

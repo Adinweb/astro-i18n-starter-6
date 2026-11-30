@@ -23,6 +23,7 @@ import {
   SAFE_I18N_KEY_RE,
   SAFE_PKG_NAME_RE,
   VALID_API_PROVIDERS,
+  VALID_LOCALE_CALENDARS,
   assertSafeLocale,
   assertValidHttpUrl,
   isPlainObject,
@@ -329,6 +330,9 @@ export function importClientBundle(rootDir, payload) {
           ...(meta.name ? { name: String(meta.name).trim() } : {}),
           ...(meta.dir && ['ltr', 'rtl'].includes(meta.dir) ? { dir: meta.dir } : {}),
           ...(meta.htmlLang ? { htmlLang: assertSafeLocale(meta.htmlLang) } : {}),
+          ...(meta.calendar && VALID_LOCALE_CALENDARS.has(String(meta.calendar).trim())
+            ? { calendar: String(meta.calendar).trim() }
+            : {}),
           ...(meta.fontFamily && !/[;{}]/.test(String(meta.fontFamily))
             ? { fontFamily: String(meta.fontFamily).trim() }
             : {}),

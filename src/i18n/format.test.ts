@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { formatDate, formatDateTime, formatNumber, formatYear } from './format';
+import {
+  formatDate,
+  formatDateTime,
+  formatNumber,
+  formatYear,
+  resolveLocaleCalendar,
+} from './format';
 
 describe('src/i18n/format.ts', () => {
   describe('formatNumber', () => {
@@ -30,7 +36,7 @@ describe('src/i18n/format.ts', () => {
     });
   });
 
-  describe('formatDate', () => {
+  describe('formatDate & resolveLocaleCalendar', () => {
     const sample = new Date('2026-01-15T00:00:00Z');
 
     it('renders Gregorian English and German dates in UTC', () => {
@@ -52,6 +58,23 @@ describe('src/i18n/format.ts', () => {
       const arDate = formatDate(sample, 'ar', 'long');
       expect(arDate).toContain('٢٠٢٦');
       expect(arDate).toContain('١٥');
+    });
+
+    it('resolves configured locale calendars and respects calendarOverride in formatDate/formatDateTime', () => {
+      expect(resolveLocaleCalendar('en')).toBe('gregorian');
+      expect(resolveLocaleCalendar('fa')).toBe('persian');
+      expect(resolveLocaleCalendar('prs')).toBe('persian');
+      expect(resolveLocaleCalendar('fa', 'gregorian')).toBe('gregorian');
+
+      const faGregorian = formatDate(sample, 'fa', 'short', 'gregorian');
+      expect(faGregorian).toContain('۲۰۲۶');
+      expect(faGregorian).not.toContain('۱۴۰۴');
+
+      const enPersian = formatDate(sample, 'en', 'short', 'persian');
+      expect(enPersian).toContain('1404');
+
+      const slot = new Date(2026, 0, 15, 10, 30);
+      expect(formatDateTime(slot, 'fa', 'gregorian')).toContain('۲۰۲۶');
     });
   });
 

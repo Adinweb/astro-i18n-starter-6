@@ -3,6 +3,7 @@ import type { Locale } from '@/i18n/locales';
 import { resolveAssetImage } from '@/libs/content/assets';
 import type { ContentImage } from '@/libs/content/media';
 import { HERO_SECTION_NAMES, type PageSectionConfig, type SectionBlockName } from '@/libs/ui/sections';
+import { SECTION_IMAGE_PROP_KEYS } from '../../scripts/lib/image-reference.mjs';
 
 import LandingHeroSplit from '@/components/LandingHeroSplit.astro';
 import HeroCenteredEditorial from '@/components/HeroCenteredEditorial.astro';
@@ -75,7 +76,6 @@ const SECTION_COMPONENTS: Record<SectionBlockName, any> = {
 };
 
 const HERO_SET = new Set<string>(HERO_SECTION_NAMES);
-const IMAGE_PROP_KEYS = new Set(['image', 'parallaxImage', 'bottomImage', 'avatar']);
 
 async function resolveImagePath(
   rawPath: string,
@@ -89,7 +89,7 @@ async function resolveSectionValue(
   propKey: string | undefined,
   entryDir?: string
 ): Promise<unknown> {
-  if (propKey && IMAGE_PROP_KEYS.has(propKey)) {
+  if (propKey && SECTION_IMAGE_PROP_KEYS.has(propKey)) {
     if (typeof value === 'string') {
       return await resolveImagePath(value, entryDir);
     }

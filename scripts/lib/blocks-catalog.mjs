@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+import { SECTION_IMAGE_PROP_KEYS } from './image-reference.mjs';
 
 const defaultRootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -458,14 +459,12 @@ function resolveTypeSymbol(typeName, mod, getMod, rootDir, depth = 0) {
   return null;
 }
 
-const IMAGE_FIELD_NAMES = new Set(['image', 'avatar', 'parallaxImage', 'bottomImage', 'src']);
-
 function classifyFieldNode(propName, typeNode, mod, getMod, rootDir, depth = 0) {
   const unwrapped = unwrapTypeNode(typeNode);
   if (!unwrapped) return { kind: 'string' };
   const rawType = unwrapped.getText(mod.sf).replace(/\s+/g, ' ').trim();
 
-  if (IMAGE_FIELD_NAMES.has(propName) || /\b(?:ContentImage|ImageMetadata)\b/.test(rawType)) {
+  if (SECTION_IMAGE_PROP_KEYS.has(propName) || /\b(?:ContentImage|ImageMetadata)\b/.test(rawType)) {
     return { kind: 'string', isImage: true };
   }
   if (propName === 'icon' || propName.endsWith('Icon')) {

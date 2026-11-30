@@ -55,6 +55,19 @@ export interface GenericFilterState {
   values: Record<string, GenericFilterValue>;
 }
 
+export interface InitialCollectionFilters {
+  query?: string;
+  values?: Record<string, GenericFilterValue>;
+}
+
+export type LockedCollectionFilters = boolean | readonly string[];
+
+export interface NormalizedLockedFilters {
+  lockAll: boolean;
+  lockQuery: boolean;
+  lockedFields: Set<string>;
+}
+
 export interface GenericFilterableEntry {
   values: Record<string, unknown>;
   searchHaystack: string;
@@ -334,5 +347,108 @@ export function applyCollectionChipClick(
   }
   state.values[fieldName] = value;
   return true;
+}
+
+function cloneFilterValue(val: GenericFilterValue): GenericFilterValue {
+  if (Array.isArray(val)) return [...val];
+  if (typeof val === 'object' && val !== null) return { ...val };
+  return val;
+}
+
+export function normalizeLockedFilters(
+  lockedFilters?: LockedCollectionFilters
+): NormalizedLockedFilters {
+  if (lockedFilters === true) {
+    return { lockAll: true, lockQuery: true, lockedFields: new Set() };
+  }
+  if (Array.isArray(lockedFilters)) {
+    const lockedFields = new Set<string>();
+    let lockQuery = false;
+    for (const raw of lockedFilters) {
+      const key = String(raw).trim();
+      if (!key) continue;
+      if (key === 'query' || key === 'q') {
+        lockQuery = true;
+      } else {
+        lockedFields.add(key);
+      }
+    }
+    return { lockAll: false, lockQuery, lockedFields };
+  }
+  return { lockAll: false, lockQuery: false, lockedFields: new Set() };
+}
+
+export function extractLockedFilterState(
+  initialFilters?: InitialCollectionFilters,
+  lockedFilters?: LockedCollectionFilters
+): GenericFilterState {
+  const lock = normalizeLockedFilters(lockedFilters);
+  if (!initialFilters) return { query: '', values: {} };
+  if (!lock.lockAll && !lock.lockQuery && lock.lockedFields.size === 0) {
+    return { query: '', values: {} };
+  }
+
+  const query =
+    (lock.lockAll || lock.lockQuery) && typeof initialFilters.query === 'string'
+      ? initialFilters.query.trim()
+      : '';
+  const values: Record<string, GenericFilterValue> = {};
+  if (initialFilters.values) {
+    for (const [key, val] of Object.entries(initialFilters.values)) {
+      if (val === undefined) continue;
+      if (lock.lockAll || lock.lockedFields.has(key)) {
+        values[key] = cloneFilterValue(val);
+      }
+    }
+  }
+  return { query, values };
+}
+
+export function mergeInitialGenericFilters(
+  initialFilters?: InitialCollectionFilters,
+  urlState?: GenericFilterState,
+  lockedFilters?: LockedCollectionFilters
+): GenericFilterState {
+  const lock = normalizeLockedFilters(lockedFilters);
+  const mergedValues: Record<string, GenericFilterValue> = {};
+
+  if (initialFilters?.values) {
+    for (const [key, val] of Object.entries(initialFilters.values)) {
+      if (val !== undefined) mergedValues[key] = cloneFilterValue(val);
+    }
+  }
+
+  let query = typeof initialFilters?.query === 'string' ? initialFilters.query.trim() : '';
+
+  if (urlState) {
+    if (!lock.lockAll && !lock.lockQuery && urlState.query.trim()) {
+      query = urlState.query.trim();
+    }
+    for (const [key, val] of Object.entries(urlState.values)) {
+      if (val === undefined) continue;
+      if (!lock.lockAll && !lock.lockedFields.has(key)) {
+        mergedValues[key] = cloneFilterValue(val);
+      }
+    }
+  }
+
+  return { query, values: mergedValues };
+}
+
+export function stripLockedFilters(
+  state: GenericFilterState,
+  lockedFilters?: LockedCollectionFilters
+): GenericFilterState {
+  const lock = normalizeLockedFilters(lockedFilters);
+  if (lock.lockAll) return { query: '', values: {} };
+  const values: Record<string, GenericFilterValue> = {};
+  for (const [key, val] of Object.entries(state.values)) {
+    if (val === undefined || lock.lockedFields.has(key)) continue;
+    values[key] = cloneFilterValue(val);
+  }
+  return {
+    query: lock.lockQuery ? '' : state.query,
+    values,
+  };
 }
 

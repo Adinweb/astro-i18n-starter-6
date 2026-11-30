@@ -9,13 +9,15 @@
       "dir": "ltr",
       "htmlLang": "en",
       "name": "English",
-      "fontFamily": "var(--font-sans)"
+      "fontFamily": "var(--font-sans)",
+      "calendar": "gregorian"
     },
     "fa": {
       "dir": "rtl",
       "htmlLang": "fa",
       "name": "فارسی",
-      "fontFamily": "var(--font-fa)"
+      "fontFamily": "var(--font-fa)",
+      "calendar": "persian"
     }
   }
 }

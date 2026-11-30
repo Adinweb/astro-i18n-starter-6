@@ -18,7 +18,7 @@ AuthFormCard: eyebrow?,heading?,subheading?,mode?,+6
 BentoCapabilities: eyebrow?,heading?,subheading?,items?,+1
 CarouselSection: eyebrow?,heading?,subheading?,slides?,+2
 ComparisonTable: eyebrow?,heading?,subheading?,featureColumnLabel?,+2
-ContactSplitSection: eyebrow?,heading?,subheading?,channels?,+8
+ContactSplitSection: eyebrow?,heading?,subheading?,channels?,+19
 CtaBanner: eyebrow?,title?,description?,primaryCta?,+1
 FaqAccordion: eyebrow?,heading?,subheading?,items?,+2
 FeatureCardGrid: eyebrow?,heading?,subheading?,items?,+2
@@ -40,8 +40,8 @@ TestimonialGrid: eyebrow?,heading?,subheading?,items?
 ## Showcases (4)
 BentoGrid(eyebrow?,+9),LatestPostsCarousel(eyebrow?,+6),SwipeableTabs(eyebrow?,+4),TestimonialMarquee(eyebrow?,+4)
 
-## Core (27)
-AnalyticsScripts,BlogPostHeroContent(title,+8),CollectionBrowser(collection,+11),ComponentDoc(name,+7),ContactForm(embedded?,+3),CookieConsent(privacyHref?,+1),DevThemePreview,DrawerMenuNode(item,+1),DrawerNavLink(item,+1),DrawerSearch,FooterMenuNode(item,+1),HeaderMenuBranch(item,+1),HeroCopy(title,+3),HomeHero(description?,+6),HorizontalNavItem(item,+1),LanguageSwitcher(currentLocale,+1),NavMenu(menuId,+4),PageHeader(title,+5),PageHero(image?,+3),PageSection(bleed?,+3),PostCard(post,+6),QuickContactWidget,SearchModal,Seo(title,+15),SiteTopBanner(url?),ThemeToggle,TopLoadingBar
+## Core (28)
+AnalyticsScripts,BlogPostHeroContent(title,+8),BrandLogo(lightLogo?,+9),CollectionBrowser(collection,+13),ComponentDoc(name,+7),ContactForm(embedded?,+16),CookieConsent(privacyHref?,+1),DevThemePreview,DrawerMenuNode(item,+1),DrawerNavLink(item,+1),DrawerSearch,FooterMenuNode(item,+1),HeaderMenuBranch(item,+1),HeroCopy(title,+3),HomeHero(description?,+6),HorizontalNavItem(item,+1),LanguageSwitcher(currentLocale,+1),NavMenu(menuId,+4),PageHeader(title,+5),PageHero(image?,+3),PageSection(bleed?,+3),PostCard(post,+6),QuickContactWidget,SearchModal,Seo(title,+15),SiteTopBanner(url?),ThemeToggle,TopLoadingBar
 
 ## UI (38)
 Accordion(items?,+9),AnnouncementPill(badge?,+9),AvatarGroup(locale?,+6),BackdropLayer(backdrop?,+3),Breadcrumbs(items?,+10),Button(href?,+11),Card(as?,+7),ChipGroup(items,+9),CodeBlock(title?,+9),Divider(orientation?,+6),FormFallbackCard(emailHref,+6),FormFeedbackBox(kind,+1),HeroHeadline(headingTag?,+9),HeroParallaxLayer(locale?,+5),HeroPreviewNav(locale?,+10),HeroShowcaseCard(id,+8),Icon(name,+4),IconBox(icon,+6),IconButton(icon?,+4),Kbd(as?,+4),PartnerStrip(items,+4),RatingStars(rating?,+7),ResponsiveImage(src,+12),SectionHeader(eyebrow?,+4),Skeleton(variant?,+5),SocialLinks(locale?,+5),StatTile(label?,+11),TopBanner(badge?,+6),UiAlert(id?,+8),UiBadge(label?,+7),UiCheckbox(id?,+11),UiDropdown(id?,+7),UiInput(id?,+19),UiModal(id?,+10),UiPagination(locale?,+9),UiProgress(locale?,+11),UiSwitch(id?,+8),UiTooltip(id?,+7)

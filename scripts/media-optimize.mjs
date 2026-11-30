@@ -53,7 +53,7 @@ function listAllPublicUploadFiles() {
 
 const candidates = listAllPublicUploadFiles();
 if (candidates.length === 0) {
-  console.log('✅ No unoptimized PNG/JPEG files found in public/uploads/.');
+  console.log('✅ No upload image files found in public/uploads/.');
   process.exit(0);
 }
 
@@ -105,9 +105,23 @@ if (!dryRun && !keepOriginals && fs.existsSync(uploadsDir)) {
 
 function collectTextTargets() {
   const out = [];
-  for (const name of ['config.json', 'cms.json']) {
+  for (const name of [
+    'config.json',
+    'cms.json',
+    'LayoutHooks.astro',
+    'CollectionHooks.astro',
+    'styles.css',
+    'navigation.ts',
+  ]) {
     const f = path.join(rootDir, 'client', name);
     if (fs.existsSync(f)) out.push(f);
+  }
+  const clientTemplatesDir = path.join(rootDir, 'client', 'templates');
+  if (fs.existsSync(clientTemplatesDir)) {
+    for (const rel of fs.readdirSync(clientTemplatesDir, { recursive: true })) {
+      const s = String(rel);
+      if (/\.(?:astro|tsx?)$/i.test(s)) out.push(path.join(clientTemplatesDir, s));
+    }
   }
   const contentDir = path.join(rootDir, 'src', 'content');
   if (fs.existsSync(contentDir)) {

@@ -2,7 +2,9 @@
  * Studio workspace state, health diagnostics, and allow-listed CLI execution handlers.
  */
 import { execFile } from 'node:child_process';
+import dns from 'node:dns/promises';
 import fs from 'node:fs';
+import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -41,6 +43,7 @@ import {
 } from '../merge-messages.mjs';
 import {
   SAFE_I18N_KEY_RE,
+  VALID_LOCALE_CALENDARS,
   assertSafeGroupKey,
   assertSafeKey,
   assertSafeLocale,
@@ -282,6 +285,24 @@ export function getStudioHealth(rootDir = defaultRootDir) {
         'config',
         'brand'
       );
+    }
+  }
+  if (logoObj?.byLocale && typeof logoObj.byLocale === 'object') {
+    for (const [loc, locLogo] of Object.entries(logoObj.byLocale)) {
+      if (!locLogo || typeof locLogo !== 'object') continue;
+      for (const variant of ['light', 'dark']) {
+        const rawLogo = typeof locLogo[variant] === 'string' ? locLogo[variant].trim() : '';
+        if (!rawLogo || /^https?:\/\//i.test(rawLogo)) continue;
+        if (!assetExists(rawLogo)) {
+          pushCheck(
+            'warn',
+            `brand.logo.byLocale.${loc}.${variant} ("${rawLogo}") does not exist in src/assets/ or public/.`,
+            'Upload a brand logo or update per-locale logo overrides in Config & Branding.',
+            'config',
+            'brand'
+          );
+        }
+      }
     }
   }
   const rawOgPath = typeof mergedConfig.site?.socialImage?.path === 'string' ? mergedConfig.site.socialImage.path.trim() : '';
@@ -794,6 +815,13 @@ export function buildAllowListedCommand(action, payload, rootDir) {
       if (payload.from) args.push(`--from=${assertSafeLocale(payload.from)}`);
       const htmlLang = payload.htmlLang ? String(payload.htmlLang).trim() : '';
       if (htmlLang) args.push(`--html-lang=${assertSafeLocale(htmlLang)}`);
+      const calendar = payload.calendar ? String(payload.calendar).trim() : '';
+      if (calendar) {
+        if (!VALID_LOCALE_CALENDARS.has(calendar)) {
+          throw new Error(`Invalid calendar "${calendar}". Expected one of: ${[...VALID_LOCALE_CALENDARS].join(', ')}.`);
+        }
+        args.push(`--calendar=${calendar}`);
+      }
       const fontFamily = payload.fontFamily ? String(payload.fontFamily).trim() : '';
       if (fontFamily) {
         if (/[;{}]/.test(fontFamily)) {
@@ -877,6 +905,8 @@ export function buildAllowListedCommand(action, payload, rootDir) {
     case 'site:reset': {
       const args = [binScript('site-reset.mjs'), '--yes'];
       if (payload.cleanStarter) args.push('--clean-starter');
+      if (payload.cleanUploads) args.push('--clean-uploads');
+      if (payload.cleanMessages) args.push('--clean-messages');
       if (payload.keepClientCode) args.push('--keep-client-code');
       if (payload.backup) args.push('--backup');
       return { cmd: node, args };
@@ -1021,4 +1051,190 @@ export async function runCommandSteps(spec, rootDir) {
     durationMs: Date.now() - start,
     output: outputs.filter(Boolean).join('\n'),
   };
+}
+
+function isPrivateOrReservedIpv4(ip) {
+  const parts = ip.split('.').map(Number);
+  if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) {
+    return true;
+  }
+  const [a, b, c] = parts;
+  if (a === 0 || a === 10 || a === 127) return true;
+  if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT 100.64.0.0/10
+  if (a === 169 && b === 254) return true; // Link-local / metadata
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 0 && (c === 0 || c === 2)) return true;
+  if (a === 192 && b === 168) return true;
+  if (a === 198 && (b === 18 || b === 19)) return true; // Benchmarking
+  if (a === 198 && b === 51 && c === 100) return true;
+  if (a === 203 && b === 0 && c === 113) return true;
+  if (a >= 224) return true; // Multicast & reserved
+  return false;
+}
+
+function isPrivateOrReservedIp(rawIp) {
+  const ip = String(rawIp || '').trim().split('%')[0].toLowerCase();
+  if (!ip) return true;
+  if (net.isIPv4(ip)) {
+    return isPrivateOrReservedIpv4(ip);
+  }
+  if (net.isIPv6(ip)) {
+    if (ip === '::' || ip === '::1') return true;
+    if (ip.startsWith('::ffff:')) {
+      const mapped = ip.slice('::ffff:'.length);
+      if (net.isIPv4(mapped)) return isPrivateOrReservedIpv4(mapped);
+      const hexParts = mapped.split(':');
+      if (hexParts.length === 2) {
+        const hi = Number.parseInt(hexParts[0], 16);
+        const lo = Number.parseInt(hexParts[1], 16);
+        if (Number.isInteger(hi) && Number.isInteger(lo)) {
+          return isPrivateOrReservedIpv4(`${(hi >> 8) & 255}.${hi & 255}.${(lo >> 8) & 255}.${lo & 255}`);
+        }
+      }
+      return true;
+    }
+    const firstWord = Number.parseInt(ip.split(':')[0] || '0', 16);
+    if ((firstWord & 0xfe00) === 0xfc00) return true; // ULA fc00::/7
+    if ((firstWord & 0xffc0) === 0xfe80) return true; // Link-local fe80::/10
+    if ((firstWord & 0xff00) === 0xff00) return true; // Multicast ff00::/8
+    return false;
+  }
+  return true;
+}
+
+export async function assertSafeWebhookTargetUrl(rawUrl) {
+  let parsed;
+  try {
+    parsed = new URL(String(rawUrl || '').trim());
+  } catch {
+    throw Object.assign(new Error('Webhook target must be a valid absolute HTTP(S) URL.'), { statusCode: 400 });
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw Object.assign(new Error('Webhook protocol must be http: or https:.'), { statusCode: 400 });
+  }
+  if (parsed.username || parsed.password) {
+    throw Object.assign(new Error('Webhook URL must not include embedded credentials.'), { statusCode: 400 });
+  }
+  const hostname = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  if (
+    !hostname ||
+    hostname === 'localhost' ||
+    hostname.endsWith('.localhost') ||
+    hostname.endsWith('.local') ||
+    hostname.endsWith('.internal') ||
+    hostname.endsWith('.arpa')
+  ) {
+    throw Object.assign(new Error(`Blocked internal/local webhook host "${hostname}".`), { statusCode: 400 });
+  }
+  if (net.isIP(hostname)) {
+    if (isPrivateOrReservedIp(hostname)) {
+      throw Object.assign(new Error(`Blocked private or reserved IP address "${hostname}".`), { statusCode: 400 });
+    }
+    return parsed;
+  }
+  let records;
+  try {
+    records = await dns.lookup(hostname, { all: true });
+  } catch {
+    throw Object.assign(new Error(`Could not resolve webhook host "${hostname}".`), { statusCode: 400 });
+  }
+  if (!Array.isArray(records) || records.length === 0) {
+    throw Object.assign(new Error(`No DNS records found for "${hostname}".`), { statusCode: 400 });
+  }
+  for (const rec of records) {
+    if (isPrivateOrReservedIp(rec.address)) {
+      throw Object.assign(new Error(`Blocked private/reserved DNS target for "${hostname}".`), { statusCode: 400 });
+    }
+  }
+  return parsed;
+}
+
+export async function testWebhookEndpoint(rootDir = defaultRootDir, payload = {}) {
+  const mergedConfig = readMergedConfig(rootDir);
+  const envVars = parseAllowListedEnv(rootDir).vars || {};
+  const formKey = payload.formKey ? assertSafeKey(String(payload.formKey).trim(), 'formKey') : 'contact';
+  const provider = String(payload.provider || envVars.PUBLIC_API_PROVIDER || mergedConfig.api?.provider || 'custom').trim();
+
+  let rawTarget = typeof payload.url === 'string' ? payload.url.trim() : '';
+  if (!rawTarget) {
+    const baseUrl = String(envVars.PUBLIC_API_BASE_URL || mergedConfig.api?.baseUrl || '').trim();
+    const envEndpoint =
+      formKey === 'contact'
+        ? envVars.PUBLIC_CONTACT_API_URL
+        : formKey === 'newsletter'
+          ? envVars.PUBLIC_NEWSLETTER_API_URL
+          : '';
+    const customEndpoint = String(envEndpoint || mergedConfig.api?.endpoints?.[formKey] || '').trim();
+
+    if (/^https?:\/\//i.test(customEndpoint)) {
+      rawTarget = customEndpoint;
+    } else if (/^https?:\/\//i.test(baseUrl)) {
+      const suffix = customEndpoint ? `/${customEndpoint.replace(/^\/+/, '')}` : '';
+      rawTarget = `${baseUrl.replace(/\/+$/, '')}${suffix}`;
+    } else if (provider === 'web3forms') {
+      rawTarget = 'https://api.web3forms.com/submit';
+    }
+  }
+
+  if (!rawTarget) {
+    throw Object.assign(
+      new Error('No absolute API URL is configured. Set an https:// api.baseUrl, endpoint, or provider "web3forms".'),
+      { statusCode: 400 }
+    );
+  }
+
+  const parsed = await assertSafeWebhookTargetUrl(rawTarget);
+  const accessKey = String(envVars.PUBLIC_WEB3FORMS_KEY || mergedConfig.api?.accessKey || '').trim();
+  const bodyObj = {
+    name: 'Studio Endpoint Test',
+    email: 'studio-test@example.invalid',
+    message: `Connectivity check from Studio for "${formKey}" (${provider}).`,
+    source: 'studio-endpoint-test',
+    ...(provider === 'web3forms' && accessKey ? { access_key: accessKey } : {}),
+  };
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5000);
+  const startedAt = Date.now();
+  try {
+    const response = await fetch(parsed.toString(), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(bodyObj),
+      redirect: 'manual',
+      signal: controller.signal,
+    });
+    const latencyMs = Date.now() - startedAt;
+    const rawText = await response.text().catch(() => '');
+    const sanitizedText = accessKey ? rawText.split(accessKey).join('[REDACTED]') : rawText;
+    return {
+      ok: response.ok,
+      status: response.status,
+      statusText: response.statusText || '',
+      redirected: response.status >= 300 && response.status < 400,
+      latencyMs,
+      targetHost: parsed.host,
+      provider,
+      formKey,
+      preview: sanitizedText.slice(0, 240),
+    };
+  } catch (err) {
+    const latencyMs = Date.now() - startedAt;
+    return {
+      ok: false,
+      status: 0,
+      statusText: err?.name === 'AbortError' ? 'Timeout (5000ms)' : err?.message || 'Network request failed',
+      redirected: false,
+      latencyMs,
+      targetHost: parsed.host,
+      provider,
+      formKey,
+      preview: '',
+    };
+  } finally {
+    clearTimeout(timer);
+  }
 }

@@ -4,13 +4,17 @@ import {
   buildCollectionFilterQuery,
   buildCollectionSearchHaystack,
   buildGenericCollectionFilterQuery,
+  extractLockedFilterState,
   hasActiveCollectionFilters,
   hasActiveGenericCollectionFilters,
   matchesCollectionFilters,
   matchesGenericCollectionFilters,
+  mergeInitialGenericFilters,
+  normalizeLockedFilters,
   parseCollectionFilterPage,
   parseCollectionFilters,
   parseGenericCollectionFilters,
+  stripLockedFilters,
   type GenericFilterState,
 } from './collection-filters';
 import type { GenericFilterFieldDef } from './schema-config';
@@ -141,6 +145,57 @@ describe('src/libs/content/collection-filters.ts', () => {
     expect(state.values.tags).toEqual(['rtl']);
     expect(applyCollectionChipClick(state, 'tags', 'multi', 'rtl')).toBe(true);
     expect(state.values.tags).toBeUndefined();
+  });
+
+  it('normalizes, merges, extracts, and strips initial/locked collection filters without letting URL params override locks', () => {
+    const lockNorm = normalizeLockedFilters(['categories', 'q']);
+    expect(lockNorm.lockAll).toBe(false);
+    expect(lockNorm.lockQuery).toBe(true);
+    expect([...lockNorm.lockedFields]).toEqual(['categories']);
+
+    const fullLock = normalizeLockedFilters(true);
+    expect(fullLock.lockAll).toBe(true);
+    expect(fullLock.lockQuery).toBe(true);
+
+    const initial = {
+      query: 'cloud',
+      values: { categories: 'engineering', tags: ['astro'] },
+    };
+
+    expect(extractLockedFilterState(initial, ['categories'])).toEqual({
+      query: '',
+      values: { categories: 'engineering' },
+    });
+    expect(extractLockedFilterState(initial, true)).toEqual({
+      query: 'cloud',
+      values: { categories: 'engineering', tags: ['astro'] },
+    });
+
+    const urlState: GenericFilterState = {
+      query: 'mobile',
+      values: { categories: 'marketing', tags: ['seo'] },
+    };
+
+    const merged = mergeInitialGenericFilters(initial, urlState, ['categories']);
+    expect(merged).toEqual({
+      query: 'mobile',
+      values: { categories: 'engineering', tags: ['seo'] },
+    });
+
+    const mergedFullLock = mergeInitialGenericFilters(initial, urlState, true);
+    expect(mergedFullLock).toEqual({
+      query: 'cloud',
+      values: { categories: 'engineering', tags: ['astro'] },
+    });
+
+    expect(stripLockedFilters(merged, ['categories'])).toEqual({
+      query: 'mobile',
+      values: { tags: ['seo'] },
+    });
+    expect(stripLockedFilters(mergedFullLock, true)).toEqual({
+      query: '',
+      values: {},
+    });
   });
 });
 

@@ -16,7 +16,15 @@ import {
   formatEntryFieldForDisplay,
   sortCollectionEntries,
 } from '@/libs/content/collection-catalog';
-import { buildCollectionSearchHaystack } from '@/libs/content/collection-filters';
+import {
+  buildCollectionSearchHaystack,
+  extractLockedFilterState,
+  hasActiveGenericCollectionFilters,
+  matchesGenericCollectionFilters,
+  normalizeLockedFilters,
+  type InitialCollectionFilters,
+  type LockedCollectionFilters,
+} from '@/libs/content/collection-filters';
 import { parseContentEntryId } from '@/libs/content/entries';
 import { paginate } from '@/libs/content/pagination';
 import {
@@ -60,6 +68,10 @@ interface Props {
   syncUrl?: boolean;
   contained?: boolean;
   showReadingTime?: boolean;
+  /** Pre-populated filter values / query applied when the browser loads. */
+  initialFilters?: InitialCollectionFilters;
+  /** Lock all initial filters (`true`) or specific field names (e.g. `['categories']` or `['query']`). */
+  lockedFilters?: LockedCollectionFilters;
   class?: string;
 }
 
@@ -78,6 +90,8 @@ const {
   syncUrl = true,
   contained = false,
   showReadingTime: showReadingTimeProp,
+  initialFilters,
+  lockedFilters,
   class: className,
 } = Astro.props;
 
@@ -85,6 +99,10 @@ const activeLocale = resolveComponentLocale(localeProp, Astro.url.pathname);
 const typeConfig = getContentType(collection);
 const isBlog = collection === 'blog';
 const effectiveShowReadingTime = showReadingTimeProp ?? siteConfig.blog.showReadingTime;
+const filterDefs: GenericFilterFieldDef[] = toFilterFieldDefs(typeConfig.fields);
+const lockConfig = normalizeLockedFilters(lockedFilters);
+const lockedState = extractLockedFilterState(initialFilters, lockedFilters);
+const hasLockedFilters = hasActiveGenericCollectionFilters(lockedState);
 
 const rawEntries = (await getCollection(collection as 'projects')) as Array<{
   id: string;
@@ -92,10 +110,61 @@ const rawEntries = (await getCollection(collection as 'projects')) as Array<{
   data: Record<string, unknown>;
 }>;
 
-const published = rawEntries.filter((entry) => {
+const buildEntryFilterMeta = (data: Record<string, unknown>) => {
+  const title = String(data.title ?? '');
+  const description = typeof data.description === 'string' ? data.description : '';
+  const entryValues: Record<string, unknown> = {};
+  const haystackParts: Array<string | number | boolean | undefined | null> = [title, description];
+
+  for (const field of typeConfig.fields) {
+    if (field.type === 'image') continue;
+    const raw = data[field.name];
+    if (raw !== undefined) {
+      entryValues[field.name] = raw instanceof Date ? raw.toISOString() : raw;
+    }
+    const includeInSearch =
+      typeConfig.search.fields && typeConfig.search.fields.length > 0
+        ? typeConfig.search.fields.includes(field.name)
+        : field.searchable !== false;
+
+    if (includeInSearch && raw !== undefined && raw !== null) {
+      if (Array.isArray(raw)) {
+        for (const item of raw) {
+          const str = String(item);
+          haystackParts.push(str);
+          const optLabel = getContentTypeOptionLabel(collection, field, str, activeLocale);
+          if (optLabel !== str) haystackParts.push(optLabel);
+        }
+      } else if (typeof raw !== 'boolean') {
+        const str = String(raw);
+        haystackParts.push(str);
+        const optLabel = getContentTypeOptionLabel(collection, field, str, activeLocale);
+        if (optLabel !== str) haystackParts.push(optLabel);
+      }
+    }
+  }
+
+  return {
+    entryValues,
+    searchHaystack: buildCollectionSearchHaystack(haystackParts),
+  };
+};
+
+const localePublished = rawEntries.filter((entry) => {
   if (entry.data.draft === true) return false;
   return parseContentEntryId(entry.id).locale === activeLocale;
 });
+
+const published = hasLockedFilters
+  ? localePublished.filter((entry) => {
+      const meta = buildEntryFilterMeta(entry.data);
+      return matchesGenericCollectionFilters(
+        { values: meta.entryValues, searchHaystack: meta.searchHaystack },
+        lockedState,
+        filterDefs
+      );
+    })
+  : localePublished;
 
 sortCollectionEntries(published, typeConfig, activeLocale);
 
@@ -119,8 +188,6 @@ const searchPlaceholder =
   typeConfig.search.placeholder?.[activeLocale]?.trim() ||
   m.collection_search_placeholder({}, { locale: activeLocale });
 
-const filterDefs: GenericFilterFieldDef[] = toFilterFieldDefs(typeConfig.fields);
-
 interface BuiltFilterControl {
   field: CollectionFieldConfig;
   param: string;
@@ -134,9 +201,10 @@ interface BuiltFilterControl {
 
 const builtControls: BuiltFilterControl[] = [];
 
-if (showFilters && published.length > 0) {
+if (showFilters && published.length > 0 && !lockConfig.lockAll) {
   for (const field of typeConfig.fields) {
     if (!field.filter || field.filter.enabled === false) continue;
+    if (lockConfig.lockedFields.has(field.name)) continue;
     const param = getCanonicalFilterParam(field);
     const mode = field.filter.mode;
     const label = getContentTypeFieldLabel(collection, field, activeLocale);
@@ -224,9 +292,10 @@ if (showFilters && published.length > 0) {
   }
 }
 
-const showSearchInput = searchEnabled && published.length > 1;
+const showSearchInput =
+  searchEnabled && published.length > 1 && !lockConfig.lockAll && !lockConfig.lockQuery;
 const hasAnyFilterUi =
-  published.length > 0 && (showSearchInput || builtControls.length > 0);
+  published.length > 0 && !lockConfig.lockAll && (showSearchInput || builtControls.length > 0);
 
 const pageStatus = m.blog_pagination_status(
   {
@@ -295,6 +364,8 @@ const GridTag = isBlog ? 'div' : 'ul';
         data-aspect-class={aspectClass}
         data-badge-limit={String(typeConfig.card.badgeLimit)}
         data-filter-defs={JSON.stringify(filterDefs)}
+        data-initial-filters={initialFilters ? JSON.stringify(initialFilters) : undefined}
+        data-locked-filters={lockedFilters !== undefined ? JSON.stringify(lockedFilters) : undefined}
         data-count-template={countTemplate}
         data-page-status-template={m.blog_pagination_status(
           { page: '{page}', totalPages: '{totalPages}' },
@@ -545,38 +616,7 @@ const GridTag = isBlog ? 'div' : 'ul';
             const image = data.image as ContentImage | undefined;
             const href = getContentTypeEntryHref(collection, slug, activeLocale);
 
-            const entryValues: Record<string, unknown> = {};
-            const haystackParts: Array<string | number | boolean | undefined | null> = [title, description];
-
-            for (const field of typeConfig.fields) {
-              if (field.type === 'image') continue;
-              const raw = data[field.name];
-              if (raw !== undefined) {
-                entryValues[field.name] = raw instanceof Date ? raw.toISOString() : raw;
-              }
-              const includeInSearch =
-                typeConfig.search.fields && typeConfig.search.fields.length > 0
-                  ? typeConfig.search.fields.includes(field.name)
-                  : field.searchable !== false;
-
-              if (includeInSearch && raw !== undefined && raw !== null) {
-                if (Array.isArray(raw)) {
-                  for (const item of raw) {
-                    const str = String(item);
-                    haystackParts.push(str);
-                    const optLabel = getContentTypeOptionLabel(collection, field, str, activeLocale);
-                    if (optLabel !== str) haystackParts.push(optLabel);
-                  }
-                } else if (typeof raw !== 'boolean') {
-                  const str = String(raw);
-                  haystackParts.push(str);
-                  const optLabel = getContentTypeOptionLabel(collection, field, str, activeLocale);
-                  if (optLabel !== str) haystackParts.push(optLabel);
-                }
-              }
-            }
-
-            const searchHaystack = buildCollectionSearchHaystack(haystackParts);
+            const { entryValues, searchHaystack } = buildEntryFilterMeta(data);
 
             const badgeFieldName = typeConfig.card.badgeField;
             const badgeRaw = badgeFieldName ? data[badgeFieldName] : undefined;
@@ -743,11 +783,16 @@ const GridTag = isBlog ? 'div' : 'ul';
   import {
     applyCollectionChipClick,
     buildGenericCollectionFilterQuery,
+    extractLockedFilterState,
     hasActiveGenericCollectionFilters,
     matchesGenericCollectionFilters,
+    mergeInitialGenericFilters,
     parseCollectionFilterPage,
     parseGenericCollectionFilters,
+    stripLockedFilters,
     type GenericFilterState,
+    type InitialCollectionFilters,
+    type LockedCollectionFilters,
     type SerializedCollectionEntry,
   } from '@/libs/content/collection-filters';
   import type { GenericFilterFieldDef } from '@/libs/content/schema-config';
@@ -1043,6 +1088,23 @@ const GridTag = isBlog ? 'div' : 'ul';
       const aspectClass = root.dataset.aspectClass || 'aspect-video';
       const badgeLimit = Math.max(0, Number(root.dataset.badgeLimit || '3'));
       const filterDefs = parseJsonSafe<GenericFilterFieldDef[]>(root.dataset.filterDefs, []);
+      const initialFilters = parseJsonSafe<InitialCollectionFilters | undefined>(
+        root.dataset.initialFilters,
+        undefined
+      );
+      const lockedFilters = parseJsonSafe<LockedCollectionFilters | undefined>(
+        root.dataset.lockedFilters,
+        undefined
+      );
+      const lockedState = extractLockedFilterState(initialFilters, lockedFilters);
+      const hasLockedState = hasActiveGenericCollectionFilters(lockedState);
+
+      const resolveInitialState = (): GenericFilterState =>
+        mergeInitialGenericFilters(
+          initialFilters,
+          syncUrl ? parseGenericCollectionFilters(window.location.search, filterDefs) : undefined,
+          lockedFilters
+        );
 
       const countTemplate = root.dataset.countTemplate || '__V__ / __T__';
       const pageStatusTemplate = root.dataset.pageStatusTemplate ?? '';
@@ -1067,9 +1129,7 @@ const GridTag = isBlog ? 'div' : 'ul';
       const rangeMinInputs = [...root.querySelectorAll<HTMLInputElement>('[data-filter-range-min]')];
       const rangeMaxInputs = [...root.querySelectorAll<HTMLInputElement>('[data-filter-range-max]')];
 
-      let state: GenericFilterState = syncUrl
-        ? parseGenericCollectionFilters(window.location.search, filterDefs)
-        : { query: '', values: {} };
+      let state: GenericFilterState = resolveInitialState();
       let filterPage = syncUrl ? parseCollectionFilterPage(window.location.search) : 1;
       let usingDynamicPager = false;
       let renderToken = 0;
@@ -1140,6 +1200,8 @@ const GridTag = isBlog ? 'div' : 'ul';
       const applyFilters = async (options: { updateUrl?: boolean; replay?: boolean } = {}) => {
         const { updateUrl = true, replay = true } = options;
         const token = ++renderToken;
+        const unlockedState = stripLockedFilters(state, lockedFilters);
+        const hasUnlocked = hasActiveGenericCollectionFilters(unlockedState);
         const hasFilter = hasActiveGenericCollectionFilters(state);
         let fetchFailed = false;
 
@@ -1149,20 +1211,22 @@ const GridTag = isBlog ? 'div' : 'ul';
             const entries = await fetchCollectionCatalog(contentType, locale);
             if (token !== renderToken) return;
 
-            const matching = entries.filter((entry) =>
-              matchesGenericCollectionFilters(
-                {
-                  values: entry.values ?? {
-                    categories: entry.categories,
-                    stack: entry.stack,
-                    client: entry.client,
-                    year: entry.year,
-                  },
-                  searchHaystack: entry.searchHaystack,
-                },
-                state,
-                filterDefs
-              )
+            const toFilterable = (entry: SerializedCollectionEntry) => ({
+              values: entry.values ?? {
+                categories: entry.categories,
+                stack: entry.stack,
+                client: entry.client,
+                year: entry.year,
+              },
+              searchHaystack: entry.searchHaystack,
+            });
+            const baseEntries = hasLockedState
+              ? entries.filter((entry) =>
+                  matchesGenericCollectionFilters(toFilterable(entry), lockedState, filterDefs)
+                )
+              : entries;
+            const matching = baseEntries.filter((entry) =>
+              matchesGenericCollectionFilters(toFilterable(entry), state, filterDefs)
             );
             const slice = paginate(matching, filterPage, perPage);
             filterPage = slice.page;
@@ -1171,7 +1235,7 @@ const GridTag = isBlog ? 'div' : 'ul';
               window.history.replaceState(
                 window.history.state,
                 '',
-                `${baseHref}${buildGenericCollectionFilterQuery(state, filterDefs, filterPage)}`
+                `${baseHref}${buildGenericCollectionFilterQuery(unlockedState, filterDefs, filterPage)}`
               );
             }
 
@@ -1199,7 +1263,7 @@ const GridTag = isBlog ? 'div' : 'ul';
                 currentPage: slice.page,
                 totalPages: slice.totalPages,
                 makePageHref: (targetPage) =>
-                  `${baseHref}${buildGenericCollectionFilterQuery(state, filterDefs, targetPage)}`,
+                  `${baseHref}${buildGenericCollectionFilterQuery(unlockedState, filterDefs, targetPage)}`,
                 pageStatusTemplate,
                 pageLabelTemplate,
                 prevLabel,
@@ -1213,9 +1277,9 @@ const GridTag = isBlog ? 'div' : 'ul';
             if (countEl) {
               countEl.textContent = countTemplate
                 .replace('__V__', formatNumber(matching.length, locale))
-                .replace('__T__', formatNumber(entries.length, locale));
+                .replace('__T__', formatNumber(baseEntries.length, locale));
             }
-            if (clearBtn) clearBtn.hidden = !hasFilter;
+            if (clearBtn) clearBtn.hidden = !hasUnlocked;
             if (emptyEl) emptyEl.hidden = matching.length > 0;
             if (replay) replayStaggerGrid(grid);
             else refreshChronoTrig();
@@ -1230,14 +1294,14 @@ const GridTag = isBlog ? 'div' : 'ul';
         clearDynamicCards();
         restoreServerPager();
 
-        const filterQuery = buildGenericCollectionFilterQuery(state, filterDefs);
+        const filterQuery = buildGenericCollectionFilterQuery(unlockedState, filterDefs);
         root.querySelectorAll<HTMLAnchorElement>('[data-page-link]').forEach((link) => {
           const pageBase = link.dataset.pageHref;
           if (pageBase) link.setAttribute('href', `${pageBase}${filterQuery}`);
         });
 
         if (syncUrl && updateUrl) {
-          const targetPath = hasFilter ? `${baseHref}${filterQuery}` : currentUrl;
+          const targetPath = hasUnlocked ? `${baseHref}${filterQuery}` : currentUrl;
           window.history.replaceState(window.history.state, '', targetPath);
         }
 
@@ -1263,7 +1327,7 @@ const GridTag = isBlog ? 'div' : 'ul';
             .replace('__V__', formatNumber(visibleCount, locale))
             .replace('__T__', formatNumber(total, locale));
         }
-        if (clearBtn) clearBtn.hidden = !hasFilter;
+        if (clearBtn) clearBtn.hidden = !hasUnlocked;
         if (emptyEl) emptyEl.hidden = visibleCount > 0;
         if (grid && visibilityChanged) {
           replayStaggerGrid(grid);
@@ -1400,7 +1464,7 @@ const GridTag = isBlog ? 'div' : 'ul';
         'click',
         () => {
           cancelPendingFilterDebounce();
-          state = { query: '', values: {} };
+          state = extractLockedFilterState(initialFilters, lockedFilters);
           filterPage = 1;
           syncUiFromState();
           void applyFilters({ updateUrl: true });
@@ -1433,7 +1497,7 @@ const GridTag = isBlog ? 'div' : 'ul';
           'collection:filters-restore',
           () => {
             cancelPendingFilterDebounce();
-            state = parseGenericCollectionFilters(window.location.search, filterDefs);
+            state = resolveInitialState();
             filterPage = parseCollectionFilterPage(window.location.search);
             syncUiFromState();
             void applyFilters({ updateUrl: false, replay: true });
@@ -1466,7 +1530,7 @@ const GridTag = isBlog ? 'div' : 'ul';
       });
 
       syncUiFromState();
-      if (syncUrl && hasActiveGenericCollectionFilters(state)) {
+      if (hasActiveGenericCollectionFilters(stripLockedFilters(state, lockedFilters))) {
         void applyFilters({ updateUrl: false, replay: false });
       }
     });

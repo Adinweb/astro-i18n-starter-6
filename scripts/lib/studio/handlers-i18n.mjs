@@ -11,7 +11,13 @@ import {
   stripSchema,
   writeClientMessages,
 } from '../merge-messages.mjs';
-import { SAFE_I18N_KEY_RE, assertSafeLocale, isPlainObject } from '../schema-rules.mjs';
+import {
+  LOCALE_CALENDARS,
+  SAFE_I18N_KEY_RE,
+  VALID_LOCALE_CALENDARS,
+  assertSafeLocale,
+  isPlainObject,
+} from '../schema-rules.mjs';
 
 export function listArchivedLocales(rootDir) {
   const archiveDir = path.join(rootDir, '.locale-archive');
@@ -128,6 +134,16 @@ export function saveLocaleMeta(rootDir, payload) {
       throw new Error('Invalid fontFamily value.');
     }
     currentMeta.fontFamily = ff;
+  }
+  if (payload.calendar !== undefined) {
+    const cal = String(payload.calendar).trim().toLowerCase();
+    if (!cal) {
+      delete currentMeta.calendar;
+    } else if (!VALID_LOCALE_CALENDARS.has(cal)) {
+      throw new Error(`Locale calendar must be one of: ${LOCALE_CALENDARS.join(', ')}.`);
+    } else {
+      currentMeta.calendar = cal;
+    }
   }
 
   localeConfig.metadata = {

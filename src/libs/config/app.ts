@@ -94,6 +94,14 @@ export const brandIconSchema = z.object({
   purpose: z.string().min(1).default('any'),
 });
 
+const brandLogoOverrideSchema = z.object({
+  light: z.string().optional().default(''),
+  dark: z.string().optional().default(''),
+  alt: z.string().optional().default(''),
+  width: z.number().int().positive().optional(),
+  height: z.number().int().positive().optional(),
+});
+
 export const brandLogoSchema = z.object({
   light: z.string().optional().default(''),
   dark: z.string().optional().default(''),
@@ -101,7 +109,35 @@ export const brandLogoSchema = z.object({
   width: z.number().int().positive().optional(),
   height: z.number().int().positive().optional(),
   showText: z.boolean().default(true),
+  byLocale: z.record(z.string(), brandLogoOverrideSchema).optional().default({}),
 });
+export type BrandLogoConfig = z.infer<typeof brandLogoSchema>;
+
+export function resolveBrandLogoForLocale(
+  logo: BrandLogoConfig | undefined,
+  locale: string
+) {
+  const override = logo?.byLocale?.[locale];
+  const hasLocaleLight = Boolean(override?.light?.trim());
+  const hasLocaleDark = Boolean(override?.dark?.trim());
+  const light = hasLocaleLight ? override!.light!.trim() : (logo?.light?.trim() || '');
+  const dark = hasLocaleDark
+    ? override!.dark!.trim()
+    : hasLocaleLight
+      ? ''
+      : (logo?.dark?.trim() || '');
+  const alt = override?.alt?.trim() || logo?.alt?.trim() || '';
+  const width = override?.width ?? logo?.width;
+  const height = override?.height ?? logo?.height;
+  return {
+    light,
+    dark,
+    alt,
+    width,
+    height,
+    showText: logo?.showText ?? true,
+  };
+}
 
 export const themeModeSchema = z.enum(THEME_MODES);
 export type ThemeMode = z.infer<typeof themeModeSchema>;

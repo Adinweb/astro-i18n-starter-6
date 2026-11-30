@@ -16,6 +16,7 @@ import { syncDictionaryKeys } from './lib/i18n-sync.mjs';
 import { localeCodeError } from './lib/validate.mjs';
 import { parseFrontmatter, stringifyFrontmatter } from './lib/frontmatter.mjs';
 import { readLocaleConfig, writeLocaleConfig } from './lib/locales.mjs';
+import { LOCALE_CALENDARS, VALID_LOCALE_CALENDARS } from './lib/schema-rules.mjs';
 import {
   readClientMessages,
   readCoreMessages,
@@ -31,6 +32,7 @@ let dir = 'ltr';
 let dirExplicit = false;
 let customHtmlLang = '';
 let customFont = '';
+let customCalendar = '';
 let contentOption = null;
 let fromLocale = '';
 let isDraft = true;
@@ -51,6 +53,14 @@ for (const arg of args) {
     customFont = arg.slice(7).trim();
   } else if (arg.startsWith('--font-family=')) {
     customFont = arg.slice(14).trim();
+  } else if (arg.startsWith('--calendar=')) {
+    customCalendar = arg.slice(11).trim().toLowerCase();
+    if (!VALID_LOCALE_CALENDARS.has(customCalendar)) {
+      console.error(
+        `Invalid --calendar="${customCalendar}". Expected one of: ${LOCALE_CALENDARS.join(', ')}.`
+      );
+      process.exit(1);
+    }
   } else if (arg.startsWith('--from=')) fromLocale = arg.slice(7);
   else if (arg.startsWith('--source=')) fromLocale = arg.slice(9);
   else if (arg.startsWith('--source-lang=')) fromLocale = arg.slice(14);
@@ -75,7 +85,7 @@ for (const arg of args) {
 
 if (!langCode) {
   console.error(
-    'Usage: npm run i18n:add-lang -- <locale-code> [--name="<Display Name>"] [--dir="ltr|rtl"] [--html-lang=<bcp47>] [--font="<css-font>"] [--from=<source-locale>] [--with-content|--no-content] [--draft=true|false]'
+    'Usage: npm run i18n:add-lang -- <locale-code> [--name="<Display Name>"] [--dir="ltr|rtl"] [--html-lang=<bcp47>] [--font="<css-font>"] [--calendar="gregorian|persian|islamic|islamic-umalqura"] [--from=<source-locale>] [--with-content|--no-content] [--draft=true|false]'
   );
   process.exit(1);
 }
@@ -200,6 +210,7 @@ const fontVar = PERSIAN_FONT_LANGS.has(baseLang)
 
 const resolvedHtmlLang = customHtmlLang || langCode;
 const resolvedFontFamily = customFont || fontVar;
+const resolvedCalendar = customCalendar || (PERSIAN_FONT_LANGS.has(baseLang) ? 'persian' : 'gregorian');
 
 let localesChanged = false;
 if (!localeConfig.locales.includes(langCode)) {
@@ -212,6 +223,7 @@ if (!localeConfig.metadata[langCode]) {
     htmlLang: resolvedHtmlLang,
     name: langName,
     fontFamily: resolvedFontFamily,
+    calendar: resolvedCalendar,
   };
   localesChanged = true;
 }

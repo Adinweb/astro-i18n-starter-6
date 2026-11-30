@@ -42,6 +42,7 @@ import {
   getStudioHealth,
   getStudioState,
   runCommandSteps,
+  testWebhookEndpoint,
 } from './studio/handlers-ops.mjs';
 
 const defaultRootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -245,6 +246,13 @@ export function createStudioHandler({ rootDir = defaultRootDir, previewUrl = '' 
         return;
       }
 
+      if (req.method === 'POST' && pathname === '/api/test-webhook') {
+        const body = await readJsonBody(req);
+        const result = await testWebhookEndpoint(rootDir, body);
+        sendJson(res, 200, result);
+        return;
+      }
+
       if (req.method === 'POST' && pathname === '/api/run-cli') {
         const body = await readJsonBody(req);
         const action = String(body.action ?? '').trim();
@@ -252,11 +260,12 @@ export function createStudioHandler({ rootDir = defaultRootDir, previewUrl = '' 
         const cmdSpec = buildAllowListedCommand(action, payload, rootDir);
         const result = await withWriteLock(async () => {
           const cliRes = await runCommandSteps(cmdSpec, rootDir);
-          if (action === 'i18n:add-lang' && (payload.fontFamily || payload.htmlLang)) {
+          if (action === 'i18n:add-lang' && (payload.fontFamily || payload.htmlLang || payload.calendar)) {
             saveLocaleMeta(rootDir, {
               locale: payload.code,
               ...(payload.fontFamily ? { fontFamily: payload.fontFamily } : {}),
               ...(payload.htmlLang ? { htmlLang: payload.htmlLang } : {}),
+              ...(payload.calendar ? { calendar: payload.calendar } : {}),
             });
           }
           return cliRes;

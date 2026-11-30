@@ -96,13 +96,14 @@ const resolvedEndpoint = configuredAuthEndpoint
       endpoint: configuredAuthEndpoint,
     })
   : null;
-const turnstileSiteKey = resolvedEndpoint ? API_CONFIG.turnstileSiteKey.trim() : '';
+const hasLiveEndpoint = resolvedEndpoint !== null;
+const turnstileSiteKey = hasLiveEndpoint ? API_CONFIG.turnstileSiteKey.trim() : '';
 const resolvedGithubUrl = resolveOptionalAuthUrl(socialEndpoints?.github);
 const resolvedSsoUrl = resolveOptionalAuthUrl(socialEndpoints?.sso);
 const hasGithubSocial = preview || resolvedGithubUrl !== null;
 const hasSsoSocial = preview || resolvedSsoUrl !== null;
 const renderSocialSection = showSocialButtons && (hasGithubSocial || hasSsoSocial);
-const isInteractive = resolvedEndpoint !== null || preview;
+const isInteractive = hasLiveEndpoint || preview;
 const safeRawRedirect = resolvePostSubmitRedirect(redirectTo ?? API_CONFIG.redirects?.auth);
 const resolvedRedirectTo = safeRawRedirect
   ? safeRawRedirect.startsWith('/')
@@ -296,18 +297,19 @@ const cardSurface = !contained && surface === 'surface' ? 'bg-bg' : 'bg-surface'
             <form
               data-auth-form
               data-locale={activeLocale}
-              data-provider={API_CONFIG.provider}
-              data-base-url={API_CONFIG.baseUrl}
-              data-endpoint={configuredAuthEndpoint}
-              data-access-key={API_CONFIG.accessKey}
+              data-provider={hasLiveEndpoint ? API_CONFIG.provider : undefined}
+              data-base-url={hasLiveEndpoint ? API_CONFIG.baseUrl : undefined}
+              data-endpoint={hasLiveEndpoint ? configuredAuthEndpoint : undefined}
+              data-access-key={hasLiveEndpoint ? API_CONFIG.accessKey : undefined}
               data-turnstile-site-key={turnstileSiteKey || undefined}
+              data-has-endpoint={hasLiveEndpoint ? 'true' : 'false'}
               data-timeout-ms={String(API_CONFIG.timeoutMs)}
               data-redirect-to={resolvedRedirectTo || undefined}
               data-preview={preview ? 'true' : 'false'}
               data-label-login={copy.loginSubmit}
               data-label-signup={copy.signupSubmit}
               data-label-submitting={copy.submitting}
-              data-msg-success={resolvedEndpoint ? copy.successMsg : copy.previewSuccess}
+              data-msg-success={hasLiveEndpoint ? copy.successMsg : copy.previewSuccess}
               data-err-validation={copy.errValidation}
               data-err-name={copy.errName}
               data-err-turnstile={copy.errTurnstile}
@@ -567,14 +569,18 @@ const cardSurface = !contained && surface === 'surface' ? 'bg-bg' : 'bg-surface'
 
         const runtime = readFormRuntimeConfig(form.dataset);
         const isPreview = form.dataset.preview === 'true';
+        const hasLive =
+          form.dataset.hasEndpoint === 'true' &&
+          (Boolean(runtime.endpoint) || (runtime.provider === 'web3forms' && Boolean(runtime.accessKey.trim())));
 
-        if (!runtime.endpoint && !(runtime.provider === 'web3forms' && runtime.accessKey.trim())) {
-          if (isPreview) {
-            form.reset();
-            setFeedback('success', form.dataset.msgSuccess ?? '');
-          } else {
-            setFeedback('error', form.dataset.errUnconfigured ?? '');
-          }
+        if (isPreview && !hasLive) {
+          form.reset();
+          setFeedback('success', form.dataset.msgSuccess ?? '');
+          return;
+        }
+
+        if (!hasLive) {
+          setFeedback('error', form.dataset.errUnconfigured ?? '');
           return;
         }
 

@@ -15,6 +15,7 @@ import { readCoreConfig, readClientConfig, readCmsConfig, readMergedConfig } fro
 import { getKnownTypes, rootDir } from './lib/content-types.mjs';
 import { getDocsMode } from './lib/docs-mode.mjs';
 import { readLocaleConfig } from './lib/locales.mjs';
+import { LOCALE_CALENDARS, VALID_LOCALE_CALENDARS } from './lib/schema-rules.mjs';
 import {
   extractMessagePlaceholders,
   readClientMessages,
@@ -65,6 +66,11 @@ try {
       const m = localeConfig.metadata?.[loc];
       if (!m || (m.dir !== 'ltr' && m.dir !== 'rtl') || !m.htmlLang || !m.name || !m.fontFamily) {
         fail(`client/locales.json metadata for "${loc}" is incomplete.`);
+        metaOk = false;
+      } else if (m.calendar !== undefined && !VALID_LOCALE_CALENDARS.has(m.calendar)) {
+        fail(
+          `client/locales.json metadata for "${loc}" has invalid calendar "${m.calendar}" (expected: ${LOCALE_CALENDARS.join(', ')}).`
+        );
         metaOk = false;
       }
     }

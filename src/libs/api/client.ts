@@ -14,15 +14,25 @@ export type FormProvider = 'custom' | 'web3forms' | 'formspree' | 'basin' | 'web
 export interface ContactInquiryPayload {
   name: string;
   email: string;
+  phone?: string;
+  company?: string;
+  budget?: string;
   topic: string;
   message: string;
   locale: string;
+  source?: string;
   privacyConsent?: boolean;
   honeypot?: string;
   turnstileToken?: string;
 }
 
-export type ContactInvalidField = 'name' | 'email' | 'topic' | 'message' | 'privacyConsent';
+export type ContactInvalidField =
+  | 'name'
+  | 'email'
+  | 'phone'
+  | 'topic'
+  | 'message'
+  | 'privacyConsent';
 
 export type ContactSubmissionErrorCode =
   | 'validation'
@@ -41,8 +51,11 @@ export interface SubmitContactOptions {
   baseUrl?: string;
   endpoint?: string;
   accessKey?: string;
+  formKey?: string;
+  eventName?: string;
   requireTurnstile?: boolean;
   requirePrivacyConsent?: boolean;
+  requireTopic?: boolean;
   timeoutMs?: number;
   fetchImpl?: typeof fetch;
 }
@@ -205,12 +218,19 @@ export function resolveConfiguredFormEndpoint(
 
 export function getInvalidContactFields(
   payload: ContactInquiryPayload,
-  options: { requirePrivacyConsent?: boolean } = {}
+  options: { requirePrivacyConsent?: boolean; requireTopic?: boolean } = {}
 ): ContactInvalidField[] {
   const invalid: ContactInvalidField[] = [];
   if (payload.name.trim().length < 2) invalid.push('name');
   if (!EMAIL_PATTERN.test(payload.email.trim())) invalid.push('email');
-  if (payload.topic.trim().length < 1) invalid.push('topic');
+  const rawPhone = payload.phone?.trim() ?? '';
+  if (rawPhone) {
+    const digits = rawPhone.replace(/\D/g, '');
+    if (!/^[+\d\s().-]{6,25}$/.test(rawPhone) || digits.length < 6) {
+      invalid.push('phone');
+    }
+  }
+  if (options.requireTopic !== false && payload.topic.trim().length < 1) invalid.push('topic');
   if (payload.message.trim().length < 10) invalid.push('message');
   if (options.requirePrivacyConsent && payload.privacyConsent !== true) {
     invalid.push('privacyConsent');
@@ -220,21 +240,39 @@ export function getInvalidContactFields(
 
 export function validateContactPayload(
   payload: ContactInquiryPayload,
-  options: { requirePrivacyConsent?: boolean } = {}
+  options: { requirePrivacyConsent?: boolean; requireTopic?: boolean } = {}
 ): boolean {
   return getInvalidContactFields(payload, options).length === 0;
 }
 
 function formatContactRequestBody(
   payload: ContactInquiryPayload,
-  options: { provider?: FormProvider; accessKey?: string; requirePrivacyConsent?: boolean } = {}
+  options: {
+    provider?: FormProvider;
+    accessKey?: string;
+    requirePrivacyConsent?: boolean;
+    formKey?: string;
+    eventName?: string;
+  } = {}
 ): Record<string, unknown> {
   const provider = options.provider ?? 'custom';
   const name = payload.name.trim();
   const email = payload.email.trim();
+  const phone = payload.phone?.trim();
+  const company = payload.company?.trim();
+  const budget = payload.budget?.trim();
+  const source = payload.source?.trim();
   const topic = payload.topic.trim();
   const message = payload.message.trim();
   const turnstileToken = payload.turnstileToken?.trim();
+  const formKey = options.formKey?.trim();
+  const extraFields = {
+    ...(phone ? { phone } : {}),
+    ...(company ? { company } : {}),
+    ...(budget ? { budget } : {}),
+    ...(source ? { source } : {}),
+    ...(formKey && formKey !== 'contact' ? { form: formKey } : {}),
+  };
   const consentField = options.requirePrivacyConsent
     ? { privacyConsent: Boolean(payload.privacyConsent) }
     : {};
@@ -245,10 +283,11 @@ function formatContactRequestBody(
         access_key: options.accessKey?.trim() ?? '',
         name,
         email,
-        subject: topic,
+        subject: topic || (formKey ? `${formKey} inquiry` : 'Contact inquiry'),
         message,
         locale: payload.locale,
         botcheck: false,
+        ...extraFields,
         ...consentField,
         ...(turnstileToken ? { 'cf-turnstile-response': turnstileToken } : {}),
       };
@@ -258,15 +297,18 @@ function formatContactRequestBody(
         name,
         email,
         topic,
-        _subject: topic,
+        _subject: topic || (formKey ? `${formKey} inquiry` : 'Contact inquiry'),
         message,
         locale: payload.locale,
+        ...extraFields,
         ...consentField,
         ...(turnstileToken ? { 'cf-turnstile-response': turnstileToken } : {}),
       };
     case 'webhook':
       return {
-        event: 'contact_inquiry',
+        event:
+          options.eventName?.trim() ||
+          (formKey && formKey !== 'contact' ? `${formKey}_inquiry` : 'contact_inquiry'),
         submittedAt: new Date().toISOString(),
         data: {
           name,
@@ -274,6 +316,7 @@ function formatContactRequestBody(
           topic,
           message,
           locale: payload.locale,
+          ...extraFields,
           ...consentField,
           ...(turnstileToken ? { turnstileToken } : {}),
         },
@@ -286,6 +329,7 @@ function formatContactRequestBody(
         topic,
         message,
         locale: payload.locale,
+        ...extraFields,
         ...consentField,
         ...(turnstileToken ? { cfTurnstileToken: turnstileToken } : {}),
       };
@@ -344,7 +388,12 @@ export async function submitContactInquiry(
     return { ok: true, status: 200 };
   }
 
-  if (!validateContactPayload(payload, { requirePrivacyConsent: options.requirePrivacyConsent })) {
+  if (
+    !validateContactPayload(payload, {
+      requirePrivacyConsent: options.requirePrivacyConsent,
+      requireTopic: options.requireTopic,
+    })
+  ) {
     return { ok: false, errorCode: 'validation' };
   }
 
@@ -353,11 +402,16 @@ export async function submitContactInquiry(
   }
 
   const provider = options.provider ?? 'custom';
-  const targetUrl = resolveFormEndpoint(
-    provider,
-    options.endpoint ?? '/contact',
-    options.baseUrl ?? '',
-    options.accessKey ?? ''
+  const formKey = options.formKey?.trim() || 'contact';
+  const defaultEndpoint = formKey === 'contact' ? '/contact' : '';
+  const targetUrl = resolveConfiguredFormEndpoint(
+    {
+      provider,
+      baseUrl: options.baseUrl ?? '',
+      accessKey: options.accessKey ?? '',
+    },
+    formKey,
+    { endpoint: options.endpoint ?? defaultEndpoint }
   );
   if (!targetUrl) {
     return { ok: false, errorCode: 'unconfigured' };
@@ -373,6 +427,8 @@ export async function submitContactInquiry(
       provider,
       accessKey: options.accessKey,
       requirePrivacyConsent: options.requirePrivacyConsent,
+      formKey: options.formKey,
+      eventName: options.eventName,
     }),
     payload.locale,
     options

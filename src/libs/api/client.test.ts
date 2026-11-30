@@ -71,6 +71,69 @@ describe('src/libs/api/client.ts', () => {
         })
       ).toEqual(['name', 'email', 'topic', 'message']);
     });
+
+    it('validates optional phone numbers only when provided and supports requireTopic: false', () => {
+      expect(
+        getInvalidContactFields({
+          ...validPayload,
+          phone: '',
+        })
+      ).toEqual([]);
+      expect(
+        getInvalidContactFields({
+          ...validPayload,
+          phone: '+98 912 345 6789',
+        })
+      ).toEqual([]);
+      expect(
+        getInvalidContactFields({
+          ...validPayload,
+          phone: 'abc-12',
+        })
+      ).toEqual(['phone']);
+      expect(
+        getInvalidContactFields(
+          {
+            ...validPayload,
+            topic: '',
+          },
+          { requireTopic: false }
+        )
+      ).toEqual([]);
+    });
+
+    it('forwards optional quote fields, custom formKey, and eventName in webhook payloads', async () => {
+      const fetchSpy = vi.fn().mockResolvedValue({ ok: true, status: 202 });
+      const res = await submitContactInquiry(
+        {
+          ...validPayload,
+          topic: '',
+          phone: '+98 21 8888 9999',
+          company: 'Pars Tech',
+          budget: '$15k - $30k',
+          source: 'pricing-page',
+        },
+        {
+          provider: 'webhook',
+          endpoint: 'https://hooks.example.com/quote',
+          formKey: 'quote',
+          eventName: 'custom_quote_lead',
+          requireTopic: false,
+          fetchImpl: fetchSpy as unknown as typeof fetch,
+        }
+      );
+
+      expect(res).toEqual({ ok: true, status: 202 });
+      const sent = JSON.parse(fetchSpy.mock.calls[0]![1].body);
+      expect(sent.event).toBe('custom_quote_lead');
+      expect(sent.data).toMatchObject({
+        phone: '+98 21 8888 9999',
+        company: 'Pars Tech',
+        budget: '$15k - $30k',
+        source: 'pricing-page',
+        form: 'quote',
+      });
+    });
   });
 
   describe('submitContactInquiry', () => {

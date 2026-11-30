@@ -12,6 +12,7 @@ import {
   getRssFeedHref,
   isBlogFeedEnabled,
   isCollectionFeedEnabled,
+  resolveLiveLocales,
   type SiteRoute,
   type SiteRouteProps,
 } from './service';
@@ -464,6 +465,25 @@ describe('src/libs/content/service.ts', () => {
           },
         ],
       });
+    });
+
+    it('resolves live locales strictly from published entries across pages, blog, and extra collections', () => {
+      const liveOnlyDefault = resolveLiveLocales(
+        [
+          pageEntry(`home/${DEFAULT_LOCALE}`, { slug: '' }),
+          pageEntry(`about/${testLocale}`, { slug: `about-${testLocale}`, draft: true }),
+        ],
+        []
+      );
+      expect(liveOnlyDefault).toEqual([DEFAULT_LOCALE]);
+
+      const liveViaCollection = resolveLiveLocales(
+        [pageEntry(`home/${DEFAULT_LOCALE}`, { slug: '' })],
+        [],
+        { projects: [postEntry(`case-1/${testLocale}`, { draft: false })] }
+      );
+      expect(liveViaCollection).toContain(DEFAULT_LOCALE);
+      expect(liveViaCollection).toContain(testLocale);
     });
   });
 });

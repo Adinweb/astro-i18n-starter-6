@@ -2481,6 +2481,110 @@ Hello
     expect(spec.brand.logo).toBeUndefined();
     expect(spec.api).toBeUndefined();
   });
+
+  it('enforces SSRF guards in /api/test-webhook, tracks asset usageCount & protected flags in /api/assets, and persists locale calendar & site:reset flags', async () => {
+    const handler = createStudioHandler({ rootDir: tmpRoot });
+
+    // 1. Upload an asset, reference it in an MDX entry, and verify /api/assets usageCount + orphan metadata
+    const pngBase64 =
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aW0cAAAAASUVORK5CYII=';
+    const uploadUsed = await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/upload-asset',
+      body: { filename: 'used-hero.png', dataUrl: `data:image/png;base64,${pngBase64}` },
+    });
+    expect(uploadUsed.status).toBe(200);
+
+    const uploadOrphan = await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/upload-asset',
+      body: { filename: 'orphan-pic.png', dataUrl: `data:image/png;base64,${pngBase64}` },
+    });
+    expect(uploadOrphan.status).toBe(200);
+
+    const usedPageDir = path.join(tmpRoot, 'src/content/pages/media-ref');
+    fs.mkdirSync(usedPageDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(usedPageDir, 'en.mdx'),
+      `---\ntitle: Media Ref\nslug: media-ref\ncoverImage: ${uploadUsed.json.assetPath}\ndraft: false\n---\n\n![Demo](${uploadUsed.json.assetPath})\n`,
+      'utf-8'
+    );
+
+    const assetsRes = await invokeStudio(handler, { method: 'GET', url: '/api/assets' });
+    expect(assetsRes.status).toBe(200);
+    const usedItem = assetsRes.json.assets.find(
+      (a: { path: string }) => a.path === uploadUsed.json.assetPath
+    );
+    const orphanItem = assetsRes.json.assets.find(
+      (a: { path: string }) => a.path === uploadOrphan.json.assetPath
+    );
+    expect(usedItem?.usageCount).toBe(1);
+    expect(usedItem?.usedBy).toContain('src/content/pages/media-ref/en.mdx');
+    expect(usedItem?.protected).toBe(false);
+    expect(orphanItem?.usageCount).toBe(0);
+    expect(orphanItem?.protected).toBe(false);
+
+    // 2. /api/test-webhook SSRF validation rejects internal/metadata/credentialed/non-http URLs
+    const ssrfTargets = [
+      'http://127.0.0.1:8080/hook',
+      'http://169.254.169.254/latest/meta-data',
+      'http://localhost:3000/api/hook',
+      'file:///etc/passwd',
+      'https://user:secret@example.com/hook',
+    ];
+    for (const target of ssrfTargets) {
+      const res = await invokeStudio(handler, {
+        method: 'POST',
+        url: '/api/test-webhook',
+        body: { url: target, formKey: 'contact' },
+      });
+      expect(res.status).toBe(400);
+    }
+
+    // 3. /api/locale-meta persists valid calendar values and rejects unsupported ones
+    const badCal = await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/locale-meta',
+      body: { locale: 'en', calendar: 'lunar-bogus' },
+    });
+    expect(badCal.status).toBe(400);
+
+    const goodCal = await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/locale-meta',
+      body: { locale: 'en', calendar: 'gregorian' },
+    });
+    expect(goodCal.status).toBe(200);
+    expect(goodCal.json.meta.calendar).toBe('gregorian');
+
+    // 4. buildAllowListedCommand forwards --calendar and site:reset --clean-uploads / --clean-messages
+    const addLangCmd = buildAllowListedCommand(
+      'i18n:add-lang',
+      { code: 'ar', calendar: 'islamic-umalqura', dir: 'rtl' },
+      tmpRoot
+    ) as { cmd: string; args: string[] };
+    expect(addLangCmd.args).toContain('--calendar=islamic-umalqura');
+
+    const resetCleanCmd = buildAllowListedCommand(
+      'site:reset',
+      { cleanStarter: true, cleanUploads: true, cleanMessages: true, keepClientCode: true },
+      tmpRoot
+    ) as { cmd: string; args: string[] };
+    expect(resetCleanCmd.args).toContain('--clean-uploads');
+    expect(resetCleanCmd.args).toContain('--clean-messages');
+
+    // 5. Studio UI compiles with WCAG preview, redirect validator, endpoint tester, and orphan filter
+    const uiRes = await invokeStudio(handler, { method: 'GET', url: '/', originalUrl: '/__studio/' });
+    expect(uiRes.status).toBe(200);
+    const html = uiRes.text || '';
+    const script = html.match(/<script\b[^>]*>([\s\S]*?)<\/script>/)![1];
+    expect(() => new Function(script)).not.toThrow();
+    expect(script).toContain('renderBrandWcagPreviewHtml');
+    expect(script).toContain('analyzeRedirectRules');
+    expect(script).toContain('test-webhook');
+    expect(script).toContain('assetOrphansOnly');
+    expect(script).toContain('brand.logo.byLocale');
+  }, 20000);
 });
 
 

@@ -514,6 +514,33 @@ async function loadExtraEntries(): Promise<Partial<Record<ContentTypeKey, ExtraE
   return collections;
 }
 
+export function resolveLiveLocales(
+  pages: readonly ContentEntryLike[],
+  posts: readonly ContentEntryLike[],
+  extraCollections: Partial<Record<ContentTypeKey, readonly ContentEntryLike[]>> = {}
+): Locale[] {
+  const liveSet = new Set<Locale>();
+  const markLive = (entries: readonly ContentEntryLike[]) => {
+    for (const entry of entries) {
+      if (isPublished(entry)) liveSet.add(parseContentEntryId(entry.id).locale);
+    }
+  };
+  markLive(pages);
+  markLive(posts);
+  for (const entries of Object.values(extraCollections)) markLive(entries ?? []);
+  return LOCALES.filter((locale) => liveSet.has(locale));
+}
+
+export async function getLiveLocales(): Promise<Locale[]> {
+  const [pages, posts, extra] = await Promise.all([
+    getCollection('pages'),
+    isBlogEnabled() ? getCollection('blog') : Promise.resolve([]),
+    loadExtraEntries(),
+  ]);
+
+  return resolveLiveLocales(pages, posts, extra);
+}
+
 export async function getSiteRoutes(): Promise<SiteRoute[]> {
   const [pages, posts, extra] = await Promise.all([
     getCollection('pages'),

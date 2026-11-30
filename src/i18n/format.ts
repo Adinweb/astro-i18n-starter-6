@@ -4,10 +4,19 @@
  * calendar and native digits (`fa-IR` / `ar-u-nu-arab`) out of the box.
  */
 
+import clientLocales from '../../client/locales.json';
+
+export type LocaleCalendar = 'persian' | 'gregorian' | 'islamic' | 'islamic-umalqura';
+
 const numberFormatters = new Map<string, Intl.NumberFormat>();
 const yearFormatters = new Map<string, Intl.NumberFormat>();
 const dateFormatters = new Map<string, Intl.DateTimeFormat>();
 const dateTimeFormatters = new Map<string, Intl.DateTimeFormat>();
+
+const metadataByLocale = (clientLocales.metadata ?? {}) as Record<
+  string,
+  { calendar?: string } | undefined
+>;
 
 function resolveNumberLocale(locale: string): string {
   const primary = locale.split(/[-_]/)[0]?.toLowerCase() ?? 'en';
@@ -16,11 +25,29 @@ function resolveNumberLocale(locale: string): string {
   return locale || 'en';
 }
 
-function resolveDateLocale(locale: string): string {
+export function resolveLocaleCalendar(locale: string, calendarOverride?: LocaleCalendar): LocaleCalendar {
+  if (calendarOverride) return calendarOverride;
+  const configured = metadataByLocale[locale]?.calendar;
+  if (
+    configured === 'persian' ||
+    configured === 'gregorian' ||
+    configured === 'islamic' ||
+    configured === 'islamic-umalqura'
+  ) {
+    return configured;
+  }
   const primary = locale.split(/[-_]/)[0]?.toLowerCase() ?? 'en';
-  if (primary === 'fa') return 'fa-IR-u-ca-persian';
-  if (primary === 'ar') return 'ar-u-ca-gregory-nu-arab';
-  return locale || 'en';
+  if (primary === 'fa' || primary === 'prs') return 'persian';
+  return 'gregorian';
+}
+
+function resolveDateLocale(locale: string, calendarOverride?: LocaleCalendar): string {
+  const primary = locale.split(/[-_]/)[0]?.toLowerCase() ?? 'en';
+  const calendar = resolveLocaleCalendar(locale, calendarOverride);
+  const intlCal = calendar === 'gregorian' ? 'gregory' : calendar;
+  if (primary === 'fa') return `fa-IR-u-ca-${intlCal}`;
+  if (primary === 'ar') return `ar-u-ca-${intlCal}-nu-arab`;
+  return intlCal === 'gregory' ? locale || 'en' : `${locale || 'en'}-u-ca-${intlCal}`;
 }
 
 /**
@@ -69,9 +96,10 @@ export function formatYear(year: number, locale: string): string {
 export function formatDate(
   date: Date,
   locale: string,
-  monthStyle: 'short' | 'long' = 'short'
+  monthStyle: 'short' | 'long' = 'short',
+  calendarOverride?: LocaleCalendar
 ): string {
-  const resolved = resolveDateLocale(locale);
+  const resolved = resolveDateLocale(locale, calendarOverride);
   const cacheKey = `${resolved}:${monthStyle}`;
   let formatter = dateFormatters.get(cacheKey);
   if (!formatter) {
@@ -94,10 +122,14 @@ export function formatDate(
 /**
  * Formats a local date-time (e.g. an appointment slot) in the calendar and
  * numeral system of `locale` (Solar Hijri for `fa`, Eastern Arabic numerals
- * for `ar`).
+ * for `ar`, or per-locale `calendar` setting in `client/locales.json`).
  */
-export function formatDateTime(date: Date, locale: string): string {
-  const resolved = resolveDateLocale(locale);
+export function formatDateTime(
+  date: Date,
+  locale: string,
+  calendarOverride?: LocaleCalendar
+): string {
+  const resolved = resolveDateLocale(locale, calendarOverride);
   let formatter = dateTimeFormatters.get(resolved);
   if (!formatter) {
     const options: Intl.DateTimeFormatOptions = {

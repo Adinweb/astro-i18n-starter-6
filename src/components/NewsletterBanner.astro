@@ -10,7 +10,7 @@ import PageSection from '@/components/PageSection.astro';
 import Button from '@/components/ui/Button.astro';
 import FormFallbackCard from '@/components/ui/FormFallbackCard.astro';
 import FormFeedbackBox from '@/components/ui/FormFeedbackBox.astro';
-import { type Locale } from '@/i18n/locales';
+import { getLocaleMeta, type Locale } from '@/i18n/locales';
 import { localizeHref } from '@/i18n/paths';
 import { resolveConfiguredFormEndpoint, resolvePostSubmitRedirect } from '@/libs/api/client';
 import { API_CONFIG, siteConfig } from '@/libs/config/app';
@@ -51,6 +51,7 @@ const {
 } = Astro.props;
 
 const activeLocale: Locale = resolveComponentLocale(locale, Astro.url.pathname);
+const isRtlPage = getLocaleMeta(activeLocale).dir === 'rtl';
 const effectiveProvider = API_CONFIG.provider;
 const effectiveBaseUrl = baseUrl ?? API_CONFIG.baseUrl;
 const effectiveEndpoint = endpoint ?? API_CONFIG.endpoints.newsletter ?? '';
@@ -192,7 +193,10 @@ const emailInputId = `${id ?? `newsletter-${crypto.randomUUID().slice(0, 6)}`}-e
                   required
                   autocomplete="email"
                   placeholder={copy.emailPlaceholder}
-                  class="min-w-0 flex-1 rounded-full border border-border bg-surface px-4 py-2.5 text-start text-sm text-fg placeholder:text-muted focus:border-primary focus:outline-none aria-[invalid=true]:border-error rtl:text-end"
+                  class:list={[
+                    'min-w-0 flex-1 rounded-full border border-border bg-surface px-4 py-2.5 text-sm text-fg placeholder:text-muted focus:border-primary focus:outline-none aria-[invalid=true]:border-error',
+                    isRtlPage ? 'text-end' : 'text-start',
+                  ]}
                 />
 
                 <Button

@@ -24,7 +24,7 @@ import HeroPreviewNav, {
 import Icon from '@/components/ui/Icon.astro';
 import IconBox from '@/components/ui/IconBox.astro';
 import TopBanner from '@/components/ui/TopBanner.astro';
-import type { Locale } from '@/i18n/locales';
+import { getLocaleMeta, type Locale } from '@/i18n/locales';
 import { localizeHref } from '@/i18n/paths';
 import { resolveConfiguredFormEndpoint, resolvePostSubmitRedirect } from '@/libs/api/client';
 import { API_CONFIG, DEFAULT_HERO_IMAGE, siteConfig } from '@/libs/config/app';
@@ -135,6 +135,7 @@ const {
 } = Astro.props;
 
 const activeLocale = resolveComponentLocale(locale, Astro.url.pathname);
+const isRtlPage = getLocaleMeta(activeLocale).dir === 'rtl';
 const usingDefaults = title === undefined;
 
 const [featuresHref, pricingHref, homeHref] =
@@ -444,7 +445,7 @@ const subDevNotice = m.newsletter_unconfigured_notice({}, { locale: activeLocale
                   <label for={subInputId} class="sr-only">
                     {subEmailLabel}
                   </label>
-                  <div class="flex min-w-0 flex-1 items-center gap-2 ps-3">
+                  <div class="flex min-w-0 flex-1 items-center gap-2 ps-3 pe-2">
                     <Icon
                       name="mail"
                       size={16}
@@ -459,7 +460,8 @@ const subDevNotice = m.newsletter_unconfigured_notice({}, { locale: activeLocale
                       autocomplete="email"
                       placeholder={subPlaceholder}
                       class:list={[
-                        'min-w-0 flex-1 bg-transparent py-2 pe-2 text-start text-sm focus:outline-none rtl:text-end',
+                        'min-w-0 flex-1 bg-transparent py-2 text-sm focus:outline-none',
+                        isRtlPage ? 'text-end' : 'text-start',
                         isHeroSurface
                           ? 'text-hero-fg placeholder:text-hero-fg/55 print:text-fg print:placeholder:text-muted'
                           : 'text-fg placeholder:text-muted/75',

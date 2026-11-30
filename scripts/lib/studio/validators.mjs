@@ -284,6 +284,31 @@ export function validateConfigObject(cfg, rootDir) {
               }
             }
           }
+          if (cfg.brand.logo.byLocale !== undefined) {
+            if (!isPlainObject(cfg.brand.logo.byLocale)) {
+              errors.push('brand.logo.byLocale must be an object.');
+            } else {
+              for (const [loc, locLogo] of Object.entries(cfg.brand.logo.byLocale)) {
+                if (!isPlainObject(locLogo)) {
+                  errors.push(`brand.logo.byLocale.${loc} must be an object.`);
+                  continue;
+                }
+                for (const strKey of ['light', 'dark', 'alt']) {
+                  if (locLogo[strKey] !== undefined && typeof locLogo[strKey] !== 'string') {
+                    errors.push(`brand.logo.byLocale.${loc}.${strKey} must be a string.`);
+                  }
+                }
+                for (const dimKey of ['width', 'height']) {
+                  if (locLogo[dimKey] !== undefined && locLogo[dimKey] !== '') {
+                    const n = Number(locLogo[dimKey]);
+                    if (!Number.isInteger(n) || n <= 0) {
+                      errors.push(`brand.logo.byLocale.${loc}.${dimKey} must be a positive integer.`);
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
       if (cfg.brand.appleTouchIcon !== undefined) {
@@ -815,7 +840,40 @@ export function cleanConfigBeforeWrite(cfg) {
       if (next.brand.logo.height === '' || next.brand.logo.height === 0 || next.brand.logo.height === null) {
         delete next.brand.logo.height;
       }
-      if (!next.brand.logo.light && !next.brand.logo.dark && !next.brand.logo.alt && next.brand.logo.showText !== false) {
+      if (isPlainObject(next.brand.logo.byLocale)) {
+        const cleanedByLocale = {};
+        for (const [loc, locLogo] of Object.entries(next.brand.logo.byLocale)) {
+          if (!isPlainObject(locLogo)) continue;
+          const entry = {};
+          for (const strKey of ['light', 'dark', 'alt']) {
+            if (typeof locLogo[strKey] === 'string' && locLogo[strKey].trim() !== '') {
+              entry[strKey] = locLogo[strKey].trim();
+            }
+          }
+          for (const dimKey of ['width', 'height']) {
+            if (locLogo[dimKey] !== undefined && locLogo[dimKey] !== '' && locLogo[dimKey] !== 0 && locLogo[dimKey] !== null) {
+              entry[dimKey] = Number(locLogo[dimKey]);
+            }
+          }
+          if (Object.keys(entry).length > 0) {
+            cleanedByLocale[loc] = entry;
+          }
+        }
+        if (Object.keys(cleanedByLocale).length > 0) {
+          next.brand.logo.byLocale = cleanedByLocale;
+        } else {
+          delete next.brand.logo.byLocale;
+        }
+      }
+      const hasByLocale =
+        isPlainObject(next.brand.logo.byLocale) && Object.keys(next.brand.logo.byLocale).length > 0;
+      if (
+        !next.brand.logo.light &&
+        !next.brand.logo.dark &&
+        !next.brand.logo.alt &&
+        next.brand.logo.showText !== false &&
+        !hasByLocale
+      ) {
         delete next.brand.logo;
       }
     }

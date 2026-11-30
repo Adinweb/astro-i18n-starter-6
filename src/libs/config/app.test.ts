@@ -8,6 +8,7 @@ import {
   appConfigSchema,
   brandIconSchema,
   brandLogoSchema,
+  resolveBrandLogoForLocale,
   themeModeSchema,
   navbarConfigSchema,
   topBannerConfigSchema,
@@ -405,7 +406,7 @@ describe('src/libs/config/app.ts', () => {
       ).toThrow();
     });
 
-    it('validates light/dark logo configuration', () => {
+    it('validates light/dark logo configuration and byLocale fallback resolution', () => {
       const parsed = brandLogoSchema.parse({
         light: '/logo-light.svg',
         dark: '/logo-dark.svg',
@@ -413,9 +414,36 @@ describe('src/libs/config/app.ts', () => {
         width: 120,
         height: 32,
         showText: false,
+        byLocale: {
+          fa: {
+            light: '/logo-fa-light.svg',
+            alt: 'شرکت آکمه',
+            width: 140,
+          },
+        },
       });
       expect(parsed.light).toBe('/logo-light.svg');
       expect(parsed.showText).toBe(false);
+
+      // Overriding only light for 'fa' must NOT pull base English dark logo into dark mode
+      expect(resolveBrandLogoForLocale(parsed, 'fa')).toEqual({
+        light: '/logo-fa-light.svg',
+        dark: '',
+        alt: 'شرکت آکمه',
+        width: 140,
+        height: 32,
+        showText: false,
+      });
+
+      // Unconfigured locale falls back cleanly to base light/dark logos
+      expect(resolveBrandLogoForLocale(parsed, 'en')).toEqual({
+        light: '/logo-light.svg',
+        dark: '/logo-dark.svg',
+        alt: 'Acme Corp',
+        width: 120,
+        height: 32,
+        showText: false,
+      });
     });
 
     it('defaults omitted brandIconSchema purpose to "any" and validates file/size', () => {

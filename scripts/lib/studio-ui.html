@@ -732,6 +732,7 @@
     const BANNER_VARIANTS = ['primary', 'hero', 'surface', 'accent', 'info', 'warning'];
     const BUSINESS_TYPES = ['Organization', 'LocalBusiness', 'ProfessionalService', 'MedicalBusiness', 'Store'];
     const API_PROVIDERS = ['custom', 'web3forms', 'formspree', 'basin', 'webhook'];
+    const LOCALE_CALENDARS = ['persian', 'gregorian', 'islamic', 'islamic-umalqura'];
 
     let uiLang = localStorage.getItem('studio_lang') || 'fa';
     let activeTab = localStorage.getItem('studio_tab') || 'wizard';
@@ -776,6 +777,10 @@
     let healthReport = null;
     let iconSearch = '';
     let assetSearch = '';
+    let assetOrphansOnly = false;
+    let webhookTestResult = null;
+    let resetCleanUploads = false;
+    let resetCleanMessages = false;
     let entryShowPreview = false;
     let entryShowRef = false;
     let entryRefData = null;
@@ -958,6 +963,245 @@
       const lastRaw = parts[parts.length - 1];
       const lastKey = Array.isArray(cur) && /^\d+$/.test(lastRaw) ? Number(lastRaw) : lastRaw;
       cur[lastKey] = value;
+    }
+
+    function studioParseHexRgb(hex) {
+      const m = String(hex || '').trim().match(/^#([0-9a-fA-F]{6})$/);
+      if (!m) return null;
+      const v = Number.parseInt(m[1], 16);
+      return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
+    }
+
+    function studioSrgbChannelToLinear(channel255) {
+      const c = channel255 / 255;
+      return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    }
+
+    function studioRelativeLuminance(rgb) {
+      const [r, g, b] = rgb.map(studioSrgbChannelToLinear);
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    }
+
+    function studioContrastRatio(rgbA, rgbB) {
+      const lumA = studioRelativeLuminance(rgbA);
+      const lumB = studioRelativeLuminance(rgbB);
+      const lighter = Math.max(lumA, lumB);
+      const darker = Math.min(lumA, lumB);
+      return (lighter + 0.05) / (darker + 0.05);
+    }
+
+    function studioRgbToOklch(rgb) {
+      const r = studioSrgbChannelToLinear(rgb[0]);
+      const g = studioSrgbChannelToLinear(rgb[1]);
+      const b = studioSrgbChannelToLinear(rgb[2]);
+      const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+      const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+      const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+      const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
+      const a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
+      const B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+      const c = Math.hypot(a, B);
+      const h = c < 1e-4 ? 0 : ((Math.atan2(B, a) * 180) / Math.PI + 360) % 360;
+      return { l: L, c, h };
+    }
+
+    function studioLinearToSrgb255(lin) {
+      const clamped = Math.max(0, Math.min(1, lin));
+      const enc = clamped <= 0.0031308 ? 12.92 * clamped : 1.055 * Math.pow(clamped, 1 / 2.4) - 0.055;
+      return Math.round(enc * 255);
+    }
+
+    function studioOklchToRgb(color) {
+      const hRad = (color.h * Math.PI) / 180;
+      const a = color.c * Math.cos(hRad);
+      const B = color.c * Math.sin(hRad);
+      const l_ = color.l + 0.3963377774 * a + 0.2158037573 * B;
+      const m_ = color.l - 0.1055613458 * a - 0.0638541728 * B;
+      const s_ = color.l - 0.0894841775 * a - 1.291485548 * B;
+      const l = l_ * l_ * l_;
+      const m = m_ * m_ * m_;
+      const s = s_ * s_ * s_;
+      const r = +4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s;
+      const g = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s;
+      const b = -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s;
+      return [studioLinearToSrgb255(r), studioLinearToSrgb255(g), studioLinearToSrgb255(b)];
+    }
+
+    function studioRgbCss(rgb) {
+      return `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
+    }
+
+    function studioContrastGrade(ratio) {
+      if (ratio >= 7) return { label: 'AAA', cls: 'ok' };
+      if (ratio >= 4.5) return { label: 'AA', cls: 'ok' };
+      if (ratio >= 3) return { label: 'AA Large', cls: 'warn' };
+      return { label: 'Low', cls: 'err' };
+    }
+
+    function studioResolveColorTokenPreview(bgOklch, surfaceRgb) {
+      const bgRgb = studioOklchToRgb(bgOklch);
+      const lightInk = { l: 0.985, c: 0.004, h: bgOklch.h };
+      const darkInk = { l: 0.15, c: 0.02, h: bgOklch.h };
+      const lightRgb = studioOklchToRgb(lightInk);
+      const darkRgb = studioOklchToRgb(darkInk);
+      const lightRatio = studioContrastRatio(bgRgb, lightRgb);
+      const darkRatio = studioContrastRatio(bgRgb, darkRgb);
+      const fgRgb = darkRatio > lightRatio ? darkRgb : lightRgb;
+      const btnRatio = Math.max(lightRatio, darkRatio);
+      const textOnSurfaceRatio = studioContrastRatio(bgRgb, surfaceRgb);
+      return { bgRgb, fgRgb, btnRatio, textOnSurfaceRatio };
+    }
+
+    function renderBrandWcagPreviewHtml(brand) {
+      const pal = state?.themePresets?.palettes?.[brand?.preset];
+      const primaryHex = (brand?.primaryColor || pal?.primary || brand?.themeColor || '#4338ca').trim();
+      const primaryRgb = studioParseHexRgb(primaryHex) || [67, 56, 202];
+      const pOklch = studioRgbToOklch(primaryRgb);
+      const rawAccent = (brand?.accentColor || pal?.accent || '').trim();
+      const parsedAccent = rawAccent ? studioParseHexRgb(rawAccent) : null;
+      const clampNum = (v, min, max) => Math.max(min, Math.min(max, v));
+      const aOklch = parsedAccent
+        ? studioRgbToOklch(parsedAccent)
+        : { l: 0.65, c: clampNum(Math.max(pOklch.c, 0.12), 0.1, 0.18), h: (pOklch.h + 290) % 360 };
+
+      const lightSurfaceHex = studioParseHexRgb(brand?.backgroundColor || '#f8fafc') ? brand.backgroundColor : '#f8fafc';
+      const lightSurfaceRgb = studioParseHexRgb(lightSurfaceHex) || [248, 250, 252];
+      const darkSurfaceHex = studioParseHexRgb(brand?.darkThemeColor || '#0f172a') ? brand.darkThemeColor : '#0f172a';
+      const darkSurfaceRgb = studioParseHexRgb(darkSurfaceHex) || [15, 23, 42];
+
+      const lp = studioResolveColorTokenPreview({ l: clampNum(pOklch.l, 0.36, 0.48), c: clampNum(pOklch.c, 0, 0.22), h: pOklch.h }, lightSurfaceRgb);
+      const la = studioResolveColorTokenPreview({ l: clampNum(aOklch.l, 0.52, 0.7), c: clampNum(aOklch.c, 0.04, 0.19), h: aOklch.h }, lightSurfaceRgb);
+      const dp = studioResolveColorTokenPreview({ l: clampNum(Math.max(pOklch.l + 0.18, 0.68), 0.66, 0.78), c: clampNum(pOklch.c * 0.85, 0, 0.18), h: pOklch.h }, darkSurfaceRgb);
+      const da = studioResolveColorTokenPreview({ l: clampNum(Math.max(aOklch.l + 0.08, 0.72), 0.7, 0.82), c: clampNum(aOklch.c * 0.9, 0.04, 0.16), h: aOklch.h }, darkSurfaceRgb);
+
+      const renderCard = (title, bgCss, inkCss, pTok, aTok) => {
+        const pBtnGrade = studioContrastGrade(pTok.btnRatio);
+        const pSurfGrade = studioContrastGrade(pTok.textOnSurfaceRatio);
+        const aBtnGrade = studioContrastGrade(aTok.btnRatio);
+        const aSurfGrade = studioContrastGrade(aTok.textOnSurfaceRatio);
+        return `
+          <div style="border:1px solid var(--border);border-radius:10px;padding:10px;background:${bgCss};color:${inkCss};">
+            <div class="between" style="margin-bottom:8px;">
+              <strong style="font-size:12px;">${esc(title)}</strong>
+              <span class="mono" style="font-size:11px;opacity:0.75;">WCAG 2.1</span>
+            </div>
+            <div class="row" style="gap:8px;margin-bottom:8px;">
+              <span style="display:inline-flex;align-items:center;padding:5px 10px;border-radius:7px;font-size:12px;font-weight:600;background:${studioRgbCss(pTok.bgRgb)};color:${studioRgbCss(pTok.fgRgb)};">Primary CTA</span>
+              <span style="display:inline-flex;align-items:center;padding:5px 10px;border-radius:7px;font-size:12px;font-weight:600;background:${studioRgbCss(aTok.bgRgb)};color:${studioRgbCss(aTok.fgRgb)};">Accent CTA</span>
+              <span style="font-size:12px;font-weight:600;color:${studioRgbCss(pTok.bgRgb)};">Primary Link</span>
+            </div>
+            <div class="grid grid-2" style="gap:6px;font-size:11px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;">
+                <span>Primary Ink: ${pTok.btnRatio.toFixed(2)}:1</span>
+                <span class="badge ${pBtnGrade.cls}">${pBtnGrade.label}</span>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;">
+                <span>Accent Ink: ${aTok.btnRatio.toFixed(2)}:1</span>
+                <span class="badge ${aBtnGrade.cls}">${aBtnGrade.label}</span>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;">
+                <span>Primary/Surface: ${pTok.textOnSurfaceRatio.toFixed(2)}:1</span>
+                <span class="badge ${pSurfGrade.cls}">${pSurfGrade.label}</span>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;">
+                <span>Accent/Surface: ${aTok.textOnSurfaceRatio.toFixed(2)}:1</span>
+                <span class="badge ${aSurfGrade.cls}">${aSurfGrade.label}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      };
+
+      return `
+        <div class="sec-item" style="margin:10px 0;">
+          <div class="between" style="margin-bottom:6px;">
+            <strong style="font-size:12.5px;">${L('پیش‌نمایش زنده کنتراست WCAG 2.1 (روشن و تیره)', 'Live WCAG 2.1 Contrast Preview (Light & Dark)')}</strong>
+            <span class="muted">${L('محاسبه با نگاشت OKLCH واقعی تم', 'Computed using exact theme OKLCH clamping')}</span>
+          </div>
+          <div class="grid grid-2">
+            ${renderCard('Light Mode', lightSurfaceHex, '#0f172a', lp, la)}
+            ${renderCard('Dark Mode', darkSurfaceHex, '#f8fafc', dp, da)}
+          </div>
+        </div>
+      `;
+    }
+
+    function refreshBrandWcagPreviewDom() {
+      const box = document.getElementById('brand-wcag-preview');
+      if (box && configDraft?.brand) {
+        box.innerHTML = renderBrandWcagPreviewHtml(configDraft.brand);
+      }
+    }
+
+    function analyzeRedirectRules(rules) {
+      const list = Array.isArray(rules) ? rules : [];
+      const errors = [];
+      const warnings = [];
+      const norm = (p) => {
+        const s = String(p || '').trim();
+        if (!s || s === '/') return s;
+        return s.replace(/\/+$/, '');
+      };
+      const byFrom = new Map();
+      const targetMap = new Map();
+      list.forEach((r, idx) => {
+        const from = String(r?.from || '').trim();
+        const to = String(r?.to || '').trim();
+        const rowLabel = `#${idx + 1}`;
+        if (!from || !from.startsWith('/')) {
+          errors.push(L(`ردیف ${rowLabel}: مسیر مبدأ (${from || 'خالی'}) باید با / شروع شود.`, `Row ${rowLabel}: source path ("${from || 'empty'}") must start with "/".`));
+          return;
+        }
+        if (!to || (!to.startsWith('/') && !/^https?:\/\//i.test(to))) {
+          errors.push(L(`ردیف ${rowLabel}: مقصد (${to || 'خالی'}) باید با / یا https:// شروع شود.`, `Row ${rowLabel}: target ("${to || 'empty'}") must start with "/" or http(s)://.`));
+          return;
+        }
+        const nFrom = norm(from);
+        const nTo = to.startsWith('/') ? norm(to) : '';
+        if (nTo && nFrom === nTo) {
+          errors.push(L(`ردیف ${rowLabel}: حلقه مستقیم (${from} → ${to}).`, `Row ${rowLabel}: self-redirect loop (${from} → ${to}).`));
+        }
+        if (byFrom.has(nFrom)) {
+          errors.push(L(`ردیف ${rowLabel}: مسیر تکراری "${from}" (قبلاً در ردیف #${byFrom.get(nFrom) + 1}).`, `Row ${rowLabel}: duplicate "from" path "${from}" (first defined at #${byFrom.get(nFrom) + 1}).`));
+        } else {
+          byFrom.set(nFrom, idx);
+          if (nTo) targetMap.set(nFrom, nTo);
+        }
+      });
+      const seenCycles = new Set();
+      for (const [src, dst] of targetMap.entries()) {
+        if (targetMap.has(dst)) {
+          const hop2 = targetMap.get(dst);
+          if (hop2 === src) {
+            const pairKey = [src, dst].sort().join('<->');
+            if (!seenCycles.has(pairKey)) {
+              seenCycles.add(pairKey);
+              errors.push(L(`حلقه تغییر مسیر: ${src} ↔ ${dst}.`, `Redirect loop detected: ${src} ↔ ${dst}.`));
+            }
+          } else {
+            warnings.push(L(`زنجیره تغییر مسیر: ${src} → ${dst} → ${hop2} (بهتر است مستقیماً به مقصد نهایی اشاره کند).`, `Redirect chain: ${src} → ${dst} → ${hop2} (consider pointing directly).`));
+          }
+        }
+      }
+      return { errors, warnings };
+    }
+
+    function renderRedirectValidationHtml(rules) {
+      const { errors, warnings } = analyzeRedirectRules(rules);
+      if (errors.length === 0 && warnings.length === 0) return '';
+      return `
+        <div style="margin-bottom:8px;display:flex;flex-direction:column;gap:4px;">
+          ${errors.map((m) => `<div class="badge err" style="justify-content:flex-start;padding:5px 8px;">✕ ${esc(m)}</div>`).join('')}
+          ${warnings.map((m) => `<div class="badge warn" style="justify-content:flex-start;padding:5px 8px;">⚠ ${esc(m)}</div>`).join('')}
+        </div>
+      `;
+    }
+
+    function refreshRedirectValidationDom() {
+      const cfgBox = document.getElementById('cfg-redirects-validation');
+      if (cfgBox) cfgBox.innerHTML = renderRedirectValidationHtml(configDraft?.redirects || []);
+      const cmsBox = document.getElementById('cms-redirects-validation');
+      if (cmsBox) cmsBox.innerHTML = renderRedirectValidationHtml(cmsDraft?.redirects || []);
     }
 
     function showToast(msg) {
@@ -1175,7 +1419,8 @@
       cfg.site.authors = cfg.site.authors || {};
       cfg.site.socialImage = cfg.site.socialImage || { path: 'src/assets/og-default.png', width: 1200, height: 630 };
       cfg.brand = cfg.brand || {};
-      cfg.brand.logo = cfg.brand.logo || { light: '', dark: '', alt: '', showText: true };
+      cfg.brand.logo = cfg.brand.logo || { light: '', dark: '', alt: '', showText: true, byLocale: {} };
+      cfg.brand.logo.byLocale = cfg.brand.logo.byLocale || {};
       cfg.brand.appleTouchIcon = cfg.brand.appleTouchIcon || { file: 'apple-touch-icon.png', size: 180 };
       cfg.brand.icons = Array.isArray(cfg.brand.icons) && cfg.brand.icons.length > 0
         ? cfg.brand.icons
@@ -3036,6 +3281,7 @@
               <div class="field"><label>brand.ogFontPath (.ttf/.otf/.woff2)</label><input type="text" class="mono" placeholder="public/fonts/CustomSans.ttf" data-cfg="brand.ogFontPath" value="${esc(cfg.brand.ogFontPath || '')}" /></div>
               <div class="field"><label>brand.ogRtlFontPath (.ttf/.otf/.woff2)</label><input type="text" class="mono" placeholder="public/fonts/IRANSansX-Bold.ttf" data-cfg="brand.ogRtlFontPath" value="${esc(cfg.brand.ogRtlFontPath || '')}" /></div>
             </div>
+            <div id="brand-wcag-preview">${renderBrandWcagPreviewHtml(cfg.brand)}</div>
             <div class="divider"></div>
             <h4 style="margin:0 0 8px; font-size:13.5px;">brand.logo</h4>
             <div class="grid grid-2">
@@ -3054,6 +3300,38 @@
               <div class="field"><label>logo.height (px)</label><input type="number" class="mono" data-cfg-num-opt="brand.logo.height" value="${esc(cfg.brand.logo?.height ?? '')}" /></div>
               <div class="field"><label>logo.showText</label><label class="check-pill"><input type="checkbox" data-cfg-bool="brand.logo.showText" ${cfg.brand.logo?.showText !== false ? 'checked' : ''} /><span>Show brand text</span></label></div>
             </div>
+            <details style="margin-top:8px;" ${Object.keys(cfg.brand.logo?.byLocale || {}).length > 0 ? 'open' : ''}>
+              <summary class="muted" style="cursor:pointer;">${L('لوگوی اختصاصی به تفکیک زبان (brand.logo.byLocale)', 'Per-Locale Logo Overrides (brand.logo.byLocale)')}</summary>
+              <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px;">
+                ${locs.map((loc) => {
+                  const locOv = cfg.brand.logo?.byLocale?.[loc] || {};
+                  return `
+                    <div class="sec-item" style="margin:0;">
+                      <strong class="mono" style="font-size:12px;display:block;margin-bottom:6px;">${esc(loc)} (${esc(state.locales.metadata?.[loc]?.name || loc)})</strong>
+                      <div class="grid grid-3">
+                        <div class="field" style="margin:0;"><label>light</label>
+                          <div class="row" style="flex-wrap:nowrap;">
+                            <input type="text" class="mono" placeholder="(fallback to base)" data-cfg="brand.logo.byLocale.${esc(loc)}.light" value="${esc(locOv.light || '')}" />
+                            <button type="button" class="btn btn-sm" title="${L('انتخاب از مدیر رسانه', 'Pick from Media Manager')}" data-pick-asset="cfg:brand.logo.byLocale.${esc(loc)}.light">🖼</button>
+                            ${locOv.light ? `<button type="button" class="btn btn-sm" data-cfg-clear="brand.logo.byLocale.${esc(loc)}.light">✕</button>` : ''}
+                          </div>
+                        </div>
+                        <div class="field" style="margin:0;"><label>dark</label>
+                          <div class="row" style="flex-wrap:nowrap;">
+                            <input type="text" class="mono" placeholder="(fallback)" data-cfg="brand.logo.byLocale.${esc(loc)}.dark" value="${esc(locOv.dark || '')}" />
+                            <button type="button" class="btn btn-sm" title="${L('انتخاب از مدیر رسانه', 'Pick from Media Manager')}" data-pick-asset="cfg:brand.logo.byLocale.${esc(loc)}.dark">🖼</button>
+                            ${locOv.dark ? `<button type="button" class="btn btn-sm" data-cfg-clear="brand.logo.byLocale.${esc(loc)}.dark">✕</button>` : ''}
+                          </div>
+                        </div>
+                        <div class="field" style="margin:0;"><label>alt</label>
+                          <input type="text" placeholder="${esc(cfg.brand.logo?.alt || '')}" data-cfg="brand.logo.byLocale.${esc(loc)}.alt" value="${esc(locOv.alt || '')}" />
+                        </div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </details>
             <div class="divider"></div>
             <h4 style="margin:0 0 8px; font-size:13.5px;">brand.appleTouchIcon & brand.icons (PWA / Manifest)</h4>
             <div class="grid grid-2">
@@ -3362,6 +3640,33 @@
                 <button type="button" class="btn btn-sm btn-danger" data-cfg-del-topic="${i}">✕</button>
               </div>
             `).join('')}
+            <div class="divider"></div>
+            <div class="between" style="gap:8px;">
+              <div>
+                <strong style="font-size:13px;">${L('تست اتصال Endpoint / Webhook', 'Test Endpoint / Webhook Connectivity')}</strong>
+                <div class="muted" style="font-size:11.5px;">${L('ارسال یک درخواست آزمایشی ایمن (بدون افشای کلیدها و با محافظت SSRF) به مسیر پیکربندی‌شده.', 'Sends a harmless probe (SSRF-guarded, secrets redacted) to verify HTTP reachability & latency.')}</div>
+              </div>
+              <div class="row">
+                <select id="test-webhook-form-key" style="width:auto;">
+                  ${['contact', 'newsletter', ...Object.keys(api.endpoints || {}).filter((k) => k !== 'contact' && k !== 'newsletter')].map((fk) => `<option value="${esc(fk)}">${esc(fk)}</option>`).join('')}
+                </select>
+                <button type="button" class="btn btn-sm btn-primary" data-action="test-webhook">${L('تست Endpoint', 'Test Endpoint')}</button>
+              </div>
+            </div>
+            <div id="webhook-test-result" style="margin-top:8px;">
+              ${webhookTestResult ? `
+                <div class="sec-item" style="margin:0;">
+                  <div class="between">
+                    <div class="row">
+                      <span class="badge ${webhookTestResult.ok ? 'ok' : 'err'}">${webhookTestResult.status ? `HTTP ${esc(webhookTestResult.status)} ${esc(webhookTestResult.statusText || '')}` : esc(webhookTestResult.statusText || 'Error')}</span>
+                      <span class="mono" style="font-size:12px;">${esc(webhookTestResult.targetHost || '')}</span>
+                    </div>
+                    <span class="mono muted">${esc(webhookTestResult.latencyMs ?? 0)} ms</span>
+                  </div>
+                  ${webhookTestResult.preview ? `<pre class="console-pre" style="margin-top:6px;max-height:110px;">${esc(webhookTestResult.preview)}</pre>` : ''}
+                </div>
+              ` : ''}
+            </div>
           </div>
         `;
       } else {
@@ -3780,6 +4085,7 @@
               <h3>${L('تغییر مسیرها (redirects)', 'URL Redirects (redirects)')}${cmsOverrideBadge('redirects')}</h3>
               <button type="button" class="btn btn-sm btn-primary" data-action="cfg-add-redirect">+ Add Redirect</button>
             </div>
+            <div id="cfg-redirects-validation">${renderRedirectValidationHtml(redirects)}</div>
             ${redirects.map((r, ri) => `
               <div class="row" style="margin-bottom:6px;">
                 <input type="text" class="mono" style="width:220px;" placeholder="/old-path" data-cfg="redirects.${ri}.from" value="${esc(r.from || '')}" />
@@ -4065,6 +4371,7 @@
             <h4 style="margin:0; font-size:13.5px;">CMS Redirects (${(cms.redirects || []).length})</h4>
             <button type="button" class="btn btn-sm btn-primary" data-action="cms-add-redirect">+ Add CMS Redirect</button>
           </div>
+          <div id="cms-redirects-validation">${renderRedirectValidationHtml(cms.redirects || [])}</div>
           ${(cms.redirects || []).map((r, ri) => `
             <div class="row" style="margin-bottom:6px;">
               <input type="text" class="mono" style="width:220px;" placeholder="/old-path" data-cms="redirects.${ri}.from" value="${esc(r.from || '')}" />
@@ -4235,12 +4542,14 @@
         const isDef = loc === defaultLoc;
         const missing = state.messages.missingByLocale?.[loc] || 0;
         const todos = state.messages.todoByLocale?.[loc]?.length || 0;
+        const cal = meta.calendar || (meta.dir === 'rtl' ? 'persian' : 'gregorian');
         const delArm = 'locdel:' + loc;
         return `
           <tr>
             <td><strong class="mono">${esc(loc)}</strong> ${isDef ? '<span class="badge ok">default</span>' : ''}</td>
             <td>${esc(meta.name || loc)}</td>
             <td class="mono">${esc(meta.dir || 'ltr')}</td>
+            <td class="mono"><span class="badge">${esc(cal)}</span></td>
             <td class="mono">${esc(meta.htmlLang || loc)}</td>
             <td class="mono">${esc(meta.fontFamily || '')}</td>
             <td>
@@ -4353,7 +4662,7 @@
           </div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Locale</th><th>Name</th><th>Dir</th><th>htmlLang</th><th>Font</th><th>Keys Status</th><th>Actions</th></tr></thead>
+              <thead><tr><th>Locale</th><th>Name</th><th>Dir</th><th>Calendar</th><th>htmlLang</th><th>Font</th><th>Keys Status</th><th>Actions</th></tr></thead>
               <tbody>${locRows}</tbody>
             </table>
           </div>
@@ -4366,6 +4675,7 @@
               <div class="field"><label>Code * (e.g. ar, de, fr)</label><input id="add-lang-code" type="text" class="mono" placeholder="ar" /></div>
               <div class="field"><label>Display Name</label><input id="add-lang-name" type="text" placeholder="العربية" /></div>
               <div class="field"><label>Direction</label><select id="add-lang-dir"><option value="ltr">ltr</option><option value="rtl">rtl</option></select></div>
+              <div class="field"><label>Calendar</label><select id="add-lang-calendar">${LOCALE_CALENDARS.map((c) => `<option value="${c}" ${c === 'gregorian' ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
               <div class="field"><label>Clone Content From</label><select id="add-lang-from">${locs.map((l) => `<option value="${esc(l)}">${esc(l)}</option>`).join('')}</select></div>
               <div class="field"><label>htmlLang (optional)</label><input id="add-lang-htmllang" type="text" class="mono" placeholder="auto" /></div>
               <div class="field"><label>fontFamily (optional)</label><input id="add-lang-font" type="text" class="mono" placeholder="var(--font-sans)" /></div>
@@ -4499,6 +4809,8 @@
                  <button type="button" class="btn" data-cli="starter:seed">starter:seed</button>
                  <button type="button" class="btn btn-warn" data-cli="starter:seed" data-cli-clean="1">starter:seed --clean</button>
                ` : `<span class="badge">starter-kit not present</span>`}
+               <label class="check-pill"><input id="reset-clean-uploads" type="checkbox" ${resetCleanUploads ? 'checked' : ''} /><span>--clean-uploads</span></label>
+               <label class="check-pill"><input id="reset-clean-messages" type="checkbox" ${resetCleanMessages ? 'checked' : ''} /><span>--clean-messages</span></label>
                <button type="button" class="btn btn-warn" data-cli="site:reset" data-cli-backup="1">${L('بکاپ + ریست یک‌کلیکی (site:reset --backup)', 'Backup & Reset (--backup)')}</button>
                ${confirmTarget === 'tools:reset'
                  ? `<button type="button" class="btn btn-danger" data-cli="site:reset">${L('تأیید ریست کامل کانفیگ', 'Confirm site:reset')}</button>
@@ -4919,6 +5231,9 @@
             <div class="field"><label>dir *</label>
               <select data-lm="dir"><option value="ltr" ${d.dir === 'ltr' ? 'selected' : ''}>ltr</option><option value="rtl" ${d.dir === 'rtl' ? 'selected' : ''}>rtl</option></select>
             </div>
+            <div class="field"><label>calendar</label>
+              <select data-lm="calendar">${LOCALE_CALENDARS.map((c) => `<option value="${c}" ${d.calendar === c ? 'selected' : ''}>${c}</option>`).join('')}</select>
+            </div>
             <div class="field"><label>htmlLang *</label><input type="text" class="mono" data-lm="htmlLang" value="${esc(d.htmlLang || d.locale)}" /></div>
             <div class="field"><label>fontFamily *</label><input type="text" class="mono" data-lm="fontFamily" value="${esc(d.fontFamily || 'var(--font-sans)')}" /></div>
           </div>
@@ -5047,14 +5362,21 @@
       } else if (modalState.type === 'assets') {
         const d = modalState.data;
         const q = assetSearch.trim().toLowerCase();
-        const list = (d.assets || []).filter((a) => !q || a.path.toLowerCase().includes(q) || a.name.toLowerCase().includes(q));
+        const allAssets = d.assets || [];
+        const orphanCount = allAssets.filter((a) => (a.usageCount || 0) === 0 && !a.protected).length;
+        const list = allAssets.filter((a) => {
+          if (assetOrphansOnly && ((a.usageCount || 0) > 0 || a.protected)) return false;
+          if (!q) return true;
+          return a.path.toLowerCase().includes(q) || a.name.toLowerCase().includes(q);
+        });
         card.innerHTML = `
           <div class="between" style="margin-bottom:10px;">
             <div>
               <h3 style="margin:0;">${L('مدیر رسانه و تصاویر (public/ & src/assets/)', 'Media & Assets Manager')}</h3>
-              <span class="muted">${d.loading ? L('در حال بارگذاری...', 'Loading...') : `${list.length} ${L('تصویر', 'assets')}`}</span>
+              <span class="muted">${d.loading ? L('در حال بارگذاری...', 'Loading...') : `${list.length} / ${allAssets.length} ${L('تصویر', 'assets')}`}</span>
             </div>
             <div class="row">
+              <label class="check-pill"><input id="asset-orphans-only" type="checkbox" ${assetOrphansOnly ? 'checked' : ''} /><span>${L('فقط بدون استفاده', 'Orphaned only')} (${orphanCount})</span></label>
               <button type="button" class="btn btn-sm" data-action="refresh-assets">↻ ${L('بروزرسانی', 'Refresh')}</button>
               <button type="button" class="btn btn-sm" data-modal-close="1">✕</button>
             </div>
@@ -5070,7 +5392,7 @@
             </div>
           </div>
           ${(() => {
-            const unoptimizedUploads = (d.assets || []).filter((a) => /^\/uploads\/.+\.(?:png|jpe?g|webp|avif|svg)$/i.test(String(a.path || '')));
+            const unoptimizedUploads = allAssets.filter((a) => /^\/uploads\/.+\.(?:png|jpe?g|webp|avif|svg)$/i.test(String(a.path || '')));
             return unoptimizedUploads.length > 0 ? `
               <div class="between" style="margin-bottom:10px; padding:8px 10px; border:1px solid var(--warn, #d97706); border-radius:8px;">
                 <span class="muted">${L(`${unoptimizedUploads.length} تصویر در public/uploads/ خارج از چرخهٔ بهینه‌سازی بیلد یافت شد.`, `${unoptimizedUploads.length} upload file(s) found in public/uploads/ outside build optimization.`)}</span>
@@ -5085,11 +5407,18 @@
               const isUpload = assetPathStr.startsWith('src/assets/uploads/');
               const isAssignable = !assetPathStr.endsWith('.ico') && (assetPathStr.startsWith('src/assets/') || assetPathStr.startsWith('/'));
               const isDelArmed = isUpload && d.confirmDeletePath === a.path;
+              const refs = Number(a.usageCount || 0);
+              const usedByList = Array.isArray(a.usedBy) ? a.usedBy : [];
               return `
               <div class="asset-card">
                 <img class="asset-thumb" loading="lazy" src="api/asset-preview?path=${encodeURIComponent(a.path)}" alt="${esc(a.name)}" />
                 <div class="mono" style="font-size:11px; word-break:break-all;">${esc(a.path)}</div>
-                <div class="muted">${esc(a.source)} · ${(a.size / 1024).toFixed(1)} KB</div>
+                <div class="row" style="gap:4px;">
+                  <span class="muted">${esc(a.source)} · ${(a.size / 1024).toFixed(1)} KB</span>
+                  <span class="badge ${refs > 0 ? 'ok' : 'warn'}" title="${esc(usedByList.join('\n'))}">${refs} ${refs === 1 ? 'ref' : 'refs'}</span>
+                  ${a.protected ? '<span class="badge">protected</span>' : ''}
+                </div>
+                ${usedByList.length > 0 ? `<div class="muted mono" style="font-size:10px;word-break:break-all;">${esc(usedByList.slice(0, 2).join(', '))}${usedByList.length > 2 ? '…' : ''}</div>` : ''}
                 <div class="row">
                   ${d.target ? `<button type="button" class="btn btn-sm btn-primary" data-asset-choose="${esc(a.path)}">${L('انتخاب', 'Use')}</button>` : ''}
                   <button type="button" class="btn btn-sm" data-asset-copy="${esc(a.path)}">${L('کپی مسیر', 'Copy')}</button>
@@ -5382,76 +5711,15 @@
         else if (el.dataset.cfg.startsWith('brand.')) {
           const colInp = document.querySelector(`[data-cfg-color="${el.dataset.cfg}"]`);
           if (colInp && /^#[0-9a-fA-F]{6}$/.test(el.value)) colInp.value = el.value;
-        }
-      } else if (el.dataset.cfgBrandIcon) {
-        const [idxStr, field] = el.dataset.cfgBrandIcon.split(':');
-        const ic = configDraft.brand?.icons?.[Number(idxStr)];
-        if (ic) ic[field] = el.value;
-      } else if (el.dataset.cfgBrandIconNum) {
-        const [idxStr, field] = el.dataset.cfgBrandIconNum.split(':');
-        const ic = configDraft.brand?.icons?.[Number(idxStr)];
-        if (ic) ic[field] = el.value === '' ? '' : Number(el.value);
-      } else if (el.dataset.menuCopyMode !== undefined) {
-        navCopyDisplayMode = el.value || 'inherit';
-        if (isChange) render();
-      } else if (el.dataset.slotFooterMode) {
-        const menuId = el.dataset.slotFooterMode;
-        configDraft.ui.navigation = configDraft.ui.navigation || {};
-        configDraft.ui.navigation.slots = configDraft.ui.navigation.slots || {};
-        const arr = [...(configDraft.ui.navigation.slots.footer || [])];
-        const idx = arr.findIndex((x) => (typeof x === 'string' ? x === menuId : x?.id === menuId));
-        if (idx >= 0) {
-          const mode = el.value || 'inherit';
-          arr[idx] = mode === 'dropdown' || mode === 'list' ? { id: menuId, displayMode: mode } : menuId;
-          configDraft.ui.navigation.slots.footer = arr;
-        }
-      } else if (el.dataset.menuField) {
-        const [miStr, field] = el.dataset.menuField.split(':');
-        const menu = configDraft.ui?.navigation?.menus?.[Number(miStr)];
-        if (menu) {
-          menu[field] = el.value;
-          if (isChange && (field === 'displayMode' || field === 'id')) render();
-        }
-      } else if (el.dataset.menuTitle) {
-        const [miStr, loc] = el.dataset.menuTitle.split(':');
-        const menu = configDraft.ui?.navigation?.menus?.[Number(miStr)];
-        if (menu) {
-          menu.titles = menu.titles || {};
-          menu.titles[loc] = el.value;
-        }
-      } else if (el.dataset.menuNode) {
-        const [miStr, pathStr, field] = el.dataset.menuNode.split(':');
-        const ref = resolveMenuNodeRef(Number(miStr), pathStr);
-        if (ref) {
-          ref.node[field] = el.value;
-          if (isChange && (field === 'childrenDisplay' || field === 'contentType')) render();
-        }
-      } else if (el.dataset.menuNodeLabel) {
-        const [miStr, pathStr, loc] = el.dataset.menuNodeLabel.split(':');
-        const ref = resolveMenuNodeRef(Number(miStr), pathStr);
-        if (ref) {
-          ref.node.labels = ref.node.labels || {};
-          ref.node.labels[loc] = el.value;
-        }
-      } else if (el.dataset.menuNodeType) {
-        const [miStr, pathStr] = el.dataset.menuNodeType.split(':');
-        const ref = resolveMenuNodeRef(Number(miStr), pathStr);
-        if (ref) {
-          const nextType = el.value;
-          ref.node._targetType = nextType;
-          delete ref.node.group;
-          delete ref.node.contentType;
-          delete ref.node.href;
-          delete ref.node.external;
-          if (nextType === 'group') ref.node.group = state.pages?.[0]?.group || 'about';
-          else if (nextType === 'contentType') ref.node.contentType = state.contentTypes?.find((c) => c.key !== 'pages')?.key || 'blog';
-          else if (nextType === 'href') ref.node.href = '/';
-          render();
+          refreshBrandWcagPreviewDom();
+        } else if (el.dataset.cfg.startsWith('redirects.')) {
+          refreshRedirectValidationDom();
         }
       } else if (el.dataset.cfgColor) {
         setPath(configDraft, el.dataset.cfgColor, el.value);
         const paired = document.querySelector(`[data-cfg="${el.dataset.cfgColor}"]`);
         if (paired) paired.value = el.value;
+        refreshBrandWcagPreviewDom();
       } else if (el.dataset.cfgNum) {
         setPath(configDraft, el.dataset.cfgNum, el.value === '' ? '' : Number(el.value));
       } else if (el.dataset.cfgNumOpt) {
@@ -5475,6 +5743,9 @@
         }
       } else if (el.dataset.cms) {
         setPath(cmsDraft, el.dataset.cms, el.value);
+        if (el.dataset.cms.startsWith('redirects.')) {
+          refreshRedirectValidationDom();
+        }
       } else if (el.dataset.cmsNum) {
         setPath(cmsDraft, el.dataset.cmsNum, el.value === '' ? '' : Number(el.value));
       } else if (el.dataset.cmsNumOpt) {
@@ -5880,9 +6151,17 @@
         return;
       }
       if (el.id === 'add-lang-code') {
+        const val = el.value.trim();
+        const isRtl = /^(fa|ar|he|ur|ps|ku|yi|sd)(?:-|$)/i.test(val);
         const dirEl = document.getElementById('add-lang-dir');
         if (dirEl && dirEl.dataset.dirTouched !== '1') {
-          dirEl.value = /^(fa|ar|he|ur|ps|ku|yi|sd)(?:-|$)/i.test(el.value.trim()) ? 'rtl' : 'ltr';
+          dirEl.value = isRtl ? 'rtl' : 'ltr';
+        }
+        const calEl = document.getElementById('add-lang-calendar');
+        if (calEl && calEl.dataset.calTouched !== '1') {
+          if (/^fa(?:-|$)/i.test(val)) calEl.value = 'persian';
+          else if (/^ar(?:-|$)/i.test(val)) calEl.value = 'islamic-umalqura';
+          else calEl.value = 'gregorian';
         }
       }
       syncScalarField(el, false);
@@ -5957,6 +6236,15 @@
         i18nAllowDraft = el.checked;
       } else if (el.id === 'i18n-opt-delcontent') {
         i18nDeleteContent = el.checked;
+      } else if (el.id === 'reset-clean-uploads') {
+        resetCleanUploads = el.checked;
+      } else if (el.id === 'reset-clean-messages') {
+        resetCleanMessages = el.checked;
+      } else if (el.id === 'asset-orphans-only') {
+        assetOrphansOnly = el.checked;
+        renderModal();
+      } else if (el.id === 'add-lang-calendar') {
+        el.dataset.calTouched = '1';
       } else if (el.id === 'i18n-status-filter') {
         i18nFilterStatus = el.value;
         i18nPage = 0;
@@ -6638,7 +6926,14 @@
       if (btn.dataset.locEdit) {
         const loc = btn.dataset.locEdit;
         const meta = state.locales.metadata?.[loc] || {};
-        openModal('localeMeta', { locale: loc, name: meta.name || loc, dir: meta.dir || 'ltr', htmlLang: meta.htmlLang || loc, fontFamily: meta.fontFamily || 'var(--font-sans)' });
+        openModal('localeMeta', {
+          locale: loc,
+          name: meta.name || loc,
+          dir: meta.dir || 'ltr',
+          calendar: meta.calendar || (meta.dir === 'rtl' ? 'persian' : 'gregorian'),
+          htmlLang: meta.htmlLang || loc,
+          fontFamily: meta.fontFamily || 'var(--font-sans)',
+        });
         return;
       }
       if (btn.dataset.locDelExec) {
@@ -6682,6 +6977,10 @@
         if (btn.dataset.cliBrand) payload.brandOnly = true;
         if (btn.dataset.cliForce) payload.force = true;
         if (btn.dataset.cliClean) payload.clean = true;
+        if (action === 'site:reset') {
+          if (resetCleanUploads) payload.cleanUploads = true;
+          if (resetCleanMessages) payload.cleanMessages = true;
+        }
         if (action === 'i18n:set-default' || action === 'i18n:solo') {
           payload.allowDraft = i18nAllowDraft;
         }
@@ -7101,12 +7400,39 @@
         }
         const name = document.getElementById('add-lang-name')?.value.trim();
         const dir = document.getElementById('add-lang-dir')?.value;
+        const calendar = document.getElementById('add-lang-calendar')?.value;
         const from = document.getElementById('add-lang-from')?.value;
         const htmlLang = document.getElementById('add-lang-htmllang')?.value.trim();
         const fontFamily = document.getElementById('add-lang-font')?.value.trim();
         const withContent = document.getElementById('add-lang-content')?.checked;
         const publish = document.getElementById('add-lang-pub')?.checked;
-        await runCliAction('i18n:add-lang', { code, name, dir, from, htmlLang, fontFamily, withContent, publish }, 'i18n:add-lang ' + code);
+        await runCliAction('i18n:add-lang', { code, name, dir, calendar, from, htmlLang, fontFamily, withContent, publish }, 'i18n:add-lang ' + code);
+      } else if (act === 'test-webhook') {
+        const formKey = document.getElementById('test-webhook-form-key')?.value || 'contact';
+        const apiCfg = configDraft?.api || {};
+        const rawBase = String(apiCfg.baseUrl || '').trim();
+        const rawEp = String(apiCfg.endpoints?.[formKey] || '').trim();
+        let draftUrl = '';
+        if (/^https?:\/\//i.test(rawEp)) draftUrl = rawEp;
+        else if (/^https?:\/\//i.test(rawBase)) draftUrl = rawBase.replace(/\/+$/, '') + (rawEp ? '/' + rawEp.replace(/^\/+/, '') : '');
+        await withBusy('test-webhook', async () => {
+          try {
+            const res = await apiPost('api/test-webhook', {
+              formKey,
+              provider: apiCfg.provider || 'custom',
+              ...(draftUrl ? { url: draftUrl } : {}),
+            });
+            webhookTestResult = res;
+            logConsole('test-webhook', JSON.stringify(res, null, 2), Boolean(res.ok));
+            render();
+            showToast(res.ok ? L(`اتصال برقرار شد (${res.status} · ${res.latencyMs}ms)`, `Reachable (${res.status} · ${res.latencyMs}ms)`) : L(`پاسخ ${res.status || res.statusText}`, `Probe returned ${res.status || res.statusText}`));
+          } catch (err) {
+            webhookTestResult = { ok: false, status: 0, statusText: err.message, latencyMs: 0 };
+            render();
+            showToast(err.message);
+            logConsole('test-webhook', err.message, false);
+          }
+        });
       } else if (act === 'lm-save' && modalState?.type === 'localeMeta') {
         await withBusy('locale-meta', async () => {
           try {

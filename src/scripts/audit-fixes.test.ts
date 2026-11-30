@@ -56,7 +56,7 @@ describe('Template Audit Fixes & Agency CLI Guards', () => {
       path.join(rootDir, 'src/components/CollectionBrowser.astro'),
       'utf-8'
     );
-    expect(src).toContain('const showSearchInput = searchEnabled && published.length > 1;');
+    expect(src).toMatch(/const showSearchInput\s*=\s*searchEnabled && published\.length > 1/);
     expect(src).toContain('{showSearchInput && (');
     expect(src).toContain('scheduleFilterApply()');
     expect(src).toContain('cancelPendingFilterDebounce()');
@@ -109,7 +109,7 @@ describe('Template Audit Fixes & Agency CLI Guards', () => {
       [path.join(rootDir, 'scripts/media-optimize.mjs'), '--dry-run'],
       { cwd: rootDir, encoding: 'utf-8' }
     );
-    expect(mediaOut).toMatch(/No unoptimized PNG\/JPEG files|Would convert/);
+    expect(mediaOut).toMatch(/No (?:unoptimized PNG\/JPEG|upload image) files|Would convert/);
 
     const restoreSpec = buildAllowListedCommand('site:restore', { dryRun: true }, rootDir);
     expect('args' in restoreSpec && restoreSpec.args).toContain('--latest');

@@ -55,6 +55,107 @@ export function saveUploadedLogo(rootDir, payload) {
   return { assetPath, publicPath: assetPath, file: path.relative(rootDir, destPath) };
 }
 
+const PROTECTED_PUBLIC_ASSET_RE =
+  /^\/(?:favicon\.(?:ico|svg|png)|apple-touch-icon\.png|icon-\d+\.png|robots\.txt|manifest\.webmanifest)$/i;
+const PROTECTED_ASSET_PATHS = new Set(['src/assets/og-default.png']);
+
+function addAssetUsage(usageMap, key, sourceFile) {
+  if (!key) return;
+  let set = usageMap.get(key);
+  if (!set) {
+    set = new Set();
+    usageMap.set(key, set);
+  }
+  set.add(sourceFile);
+}
+
+function collectWorkspaceAssetUsage(rootDir, knownAssetPaths) {
+  const usageMap = new Map();
+  const publicDir = path.join(rootDir, 'public');
+  const srcAssetsDir = path.join(rootDir, 'src', 'assets');
+  const knownSet = new Set(knownAssetPaths);
+
+  const normalizeCandidate = (rawToken, baseDir) => {
+    const token = String(rawToken || '')
+      .trim()
+      .replace(/^[('"`]+|[)'"`,;]+$/g, '');
+    if (!token || /^(?:https?:|data:|mailto:|tel:|#)/i.test(token)) return null;
+
+    if (/^\/?src\/assets\//i.test(token)) {
+      return `src/assets/${token.replace(/^\/?src\/assets\/+/i, '')}`;
+    }
+    if (token.startsWith('./') || token.startsWith('../')) {
+      const resolved = path.resolve(baseDir, token);
+      if (resolved.startsWith(srcAssetsDir + path.sep)) {
+        return `src/assets/${path.relative(srcAssetsDir, resolved).split(path.sep).join('/')}`;
+      }
+      if (resolved.startsWith(publicDir + path.sep)) {
+        return `/${path.relative(publicDir, resolved).split(path.sep).join('/')}`;
+      }
+      return null;
+    }
+    if (token.startsWith('/') && knownSet.has(token)) {
+      return token;
+    }
+    const barePublic = `/${token.replace(/^\/+/, '')}`;
+    if (knownSet.has(barePublic)) {
+      return barePublic;
+    }
+    return null;
+  };
+
+  const scanFileText = (filePath) => {
+    const relSource = path.relative(rootDir, filePath).split(path.sep).join('/');
+    const baseDir = path.dirname(filePath);
+    let raw = '';
+    try {
+      raw = fs.readFileSync(filePath, 'utf-8');
+    } catch {
+      return;
+    }
+    // Check explicit quoted strings, markdown links, and YAML values
+    const matches = raw.matchAll(
+      /(?:['"`])([^'"`\r\n]+)(?:['"`])|!\[[^\]]*\]\(([^)\s]+)\)|:\s*([^\s'"`#\r\n,]+?\.(?:svg|png|jpe?g|webp|avif|gif|ico))/gi
+    );
+    for (const m of matches) {
+      const candidate = m[1] || m[2] || m[3];
+      if (!candidate) continue;
+      const norm = normalizeCandidate(candidate, baseDir);
+      if (norm && knownSet.has(norm)) {
+        addAssetUsage(usageMap, norm, relSource);
+      }
+    }
+  };
+
+  const walkTextFiles = (dir, exts) => {
+    if (!fs.existsSync(dir)) return;
+    const stack = [dir];
+    while (stack.length > 0) {
+      const cur = stack.pop();
+      for (const entry of fs.readdirSync(cur, { withFileTypes: true })) {
+        if (entry.name.startsWith('.')) continue;
+        const abs = path.join(cur, entry.name);
+        if (entry.isDirectory()) {
+          stack.push(abs);
+        } else if (entry.isFile() && exts.has(path.extname(entry.name).toLowerCase())) {
+          scanFileText(abs);
+        }
+      }
+    }
+  };
+
+  for (const singleFile of ['app.config.json', 'client/config.json', 'client/cms.json']) {
+    const abs = path.join(rootDir, singleFile);
+    if (fs.existsSync(abs) && fs.statSync(abs).isFile()) {
+      scanFileText(abs);
+    }
+  }
+  walkTextFiles(path.join(rootDir, 'client'), new Set(['.astro', '.ts', '.css', '.json']));
+  walkTextFiles(path.join(rootDir, 'src', 'content'), new Set(['.md', '.mdx']));
+
+  return usageMap;
+}
+
 export function listStudioAssets(rootDir) {
   const results = [];
   const walkImages = (baseDir, source, prefix) => {
@@ -93,6 +194,21 @@ export function listStudioAssets(rootDir) {
   walkImages(path.join(rootDir, 'public'), 'public', '/');
   walkImages(path.join(rootDir, 'src', 'assets'), 'assets', 'src/assets/');
   results.sort((a, b) => a.path.localeCompare(b.path));
+
+  const usageMap = collectWorkspaceAssetUsage(
+    rootDir,
+    results.map((item) => item.path)
+  );
+  for (const item of results) {
+    const usedByAll = [...(usageMap.get(item.path) || [])].sort();
+    item.usageCount = usedByAll.length;
+    item.usedBy = usedByAll.slice(0, 5);
+    item.protected =
+      PROTECTED_PUBLIC_ASSET_RE.test(item.path) ||
+      PROTECTED_ASSET_PATHS.has(item.path) ||
+      !item.path.startsWith('src/assets/uploads/');
+  }
+
   return { ok: true, assets: results };
 }
 

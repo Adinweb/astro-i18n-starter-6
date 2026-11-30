@@ -112,6 +112,12 @@ export const API_PROVIDERS = /** @type {const} */ ([
 export const MENU_DISPLAY_MODES = /** @type {const} */ (['dropdown', 'list']);
 export const ITEM_CHILDREN_DISPLAY_MODES = /** @type {const} */ (['inherit', 'dropdown', 'list']);
 export const FOOTER_SLOT_MODES = /** @type {const} */ (['append', 'replace']);
+export const LOCALE_CALENDARS = /** @type {const} */ ([
+  'persian',
+  'gregorian',
+  'islamic',
+  'islamic-umalqura',
+]);
 
 export const ENV_ALLOWED_KEYS = /** @type {const} */ ([
   'SITE_URL',
@@ -142,6 +148,7 @@ export const VALID_API_PROVIDERS = new Set(API_PROVIDERS);
 export const VALID_MENU_DISPLAY_MODES = new Set(MENU_DISPLAY_MODES);
 export const VALID_ITEM_CHILDREN_DISPLAY = new Set(ITEM_CHILDREN_DISPLAY_MODES);
 export const VALID_FOOTER_SLOT_MODES = new Set(FOOTER_SLOT_MODES);
+export const VALID_LOCALE_CALENDARS = new Set(LOCALE_CALENDARS);
 export const VALID_HERO_VALUES = new Set(['none', 'minimal', 'default', true, false]);
 export const VALID_CONTAINER_VALUES = new Set(['canvas', 'contained', 'prose']);
 export const VALID_LOGO_EXTS = new Set(['.svg', '.png', '.webp', '.jpg', '.jpeg']);

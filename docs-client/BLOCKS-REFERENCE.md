@@ -242,7 +242,7 @@ sections:
 
 ### ContactSplitSection
 Split inquiry section pairing direct contact channels + lazy map with ContactForm.
-- **Props**: `eyebrow?: string|null`, `heading?: string|null`, `subheading?: string|null`, `channels?: ContactChannel[]`, `phone?: string`, `whatsapp?: string`, `telegram?: string`, `mapEmbedUrl?: string`, `showQuickActions?: boolean = true`, `showMap?: boolean = true`, `requirePrivacyConsent?: boolean`, `privacyHref?: string`
+- **Props**: `eyebrow?: string|null`, `heading?: string|null`, `subheading?: string|null`, `channels?: ContactChannel[]`, `phone?: string`, `whatsapp?: string`, `telegram?: string`, `mapEmbedUrl?: string`, `showQuickActions?: boolean = true`, `showMap?: boolean = true`, `formKey?: string`, `source?: string`, `endpoint?: string`, `showTopic?: boolean`, `showPhone?: boolean`, `showCompany?: boolean`, `showBudget?: boolean`, `submitLabel?: string`, `successTitle?: string`, `successDescription?: string`, `redirectTo?: string`, `requirePrivacyConsent?: boolean`, `privacyHref?: string`
 - **`channels` item fields**: `label`: `string` · `value`: `string` · `href?`: `string` · `icon?`: `string` (icon)
 ```yaml
 sections:
@@ -524,7 +524,7 @@ sections:
 ## Schema-Driven Listing (`CollectionBrowser`)
 
 Embed any declared `content.types.<id>` (`blog`, `projects`, `gallery`, `products`, `services`, etc.) directly in MDX or `client/templates/*.astro` with automatic search, `<details open>` filter controls, and pagination.
-- **Props**: `collection: ContentTypeKey`, `locale?: Locale`, `page?: number = 1`, `totalPages?: number`, `perPage?: number`, `baseHref?: string`, `currentUrl?: string`, `columns?: 2|3|4`, `showSearch?: boolean`, `showFilters?: boolean = true`, `showPagination?: boolean = true`, `syncUrl?: boolean = true`, `contained?: boolean = false`, `showReadingTime?: boolean`, `class?: string`
+- **Props**: `collection: ContentTypeKey`, `locale?: Locale`, `page?: number = 1`, `totalPages?: number`, `perPage?: number`, `baseHref?: string`, `currentUrl?: string`, `columns?: 2|3|4`, `showSearch?: boolean`, `showFilters?: boolean = true`, `showPagination?: boolean = true`, `syncUrl?: boolean = true`, `contained?: boolean = false`, `showReadingTime?: boolean`, `initialFilters?: InitialCollectionFilters`, `lockedFilters?: LockedCollectionFilters`, `class?: string`
 ```mdx
 import CollectionBrowser from "@/components/CollectionBrowser.astro";
 

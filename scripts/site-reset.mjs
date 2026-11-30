@@ -12,12 +12,19 @@ import path from 'node:path';
 import readline from 'node:readline';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { syncCollections } from './content-sync.mjs';
+import { compileMessages } from './lib/compile-messages.mjs';
 import {
   resetClientExtensionFiles,
   resetClientHookFiles,
   resetClientNavigationFile,
 } from './lib/client-templates.mjs';
-import { clientConfigPathFor, cmsConfigPathFor } from './lib/config.mjs';
+import {
+  clientConfigPathFor,
+  cmsConfigPathFor,
+  coreConfigPathFor,
+} from './lib/config.mjs';
+import { readLocaleConfig } from './lib/locales.mjs';
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -31,6 +38,8 @@ Options:
   --clean-starter     Also run "npm run starter:seed -- --clean --yes" to strip demo pages/posts/projects
   --clean-nav         Also reset client/navigation.ts back to the minimal Home navigation
   --keep-client-code  Keep client/content.ts, client/icons.ts, client/ClientIcons.astro, and client/templates/index.ts
+  --clean-uploads     Also clear src/assets/uploads/ and public/uploads/
+  --clean-messages    Also reset client/messages/<locale>.json dictionaries back to {}
   --clean-aistudio    Also remove dev-only public/assets/aistudio/ reference folder
 `);
   process.exit(0);
@@ -40,6 +49,8 @@ let confirmed = args.includes('--yes') || args.includes('-y') || args.includes('
 const cleanStarter = args.includes('--clean-starter');
 const cleanNav = args.includes('--clean-nav');
 const keepClientCode = args.includes('--keep-client-code');
+const cleanUploads = args.includes('--clean-uploads');
+const cleanMessages = args.includes('--clean-messages');
 const cleanAiStudio = args.includes('--clean-aistudio');
 const backupEqArg = args.find((arg) => arg.startsWith('--backup='));
 const wantsBackup = args.includes('--backup') || Boolean(backupEqArg);
@@ -95,6 +106,7 @@ if (wantsBackup) {
       path.join('public', 'icon-512.png'),
       path.join('public', 'og-default.png'),
     ].filter((rel) => fs.existsSync(path.join(resolvedRoot, rel))),
+    ...(cleanUploads ? [path.join('src', 'assets', 'uploads'), path.join('public', 'uploads')] : []),
     ...(cleanStarter ? [path.join('src', 'content')] : []),
   ];
 
@@ -113,7 +125,7 @@ if (wantsBackup) {
     JSON.stringify(
       {
         createdAt: new Date().toISOString(),
-        options: { cleanStarter, cleanNav, keepClientCode, cleanAiStudio },
+        options: { cleanStarter, cleanNav, keepClientCode, cleanUploads, cleanMessages, cleanAiStudio },
         backedUp,
       },
       null,
@@ -139,12 +151,39 @@ for (const relDir of [
   fs.rmSync(path.join(rootDir, relDir), { recursive: true, force: true });
 }
 
+if (cleanUploads) {
+  for (const relDir of [path.join('src', 'assets', 'uploads'), path.join('public', 'uploads')]) {
+    fs.rmSync(path.join(rootDir, relDir), { recursive: true, force: true });
+  }
+}
+
 resetClientHookFiles(rootDir);
 if (!keepClientCode) {
   resetClientExtensionFiles(rootDir);
 }
 if (cleanNav) {
   resetClientNavigationFile(rootDir);
+}
+
+if (cleanMessages) {
+  const clientMessagesDir = path.join(rootDir, 'client', 'messages');
+  let activeLocales = [];
+  try {
+    activeLocales = readLocaleConfig(rootDir).locales;
+  } catch {
+    activeLocales = [];
+  }
+  const msgFiles = new Set(activeLocales.map((loc) => `${loc}.json`));
+  if (fs.existsSync(clientMessagesDir)) {
+    for (const file of fs.readdirSync(clientMessagesDir)) {
+      if (file.endsWith('.json')) msgFiles.add(file);
+    }
+  }
+  fs.mkdirSync(clientMessagesDir, { recursive: true });
+  for (const file of msgFiles) {
+    fs.writeFileSync(path.join(clientMessagesDir, file), '{}\n', 'utf-8');
+  }
+  compileMessages(rootDir);
 }
 
 if (cleanAiStudio) {
@@ -158,6 +197,10 @@ if (cleanStarter) {
   });
 }
 
+if (fs.existsSync(coreConfigPathFor(rootDir)) && fs.existsSync(path.join(rootDir, '.pages.yml'))) {
+  syncCollections(rootDir, { check: false });
+}
+
 console.log('✅ Reset client/config.json and client/cms.json to `{}`.');
 console.log('✅ Restored clean client/styles.css, LayoutHooks.astro, and CollectionHooks.astro templates.');
 if (!keepClientCode) {
@@ -165,6 +208,12 @@ if (!keepClientCode) {
 }
 if (cleanNav) {
   console.log('✅ Restored minimal client/navigation.ts.');
+}
+if (cleanMessages) {
+  console.log('✅ Reset client/messages/*.json overrides to `{}` and recompiled messages.');
+}
+if (cleanUploads) {
+  console.log('✅ Cleaned src/assets/uploads/ and public/uploads/.');
 }
 console.log('✅ Cleaned generated deploy/, src/assets/brand/, and public/brand/ artifacts.');
 if (cleanAiStudio) {

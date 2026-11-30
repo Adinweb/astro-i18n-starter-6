@@ -16,6 +16,32 @@ interface Props {
   locale: Locale;
   /** Omit outer section wrapper and left-hand intro column when composed inside `ContactSplitSection`. */
   embedded?: boolean;
+  /** Form key resolved against `api.endpoints.<formKey>` and `api.redirects.<formKey>` (defaults to `'contact'`). */
+  formKey?: string;
+  /** Optional analytics/webhook source identifier (e.g. `'landing-quote'`). */
+  source?: string;
+  /** Optional custom endpoint path or URL overriding `api.endpoints.<formKey>`. */
+  endpoint?: string;
+  /** Show topic selector dropdown (defaults to `true`). */
+  showTopic?: boolean;
+  /** Show optional phone number field (defaults to `false`). */
+  showPhone?: boolean;
+  /** Show optional company/organization field (defaults to `false`). */
+  showCompany?: boolean;
+  /** Show optional estimated budget field (defaults to `false`). */
+  showBudget?: boolean;
+  /** Optional custom eyebrow when `embedded` is `false`. */
+  kicker?: string;
+  /** Optional custom heading when `embedded` is `false`. */
+  title?: string;
+  /** Optional custom subtitle when `embedded` is `false`. */
+  subtitle?: string;
+  /** Optional custom submit button label. */
+  submitLabel?: string;
+  /** Optional custom success feedback heading. */
+  successTitle?: string;
+  /** Optional custom success feedback description. */
+  successDescription?: string;
   /** Optional safe redirect URL (path or https:// URL) navigated after successful submission. */
   redirectTo?: string;
   /** Require explicit privacy policy acceptance checkbox before submitting. */
@@ -24,13 +50,44 @@ interface Props {
   privacyHref?: string;
 }
 
-const { id, locale, embedded = false, redirectTo, requirePrivacyConsent, privacyHref } = Astro.props;
+const {
+  id,
+  locale,
+  embedded = false,
+  formKey: formKeyProp = 'contact',
+  source: sourceProp,
+  endpoint: endpointProp,
+  showTopic = true,
+  showPhone = false,
+  showCompany = false,
+  showBudget = false,
+  kicker: kickerProp,
+  title: titleProp,
+  subtitle: subtitleProp,
+  submitLabel: submitLabelProp,
+  successTitle: successTitleProp,
+  successDescription: successDescriptionProp,
+  redirectTo,
+  requirePrivacyConsent,
+  privacyHref,
+} = Astro.props;
 const instancePrefix = id ?? `contact-${crypto.randomUUID().slice(0, 6)}`;
+const resolvedFormKey = formKeyProp.trim() || 'contact';
+const rawEndpointAttr =
+  endpointProp?.trim() ||
+  API_CONFIG.endpoints?.[resolvedFormKey] ||
+  (resolvedFormKey === 'contact' ? '/contact' : '');
 
-const resolvedEndpoint = resolveConfiguredFormEndpoint(API_CONFIG, 'contact');
+const resolvedEndpoint = resolveConfiguredFormEndpoint(
+  API_CONFIG,
+  resolvedFormKey,
+  endpointProp?.trim() ? { endpoint: endpointProp.trim() } : {}
+);
 const isConfigured = resolvedEndpoint !== null;
 const turnstileSiteKey = API_CONFIG.turnstileSiteKey.trim();
-const safeRawRedirect = resolvePostSubmitRedirect(redirectTo ?? API_CONFIG.redirects?.contact);
+const safeRawRedirect = resolvePostSubmitRedirect(
+  redirectTo ?? API_CONFIG.redirects?.[resolvedFormKey] ?? API_CONFIG.redirects?.contact
+);
 const resolvedRedirectTo = safeRawRedirect
   ? safeRawRedirect.startsWith('/')
     ? localizeHref(safeRawRedirect, locale)
@@ -52,27 +109,34 @@ const resolvedPrivacyHref = rawPrivacyHref
 const emailHref = siteConfig.contactEmail ? `mailto:${siteConfig.contactEmail}` : null;
 
 const copy = {
-  kicker: m.contact_kicker({}, { locale }),
-  title: m.contact_title({}, { locale }),
-  subtitle: m.contact_subtitle({}, { locale }),
+  kicker: kickerProp?.trim() || m.contact_kicker({}, { locale }),
+  title: titleProp?.trim() || m.contact_title({}, { locale }),
+  subtitle: subtitleProp?.trim() || m.contact_subtitle({}, { locale }),
   nameLabel: m.contact_name_label({}, { locale }),
   namePlaceholder: m.contact_name_placeholder({}, { locale }),
   emailLabel: m.contact_email_label({}, { locale }),
   emailPlaceholder: m.contact_email_placeholder({}, { locale }),
+  phoneLabel: m.contact_phone_label({}, { locale }),
+  phonePlaceholder: m.contact_phone_placeholder({}, { locale }),
+  companyLabel: m.contact_company_label({}, { locale }),
+  companyPlaceholder: m.contact_company_placeholder({}, { locale }),
+  budgetLabel: m.contact_budget_label({}, { locale }),
+  budgetPlaceholder: m.contact_budget_placeholder({}, { locale }),
   topicLabel: m.contact_topic_label({}, { locale }),
   topicGeneral: m.contact_topic_general({}, { locale }),
   topicArchitecture: m.contact_topic_architecture({}, { locale }),
   topicEnterprise: m.contact_topic_enterprise({}, { locale }),
   messageLabel: m.contact_message_label({}, { locale }),
   messagePlaceholder: m.contact_message_placeholder({}, { locale }),
-  submit: m.contact_submit({}, { locale }),
+  submit: submitLabelProp?.trim() || m.contact_submit({}, { locale }),
   submitting: m.contact_submitting({}, { locale }),
-  successTitle: m.contact_success_title({}, { locale }),
-  successDesc: m.contact_success_desc({}, { locale }),
+  successTitle: successTitleProp?.trim() || m.contact_success_title({}, { locale }),
+  successDesc: successDescriptionProp?.trim() || m.contact_success_desc({}, { locale }),
   errValidation: m.contact_error_validation({}, { locale }),
   errTurnstile: m.contact_error_turnstile({}, { locale }),
   errName: m.contact_error_name({}, { locale }),
   errEmail: m.contact_error_email({}, { locale }),
+  errPhone: m.contact_error_phone({}, { locale }),
   errTopic: m.contact_error_topic({}, { locale }),
   errMessage: m.contact_error_message({}, { locale }),
   errTimeout: m.contact_error_timeout({}, { locale }),
@@ -146,12 +210,15 @@ const topicOptions = API_CONFIG.topics?.length
       <form
         data-contact-form-el
         data-locale={locale}
+        data-form-key={resolvedFormKey}
+        data-source={sourceProp?.trim() || undefined}
         data-provider={API_CONFIG.provider}
         data-base-url={API_CONFIG.baseUrl}
-        data-endpoint={API_CONFIG.endpoints.contact}
+        data-endpoint={rawEndpointAttr}
         data-access-key={API_CONFIG.accessKey}
         data-turnstile-site-key={turnstileSiteKey}
         data-timeout-ms={String(API_CONFIG.timeoutMs)}
+        data-require-topic={showTopic ? 'true' : 'false'}
         data-redirect-to={resolvedRedirectTo || undefined}
         data-require-privacy={resolvedRequirePrivacy ? 'true' : undefined}
         data-label-submit={copy.submit}
@@ -162,6 +229,7 @@ const topicOptions = API_CONFIG.topics?.length
         data-err-turnstile={copy.errTurnstile}
         data-err-name={copy.errName}
         data-err-email={copy.errEmail}
+        data-err-phone={copy.errPhone}
         data-err-topic={copy.errTopic}
         data-err-message={copy.errMessage}
         data-err-privacy={copy.errPrivacy}
@@ -217,29 +285,79 @@ const topicOptions = API_CONFIG.topics?.length
           />
         </div>
 
-        <div>
-          <label
-            for={`${instancePrefix}-topic-${locale}`}
-            class="block text-xs font-semibold text-fg"
-          >
-            {copy.topicLabel}
-          </label>
-          <select
-            id={`${instancePrefix}-topic-${locale}`}
-            name="topic"
-            class="mt-1.5 w-full rounded-xl border border-border bg-bg px-3.5 py-2.5 text-sm text-fg shadow-xs transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 aria-[invalid=true]:border-error"
-          >
-            {topicOptions.map((option) => (
-              <option value={option.value}>{option.label}</option>
-            ))}
-          </select>
-          <p
-            id={`${instancePrefix}-topic-error-${locale}`}
-            data-field-error="topic"
-            hidden
-            class="mt-1.5 text-xs text-error"
-          ></p>
-        </div>
+        {(showPhone || showCompany) && (
+          <div class:list={['grid gap-5', showPhone && showCompany && 'sm:grid-cols-2']}>
+            {showPhone && (
+              <UiInput
+                id={`${instancePrefix}-phone-${locale}`}
+                name="phone"
+                locale={locale}
+                type="tel"
+                label={copy.phoneLabel}
+                placeholder={copy.phonePlaceholder}
+                helper={null}
+                autocomplete="tel"
+                errorId={`${instancePrefix}-phone-error-${locale}`}
+                fieldErrorName="phone"
+              />
+            )}
+
+            {showCompany && (
+              <UiInput
+                id={`${instancePrefix}-company-${locale}`}
+                name="company"
+                locale={locale}
+                type="text"
+                label={copy.companyLabel}
+                placeholder={copy.companyPlaceholder}
+                helper={null}
+                autocomplete="organization"
+              />
+            )}
+          </div>
+        )}
+
+        {(showTopic || showBudget) && (
+          <div class:list={['grid gap-5', showTopic && showBudget && 'sm:grid-cols-2']}>
+            {showTopic && (
+              <div>
+                <label
+                  for={`${instancePrefix}-topic-${locale}`}
+                  class="block text-xs font-semibold text-fg"
+                >
+                  {copy.topicLabel}
+                </label>
+                <select
+                  id={`${instancePrefix}-topic-${locale}`}
+                  name="topic"
+                  class="mt-1.5 w-full rounded-xl border border-border bg-bg px-3.5 py-2.5 text-sm text-fg shadow-xs transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 aria-[invalid=true]:border-error"
+                >
+                  {topicOptions.map((option) => (
+                    <option value={option.value}>{option.label}</option>
+                  ))}
+                </select>
+                <p
+                  id={`${instancePrefix}-topic-error-${locale}`}
+                  data-field-error="topic"
+                  hidden
+                  class="mt-1.5 text-xs text-error"
+                ></p>
+              </div>
+            )}
+
+            {showBudget && (
+              <UiInput
+                id={`${instancePrefix}-budget-${locale}`}
+                name="budget"
+                locale={locale}
+                type="text"
+                label={copy.budgetLabel}
+                placeholder={copy.budgetPlaceholder}
+                helper={null}
+              />
+            )}
+          </div>
+        )}
 
         <UiInput
           id={`${instancePrefix}-message-${locale}`}
@@ -343,12 +461,20 @@ const topicOptions = API_CONFIG.topics?.length
       };
       const turnstile = createTurnstileController(form);
 
-      const fieldNames = ['name', 'email', 'topic', 'message', 'privacyConsent'] as const;
+      const fieldNames = [
+        'name',
+        'email',
+        'phone',
+        'topic',
+        'message',
+        'privacyConsent',
+      ] as const;
       const errorMessages = readFormErrorMessages(form.dataset);
 
       const fieldErrorMessages: Record<(typeof fieldNames)[number], string> = {
         name: form.dataset.errName ?? '',
         email: form.dataset.errEmail ?? '',
+        phone: form.dataset.errPhone ?? '',
         topic: form.dataset.errTopic ?? '',
         message: form.dataset.errMessage ?? '',
         privacyConsent: form.dataset.errPrivacy ?? '',
@@ -390,13 +516,23 @@ const topicOptions = API_CONFIG.topics?.length
         const honeypot = String(formData.get('company_website') ?? '');
         const resolvedToken = turnstile.getToken(formData);
         const requirePrivacyConsent = form.dataset.requirePrivacy === 'true';
+        const requireTopic = form.dataset.requireTopic !== 'false';
+        const formKey = form.dataset.formKey?.trim() || 'contact';
+        const source = form.dataset.source?.trim();
+        const phone = String(formData.get('phone') ?? '').trim();
+        const company = String(formData.get('company') ?? '').trim();
+        const budget = String(formData.get('budget') ?? '').trim();
 
         const payload: ContactInquiryPayload = {
           name: String(formData.get('name') ?? ''),
           email: String(formData.get('email') ?? ''),
-          topic: String(formData.get('topic') ?? 'general'),
+          ...(phone ? { phone } : {}),
+          ...(company ? { company } : {}),
+          ...(budget ? { budget } : {}),
+          topic: String(formData.get('topic') ?? (requireTopic ? 'general' : '')),
           message: String(formData.get('message') ?? ''),
           locale: form.dataset.locale ?? 'en',
+          ...(source ? { source } : {}),
           ...(requirePrivacyConsent
             ? { privacyConsent: formData.get('privacyConsent') === 'on' }
             : {}),
@@ -405,7 +541,10 @@ const topicOptions = API_CONFIG.topics?.length
         };
 
         if (!honeypot.trim()) {
-          const invalidFields = getInvalidContactFields(payload, { requirePrivacyConsent });
+          const invalidFields = getInvalidContactFields(payload, {
+            requirePrivacyConsent,
+            requireTopic,
+          });
           clearInvalidState();
           if (invalidFields.length > 0) {
             let firstInvalid: HTMLElement | null = null;
@@ -436,14 +575,17 @@ const topicOptions = API_CONFIG.topics?.length
           form.dataset.labelSubmitting
         );
 
-        const runtime = readFormRuntimeConfig(form.dataset, '/contact');
+        const defaultEndpoint = formKey === 'contact' ? '/contact' : '';
+        const runtime = readFormRuntimeConfig(form.dataset, defaultEndpoint);
         const result = await submitContactInquiry(payload, {
           provider: runtime.provider,
           baseUrl: runtime.baseUrl,
           endpoint: runtime.endpoint,
           accessKey: runtime.accessKey,
+          formKey,
           requireTurnstile: turnstile.enabled,
           requirePrivacyConsent,
+          requireTopic,
           timeoutMs: runtime.timeoutMs,
         });
 
@@ -458,9 +600,10 @@ const topicOptions = API_CONFIG.topics?.length
         if (result.ok) {
           finalizeFormSuccess({
             form,
-            kind: 'contact',
+            kind: formKey,
             locale: payload.locale,
             provider: runtime.provider,
+            ...(source ? { source } : {}),
             honeypot,
             feedback,
             onReset: () => {

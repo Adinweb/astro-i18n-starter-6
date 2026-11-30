@@ -102,9 +102,10 @@ export const GET: APIRoute = async () => {
   const siteDescription =
     m.site_description({}, { locale: DEFAULT_LOCALE }) || siteConfig.description;
 
-  const localeSummary = LOCALES.map(
-    (loc) => `${LOCALE_METADATA[loc].name} (${loc}, ${LOCALE_METADATA[loc].dir.toUpperCase()})`
-  ).join(', ');
+  const liveLocales = LOCALES.filter((loc) => routes.some((route) => route.props.locale === loc));
+  const localeSummary = (liveLocales.length > 0 ? liveLocales : [DEFAULT_LOCALE])
+    .map((loc) => `${LOCALE_METADATA[loc].name} (${loc}, ${LOCALE_METADATA[loc].dir.toUpperCase()})`)
+    .join(', ');
 
   const sections: string[] = [
     `# ${siteName}`,

@@ -3,7 +3,7 @@
  * Reusable accessible input / textarea primitive inspired by PrebuiltUI input components.
  */
 import Icon from '@/components/ui/Icon.astro';
-import type { Locale } from '@/i18n/locales';
+import { getLocaleMeta, type Locale } from '@/i18n/locales';
 import { resolveComponentLocale } from '@/libs/ui/locale';
 import * as m from '@/paraglide/messages';
 
@@ -73,6 +73,7 @@ const inputId = id ?? `input-${crypto.randomUUID().slice(0, 6)}`;
 const descId = error || resolvedHelper ? `${inputId}-desc` : undefined;
 const resolvedIcon = icon ?? (usingDefaults ? 'mail' : undefined);
 const isLtrField = dir ?? (type === 'email' || type === 'url' || type === 'tel' || type === 'password' ? 'ltr' : undefined);
+const isRtlPage = getLocaleMeta(activeLocale).dir === 'rtl';
 const isPassword = type === 'password';
 const hasLabelEnd = Astro.slots.has('label-end');
 const attributes = rest as Record<string, string | number | boolean | undefined>;
@@ -93,20 +94,9 @@ const attributes = rest as Record<string, string | number | boolean | undefined>
     )
   }
 
-  <div class="relative">
-    {
-      resolvedIcon && type !== 'textarea' && (
-        <span
-          aria-hidden="true"
-          class="pointer-events-none absolute inset-y-0 start-3.5 flex items-center text-muted"
-        >
-          <Icon name={resolvedIcon} size={16} />
-        </span>
-      )
-    }
-
-    {
-      type === 'textarea' ? (
+  {
+    type === 'textarea' ? (
+      <div class="relative">
         <textarea
           id={inputId}
           name={name}
@@ -120,11 +110,32 @@ const attributes = rest as Record<string, string | number | boolean | undefined>
           aria-describedby={descId}
           class:list={[
             'w-full rounded-xl border bg-bg px-3.5 py-2.5 text-sm text-fg placeholder:text-muted/70 focus:outline-none aria-[invalid=true]:border-error disabled:cursor-not-allowed disabled:opacity-60',
+            isLtrField === 'ltr' ? (isRtlPage ? 'text-end' : 'text-start') : '',
             error ? 'border-error focus:border-error' : 'border-border focus:border-primary',
           ]}
           {...attributes}
         >{value}</textarea>
-      ) : (
+      </div>
+    ) : (
+      <div
+        data-ui-input-shell
+        class:list={[
+          'flex items-center gap-2 rounded-xl border bg-bg ps-3.5 transition-colors',
+          isPassword ? 'pe-2' : 'pe-3.5',
+          error
+            ? 'border-error focus-within:border-error'
+            : 'border-border focus-within:border-primary has-[[aria-invalid=true]]:border-error',
+          disabled && 'cursor-not-allowed opacity-60',
+        ]}
+      >
+        {
+          resolvedIcon && (
+            <span aria-hidden="true" class="pointer-events-none shrink-0 text-muted">
+              <Icon name={resolvedIcon} size={16} />
+            </span>
+          )
+        }
+
         <input
           id={inputId}
           name={name}
@@ -140,38 +151,35 @@ const attributes = rest as Record<string, string | number | boolean | undefined>
           aria-describedby={descId}
           data-ui-input-el
           class:list={[
-            'w-full rounded-xl border bg-bg py-2.5 text-sm text-fg placeholder:text-muted/70 focus:outline-none aria-[invalid=true]:border-error disabled:cursor-not-allowed disabled:opacity-60',
-            resolvedIcon ? 'ps-10' : 'ps-3.5',
-            isPassword ? 'pe-11' : 'pe-3.5',
-            isLtrField === 'ltr' ? 'text-start rtl:text-end' : '',
-            error ? 'border-error focus:border-error' : 'border-border focus:border-primary',
+            'min-w-0 flex-1 bg-transparent py-2.5 text-sm text-fg placeholder:text-muted/70 focus:outline-none disabled:cursor-not-allowed',
+            isLtrField === 'ltr' ? (isRtlPage ? 'text-end' : 'text-start') : '',
           ]}
           {...attributes}
         />
-      )
-    }
 
-    {
-      isPassword && (
-        <button
-          type="button"
-          data-ui-input-pw-toggle
-          aria-pressed="false"
-          aria-label={showPwLabel}
-          data-label-show={showPwLabel}
-          data-label-hide={hidePwLabel}
-          class="absolute inset-y-0 end-2 my-auto inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface-hover hover:text-fg"
-        >
-          <span data-pw-icon-show>
-            <Icon name="eye" size={16} />
-          </span>
-          <span data-pw-icon-hide hidden>
-            <Icon name="eye-off" size={16} />
-          </span>
-        </button>
-      )
-    }
-  </div>
+        {
+          isPassword && (
+            <button
+              type="button"
+              data-ui-input-pw-toggle
+              aria-pressed="false"
+              aria-label={showPwLabel}
+              data-label-show={showPwLabel}
+              data-label-hide={hidePwLabel}
+              class="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface-hover hover:text-fg"
+            >
+              <span data-pw-icon-show>
+                <Icon name="eye" size={16} />
+              </span>
+              <span data-pw-icon-hide hidden>
+                <Icon name="eye-off" size={16} />
+              </span>
+            </button>
+          )
+        }
+      </div>
+    )
+  }
 
   {
     error ? (

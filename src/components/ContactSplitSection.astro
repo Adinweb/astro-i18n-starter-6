@@ -41,6 +41,17 @@ interface Props {
   mapEmbedUrl?: string;
   showQuickActions?: boolean;
   showMap?: boolean;
+  formKey?: string;
+  source?: string;
+  endpoint?: string;
+  showTopic?: boolean;
+  showPhone?: boolean;
+  showCompany?: boolean;
+  showBudget?: boolean;
+  submitLabel?: string;
+  successTitle?: string;
+  successDescription?: string;
+  redirectTo?: string;
   requirePrivacyConsent?: boolean;
   privacyHref?: string;
   contained?: boolean;
@@ -61,6 +72,17 @@ const {
   mapEmbedUrl,
   showQuickActions = true,
   showMap = true,
+  formKey,
+  source,
+  endpoint,
+  showTopic,
+  showPhone,
+  showCompany,
+  showBudget,
+  submitLabel,
+  successTitle,
+  successDescription,
+  redirectTo,
   requirePrivacyConsent,
   privacyHref,
   contained = false,
@@ -388,6 +410,17 @@ const cardSurface = !contained && surface === 'surface' ? 'bg-bg' : 'bg-surface'
       <ContactForm
         locale={activeLocale}
         embedded
+        formKey={formKey}
+        source={source}
+        endpoint={endpoint}
+        showTopic={showTopic}
+        showPhone={showPhone}
+        showCompany={showCompany}
+        showBudget={showBudget}
+        submitLabel={submitLabel}
+        successTitle={successTitle}
+        successDescription={successDescription}
+        redirectTo={redirectTo}
         requirePrivacyConsent={requirePrivacyConsent}
         privacyHref={privacyHref}
       />

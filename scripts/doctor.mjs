@@ -273,6 +273,22 @@ if (appConfig) {
       );
     }
   }
+  if (logoObj?.byLocale && typeof logoObj.byLocale === 'object') {
+    for (const [loc, locLogo] of Object.entries(logoObj.byLocale)) {
+      if (!locLogo || typeof locLogo !== 'object') continue;
+      for (const variant of ['light', 'dark']) {
+        const rawLogo = typeof locLogo[variant] === 'string' ? locLogo[variant].trim() : '';
+        if (!rawLogo || /^https?:\/\//i.test(rawLogo)) continue;
+        if (!assetExists(rawLogo)) {
+          add(
+            strictLevel,
+            `brand.logo.byLocale.${loc}.${variant} ("${rawLogo}") does not exist in src/assets/ or public/.`,
+            'Fix the localized logo path in client/config.json or remove the broken override.'
+          );
+        }
+      }
+    }
+  }
   const rawOgPath = typeof appConfig.site?.socialImage?.path === 'string' ? appConfig.site.socialImage.path.trim() : '';
   if (rawOgPath && /^\/?src\/assets\//i.test(rawOgPath) && !assetExists(rawOgPath)) {
     add(
