@@ -82,6 +82,7 @@ if (wantsBackup) {
 
   const backupTargets = [
     'client',
+    path.join('src', 'assets', 'brand'),
     path.join('public', 'brand'),
     'deploy',
     '.pages.yml',
@@ -131,7 +132,11 @@ for (const cfgPath of [clientConfigPathFor(rootDir), cmsConfigPathFor(rootDir)])
   fs.writeFileSync(cfgPath, '{}\n', 'utf-8');
 }
 
-for (const relDir of ['deploy', path.join('public', 'brand')]) {
+for (const relDir of [
+  'deploy',
+  path.join('src', 'assets', 'brand'),
+  path.join('public', 'brand'),
+]) {
   fs.rmSync(path.join(rootDir, relDir), { recursive: true, force: true });
 }
 
@@ -162,7 +167,7 @@ if (!keepClientCode) {
 if (cleanNav) {
   console.log('✅ Restored minimal client/navigation.ts.');
 }
-console.log('✅ Cleaned generated deploy/ and public/brand/ artifacts.');
+console.log('✅ Cleaned generated deploy/, src/assets/brand/, and public/brand/ artifacts.');
 if (cleanAiStudio) {
   console.log('✅ Removed dev-only public/assets/aistudio/ reference folder.');
 }

@@ -498,16 +498,16 @@ describe('Nested YAML Frontmatter & Agent DX Automation Tools', () => {
       expect(dryResult.ok).toBe(true);
       expect(dryResult.dryRun).toBe(true);
       expect(fs.existsSync(path.join(tmpRoot, 'src/content/pages/services/en.mdx'))).toBe(false);
-      expect(fs.existsSync(path.join(tmpRoot, 'public/brand/logo.svg'))).toBe(false);
+      expect(fs.existsSync(path.join(tmpRoot, 'src/assets/brand/logo.svg'))).toBe(false);
 
       const realResult = applySiteSpec(spec, { rootDir: tmpRoot, dryRun: false, skipAssets: true });
       expect(realResult.ok).toBe(true);
-      expect(realResult.copiedBrandFiles).toEqual(['public/brand/logo.svg']);
-      expect(fs.existsSync(path.join(tmpRoot, 'public/brand/logo.svg'))).toBe(true);
+      expect(realResult.copiedBrandFiles).toEqual(['src/assets/brand/logo.svg']);
+      expect(fs.existsSync(path.join(tmpRoot, 'src/assets/brand/logo.svg'))).toBe(true);
 
       const clientCfg = JSON.parse(fs.readFileSync(path.join(tmpRoot, 'client/config.json'), 'utf-8'));
       expect(clientCfg.site.name).toBe('Tehran Care Clinic');
-      expect(clientCfg.brand.logo.light).toBe('/brand/logo.svg');
+      expect(clientCfg.brand.logo.light).toBe('src/assets/brand/logo.svg');
       expect(clientCfg.ui.ctaPage).toBe('services');
       expect(clientCfg.ui.homeSections).toHaveLength(2);
       expect(clientCfg.ui.navigation.pages.some((p: any) => p.group === 'services' && p.icon === 'heart')).toBe(true);

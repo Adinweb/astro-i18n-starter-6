@@ -15,7 +15,7 @@
  * time a page or post is scaffolded. `--force` still regenerates everything.
  *
  * When `--from-logo[=<path>]` is passed (or `brand.logo.light` resolves to a
- * file in `public/`), `sharp` derives `apple-touch-icon.png`, PWA icons
+ * file in `src/assets/` or `public/`), `sharp` derives `apple-touch-icon.png`, PWA icons
  * (`icon-192.png`, `icon-512.png`), `favicon.ico` (16×16 + 32×32 PNG-in-ICO),
  * `favicon.svg` (if SVG source), and `og-default.png` cleanly from that logo.
  */
@@ -452,13 +452,26 @@ function resolveLogoSourcePath() {
 
   const configuredLight = appConfig.brand?.logo?.light?.trim();
   if (configuredLight) {
-    const candidate = path.resolve(publicDir, configuredLight.replace(/^\/+/, ''));
-    if (
-      candidate.startsWith(publicDir + path.sep) &&
-      fs.existsSync(candidate) &&
-      fs.statSync(candidate).isFile()
-    ) {
-      return candidate;
+    if (/^\/?src\/assets\//i.test(configuredLight)) {
+      const assetsRoot = path.resolve(rootDir, 'src', 'assets');
+      const rel = configuredLight.replace(/^\/?src\/assets\/+/i, '');
+      const candidate = path.resolve(assetsRoot, rel);
+      if (
+        candidate.startsWith(assetsRoot + path.sep) &&
+        fs.existsSync(candidate) &&
+        fs.statSync(candidate).isFile()
+      ) {
+        return candidate;
+      }
+    } else {
+      const candidate = path.resolve(publicDir, configuredLight.replace(/^\/+/, ''));
+      if (
+        candidate.startsWith(publicDir + path.sep) &&
+        fs.existsSync(candidate) &&
+        fs.statSync(candidate).isFile()
+      ) {
+        return candidate;
+      }
     }
   }
 
@@ -613,15 +626,22 @@ if (logoSourcePath) {
     socialImage.width,
     socialImage.height
   );
-  writeBufferIfAllowed(socialImage.path.replace(/^\/+/, ''), defaultOgBuffer);
+  const ogIsInAssets = /^\/?src\/assets\//i.test(String(socialImage.path || ''));
+  writeBufferIfAllowed(ogIsInAssets ? 'og-default.png' : socialImage.path.replace(/^\/+/, ''), defaultOgBuffer);
 } else {
   writeAsset(appleTouchIcon.file, appleTouchIcon.size, appleTouchIcon.size, { icon: true });
   for (const icon of icons) {
     writeAsset(icon.file, icon.size, icon.size, { icon: true });
   }
-  writeAsset(socialImage.path.replace(/^\/+/, ''), socialImage.width, socialImage.height, {
-    icon: false,
-  });
+  const ogIsInAssets = /^\/?src\/assets\//i.test(String(socialImage.path || ''));
+  writeAsset(
+    ogIsInAssets ? 'og-default.png' : socialImage.path.replace(/^\/+/, ''),
+    socialImage.width,
+    socialImage.height,
+    {
+      icon: false,
+    }
+  );
 }
 
 // The shared hero background is a photograph (`src/assets/hero/hero-0.jpg`),

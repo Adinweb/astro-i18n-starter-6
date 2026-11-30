@@ -167,7 +167,7 @@ npx astro dev stop           # توقف سرور
 | `npm run smoke` | تست دود روی `dist/` |
 | `npm run knip` | فایل/اکسپورت/وابستگی مرده |
 | `npm run assets:generate` | تولید پکیج آیکون‌ها/PWA/فاوآیکون (`--from-logo` / `brand.logo`)، کارت OG و artwork هیرو/کاور |
-| `npm run media:optimize` | تبدیل تصاویر رستر `public/uploads/` به WebP و به‌روزرسانی ارجاعات در محتوا و تنظیمات (`--dry-run`) |
+| `npm run media:optimize` | مهاجرت تصاویر `public/uploads/` به `src/assets/uploads/` (تبدیل PNG/JPG به WebP) و به‌روزرسانی ارجاعات (`--dry-run`) |
 | `npm run blocks:catalog` | بازتولید کاتالوگ بلوک‌ها در `docs/BLOCKS-API.md` و `docs-client/BLOCKS-REFERENCE.md` (`--check` برای اعتبارسنجی) |
 | `npm run clean` | حذف `dist/`، `.astro/`، `.paraglide-work/` و `src/paraglide/` |
 | `npm run new:page` | ساخت/ویرایش صفحهٔ ایستا |
@@ -1069,7 +1069,7 @@ npm run assets:generate
 npm run assets:generate -- --from-logo=./logo.svg --brand-only --force
 ```
 
-وقتی `--from-logo` داده شود یا `brand.logo.light` به فایلی داخل `public/` اشاره کند، اسکریپت با `sharp` کل پکیج فاوآیکون و آیکون‌های PWA را مستقیم از لوگوی مشتری می‌سازد (`favicon.ico` چندسایزهٔ ۱۶+۳۲، `favicon.svg` در صورت SVG بدون اسکریپت، `apple-touch-icon.png`، `icon-192.png`، `icon-512.png` و `og-default.png` با نشان لوگو)؛ در غیر این صورت بدون وابستگی گرافیکی خروجی پیش‌فرض تولید می‌شود:
+وقتی `--from-logo` داده شود یا `brand.logo.light` به فایلی داخل `src/assets/` یا `public/` اشاره کند، اسکریپت با `sharp` کل پکیج فاوآیکون و آیکون‌های PWA را مستقیم از لوگوی مشتری می‌سازد (`favicon.ico` چندسایزهٔ ۱۶+۳۲، `favicon.svg` در صورت SVG بدون اسکریپت، `apple-touch-icon.png`، `icon-192.png`، `icon-512.png` و `og-default.png` با نشان لوگو)؛ در غیر این صورت بدون وابستگی گرافیکی خروجی پیش‌فرض تولید می‌شود:
 
 | مسیر | اندازه | توضیح |
 | --- | --- | --- |
@@ -2283,7 +2283,7 @@ dist/
 | `npm run smoke` | تست دود روی `dist/` |
 | `npm run knip` | کد مرده |
 | `npm run assets:generate` | بازتولید آیکون‌ها، OG و artworkها (با `--from-logo` از روی لوگوی مشتری) |
-| `npm run media:optimize` | بهینه‌سازی تصاویر رستر `public/uploads/` به WebP و به‌روزرسانی ارجاعات (`--dry-run`) |
+| `npm run media:optimize` | مهاجرت تصاویر `public/uploads/` به `src/assets/uploads/` (تبدیل به WebP) و به‌روزرسانی ارجاعات (`--dry-run`) |
 | `npm run blocks:catalog` | تولید و بررسی کاتالوگ بلوک‌ها (`docs/BLOCKS-API.md` و `docs-client/BLOCKS-REFERENCE.md`) |
 | `npm run clean` | حذف `dist/`، `.astro/`، `.paraglide-work/`، `src/paraglide/` |
 | `npm run new:page` | ساخت/ویرایش صفحه |

@@ -822,7 +822,8 @@ function buildConfigFromSpec(spec, rootDir, { dryRun = false } = {}) {
     }
 
     if (logo) {
-      const brandDir = path.join(rootDir, 'public', 'brand');
+      const brandDir = path.join(rootDir, 'src', 'assets', 'brand');
+      const legacyBrandDir = path.join(rootDir, 'public', 'brand');
       const nextLogo = {
         ...(config.brand.logo ?? {}),
         ...logo,
@@ -830,23 +831,32 @@ function buildConfigFromSpec(spec, rootDir, { dryRun = false } = {}) {
         showText: logo.showText ?? config.brand.logo?.showText ?? true,
       };
       for (const variant of ['light', 'dark']) {
+        const prefix = variant === 'light' ? 'logo' : 'logo-dark';
         if (logo[variant] === '') {
           delete nextLogo[variant];
-          if (!dryRun) removeBrandPrefix(brandDir, variant === 'light' ? 'logo' : 'logo-dark');
+          if (!dryRun) {
+            removeBrandPrefix(brandDir, prefix);
+            removeBrandPrefix(legacyBrandDir, prefix);
+          }
           continue;
         }
         const local = resolveLocalLogoSource(logo[variant], rootDir);
         if (local) {
-          const prefix = variant === 'light' ? 'logo' : 'logo-dark';
           const destName = `${prefix}${local.ext}`;
           const destPath = path.join(brandDir, destName);
           if (!dryRun) {
             fs.mkdirSync(brandDir, { recursive: true });
-            removeBrandPrefix(brandDir, prefix);
-            fs.copyFileSync(local.resolved, destPath);
+            if (path.resolve(local.resolved) !== path.resolve(destPath)) {
+              removeBrandPrefix(brandDir, prefix);
+              fs.copyFileSync(local.resolved, destPath);
+            }
+            removeBrandPrefix(legacyBrandDir, prefix);
+            if (fs.existsSync(legacyBrandDir) && fs.readdirSync(legacyBrandDir).length === 0) {
+              fs.rmSync(legacyBrandDir, { recursive: true, force: true });
+            }
           }
-          copiedBrandFiles.push(path.relative(rootDir, destPath));
-          nextLogo[variant] = `/brand/${destName}`;
+          copiedBrandFiles.push(path.relative(rootDir, destPath).replace(/\\/g, '/'));
+          nextLogo[variant] = `src/assets/brand/${destName}`;
         }
       }
       config.brand.logo = nextLogo;

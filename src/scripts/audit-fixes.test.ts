@@ -131,6 +131,10 @@ describe('Template Audit Fixes & Agency CLI Guards', () => {
     expect(() =>
       buildAllowListedCommand('media:optimize', { quality: 999 }, rootDir)
     ).toThrow();
+
+    const mediaSrc = fs.readFileSync(path.join(rootDir, 'scripts/media-optimize.mjs'), 'utf-8');
+    expect(mediaSrc).toContain("path.join(rootDir, 'src', 'assets', 'uploads')");
+    expect(mediaSrc).toContain('`src/assets/uploads/${nextRel}`');
   });
 
   it('ContactSplitSection avoids empty-string shadowing of business.geo embed URL, isolates LTR phone/email values, and guards map iframe URLs', () => {

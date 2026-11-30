@@ -892,8 +892,8 @@ try {
       initedMerged.brand.fontPreset === 'jakarta' &&
       initedMerged.brand.rtlFontPreset === 'noto-arabic' &&
       initedMerged.brand.socialCardMode === 'branded' &&
-      initedMerged.brand.logo?.light === '/brand/logo.svg' &&
-      exists('public/brand/logo.svg') &&
+      initedMerged.brand.logo?.light === 'src/assets/brand/logo.svg' &&
+      exists('src/assets/brand/logo.svg') &&
       initedMerged.ui?.topBanner?.enabled === false &&
       initedMerged.content.types.blog.enabled === false &&
       initedClient.site?.name === 'Acme Digital' &&
@@ -920,8 +920,8 @@ try {
     result.code === 0 &&
       JSON.stringify(JSON.parse(read('client/config.json'))) === '{}' &&
       JSON.stringify(JSON.parse(read('client/cms.json'))) === '{}' &&
-      !exists('public/brand/logo.svg'),
-    'site:reset --yes resets client/config.json, client/cms.json, and public/brand/'
+      !exists('src/assets/brand/logo.svg'),
+    'site:reset --yes resets client/config.json, client/cms.json, and src/assets/brand/'
   );
 
   result = run(sandbox, 'node', [

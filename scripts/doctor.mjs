@@ -251,17 +251,34 @@ if (appConfig) {
 
   const logoObj = appConfig.brand?.logo;
   const publicRoot = path.resolve(rootDir, 'public');
+  const assetsRoot = path.resolve(rootDir, 'src', 'assets');
+  const assetExists = (rawRef) => {
+    if (/^\/?src\/assets\//i.test(rawRef)) {
+      const rel = rawRef.replace(/^\/?src\/assets\/+/i, '');
+      const candidate = path.resolve(assetsRoot, rel);
+      return candidate.startsWith(assetsRoot + path.sep) && fs.existsSync(candidate) && fs.statSync(candidate).isFile();
+    }
+    const candidate = path.resolve(publicRoot, rawRef.replace(/^\/+/, ''));
+    return candidate.startsWith(publicRoot + path.sep) && fs.existsSync(candidate) && fs.statSync(candidate).isFile();
+  };
   for (const variant of ['light', 'dark']) {
     const rawLogo = typeof logoObj?.[variant] === 'string' ? logoObj[variant].trim() : '';
     if (!rawLogo || /^https?:\/\//i.test(rawLogo)) continue;
-    const logoFile = path.resolve(publicRoot, rawLogo.replace(/^\/+/, ''));
-    if (!logoFile.startsWith(publicRoot + path.sep) || !fs.existsSync(logoFile)) {
+    if (!assetExists(rawLogo)) {
       add(
         strictLevel,
-        `brand.logo.${variant} ("${rawLogo}") does not exist in public/.`,
+        `brand.logo.${variant} ("${rawLogo}") does not exist in src/assets/ or public/.`,
         'Pass a valid asset path via `npm run site:init -- --logo=<path>` or remove the broken path.'
       );
     }
+  }
+  const rawOgPath = typeof appConfig.site?.socialImage?.path === 'string' ? appConfig.site.socialImage.path.trim() : '';
+  if (rawOgPath && /^\/?src\/assets\//i.test(rawOgPath) && !assetExists(rawOgPath)) {
+    add(
+      'error',
+      `site.socialImage.path ("${rawOgPath}") does not exist in src/assets/.`,
+      'Choose an existing image from Media Manager or reset site.socialImage.path to /og-default.png.'
+    );
   }
 
   for (const fontField of ['ogFontPath', 'ogRtlFontPath']) {
@@ -767,7 +784,7 @@ if (unoptimizedRasters.length > 0) {
   add(
     'warn',
     `${unoptimizedRasters.length} raster image(s) in public/uploads/ bypass build-time WebP optimization (${unoptimizedRasters.slice(0, 3).join(', ')}${unoptimizedRasters.length > 3 ? ', …' : ''}).`,
-    'Run `npm run media:optimize` to convert them to .webp in place, or move them to src/assets/uploads/.'
+    'Run `npm run media:optimize` to migrate them into src/assets/uploads/ (.webp) and update references.'
   );
 }
 

@@ -3,9 +3,11 @@ import { describe, it, expect, vi } from 'vitest';
 import {
   computeWidths,
   isImageMetadata,
+  isSvgMetadata,
   resolveCatalogCover,
   resolveContentImageUrl,
 } from './media';
+import { isValidSocialImagePath } from '../../../scripts/lib/schema-rules.mjs';
 import { externalOrPublicImageSchema } from './zod-schema';
 
 const sampleMeta: ImageMetadata = {
@@ -23,8 +25,10 @@ const sampleSvgMeta: ImageMetadata = {
 };
 
 describe('src/libs/content/media.ts & externalOrPublicImageSchema', () => {
-  it('distinguishes Astro ImageMetadata from string paths cleanly', () => {
+  it('distinguishes Astro ImageMetadata and SVGs from string paths cleanly', () => {
     expect(isImageMetadata(sampleMeta)).toBe(true);
+    expect(isSvgMetadata(sampleMeta)).toBe(false);
+    expect(isSvgMetadata(sampleSvgMeta)).toBe(true);
     expect(isImageMetadata('/uploads/hero.png')).toBe(false);
     expect(isImageMetadata(null)).toBe(false);
     expect(isImageMetadata({ src: '/x.png' })).toBe(false);
@@ -95,6 +99,12 @@ describe('src/libs/content/media.ts & externalOrPublicImageSchema', () => {
     expect(externalOrPublicImageSchema.safeParse('//evil.example/a.png').success).toBe(false);
     expect(externalOrPublicImageSchema.safeParse('./missing.png').success).toBe(false);
     expect(externalOrPublicImageSchema.safeParse('javascript:alert(1)').success).toBe(false);
+
+    expect(isValidSocialImagePath('/og-default.png')).toBe(true);
+    expect(isValidSocialImagePath('src/assets/uploads/og-cover.jpg')).toBe(true);
+    expect(isValidSocialImagePath('/src/assets/brand/logo.png')).toBe(true);
+    expect(isValidSocialImagePath('//evil.example/og.png')).toBe(false);
+    expect(isValidSocialImagePath('src/assets/../secret.png')).toBe(false);
   });
 
   it('resolves existing src/assets images and returns undefined for missing src/assets paths', async () => {

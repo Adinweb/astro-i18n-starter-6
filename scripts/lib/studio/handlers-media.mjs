@@ -33,18 +33,26 @@ export function saveUploadedLogo(rootDir, payload) {
     assertSafeSvg(bytes);
   }
 
-  const brandDir = path.join(rootDir, 'public', 'brand');
+  const brandDir = path.join(rootDir, 'src', 'assets', 'brand');
+  const legacyBrandDir = path.join(rootDir, 'public', 'brand');
   fs.mkdirSync(brandDir, { recursive: true });
   const prefix = variant === 'dark' ? 'logo-dark' : 'logo';
-  for (const existing of fs.readdirSync(brandDir)) {
-    if (existing.startsWith(`${prefix}.`)) {
-      fs.rmSync(assertConfinedPath(brandDir, path.join(brandDir, existing)), { force: true });
+  for (const dir of [brandDir, legacyBrandDir]) {
+    if (!fs.existsSync(dir)) continue;
+    for (const existing of fs.readdirSync(dir)) {
+      if (existing.startsWith(`${prefix}.`)) {
+        fs.rmSync(assertConfinedPath(dir, path.join(dir, existing)), { force: true });
+      }
     }
+  }
+  if (fs.existsSync(legacyBrandDir) && fs.readdirSync(legacyBrandDir).length === 0) {
+    fs.rmSync(legacyBrandDir, { recursive: true, force: true });
   }
   const destFile = `${prefix}${ext}`;
   const destPath = assertConfinedPath(brandDir, path.join(brandDir, destFile));
   fs.writeFileSync(destPath, bytes);
-  return { publicPath: `/brand/${destFile}`, file: path.relative(rootDir, destPath) };
+  const assetPath = `src/assets/brand/${destFile}`;
+  return { assetPath, publicPath: assetPath, file: path.relative(rootDir, destPath) };
 }
 
 export function listStudioAssets(rootDir) {

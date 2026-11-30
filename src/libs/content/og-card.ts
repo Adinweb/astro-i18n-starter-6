@@ -511,9 +511,23 @@ async function resolveBrandLogoDataUri(logoPath?: string): Promise<string | null
     return cachedLogoDataUriMap.get(clean) ?? null;
   }
 
-  const publicRoot = path.resolve(process.cwd(), 'public');
-  const candidate = path.resolve(publicRoot, clean.replace(/^\/+/, ''));
-  if (!candidate.startsWith(publicRoot + path.sep) || !fs.existsSync(candidate)) {
+  let candidate: string | null = null;
+  if (/^\/?src\/assets\//i.test(clean)) {
+    const assetsRoot = path.resolve(process.cwd(), 'src', 'assets');
+    const relAssets = clean.replace(/^\/?src\/assets\/+/i, '');
+    const resolvedAssets = path.resolve(assetsRoot, relAssets);
+    if (resolvedAssets.startsWith(assetsRoot + path.sep) && fs.existsSync(resolvedAssets)) {
+      candidate = resolvedAssets;
+    }
+  } else {
+    const publicRoot = path.resolve(process.cwd(), 'public');
+    const resolvedPublic = path.resolve(publicRoot, clean.replace(/^\/+/, ''));
+    if (resolvedPublic.startsWith(publicRoot + path.sep) && fs.existsSync(resolvedPublic)) {
+      candidate = resolvedPublic;
+    }
+  }
+
+  if (!candidate) {
     cachedLogoDataUriMap.set(clean, null);
     return null;
   }

@@ -31,6 +31,10 @@ export function isImageMetadata(value: unknown): value is ImageMetadata {
   );
 }
 
+export function isSvgMetadata(value: unknown): value is ImageMetadata {
+  return isImageMetadata(value) && value.format === 'svg';
+}
+
 /**
  * Computes strictly ascending responsive `widths` capped at the source asset's
  * intrinsic width so Astro never upscales raster images.

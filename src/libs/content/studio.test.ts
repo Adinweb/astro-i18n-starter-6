@@ -413,8 +413,15 @@ describe('Dev Studio API & UI (studio-api.mjs / studio-ui.mjs)', () => {
       body: { variant: 'light', dataUrl: `data:image/svg+xml;base64,${svgB64}` },
     });
     expect(logoRes.status).toBe(200);
-    expect(logoRes.json.publicPath).toBe('/brand/logo.svg');
-    expect(fs.existsSync(path.join(tmpRoot, 'public/brand/logo.svg'))).toBe(true);
+    expect(logoRes.json.assetPath).toBe('src/assets/brand/logo.svg');
+    expect(logoRes.json.publicPath).toBe('src/assets/brand/logo.svg');
+    expect(fs.existsSync(path.join(tmpRoot, 'src/assets/brand/logo.svg'))).toBe(true);
+
+    const previewRes = await invokeStudio(handler, {
+      method: 'GET',
+      url: '/api/asset-preview?path=' + encodeURIComponent('src/assets/brand/logo.svg'),
+    });
+    expect(previewRes.status).toBe(200);
 
     const xssSvgB64 = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>').toString('base64');
     const badSvgRes = await invokeStudio(handler, {
@@ -2222,6 +2229,9 @@ Hello
     expect(script).toContain('cms-qc-ch-inherit');
     expect(script).toContain('new-entry-addnav');
     expect(script).toContain('data-asset-assign');
+    expect(script).toContain('studioImgPreviewUrl');
+    expect(script).toContain('cfg:site.socialImage.path');
+    expect(script).toContain('cfg:brand.logo.light');
 
     // 2. buildAllowListedCommand forwards --add-to-nav and --nav-icon for new:page
     const cmdWithNav = buildAllowListedCommand(
@@ -2260,6 +2270,25 @@ Hello
       mobileOnly: false,
       channels: ['whatsapp', 'telegram'],
     });
+
+    // 4. POST /api/config-save accepts src/assets/ paths for site.socialImage.path and brand.logo.*
+    const saveAssetsCfg = await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/config-save',
+      body: {
+        patch: {
+          site: {
+            socialImage: { path: 'src/assets/hero/hero-0.jpg', width: 1200, height: 630 },
+          },
+          brand: {
+            logo: { light: 'src/assets/brand/logo.svg', showText: true },
+          },
+        },
+      },
+    });
+    expect(saveAssetsCfg.status).toBe(200);
+    expect(saveAssetsCfg.json.clientOverrides.site.socialImage.path).toBe('src/assets/hero/hero-0.jpg');
+    expect(saveAssetsCfg.json.clientOverrides.brand.logo.light).toBe('src/assets/brand/logo.svg');
   });
 });
 

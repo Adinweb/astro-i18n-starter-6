@@ -260,20 +260,39 @@ export function getStudioHealth(rootDir = defaultRootDir) {
   }
 
   const publicRoot = path.resolve(rootDir, 'public');
+  const assetsRoot = path.resolve(rootDir, 'src', 'assets');
+  const assetExists = (rawRef) => {
+    if (/^\/?src\/assets\//i.test(rawRef)) {
+      const rel = rawRef.replace(/^\/?src\/assets\/+/i, '');
+      const candidate = path.resolve(assetsRoot, rel);
+      return candidate.startsWith(assetsRoot + path.sep) && fs.existsSync(candidate) && fs.statSync(candidate).isFile();
+    }
+    const candidate = path.resolve(publicRoot, rawRef.replace(/^\/+/, ''));
+    return candidate.startsWith(publicRoot + path.sep) && fs.existsSync(candidate) && fs.statSync(candidate).isFile();
+  };
   const logoObj = mergedConfig.brand?.logo;
   for (const variant of ['light', 'dark']) {
     const rawLogo = typeof logoObj?.[variant] === 'string' ? logoObj[variant].trim() : '';
     if (!rawLogo || /^https?:\/\//i.test(rawLogo)) continue;
-    const logoFile = path.resolve(publicRoot, rawLogo.replace(/^\/+/, ''));
-    if (!logoFile.startsWith(publicRoot + path.sep) || !fs.existsSync(logoFile)) {
+    if (!assetExists(rawLogo)) {
       pushCheck(
         'warn',
-        `brand.logo.${variant} ("${rawLogo}") does not exist in public/.`,
+        `brand.logo.${variant} ("${rawLogo}") does not exist in src/assets/ or public/.`,
         'Upload a brand logo or update Brand Logos in Config & Branding.',
         'config',
         'brand'
       );
     }
+  }
+  const rawOgPath = typeof mergedConfig.site?.socialImage?.path === 'string' ? mergedConfig.site.socialImage.path.trim() : '';
+  if (rawOgPath && /^\/?src\/assets\//i.test(rawOgPath) && !assetExists(rawOgPath)) {
+    pushCheck(
+      'error',
+      `site.socialImage.path ("${rawOgPath}") does not exist in src/assets/.`,
+      'Pick a valid image in Media Manager or reset site.socialImage.path to /og-default.png.',
+      'config',
+      'site'
+    );
   }
 
   const commercialRtlCheck = inspectCommercialRtlFontSetup(rootDir, mergedConfig.brand?.rtlFontPreset);
@@ -479,7 +498,7 @@ export function getStudioHealth(rootDir = defaultRootDir) {
     pushCheck(
       'warn',
       `${unoptimizedRasters.length} raster image(s) in public/uploads/ bypass build-time WebP optimization (${unoptimizedRasters.slice(0, 3).join(', ')}${unoptimizedRasters.length > 3 ? ', …' : ''}).`,
-      'Run "npm run media:optimize" (or use Studio Tools -> media:optimize) to convert them to .webp and update references.',
+      'Run "npm run media:optimize" (or use Studio Tools -> media:optimize) to migrate them to src/assets/uploads/ (.webp) and update references.',
       'tools',
       'assets'
     );

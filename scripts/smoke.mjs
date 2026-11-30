@@ -522,7 +522,9 @@ if (manifest) {
 const brandAssets = [
   appConfig.brand.appleTouchIcon.file,
   ...appConfig.brand.icons.map((icon) => icon.file),
-  appConfig.site.socialImage.path.replace(/^\/+/, ''),
+  ...(/^\/?src\/assets\//i.test(appConfig.site.socialImage.path)
+    ? []
+    : [appConfig.site.socialImage.path.replace(/^\/+/, '')]),
 ];
 for (const asset of brandAssets) {
   assert(fs.existsSync(path.join(distDir, asset)), `dist/${asset} exists`);

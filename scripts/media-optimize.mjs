@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- * Converts unoptimized PNG/JPEG raster images in `public/uploads/` into `.webp`
- * using `sharp` and updates matching `/uploads/...` references in `client/` JSON
- * files and `src/content/` Markdown/MDX files.
+ * Migrates images in `public/uploads/` into `src/assets/uploads/` (converting
+ * PNG/JPEG raster images into `.webp` via `sharp`) so Astro optimizes all
+ * uploaded media at build time, and updates matching `/uploads/...` references
+ * in `client/` JSON files and `src/content/` Markdown/MDX files.
  *
  * Usage:
  *   npm run media:optimize -- [--dry-run] [--quality=82] [--keep]
@@ -22,7 +23,7 @@ if (args.includes('--help') || args.includes('-h')) {
 Options:
   --dry-run        Report candidate images and references without writing files
   --quality=<n>    WebP quality 1..100 (default: 82)
-  --keep           Keep original PNG/JPEG files instead of removing them
+  --keep           Keep original files in public/uploads/ instead of removing them
 `);
   process.exit(0);
 }
@@ -32,40 +33,74 @@ const keepOriginals = args.includes('--keep');
 const qualityArg = args.find((a) => a.startsWith('--quality='))?.slice('--quality='.length);
 const quality = qualityArg ? Math.max(1, Math.min(100, Number.parseInt(qualityArg, 10) || 82)) : 82;
 
-const candidates = findUnoptimizedPublicUploads(rootDir);
+const uploadsDir = path.join(rootDir, 'public', 'uploads');
+const targetAssetsUploadsDir = path.join(rootDir, 'src', 'assets', 'uploads');
+
+function listAllPublicUploadFiles() {
+  if (!fs.existsSync(uploadsDir)) return [];
+  const rasterSet = new Set(findUnoptimizedPublicUploads(rootDir));
+  const files = [];
+  for (const relRaw of fs.readdirSync(uploadsDir, { recursive: true })) {
+    const rel = String(relRaw).replace(/\\/g, '/');
+    const abs = path.join(uploadsDir, rel);
+    if (!fs.existsSync(abs) || !fs.statSync(abs).isFile()) continue;
+    if (rasterSet.has(rel) || /\.(?:webp|avif|svg)$/i.test(rel)) {
+      files.push({ rel, convertToWebp: /\.(?:png|jpe?g)$/i.test(rel) });
+    }
+  }
+  return files.sort((a, b) => a.rel.localeCompare(b.rel));
+}
+
+const candidates = listAllPublicUploadFiles();
 if (candidates.length === 0) {
   console.log('✅ No unoptimized PNG/JPEG files found in public/uploads/.');
   process.exit(0);
 }
 
-const uploadsDir = path.join(rootDir, 'public', 'uploads');
 const replacements = [];
 let savedBytes = 0;
 
-for (const rel of candidates) {
+for (const { rel, convertToWebp } of candidates) {
   const srcFile = path.join(uploadsDir, rel);
-  const nextRel = rel.replace(/\.(?:png|jpe?g)$/i, '.webp');
-  const destFile = path.join(uploadsDir, nextRel);
+  const nextRel = convertToWebp ? rel.replace(/\.(?:png|jpe?g)$/i, '.webp') : rel;
+  const destFile = path.join(targetAssetsUploadsDir, nextRel);
   const oldPublicUrl = `/uploads/${rel}`;
-  const newPublicUrl = `/uploads/${nextRel}`;
+  const newAssetPath = `src/assets/uploads/${nextRel}`;
 
   if (dryRun) {
-    console.log(`  • Would convert ${oldPublicUrl} → ${newPublicUrl}`);
-    replacements.push([oldPublicUrl, newPublicUrl]);
+    console.log(`  • Would convert ${oldPublicUrl} → ${newAssetPath}`);
+    replacements.push([oldPublicUrl, newAssetPath]);
     continue;
   }
 
+  fs.mkdirSync(path.dirname(destFile), { recursive: true });
   const origSize = fs.statSync(srcFile).size;
-  await sharp(srcFile).webp({ quality }).toFile(destFile);
+  if (convertToWebp) {
+    await sharp(srcFile).webp({ quality }).toFile(destFile);
+  } else {
+    fs.copyFileSync(srcFile, destFile);
+  }
   const nextSize = fs.statSync(destFile).size;
   savedBytes += Math.max(0, origSize - nextSize);
   if (!keepOriginals && path.resolve(srcFile) !== path.resolve(destFile)) {
     fs.rmSync(srcFile, { force: true });
   }
-  replacements.push([oldPublicUrl, newPublicUrl]);
+  replacements.push([oldPublicUrl, newAssetPath]);
   console.log(
-    `✅ ${oldPublicUrl} → ${newPublicUrl} (${(origSize / 1024).toFixed(1)} KB → ${(nextSize / 1024).toFixed(1)} KB)`
+    `✅ ${oldPublicUrl} → ${newAssetPath} (${(origSize / 1024).toFixed(1)} KB → ${(nextSize / 1024).toFixed(1)} KB)`
   );
+}
+
+if (!dryRun && !keepOriginals && fs.existsSync(uploadsDir)) {
+  const pruneEmptyDirs = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (entry.isDirectory()) pruneEmptyDirs(path.join(dir, entry.name));
+    }
+    if (fs.readdirSync(dir).length === 0) {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  };
+  pruneEmptyDirs(uploadsDir);
 }
 
 function collectTextTargets() {
@@ -89,9 +124,9 @@ if (replacements.length > 0) {
   for (const targetFile of collectTextTargets()) {
     const raw = fs.readFileSync(targetFile, 'utf-8');
     let next = raw;
-    for (const [oldUrl, newUrl] of replacements) {
+    for (const [oldUrl, newAssetPath] of replacements) {
       if (next.includes(oldUrl)) {
-        next = next.split(oldUrl).join(newUrl);
+        next = next.split(oldUrl).join(newAssetPath);
       }
     }
     if (next !== raw) {
@@ -109,6 +144,6 @@ if (replacements.length > 0) {
 
 if (!dryRun) {
   console.log(
-    `\n🎉 Optimized ${replacements.length} image(s) (saved ${(savedBytes / 1024).toFixed(1)} KB), updated ${updatedFiles} file(s).`
+    `\n🎉 Migrated/optimized ${replacements.length} image(s) to src/assets/uploads/ (saved ${(savedBytes / 1024).toFixed(1)} KB), updated ${updatedFiles} file(s).`
   );
 }

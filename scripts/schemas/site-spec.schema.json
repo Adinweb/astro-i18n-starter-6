@@ -55,7 +55,10 @@
               "type": "object",
               "additionalProperties": false,
               "properties": {
-                "path": { "type": "string", "pattern": "^/" },
+                "path": {
+                  "type": "string",
+                  "pattern": "^(?:/(?!/)[^\\s]*|/?src/assets/(?!.*\\.\\.)[^\\s]+)$"
+                },
                 "width": { "type": "integer", "minimum": 1 },
                 "height": { "type": "integer", "minimum": 1 }
               }

@@ -811,6 +811,13 @@
         .replace(/'/g, '&#39;');
     }
 
+    function studioImgPreviewUrl(p) {
+      const clean = String(p || '').trim();
+      if (!clean) return '';
+      if (/^(?:https?:)?\/\//i.test(clean) || /^data:image\//i.test(clean)) return clean;
+      return 'api/asset-preview?path=' + encodeURIComponent(clean);
+    }
+
     function normalizeDateDigits(raw) {
       return String(raw ?? '')
         .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
@@ -2522,14 +2529,14 @@
                   <label>Logo Light <span class="mono muted">${esc(wizardDraft.brand.logoLight || '')}</span></label>
                   <div class="row">
                     <input type="file" accept="image/svg+xml,image/png,image/webp,image/jpeg" data-upload-logo="light:wizard" />
-                    ${wizardDraft.brand.logoLight ? `<img class="logo-preview" src="${esc(wizardDraft.brand.logoLight)}" alt="light logo" /><button type="button" class="btn btn-sm" data-wiz-clear="brand.logoLight">✕</button>` : ''}
+                    ${wizardDraft.brand.logoLight ? `<img class="logo-preview" src="${esc(studioImgPreviewUrl(wizardDraft.brand.logoLight))}" alt="light logo" /><button type="button" class="btn btn-sm" data-wiz-clear="brand.logoLight">✕</button>` : ''}
                   </div>
                 </div>
                 <div class="field">
                   <label>Logo Dark <span class="mono muted">${esc(wizardDraft.brand.logoDark || '')}</span></label>
                   <div class="row">
                     <input type="file" accept="image/svg+xml,image/png,image/webp,image/jpeg" data-upload-logo="dark:wizard" />
-                    ${wizardDraft.brand.logoDark ? `<img class="logo-preview" src="${esc(wizardDraft.brand.logoDark)}" alt="dark logo" /><button type="button" class="btn btn-sm" data-wiz-clear="brand.logoDark">✕</button>` : ''}
+                    ${wizardDraft.brand.logoDark ? `<img class="logo-preview" src="${esc(studioImgPreviewUrl(wizardDraft.brand.logoDark))}" alt="dark logo" /><button type="button" class="btn btn-sm" data-wiz-clear="brand.logoDark">✕</button>` : ''}
                   </div>
                 </div>
               </div>
@@ -2870,7 +2877,13 @@
             <div class="divider"></div>
             <h4 style="margin:0 0 8px; font-size:13.5px;">site.socialImage</h4>
             <div class="grid grid-3">
-              <div class="field"><label>path (/...)</label><input type="text" class="mono" data-cfg="site.socialImage.path" value="${esc(cfg.site.socialImage?.path || '/og-default.png')}" /></div>
+              <div class="field"><label>path (/... or src/assets/...)</label>
+                <div class="row" style="flex-wrap:nowrap;">
+                  <input type="text" class="mono" data-cfg="site.socialImage.path" value="${esc(cfg.site.socialImage?.path || '/og-default.png')}" />
+                  ${cfg.site.socialImage?.path ? `<img class="logo-preview" src="${esc(studioImgPreviewUrl(cfg.site.socialImage.path))}" alt="og preview" />` : ''}
+                  <button type="button" class="btn btn-sm" title="${L('انتخاب از مدیر رسانه', 'Pick from Media Manager')}" data-pick-asset="cfg:site.socialImage.path">🖼</button>
+                </div>
+              </div>
               <div class="field"><label>width</label><input type="number" class="mono" data-cfg-num="site.socialImage.width" value="${esc(cfg.site.socialImage?.width ?? 1200)}" /></div>
               <div class="field"><label>height</label><input type="number" class="mono" data-cfg-num="site.socialImage.height" value="${esc(cfg.site.socialImage?.height ?? 630)}" /></div>
             </div>
@@ -2966,11 +2979,11 @@
             <h4 style="margin:0 0 8px; font-size:13.5px;">brand.logo</h4>
             <div class="grid grid-2">
               <div class="field"><label>logo.light</label>
-                <div class="row"><input type="text" class="mono" data-cfg="brand.logo.light" value="${esc(cfg.brand.logo?.light || '')}" />${cfg.brand.logo?.light ? `<img class="logo-preview" src="${esc(cfg.brand.logo.light)}" alt="light logo" /><button type="button" class="btn btn-sm" data-cfg-clear="brand.logo.light">✕</button>` : ''}</div>
+                <div class="row"><input type="text" class="mono" data-cfg="brand.logo.light" value="${esc(cfg.brand.logo?.light || '')}" /><button type="button" class="btn btn-sm" title="${L('انتخاب از مدیر رسانه', 'Pick from Media Manager')}" data-pick-asset="cfg:brand.logo.light">🖼</button>${cfg.brand.logo?.light ? `<img class="logo-preview" src="${esc(studioImgPreviewUrl(cfg.brand.logo.light))}" alt="light logo" /><button type="button" class="btn btn-sm" data-cfg-clear="brand.logo.light">✕</button>` : ''}</div>
                 <input type="file" accept="image/svg+xml,image/png,image/webp,image/jpeg" data-upload-logo="light:config" />
               </div>
               <div class="field"><label>logo.dark</label>
-                <div class="row"><input type="text" class="mono" data-cfg="brand.logo.dark" value="${esc(cfg.brand.logo?.dark || '')}" />${cfg.brand.logo?.dark ? `<img class="logo-preview" src="${esc(cfg.brand.logo.dark)}" alt="dark logo" /><button type="button" class="btn btn-sm" data-cfg-clear="brand.logo.dark">✕</button>` : ''}</div>
+                <div class="row"><input type="text" class="mono" data-cfg="brand.logo.dark" value="${esc(cfg.brand.logo?.dark || '')}" /><button type="button" class="btn btn-sm" title="${L('انتخاب از مدیر رسانه', 'Pick from Media Manager')}" data-pick-asset="cfg:brand.logo.dark">🖼</button>${cfg.brand.logo?.dark ? `<img class="logo-preview" src="${esc(studioImgPreviewUrl(cfg.brand.logo.dark))}" alt="dark logo" /><button type="button" class="btn btn-sm" data-cfg-clear="brand.logo.dark">✕</button>` : ''}</div>
                 <input type="file" accept="image/svg+xml,image/png,image/webp,image/jpeg" data-upload-logo="dark:config" />
               </div>
             </div>
@@ -4962,19 +4975,20 @@
             </div>
           </div>
           ${(() => {
-            const unoptimizedUploads = (d.assets || []).filter((a) => /^\/uploads\/.+\.(?:png|jpe?g)$/i.test(String(a.path || '')));
+            const unoptimizedUploads = (d.assets || []).filter((a) => /^\/uploads\/.+\.(?:png|jpe?g|webp|avif|svg)$/i.test(String(a.path || '')));
             return unoptimizedUploads.length > 0 ? `
               <div class="between" style="margin-bottom:10px; padding:8px 10px; border:1px solid var(--warn, #d97706); border-radius:8px;">
-                <span class="muted">${L(`${unoptimizedUploads.length} تصویر PNG/JPG در public/uploads/ بدون بهینه‌سازی WebP یافت شد.`, `${unoptimizedUploads.length} unoptimized PNG/JPG file(s) found in public/uploads/.`)}</span>
-                <button type="button" class="btn btn-sm btn-warn" data-action="optimize-public-uploads">${L('تبدیل خودکار به WebP', 'Optimize to WebP')}</button>
+                <span class="muted">${L(`${unoptimizedUploads.length} تصویر در public/uploads/ خارج از چرخهٔ بهینه‌سازی بیلد یافت شد.`, `${unoptimizedUploads.length} upload file(s) found in public/uploads/ outside build optimization.`)}</span>
+                <button type="button" class="btn btn-sm btn-warn" data-action="optimize-public-uploads">${L('انتقال به src/assets/uploads و بهینه‌سازی WebP', 'Migrate to src/assets/uploads (WebP)')}</button>
               </div>
             ` : '';
           })()}
           ${d.error ? `<p style="color:var(--danger);">${esc(d.error)}</p>` : ''}
           <div class="asset-grid">
             ${list.map((a) => {
-              const isUpload = String(a.path || '').startsWith('src/assets/uploads/');
-              const isPublicWebPath = String(a.path || '').startsWith('/');
+              const assetPathStr = String(a.path || '');
+              const isUpload = assetPathStr.startsWith('src/assets/uploads/');
+              const isAssignable = !assetPathStr.endsWith('.ico') && (assetPathStr.startsWith('src/assets/') || assetPathStr.startsWith('/'));
               const isDelArmed = isUpload && d.confirmDeletePath === a.path;
               return `
               <div class="asset-card">
@@ -4984,7 +4998,7 @@
                 <div class="row">
                   ${d.target ? `<button type="button" class="btn btn-sm btn-primary" data-asset-choose="${esc(a.path)}">${L('انتخاب', 'Use')}</button>` : ''}
                   <button type="button" class="btn btn-sm" data-asset-copy="${esc(a.path)}">${L('کپی مسیر', 'Copy')}</button>
-                  ${!d.target && isPublicWebPath ? `
+                  ${!d.target && isAssignable ? `
                     <button type="button" class="btn btn-sm" title="${L('تنظیم به‌عنوان لوگوی روشن', 'Set as brand.logo.light')}" data-asset-assign="brand.logo.light|${esc(a.path)}">${L('لوگو روشن', 'Light Logo')}</button>
                     <button type="button" class="btn btn-sm" title="${L('تنظیم به‌عنوان لوگوی تیره', 'Set as brand.logo.dark')}" data-asset-assign="brand.logo.dark|${esc(a.path)}">${L('لوگو تیره', 'Dark Logo')}</button>
                     <button type="button" class="btn btn-sm" title="${L('تنظیم به‌عنوان تصویر اشتراک‌گذاری (OG)', 'Set as site.socialImage.path')}" data-asset-assign="site.socialImage.path|${esc(a.path)}">OG</button>

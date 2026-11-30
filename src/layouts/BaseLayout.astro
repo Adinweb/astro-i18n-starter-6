@@ -1,6 +1,13 @@
 ---
 import { ClientRouter } from 'astro:transitions';
-import type { ContentImage } from '@/libs/content/media';
+import { getImage, Image } from 'astro:assets';
+import { resolveAssetImage } from '@/libs/content/assets';
+import {
+  computeWidths,
+  isImageMetadata,
+  isSvgMetadata,
+  type ContentImage,
+} from '@/libs/content/media';
 import { getLocaleMeta, LOCALES, LOCALE_METADATA, type Locale } from '@/i18n/locales';
 import { formatYear } from '@/i18n/format';
 import { getHomeHref, getPageUrl } from '@/libs/content/service';
@@ -150,15 +157,32 @@ const rootStyle = [
 ].join('; ');
 
 const brandLogo = siteConfig.logo;
-const hasLightLogo = Boolean(brandLogo?.light?.trim());
-const hasDarkLogo = Boolean(brandLogo?.dark?.trim());
+const rawLightLogo = brandLogo?.light?.trim() || '';
+const rawDarkLogo = brandLogo?.dark?.trim() || '';
+const resolvedLightLogo = rawLightLogo
+  ? ((await resolveAssetImage(rawLightLogo)) ?? rawLightLogo)
+  : undefined;
+const resolvedDarkLogo = rawDarkLogo
+  ? ((await resolveAssetImage(rawDarkLogo)) ?? rawDarkLogo)
+  : undefined;
+const hasLightLogo = Boolean(resolvedLightLogo);
+const hasDarkLogo = Boolean(resolvedDarkLogo);
 const hasAnyLogo = hasLightLogo || hasDarkLogo;
 const logoAlt = brandLogo?.alt?.trim() || siteName;
 const showBrandText = !hasAnyLogo || brandLogo?.showText !== false;
 const shouldSyncBrandLogoAlt = !showBrandText && !brandLogo?.alt?.trim();
-const logoAbsoluteUrl = brandLogo?.light?.trim()
-  ? absoluteUrl(brandLogo.light.trim())
-  : absoluteUrl(`/${siteConfig.icons[0]?.file ?? 'icon-512.png'}`);
+
+let logoAbsoluteUrl = absoluteUrl(`/${siteConfig.icons[0]?.file ?? 'icon-512.png'}`);
+if (isImageMetadata(resolvedLightLogo)) {
+  if (isSvgMetadata(resolvedLightLogo)) {
+    logoAbsoluteUrl = absoluteUrl(resolvedLightLogo.src);
+  } else {
+    const schemaLogo = await getImage({ src: resolvedLightLogo, format: 'png' });
+    logoAbsoluteUrl = absoluteUrl(schemaLogo.src);
+  }
+} else if (typeof resolvedLightLogo === 'string' && resolvedLightLogo.trim()) {
+  logoAbsoluteUrl = absoluteUrl(resolvedLightLogo.trim());
+}
 
 const structuredData = schema ?? [
   {
@@ -392,30 +416,63 @@ const structuredData = schema ?? [
             class="flex min-w-0 items-center gap-2 font-bold text-base tracking-tight transition-colors hover:text-primary sm:text-lg"
           >
             {
-              hasLightLogo && brandLogo && (
-                <img
-                  src={brandLogo.light}
-                  alt={showBrandText ? '' : logoAlt}
-                  width={brandLogo.width}
-                  height={brandLogo.height}
-                  class="brand-logo-light h-7 w-auto shrink-0 object-contain sm:h-8"
-                  data-brand-logo={shouldSyncBrandLogoAlt ? 'true' : undefined}
-                  data-has-dark={hasDarkLogo ? 'true' : undefined}
-                  decoding="async"
-                />
+              hasLightLogo && resolvedLightLogo && (
+                isImageMetadata(resolvedLightLogo) && !isSvgMetadata(resolvedLightLogo) ? (
+                  <Image
+                    src={resolvedLightLogo}
+                    alt={showBrandText ? '' : logoAlt}
+                    widths={computeWidths(resolvedLightLogo, [128, 256, 384])}
+                    sizes="160px"
+                    format="webp"
+                    quality={90}
+                    width={brandLogo?.width ?? resolvedLightLogo.width}
+                    height={brandLogo?.height ?? resolvedLightLogo.height}
+                    class="brand-logo-light h-7 w-auto shrink-0 object-contain sm:h-8"
+                    data-brand-logo={shouldSyncBrandLogoAlt ? 'true' : undefined}
+                    data-has-dark={hasDarkLogo ? 'true' : undefined}
+                    decoding="async"
+                  />
+                ) : (
+                  <img
+                    src={isImageMetadata(resolvedLightLogo) ? resolvedLightLogo.src : resolvedLightLogo}
+                    alt={showBrandText ? '' : logoAlt}
+                    width={brandLogo?.width ?? (isImageMetadata(resolvedLightLogo) ? resolvedLightLogo.width : undefined)}
+                    height={brandLogo?.height ?? (isImageMetadata(resolvedLightLogo) ? resolvedLightLogo.height : undefined)}
+                    class="brand-logo-light h-7 w-auto shrink-0 object-contain sm:h-8"
+                    data-brand-logo={shouldSyncBrandLogoAlt ? 'true' : undefined}
+                    data-has-dark={hasDarkLogo ? 'true' : undefined}
+                    decoding="async"
+                  />
+                )
               )
             }
             {
-              hasDarkLogo && brandLogo && (
-                <img
-                  src={brandLogo.dark}
-                  alt={showBrandText ? '' : logoAlt}
-                  width={brandLogo.width}
-                  height={brandLogo.height}
-                  class="brand-logo-dark h-7 w-auto shrink-0 object-contain sm:h-8"
-                  data-brand-logo={shouldSyncBrandLogoAlt ? 'true' : undefined}
-                  decoding="async"
-                />
+              hasDarkLogo && resolvedDarkLogo && (
+                isImageMetadata(resolvedDarkLogo) && !isSvgMetadata(resolvedDarkLogo) ? (
+                  <Image
+                    src={resolvedDarkLogo}
+                    alt={showBrandText ? '' : logoAlt}
+                    widths={computeWidths(resolvedDarkLogo, [128, 256, 384])}
+                    sizes="160px"
+                    format="webp"
+                    quality={90}
+                    width={brandLogo?.width ?? resolvedDarkLogo.width}
+                    height={brandLogo?.height ?? resolvedDarkLogo.height}
+                    class="brand-logo-dark h-7 w-auto shrink-0 object-contain sm:h-8"
+                    data-brand-logo={shouldSyncBrandLogoAlt ? 'true' : undefined}
+                    decoding="async"
+                  />
+                ) : (
+                  <img
+                    src={isImageMetadata(resolvedDarkLogo) ? resolvedDarkLogo.src : resolvedDarkLogo}
+                    alt={showBrandText ? '' : logoAlt}
+                    width={brandLogo?.width ?? (isImageMetadata(resolvedDarkLogo) ? resolvedDarkLogo.width : undefined)}
+                    height={brandLogo?.height ?? (isImageMetadata(resolvedDarkLogo) ? resolvedDarkLogo.height : undefined)}
+                    class="brand-logo-dark h-7 w-auto shrink-0 object-contain sm:h-8"
+                    data-brand-logo={shouldSyncBrandLogoAlt ? 'true' : undefined}
+                    decoding="async"
+                  />
+                )
               )
             }
             {showBrandText && <span data-brand-text class="truncate">{siteName}</span>}
@@ -527,30 +584,63 @@ const structuredData = schema ?? [
             class="flex min-w-0 items-center gap-2 font-bold text-lg tracking-tight hover:text-primary transition-colors"
           >
             {
-              hasLightLogo && brandLogo && (
-                <img
-                  src={brandLogo.light}
-                  alt={showBrandText ? '' : logoAlt}
-                  width={brandLogo.width}
-                  height={brandLogo.height}
-                  class="brand-logo-light h-7 w-auto shrink-0 object-contain"
-                  data-brand-logo={shouldSyncBrandLogoAlt ? 'true' : undefined}
-                  data-has-dark={hasDarkLogo ? 'true' : undefined}
-                  decoding="async"
-                />
+              hasLightLogo && resolvedLightLogo && (
+                isImageMetadata(resolvedLightLogo) && !isSvgMetadata(resolvedLightLogo) ? (
+                  <Image
+                    src={resolvedLightLogo}
+                    alt={showBrandText ? '' : logoAlt}
+                    widths={computeWidths(resolvedLightLogo, [128, 256, 384])}
+                    sizes="160px"
+                    format="webp"
+                    quality={90}
+                    width={brandLogo?.width ?? resolvedLightLogo.width}
+                    height={brandLogo?.height ?? resolvedLightLogo.height}
+                    class="brand-logo-light h-7 w-auto shrink-0 object-contain"
+                    data-brand-logo={shouldSyncBrandLogoAlt ? 'true' : undefined}
+                    data-has-dark={hasDarkLogo ? 'true' : undefined}
+                    decoding="async"
+                  />
+                ) : (
+                  <img
+                    src={isImageMetadata(resolvedLightLogo) ? resolvedLightLogo.src : resolvedLightLogo}
+                    alt={showBrandText ? '' : logoAlt}
+                    width={brandLogo?.width ?? (isImageMetadata(resolvedLightLogo) ? resolvedLightLogo.width : undefined)}
+                    height={brandLogo?.height ?? (isImageMetadata(resolvedLightLogo) ? resolvedLightLogo.height : undefined)}
+                    class="brand-logo-light h-7 w-auto shrink-0 object-contain"
+                    data-brand-logo={shouldSyncBrandLogoAlt ? 'true' : undefined}
+                    data-has-dark={hasDarkLogo ? 'true' : undefined}
+                    decoding="async"
+                  />
+                )
               )
             }
             {
-              hasDarkLogo && brandLogo && (
-                <img
-                  src={brandLogo.dark}
-                  alt={showBrandText ? '' : logoAlt}
-                  width={brandLogo.width}
-                  height={brandLogo.height}
-                  class="brand-logo-dark h-7 w-auto shrink-0 object-contain"
-                  data-brand-logo={shouldSyncBrandLogoAlt ? 'true' : undefined}
-                  decoding="async"
-                />
+              hasDarkLogo && resolvedDarkLogo && (
+                isImageMetadata(resolvedDarkLogo) && !isSvgMetadata(resolvedDarkLogo) ? (
+                  <Image
+                    src={resolvedDarkLogo}
+                    alt={showBrandText ? '' : logoAlt}
+                    widths={computeWidths(resolvedDarkLogo, [128, 256, 384])}
+                    sizes="160px"
+                    format="webp"
+                    quality={90}
+                    width={brandLogo?.width ?? resolvedDarkLogo.width}
+                    height={brandLogo?.height ?? resolvedDarkLogo.height}
+                    class="brand-logo-dark h-7 w-auto shrink-0 object-contain"
+                    data-brand-logo={shouldSyncBrandLogoAlt ? 'true' : undefined}
+                    decoding="async"
+                  />
+                ) : (
+                  <img
+                    src={isImageMetadata(resolvedDarkLogo) ? resolvedDarkLogo.src : resolvedDarkLogo}
+                    alt={showBrandText ? '' : logoAlt}
+                    width={brandLogo?.width ?? (isImageMetadata(resolvedDarkLogo) ? resolvedDarkLogo.width : undefined)}
+                    height={brandLogo?.height ?? (isImageMetadata(resolvedDarkLogo) ? resolvedDarkLogo.height : undefined)}
+                    class="brand-logo-dark h-7 w-auto shrink-0 object-contain"
+                    data-brand-logo={shouldSyncBrandLogoAlt ? 'true' : undefined}
+                    decoding="async"
+                  />
+                )
               )
             }
             {showBrandText && <span data-brand-text class="truncate">{siteName}</span>}
@@ -772,30 +862,63 @@ const structuredData = schema ?? [
               class="inline-flex items-center gap-2 font-bold text-base tracking-tight hover:text-primary transition-colors"
             >
               {
-                hasLightLogo && brandLogo && (
-                  <img
-                    src={brandLogo.light}
-                    alt={showBrandText ? '' : logoAlt}
-                    width={brandLogo.width}
-                    height={brandLogo.height}
-                    class="brand-logo-light h-7 w-auto shrink-0 object-contain"
-                    data-brand-logo={shouldSyncBrandLogoAlt ? 'true' : undefined}
-                    data-has-dark={hasDarkLogo ? 'true' : undefined}
-                    decoding="async"
-                  />
+                hasLightLogo && resolvedLightLogo && (
+                  isImageMetadata(resolvedLightLogo) && !isSvgMetadata(resolvedLightLogo) ? (
+                    <Image
+                      src={resolvedLightLogo}
+                      alt={showBrandText ? '' : logoAlt}
+                      widths={computeWidths(resolvedLightLogo, [128, 256, 384])}
+                      sizes="160px"
+                      format="webp"
+                      quality={90}
+                      width={brandLogo?.width ?? resolvedLightLogo.width}
+                      height={brandLogo?.height ?? resolvedLightLogo.height}
+                      class="brand-logo-light h-7 w-auto shrink-0 object-contain"
+                      data-brand-logo={shouldSyncBrandLogoAlt ? 'true' : undefined}
+                      data-has-dark={hasDarkLogo ? 'true' : undefined}
+                      decoding="async"
+                    />
+                  ) : (
+                    <img
+                      src={isImageMetadata(resolvedLightLogo) ? resolvedLightLogo.src : resolvedLightLogo}
+                      alt={showBrandText ? '' : logoAlt}
+                      width={brandLogo?.width ?? (isImageMetadata(resolvedLightLogo) ? resolvedLightLogo.width : undefined)}
+                      height={brandLogo?.height ?? (isImageMetadata(resolvedLightLogo) ? resolvedLightLogo.height : undefined)}
+                      class="brand-logo-light h-7 w-auto shrink-0 object-contain"
+                      data-brand-logo={shouldSyncBrandLogoAlt ? 'true' : undefined}
+                      data-has-dark={hasDarkLogo ? 'true' : undefined}
+                      decoding="async"
+                    />
+                  )
                 )
               }
               {
-                hasDarkLogo && brandLogo && (
-                  <img
-                    src={brandLogo.dark}
-                    alt={showBrandText ? '' : logoAlt}
-                    width={brandLogo.width}
-                    height={brandLogo.height}
-                    class="brand-logo-dark h-7 w-auto shrink-0 object-contain"
-                    data-brand-logo={shouldSyncBrandLogoAlt ? 'true' : undefined}
-                    decoding="async"
-                  />
+                hasDarkLogo && resolvedDarkLogo && (
+                  isImageMetadata(resolvedDarkLogo) && !isSvgMetadata(resolvedDarkLogo) ? (
+                    <Image
+                      src={resolvedDarkLogo}
+                      alt={showBrandText ? '' : logoAlt}
+                      widths={computeWidths(resolvedDarkLogo, [128, 256, 384])}
+                      sizes="160px"
+                      format="webp"
+                      quality={90}
+                      width={brandLogo?.width ?? resolvedDarkLogo.width}
+                      height={brandLogo?.height ?? resolvedDarkLogo.height}
+                      class="brand-logo-dark h-7 w-auto shrink-0 object-contain"
+                      data-brand-logo={shouldSyncBrandLogoAlt ? 'true' : undefined}
+                      decoding="async"
+                    />
+                  ) : (
+                    <img
+                      src={isImageMetadata(resolvedDarkLogo) ? resolvedDarkLogo.src : resolvedDarkLogo}
+                      alt={showBrandText ? '' : logoAlt}
+                      width={brandLogo?.width ?? (isImageMetadata(resolvedDarkLogo) ? resolvedDarkLogo.width : undefined)}
+                      height={brandLogo?.height ?? (isImageMetadata(resolvedDarkLogo) ? resolvedDarkLogo.height : undefined)}
+                      class="brand-logo-dark h-7 w-auto shrink-0 object-contain"
+                      data-brand-logo={shouldSyncBrandLogoAlt ? 'true' : undefined}
+                      decoding="async"
+                    />
+                  )
                 )
               }
               {showBrandText && <span data-brand-text>{siteName}</span>}

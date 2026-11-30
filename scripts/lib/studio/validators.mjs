@@ -184,8 +184,12 @@ export function validateConfigObject(cfg, rootDir) {
           errors.push('site.socialImage must be an object.');
         } else {
           const si = cfg.site.socialImage;
-          if (!String(si.path ?? '').startsWith('/')) {
-            errors.push('site.socialImage.path must start with "/".');
+          const siPath = String(si.path ?? '').trim();
+          const validSiPath =
+            /^\/?src\/assets\/(?!.*\.\.)[^\s]+$/i.test(siPath) ||
+            (siPath.startsWith('/') && !siPath.startsWith('//') && !/\s/.test(siPath));
+          if (!validSiPath) {
+            errors.push('site.socialImage.path must start with "/" or "src/assets/".');
           }
           const w = Number(si.width);
           const h = Number(si.height);

@@ -61,8 +61,8 @@ Brand & Typography:
   --rtl-font=<${VALID_RTL_FONTS.join('|')}>
   --og-mode=<${VALID_OG_MODES.join('|')}>
   --default-theme=<${VALID_THEMES.join('|')}>
-  --logo=<path>                  Copy local light/primary logo (.svg/.png/.webp/.jpg) to public/brand/
-  --logo-dark=<path>             Copy local dark-mode logo variant to public/brand/
+  --logo=<path>                  Copy local light/primary logo (.svg/.png/.webp/.jpg) to src/assets/brand/
+  --logo-dark=<path>             Copy local dark-mode logo variant to src/assets/brand/
 
 Business & Local SEO:
   --business-type=<${VALID_BUSINESS_TYPES.join('|')}>
@@ -466,13 +466,19 @@ config.brand.rtlFontPreset = rtlFontPreset;
 config.brand.socialCardMode = socialCardMode;
 config.brand.themeColor = resolvedPrimaryHex.toLowerCase();
 
-const brandDir = path.join(rootDir, 'public', 'brand');
+const brandDir = path.join(rootDir, 'src', 'assets', 'brand');
+const legacyBrandDir = path.join(rootDir, 'public', 'brand');
 const removeBrandPrefix = (prefix) => {
-  if (!fs.existsSync(brandDir)) return;
-  for (const file of fs.readdirSync(brandDir)) {
-    if (file.startsWith(`${prefix}.`)) {
-      fs.rmSync(path.join(brandDir, file), { force: true });
+  for (const dir of [brandDir, legacyBrandDir]) {
+    if (!fs.existsSync(dir)) continue;
+    for (const file of fs.readdirSync(dir)) {
+      if (file.startsWith(`${prefix}.`)) {
+        fs.rmSync(path.join(dir, file), { force: true });
+      }
     }
+  }
+  if (fs.existsSync(legacyBrandDir) && fs.readdirSync(legacyBrandDir).length === 0) {
+    fs.rmSync(legacyBrandDir, { recursive: true, force: true });
   }
 };
 
@@ -490,14 +496,20 @@ if (opts.logo === '') {
   if (lightLogoAsset) {
     removeBrandPrefix('logo');
     const destName = `logo${lightLogoAsset.ext}`;
-    fs.copyFileSync(lightLogoAsset.resolved, path.join(brandDir, destName));
-    nextLogo.light = `/brand/${destName}`;
+    const destPath = path.join(brandDir, destName);
+    if (path.resolve(lightLogoAsset.resolved) !== path.resolve(destPath)) {
+      fs.copyFileSync(lightLogoAsset.resolved, destPath);
+    }
+    nextLogo.light = `src/assets/brand/${destName}`;
   }
   if (darkLogoAsset) {
     removeBrandPrefix('logo-dark');
     const destName = `logo-dark${darkLogoAsset.ext}`;
-    fs.copyFileSync(darkLogoAsset.resolved, path.join(brandDir, destName));
-    nextLogo.dark = `/brand/${destName}`;
+    const destPath = path.join(brandDir, destName);
+    if (path.resolve(darkLogoAsset.resolved) !== path.resolve(destPath)) {
+      fs.copyFileSync(darkLogoAsset.resolved, destPath);
+    }
+    nextLogo.dark = `src/assets/brand/${destName}`;
   } else if (opts.logoDark === '') {
     removeBrandPrefix('logo-dark');
     delete nextLogo.dark;

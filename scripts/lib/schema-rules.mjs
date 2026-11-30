@@ -199,6 +199,29 @@ export function isUnsafeProtocolHref(raw) {
 }
 
 /**
+ * @param {unknown} raw
+ * @returns {boolean}
+ */
+export function isLocalAssetsImagePath(raw) {
+  const s = String(raw ?? '').trim();
+  return /^\/?src\/assets\/(?!.*\.\.)[^\s]+$/i.test(s);
+}
+
+/**
+ * Accepts root-relative `public/` paths (`/og-default.png`, not `//...`) or
+ * Vite-bundled `src/assets/...` paths for build-time WebP/PNG optimization.
+ *
+ * @param {unknown} raw
+ * @returns {boolean}
+ */
+export function isValidSocialImagePath(raw) {
+  const s = String(raw ?? '').trim();
+  if (!s) return false;
+  if (isLocalAssetsImagePath(s)) return true;
+  return s.startsWith('/') && !s.startsWith('//') && !/\s/.test(s);
+}
+
+/**
  * @param {unknown} value
  * @returns {boolean}
  */

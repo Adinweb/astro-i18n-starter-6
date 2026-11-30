@@ -39,6 +39,7 @@ import {
   GTM_ID_RE,
   HEX_COLOR_RE,
   HOSTNAME_RE,
+  isValidSocialImagePath,
   SAFE_FIELD_NAME_RE,
   SAFE_MENU_ID_RE,
   THEME_MODES,
@@ -838,7 +839,13 @@ export const appConfigSchema = z.object({
     contactEmail: z.union([z.literal(''), z.email()]).optional().default(''),
     robotsPolicy: z.enum(VALID_ROBOTS_POLICIES).optional().default('index'),
     socialImage: z.object({
-      path: z.string().startsWith('/'),
+      path: z
+        .string()
+        .trim()
+        .refine(
+          isValidSocialImagePath,
+          'socialImage.path must start with "/" or "src/assets/".'
+        ),
       width: z.number().int().positive(),
       height: z.number().int().positive(),
     }),
@@ -913,7 +920,13 @@ const siteConfigSchema = z.object({
   themeColor: hexColor,
   darkThemeColor: hexColor,
   backgroundColor: hexColor,
-  ogImage: z.string().startsWith('/'),
+  ogImage: z
+    .string()
+    .trim()
+    .refine(
+      isValidSocialImagePath,
+      'ogImage must start with "/" or "src/assets/".'
+    ),
   ogImageWidth: z.number().int().positive(),
   ogImageHeight: z.number().int().positive(),
   appleTouchIcon: z.string().min(1),
