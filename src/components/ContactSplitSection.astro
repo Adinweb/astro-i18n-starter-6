@@ -432,8 +432,9 @@ const cardSurface = !contained && surface === 'surface' ? 'bg-bg' : 'bg-surface'
     });
   }
 
-  if (document.documentElement.dataset.contactMapBound !== 'true') {
-    document.documentElement.dataset.contactMapBound = 'true';
+  const win = window as Window & { __contactMapBound?: boolean };
+  if (!win.__contactMapBound) {
+    win.__contactMapBound = true;
     document.addEventListener('astro:page-load', bindLazyContactMaps);
   }
   bindLazyContactMaps();

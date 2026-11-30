@@ -168,8 +168,9 @@ const TRIGGER_VARIANTS = {
   }
 
   function bindGlobalDropdownListeners() {
-    if (document.documentElement.dataset.uiDropdownGlobal === 'true') return;
-    document.documentElement.dataset.uiDropdownGlobal = 'true';
+    const win = window as Window & { __uiDropdownGlobal?: boolean };
+    if (win.__uiDropdownGlobal) return;
+    win.__uiDropdownGlobal = true;
 
     document.addEventListener('click', (event) => {
       const target = event.target as Node | null;

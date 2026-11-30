@@ -696,8 +696,9 @@ const categorySections = COOKIE_CATEGORIES.map((category) => {
       });
     }
 
-    if (document.documentElement.dataset.cookieGlobalBound !== 'true') {
-      document.documentElement.dataset.cookieGlobalBound = 'true';
+    const win = window as Window & { __cookieGlobalBound?: boolean };
+    if (!win.__cookieGlobalBound) {
+      win.__cookieGlobalBound = true;
 
       document.addEventListener('click', (event) => {
         const target = event.target as HTMLElement | null;

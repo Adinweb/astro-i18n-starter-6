@@ -230,8 +230,9 @@
     snapTransform(bar, 0);
   }
 
-  if (document.documentElement.dataset.topLoadingBarBound !== 'true') {
-    document.documentElement.dataset.topLoadingBarBound = 'true';
+  const win = window as Window & { __topLoadingBarBound?: boolean };
+  if (!win.__topLoadingBarBound) {
+    win.__topLoadingBarBound = true;
     document.addEventListener('astro:before-preparation', start);
     document.addEventListener('astro:after-preparation', finish);
     document.addEventListener('astro:page-load', finish);

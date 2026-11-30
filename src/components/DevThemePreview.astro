@@ -461,8 +461,9 @@ const initialRtlFont = siteConfig.rtlFontPreset ?? 'vazirmatn';
     }
   }
 
-  if (document.documentElement.dataset.devThemeBound !== 'true') {
-    document.documentElement.dataset.devThemeBound = 'true';
+  const win = window as Window & { __devThemeBound?: boolean };
+  if (!win.__devThemeBound) {
+    win.__devThemeBound = true;
     document.addEventListener('astro:page-load', initDevThemePreview);
   }
   initDevThemePreview();

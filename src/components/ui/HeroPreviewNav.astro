@@ -249,8 +249,9 @@ const dropdownMenuId =
   }
 
   function bindGlobalHeroNavListeners() {
-    if (document.documentElement.dataset.heroNavDropdownGlobal === 'true') return;
-    document.documentElement.dataset.heroNavDropdownGlobal = 'true';
+    const win = window as Window & { __heroNavDropdownGlobal?: boolean };
+    if (win.__heroNavDropdownGlobal) return;
+    win.__heroNavDropdownGlobal = true;
 
     document.addEventListener('click', (event) => {
       const target = event.target as Node | null;

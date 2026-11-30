@@ -324,13 +324,18 @@ describe('Template Audit Fixes & Agency CLI Guards', () => {
       'src/components/SearchModal.astro',
       'src/components/CollectionBrowser.astro',
       'src/components/AnalyticsScripts.astro',
+      'src/components/CookieConsent.astro',
+      'src/components/TopLoadingBar.astro',
+      'src/components/ContactSplitSection.astro',
+      'src/components/DevThemePreview.astro',
+      'src/components/ui/HeroPreviewNav.astro',
+      'src/components/ui/UiDropdown.astro',
       'src/views/BlogPostView.astro',
       'src/pages/404.astro',
     ];
     for (const rel of guardedFiles) {
       const fileSrc = fs.readFileSync(path.join(rootDir, rel), 'utf-8');
-      expect(fileSrc).not.toMatch(/document\.documentElement\.dataset\.[a-zA-Z0-9_]*Bound/);
-      expect(fileSrc).not.toContain('document.documentElement.dataset.langSwitcherGlobal');
+      expect(fileSrc).not.toMatch(/document\.documentElement\.dataset\.[a-zA-Z0-9_]*(?:Bound|Global)/);
     }
   });
 });
