@@ -195,7 +195,7 @@ describe('Template Audit Fixes & Agency CLI Guards', () => {
       noindex: true,
     });
     expect(serp.url).toBe('https://acme.example/fa/blog/product-launch/');
-    expect(serp.title).toBe('معرفی محصول — آکمه');
+    expect(serp.title).toBe('معرفی محصول | آکمه');
     expect(serp.titleLen).toBe(11);
     expect(serp.noindex).toBe(true);
   });
@@ -256,6 +256,6 @@ describe('Template Audit Fixes & Agency CLI Guards', () => {
       'utf-8'
     );
     expect(layoutSrc).toContain("siteConfig.appleTouchIcon.replace(/^\\/+/, '')");
-    expect(manifestSrc).toContain("item.file.replace(/^\\/+/, '')");
+    expect(manifestSrc).toContain("`/${file.replace(/^\\/+/, '')}`");
   });
 });

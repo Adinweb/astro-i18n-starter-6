@@ -46,11 +46,12 @@ npm run site:init -- [--name="Acme Studio"] [--short-name="Acme"] [--desc="..."]
   npm run mode:status
   ```
   Swaps root `AGENTS.md`, `docs/`, and `.agents/skills/` cleanly between `template-dev` mode and the lean client-build kit under `docs-client/` (`--reset` also triggers `site:reset -- --clean-starter`; `--no-backup` omits `.template-docs-backup/`). Always restore `template-dev` before upstream template commits.
-* **Resetting a workspace between client projects (`site:reset`)**:
+* **Resetting & restoring a workspace between client projects (`site:reset`, `site:restore`)**:
   ```bash
-  npm run site:reset -- --yes [--clean-starter] [--clean-aistudio]
+  npm run site:reset -- --yes [--clean-starter] [--clean-aistudio] [--backup]
+  npm run site:restore -- [--list] [--dry-run] [--latest|--snapshot=<id>] [--yes]
   ```
-  Resets `client/config.json` and `client/cms.json` back to `{}` and cleans generated `deploy/` redirect snippets and `public/brand/` logos (`--clean-starter` also invokes `starter:seed --clean` to return `src/content/` to clean minimal base; `--clean-aistudio` also removes the dev-only `public/assets/aistudio/` reference folder).
+  Resets `client/config.json` and `client/cms.json` back to `{}` and cleans generated `deploy/` redirect snippets and `public/brand/` logos (`--clean-starter` also invokes `starter:seed --clean` to return `src/content/` to clean minimal base; `--clean-aistudio` also removes the dev-only `public/assets/aistudio/` reference folder; `--backup` saves a snapshot in `.backup/` before resetting, restorable with `npm run site:restore`).
 
 * **One-Step Client Project Bootstrap (`client:bootstrap`)**:
   ```bash
@@ -188,12 +189,14 @@ npm run blocks:catalog [-- --check] [--core-only] [--client-only] [--json] [--qu
 ```
 Parses TypeScript `interface Props` and defaults across `src/components/*.astro` and `src/components/ui/*.astro` to emit `< 5 KB` `docs/BLOCKS-API.md` (in `template-dev` mode) and full YAML-example `docs-client/BLOCKS-REFERENCE.md` (plus `docs/BLOCKS-REFERENCE.md` in `client` mode).
 
-### 5.4 Regenerating Brand Artwork & Logo-Derived Icon Suite (`assets:generate`)
+### 5.4 Regenerating Brand Artwork & Optimizing Raster Uploads (`assets:generate`, `media:optimize`)
 ```bash
 npm run assets:generate
 npm run assets:generate -- --from-logo=path/to/logo.svg --brand-only --force
+npm run media:optimize [-- --dry-run] [--quiet] [--json]
 ```
-* When `--from-logo[=<path>]` is provided or `brand.logo.light` resolves to a file in `public/`, uses `sharp` to derive `apple-touch-icon.png` (180×180), PWA `icon-192.png`/`icon-512.png`, multi-size `favicon.ico` (16×16 + 32×32 PNG-in-ICO), `favicon.svg` (when SVG source without `<script>`), and logo-badged `og-default.png`, alongside all per-group hero/cover artwork (`src/content/<type>/<group>/<group>.png`). Without a logo, falls back deterministically to pure PNG generation.
+* `assets:generate`: When `--from-logo[=<path>]` is provided or `brand.logo.light` resolves to a file in `public/`, uses `sharp` to derive `apple-touch-icon.png` (180×180), PWA `icon-192.png`/`icon-512.png`, multi-size `favicon.ico` (16×16 + 32×32 PNG-in-ICO), `favicon.svg` (when SVG source without `<script>`), and logo-badged `og-default.png`, alongside all per-group hero/cover artwork (`src/content/<type>/<group>/<group>.png`). Without a logo, falls back deterministically to pure PNG generation.
+* `media:optimize`: Converts unoptimized raster images (`png`/`jpg`/`jpeg`) under `public/uploads/` to WebP and updates references across `client/` and `src/content/`.
 
 ### 5.5 Post-Build Pagefind Indexing (`scripts/index-pagefind.mjs`)
 ```bash

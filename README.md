@@ -259,7 +259,8 @@ All automation scripts run from the terminal using `npm run <command>` (or `pnpm
 | `npm run mode:client` / `mode:template` / `mode:status` | Switches root `AGENTS.md`, `docs/`, and `.agents/skills/` between template-dev and `/docs-client` | `npm run mode:client -- --dry-run` |
 | `npm run i18n:sync-keys` | Fills missing keys in `client/messages/*.json` (`--dry-run`, `--json`) and compiles Paraglide | `npm run i18n:sync-keys` |
 | `npm run check:quick` | Fast dev check: `messages:compile` + `tsc --noEmit` + Vitest (`--no-isolate`) | `npm run check:quick` |
-| `npm run site:reset` | Resets `client/config.json` & `client/cms.json` cleanly between projects (`--clean-starter`, `--clean-aistudio`) | `npm run site:reset -- --yes` |
+| `npm run site:reset` | Resets `client/config.json` & `client/cms.json` cleanly between projects (`--clean-starter`, `--clean-aistudio`, `--backup`) | `npm run site:reset -- --backup --yes` |
+| `npm run site:restore` | Restores a workspace snapshot saved in `.backup/` by `site:reset --backup` (`--list`, `--dry-run`, `--latest`) | `npm run site:restore -- --latest --dry-run` |
 | `npm run new:page` | Scaffolds a new page across all locales (`standard` or `landing` preset) | `npm run new:page offer -- --preset=landing --title="Product Launch"` |
 | `npm run new:post` | Scaffolds a new blog post across all locales | `npm run new:post ai-trends -- --title="AI Trends" --publish` |
 | `npm run remove:page` | Deletes a page and cleans `client/messages/` navigation keys | `npm run remove:page contact -- --force` |
@@ -276,7 +277,7 @@ All automation scripts run from the terminal using `npm run <command>` (or `pnpm
 | `npm run content:new` | Scaffolds an entry group in any content type (auto-populating configured `default`/`required` fields) | `npm run content:new projects atlas -- --title="Atlas" --publish` |
 | `npm run content:enable` / `content:disable` | Toggles a content type override in `client/config.json` without editing core | `npm run content:disable projects` |
 | `npm run content:status` | Prints the per-locale readiness matrix (published/draft/missing, words, TODOs) | `npm run content:status -- --write=docs/STATUS.md` |
-| `npm run doctor` | No-build health check (runtime, 3-tier config, analytics/GDPR, custom OG & commercial RTL fonts, staging flag, redirects, content types, dictionaries) with fix hints | `npm run doctor` |
+| `npm run doctor` / `client:doctor` | No-build health check (runtime, 3-tier config, analytics/GDPR, custom OG & commercial RTL fonts, staging flag, redirects, content types, dictionaries, unoptimized `public/uploads/` rasters) with fix hints | `npm run doctor` |
 | `npm run doctor:handoff` | Strict handoff gate (`doctor --handoff`): exits 1 if demo copy, staging noindex, placeholder URLs, or missing `SITE_URL` remain | `npm run doctor:handoff` |
 | `npm run handoff:report` | Generates `HANDOFF-REPORT.md` (`--stdout`, `--json`) summarizing `SITE_URL`, locales, routes, forms, analytics & blockers | `npm run handoff:report` |
 | `npm run link:check` | Crawls built HTML and verifies internal links, `#anchor` fragments & exact redirect targets | `npm run link:check` |
@@ -288,6 +289,7 @@ All automation scripts run from the terminal using `npm run <command>` (or `pnpm
 | `npm run starter:seed` | Seeds (or `--clean`s) optional `starter-kit/` demo content & `--blueprint` overrides | `npm run starter:seed -- --blueprint=corporate` |
 | `npm run upstream:check` | Verifies 3-tier config/CMS, messages, locales, core extension hooks & merge hygiene | `npm run upstream:check` |
 | `npm run assets:generate` | Regenerates favicons/PWA/OG (`--from-logo` / `brand.logo`) and hero/cover artwork | `npm run assets:generate -- --from-logo=logo.svg --force` |
+| `npm run media:optimize` | Converts unoptimized `public/uploads/*.png\|jpg` rasters to `.webp` and updates references across `client/` & `src/content/` | `npm run media:optimize -- --dry-run` |
 | `npm run verify:cli` | Runs every documented CLI workflow in a throwaway copy and prints a PASS/FAIL line per claim | `npm run verify:cli` |
 
 ---
@@ -498,7 +500,7 @@ npm run upstream:check
 # 2. TypeScript Strict Check
 npm run lint
 
-# 3. Vitest Unit & .astro Container Tests (37 files, 392 tests: paths, ICU, routes, declarative collection schemas/filters, redirects, cookies, blocks, theme, schema, SEO/robots, OG, API/conversions, Navbar, ChronoTrig, TopLoadingBar, Studio API/UI, CLI/QA helpers, and AstroContainer .astro rendering)
+# 3. Vitest Unit & .astro Container Tests (39 files, 432 tests: paths, ICU, routes, declarative collection schemas/filters, redirects, cookies, blocks, theme, schema, SEO/robots, OG, API/conversions, Navbar, ChronoTrig, TopLoadingBar, Studio API/UI, CLI/QA helpers, and AstroContainer .astro rendering)
 npm test
 
 # 4. i18n Parity, Placeholder, Content & Route Audit

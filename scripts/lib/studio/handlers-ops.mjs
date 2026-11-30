@@ -323,7 +323,7 @@ export function getStudioHealth(rootDir = defaultRootDir) {
       'error',
       `PUBLIC_API_PROVIDER ("${apiReadiness.rawEnvProvider}") is invalid.`,
       'Set PUBLIC_API_PROVIDER to one of: custom, web3forms, formspree, basin, webhook in Project & Wizard -> .env.',
-      'project'
+      'wizard'
     );
   }
   if (apiReadiness.missingWeb3formsKey) {
@@ -496,7 +496,7 @@ export function getStudioHealth(rootDir = defaultRootDir) {
       `${brokenHomeSectionRefs.length} ui.homeSections image reference(s) point to missing files (${brokenHomeSectionRefs.slice(0, 3).join(', ')}${brokenHomeSectionRefs.length > 3 ? ', …' : ''}).`,
       'Fix or re-select broken image paths in Home Sections.',
       'config',
-      'sections'
+      'ui'
     );
   }
 
@@ -507,7 +507,7 @@ export function getStudioHealth(rootDir = defaultRootDir) {
       `ui.topBanner is enabled with starter fallback text (${starterTopBanner.activeStarterBanners.join(', ')}).`,
       'Customize ui.topBanner messages or disable ui.topBanner before handoff.',
       'config',
-      'ui'
+      'banner'
     );
   }
 

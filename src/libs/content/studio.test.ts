@@ -2036,6 +2036,98 @@ Hello
       false
     );
   }, 20000);
+
+  it('emits valid Studio tab/subTab health jump targets and matches formatDocumentTitle in SERP preview', async () => {
+    const handler = createStudioHandler({ rootDir: tmpRoot });
+
+    // Trigger invalidEnvProvider, brokenHomeSectionRefs, and starterTopBanner health findings
+    const envPath = path.join(tmpRoot, '.env');
+    const prevEnv = fs.existsSync(envPath) ? fs.readFileSync(envPath, 'utf-8') : '';
+    const nextEnv = prevEnv
+      .split(/\r?\n/)
+      .filter((line) => !line.startsWith('PUBLIC_API_PROVIDER='))
+      .concat(['PUBLIC_API_PROVIDER=invalid-provider'])
+      .join('\n');
+    fs.writeFileSync(envPath, `${nextEnv}\n`, 'utf-8');
+    await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/config-save',
+      body: {
+        patch: {
+          ui: {
+            homeSections: [
+              { block: 'ParallaxSection', props: { title: 'Hero', parallaxImage: '/missing-jump-check.jpg' } },
+            ],
+            topBanner: {
+              enabled: true,
+              items: [{ id: 'promo', enabled: true, message: '' }],
+            },
+          },
+        },
+      },
+    });
+
+    const healthRes = await invokeStudio(handler, { method: 'GET', url: '/api/health' });
+    expect(healthRes.status).toBe(200);
+
+    const validTabs = new Set(['wizard', 'config', 'cms', 'content', 'i18n', 'tools']);
+    const validConfigSubTabs = new Set(['site', 'brand', 'ui', 'banner', 'business', 'analytics', 'nav', '']);
+
+    for (const item of [...healthRes.json.checks, ...healthRes.json.handoffChecklist]) {
+      expect(validTabs.has(item.tab)).toBe(true);
+      if (item.tab === 'config') {
+        expect(validConfigSubTabs.has(item.subTab || '')).toBe(true);
+      }
+    }
+
+    const envCheck = healthRes.json.checks.find((c: { message: string }) =>
+      c.message.includes('PUBLIC_API_PROVIDER')
+    );
+    const homeSecCheck = healthRes.json.checks.find((c: { message: string }) =>
+      c.message.includes('ui.homeSections image reference')
+    );
+    const bannerCheck = healthRes.json.checks.find((c: { message: string }) =>
+      c.message.includes('ui.topBanner is enabled with starter fallback text')
+    );
+    expect(envCheck?.tab).toBe('wizard');
+    expect(homeSecCheck?.tab).toBe('config');
+    expect(homeSecCheck?.subTab).toBe('ui');
+    expect(bannerCheck?.tab).toBe('config');
+    expect(bannerCheck?.subTab).toBe('banner');
+
+    // Verify resolveEntrySerpData uses " | " separator and deduplicates matching site names
+    const htmlRes = await invokeStudio(handler, { method: 'GET', url: '/' });
+    expect(htmlRes.status).toBe(200);
+    const script = htmlRes.text!.match(/<script\b[^>]*>([\s\S]*?)<\/script>/)![1];
+    expect(() => new Function(script)).not.toThrow();
+    const serpFnMatch = script.match(/function resolveEntrySerpData[\s\S]*?\n    \}/);
+    expect(serpFnMatch).toBeTruthy();
+    const resolveEntrySerpData = new Function(
+      `const state = {};
+       function buildEntryPreviewUrl(_c, _g, _l, slug) { return slug ? '/' + slug + '/' : '/'; }
+       ${serpFnMatch![0]}
+       return resolveEntrySerpData;`
+    )();
+    const stateObj = {
+      projectMeta: { env: { SITE_URL: 'https://client.example' } },
+      coreAndClientConfig: { site: { name: 'Acme Studio' } },
+    };
+    expect(
+      resolveEntrySerpData('pages', 'about', 'en', { title: 'About Us', slug: 'about' }, stateObj).title
+    ).toBe('About Us | Acme Studio');
+    expect(
+      resolveEntrySerpData('pages', 'home', 'en', { title: 'Acme Studio', slug: '' }, stateObj).title
+    ).toBe('Acme Studio');
+    expect(
+      resolveEntrySerpData(
+        'pages',
+        'pricing',
+        'en',
+        { title: 'Pricing | Acme Studio', slug: 'pricing' },
+        stateObj
+      ).title
+    ).toBe('Pricing | Acme Studio');
+  });
 });
 
 

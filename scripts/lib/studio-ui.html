@@ -1529,10 +1529,15 @@
       ).trim();
       const rawTitle = String(fm?.title || '').trim();
       const rawDesc = String(fm?.description || '').trim();
+      const lowerTitle = rawTitle.toLowerCase();
+      const lowerSite = siteName.toLowerCase();
       const fullTitle = rawTitle
-        ? siteName && !(collection === 'pages' && group === 'home')
-          ? `${rawTitle} — ${siteName}`
-          : rawTitle
+        ? !siteName ||
+          lowerTitle === lowerSite ||
+          lowerTitle.endsWith(`| ${lowerSite}`) ||
+          lowerTitle.endsWith(`— ${lowerSite}`)
+          ? rawTitle
+          : `${rawTitle} | ${siteName}`
         : siteName || 'Untitled';
       return {
         url: `${siteOrigin}${relPath}`,
@@ -7036,11 +7041,13 @@
       const jump = e.target.closest('[data-health-jump]')?.dataset?.healthJump;
       if (jump) {
         const [tabName, subTabName] = jump.split(':');
-        if (tabName) {
+        const validTabs = ['wizard', 'config', 'cms', 'content', 'i18n', 'tools'];
+        const validConfigSubs = ['site', 'brand', 'ui', 'banner', 'business', 'analytics', 'nav'];
+        if (tabName && validTabs.includes(tabName)) {
           activeTab = tabName;
           localStorage.setItem('studio_tab', activeTab);
         }
-        if (subTabName && tabName === 'config') {
+        if (subTabName && tabName === 'config' && validConfigSubs.includes(subTabName)) {
           configSubTab = subTabName;
           localStorage.setItem('studio_config_subtab', configSubTab);
         }
