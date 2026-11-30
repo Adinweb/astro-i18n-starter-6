@@ -621,9 +621,9 @@ const blogHref = getBlogIndexHref(locale);
 - `getPageUrl('<group>', locale)` برای صفحات محتوایی؛ اگر صفحه در آن زبان draft باشد
   `null` برمی‌گرداند، پس همیشه fallback بدهید.
 - بخش‌های داخلی خانه: `href="#services"` (همان صفحه).
-- برای اضافه‌کردن آیتم به هدر و دراور: یک ورودی در `CLIENT_PAGE_ITEMS` در
-  [client/navigation.ts](../client/navigation.ts) — هر دو از همان یک فهرست می‌خوانند.
-  ستون‌های سفارشی فوتر و لینک‌های حقوقی نیز در همین فایل (`getClientFooterColumns`، `getClientLegalNavigation`) تنظیم و توسط `src/libs/config/navigation.ts` توزیع می‌شوند.
+- برای اضافه‌کردن آیتم به هدر و دراور: از `ui.navigation` در [client/config.json](../client/config.json) (یا بخش Navigation در Dev Studio) یا یک ورودی در `CLIENT_PAGE_ITEMS` در
+  [client/navigation.ts](../client/navigation.ts) استفاده کنید — هر دو با هم ادغام می‌شوند و هدر و دراور از همان منبع مشترک می‌خوانند.
+  ستون‌های سفارشی فوتر و لینک‌های حقوقی نیز در `ui.navigation` یا همین فایل (`getClientFooterColumns`، `getClientLegalNavigation`) تنظیم و توسط `src/libs/config/navigation.ts` توزیع می‌شوند.
 - دکمهٔ CTA هدر و دراور از `ui.ctaPage` در پیکربندی ادغام‌شده (`app.config.json` + `client/config.json`) می‌آید؛ اگر آن صفحه
   منتشر نشده باشد، دکمه پنهان می‌شود (لینک مرده ساخته نمی‌شود).
 - زبان هرگز با `navigate()` عوض نمی‌شود؛ `LanguageSwitcher` خودش `window.location.assign` را انجام می‌دهد.

@@ -1517,7 +1517,9 @@
 
     function resolveEntrySerpData(collection, group, locale, fm = {}, stateObj = state) {
       const siteOrigin = String(
-        stateObj?.projectMeta?.env?.SITE_URL || 'https://example.com'
+        stateObj?.projectMeta?.env?.vars?.SITE_URL ||
+          stateObj?.projectMeta?.env?.SITE_URL ||
+          'https://example.com'
       )
         .trim()
         .replace(/\/+$/, '');
@@ -1557,7 +1559,7 @@
       if (!root) return;
       const d = modalState.data;
       const serp = resolveEntrySerpData(
-        modalState.collection,
+        d.collection,
         d.group,
         d.locale,
         d.frontmatter || {}

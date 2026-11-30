@@ -102,6 +102,15 @@ function agencyRedirectsIntegration() {
         }
 
         const outDir = fileURLToPath(dir);
+        const distAiStudioDir = path.join(outDir, 'assets', 'aistudio');
+        if (fs.existsSync(distAiStudioDir)) {
+          fs.rmSync(distAiStudioDir, { recursive: true, force: true });
+          const distAssetsDir = path.join(outDir, 'assets');
+          if (fs.existsSync(distAssetsDir) && fs.readdirSync(distAssetsDir).length === 0) {
+            fs.rmSync(distAssetsDir, { recursive: true, force: true });
+          }
+        }
+        fs.rmSync(path.join(outDir, '__studio'), { recursive: true, force: true });
         injectFontPreloadsIntoDist(outDir, themePresets, appConfig.brand);
 
         const typesConfig = appConfig.content?.types ?? {};

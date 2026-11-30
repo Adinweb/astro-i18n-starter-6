@@ -641,6 +641,12 @@ describe('Nested YAML Frontmatter & Agent DX Automation Tools', () => {
       expect(schema.properties.ui.properties.navigation.properties.slots.properties.header).toBeDefined();
       expect(schema.properties.ui.properties.navigation.properties.slots.properties.drawer).toBeDefined();
       expect(schema.properties.ui.properties.navigation.properties.slots.properties.legal).toBeDefined();
+
+      // Shorthand & object support parity with scripts/lib/site-apply.mjs
+      expect(schema.properties.site.properties.socialImage.oneOf).toHaveLength(2);
+      expect(schema.properties.site.properties.socialImageWidth.type).toBe('integer');
+      expect(schema.properties.site.properties.socialImageHeight.type).toBe('integer');
+      expect(schema.properties.brand.properties.appleTouchIcon.oneOf).toHaveLength(2);
     });
 
     it('validates all preset examples under scripts/schemas/examples/*.site-spec.json and applies cleanly', async () => {

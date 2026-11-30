@@ -2127,6 +2127,83 @@ Hello
         stateObj
       ).title
     ).toBe('Pricing | Acme Studio');
+
+    // Verify nested projectMeta.env.vars.SITE_URL (real /api/state shape) & live DOM collection routing
+    const buildUrlMatch = script.match(/function buildEntryPreviewUrl[\s\S]*?\n    \}/);
+    const updateDomMatch = script.match(/function updateEntrySerpPreviewDom[\s\S]*?\n    \}/);
+    expect(buildUrlMatch).toBeTruthy();
+    expect(updateDomMatch).toBeTruthy();
+
+    const makeStubEl = () => {
+      const classes = new Set<string>();
+      return {
+        textContent: '',
+        classList: {
+          toggle(cls: string, force?: boolean) {
+            if (force === undefined) {
+              if (classes.has(cls)) classes.delete(cls);
+              else classes.add(cls);
+            } else if (force) {
+              classes.add(cls);
+            } else {
+              classes.delete(cls);
+            }
+          },
+          contains(cls: string) {
+            return classes.has(cls);
+          },
+        },
+      };
+    };
+
+    const domNodes: Record<string, ReturnType<typeof makeStubEl>> = {
+      '[data-serp-preview]': makeStubEl(),
+      '[data-serp-url]': makeStubEl(),
+      '[data-serp-title]': makeStubEl(),
+      '[data-serp-desc]': makeStubEl(),
+      '[data-serp-noindex]': makeStubEl(),
+      '[data-serp-title-count]': makeStubEl(),
+      '[data-serp-desc-count]': makeStubEl(),
+    };
+
+    const runSerpDom = new Function(
+      'domNodes',
+      `const state = {
+         locales: { defaultLocale: 'en', locales: ['en', 'fa'] },
+         contentTypes: [{ key: 'blog', base: 'blog', enabled: true }],
+         projectMeta: { env: { exists: true, vars: { SITE_URL: 'https://live-client.example/' } } },
+         coreAndClientConfig: { site: { name: 'Live Client', localizedNames: { fa: 'کلاینت زنده' } } }
+       };
+       const modalState = {
+         type: 'entry',
+         data: {
+           collection: 'blog',
+           group: 'launch-post',
+           locale: 'fa',
+           frontmatter: {
+             title: 'پست آزمایشی',
+             slug: 'post-fa',
+             description: 'این یک توضیح کامل برای بررسی پیش‌نمایش زنده نتیجه جستجو در استودیو است.',
+             noindex: true
+           }
+         }
+       };
+       const L = (fa, en) => en;
+       const document = {
+         getElementById: (id) => id === 'modal-card' ? { querySelector: (sel) => domNodes[sel] || null } : null
+       };
+       ${buildUrlMatch![0]}
+       ${serpFnMatch![0]}
+       ${updateDomMatch![0]}
+       updateEntrySerpPreviewDom();`
+    );
+    runSerpDom(domNodes);
+
+    expect(domNodes['[data-serp-url]'].textContent).toBe('https://live-client.example/fa/blog/post-fa/');
+    expect(domNodes['[data-serp-title]'].textContent).toBe('پست آزمایشی | کلاینت زنده');
+    expect(domNodes['[data-serp-preview]'].classList.contains('is-noindex')).toBe(true);
+    expect(domNodes['[data-serp-noindex]'].classList.contains('hidden')).toBe(false);
+    expect(domNodes['[data-serp-desc-count]'].classList.contains('ok')).toBe(true);
   });
 });
 
