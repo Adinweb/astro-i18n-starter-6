@@ -170,11 +170,11 @@ const topicOptions = API_CONFIG.topics?.length
         data-err-http={copy.errHttp}
         data-err-network={copy.errNetwork}
         novalidate
-        class="space-y-5"
+        class="relative space-y-5"
       >
         <div
           aria-hidden="true"
-          class="pointer-events-none absolute -z-10 h-0 w-0 overflow-hidden opacity-0"
+          class="pointer-events-none absolute -z-10 m-0! h-0 w-0 overflow-hidden opacity-0"
         >
           <input
             type="text"
@@ -471,6 +471,9 @@ const topicOptions = API_CONFIG.topics?.length
           return;
         }
 
+        if (result.errorCode === 'turnstile' && !turnstile.isReady()) {
+          turnstile.retry();
+        }
         renderFormFeedback(feedback, 'error', errorMessages[result.errorCode] ?? '', '');
       });
     });

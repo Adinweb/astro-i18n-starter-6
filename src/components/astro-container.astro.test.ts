@@ -1,6 +1,9 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { afterEach, describe, expect, it } from 'vitest';
+import AuthFormCard from './AuthFormCard.astro';
 import FaqAccordion from './FaqAccordion.astro';
+import HeroInteractivePrompt from './HeroInteractivePrompt.astro';
+import LandingHeroSplit from './LandingHeroSplit.astro';
 import ProductShowcaseGrid from './ProductShowcaseGrid.astro';
 import Seo from './Seo.astro';
 import Breadcrumbs from './ui/Breadcrumbs.astro';
@@ -181,5 +184,83 @@ describe('.astro component rendering (AstroContainer)', () => {
     expect(html).toContain('sm:max-w-xs');
     expect(html).toContain('truncate');
     expect(html).toContain(`title="${longTitle}"`);
+  });
+
+  it('renders FormFallbackCard on non-compact Hero newsletter forms when unconfigured and preview form when compact', async () => {
+    const container = await AstroContainer.create();
+
+    const nonCompactSplit = await container.renderToString(LandingHeroSplit, {
+      props: {
+        locale: 'en',
+        title: 'Launch Faster',
+        showInlineSubscribe: true,
+        compact: false,
+      },
+      request: new Request('http://localhost:3000/'),
+    });
+    expect(nonCompactSplit).not.toContain('data-hero-split-sub-form');
+    expect(nonCompactSplit).toMatch(/mailto:|Newsletter sign-ups are not available yet/);
+
+    const compactSplit = await container.renderToString(LandingHeroSplit, {
+      props: {
+        locale: 'en',
+        title: 'Launch Faster',
+        showInlineSubscribe: true,
+        compact: true,
+      },
+      request: new Request('http://localhost:3000/'),
+    });
+    expect(compactSplit).toContain('data-hero-split-sub-form');
+    expect(compactSplit).toContain('data-preview="true"');
+    expect(compactSplit).toContain('name="company_website"');
+    expect(compactSplit).toContain('m-0!');
+
+    const liveSplit = await container.renderToString(LandingHeroSplit, {
+      props: {
+        locale: 'en',
+        title: 'Launch Faster',
+        showInlineSubscribe: true,
+        compact: false,
+        subscribeEndpoint: 'https://api.example.com/newsletter',
+      },
+      request: new Request('http://localhost:3000/'),
+    });
+    expect(liveSplit).toContain('data-hero-split-sub-form');
+    expect(liveSplit).not.toContain('data-preview="true"');
+
+    const nonCompactPrompt = await container.renderToString(HeroInteractivePrompt, {
+      props: {
+        locale: 'en',
+        mode: 'newsletter',
+        title: 'Updates',
+        compact: false,
+      },
+      request: new Request('http://localhost:3000/'),
+    });
+    expect(nonCompactPrompt).not.toContain('data-hero-newsletter-form');
+    expect(nonCompactPrompt).toMatch(/mailto:|Newsletter sign-ups are not available yet/);
+  });
+
+  it('renders AuthFormCard fallback when unconfigured and includes honeypot + provider metadata when configured', async () => {
+    const container = await AstroContainer.create();
+
+    const unconfigured = await container.renderToString(AuthFormCard, {
+      props: { locale: 'en' },
+      request: new Request('http://localhost:3000/'),
+    });
+    expect(unconfigured).not.toContain('data-auth-form');
+    expect(unconfigured).toMatch(/mailto:|Account sign-in is not enabled/);
+
+    const configured = await container.renderToString(AuthFormCard, {
+      props: {
+        locale: 'fa',
+        endpoint: 'https://auth.example.com/login',
+      },
+      request: new Request('http://localhost:3000/fa/'),
+    });
+    expect(configured).toContain('data-auth-form');
+    expect(configured).toContain('data-provider=');
+    expect(configured).toContain('name="company_website"');
+    expect(configured).toContain('m-0!');
   });
 });

@@ -13,7 +13,7 @@ import SectionHeader from '@/components/ui/SectionHeader.astro';
 import UiBadge from '@/components/ui/UiBadge.astro';
 import UiCheckbox from '@/components/ui/UiCheckbox.astro';
 import UiInput from '@/components/ui/UiInput.astro';
-import { resolveFormEndpoint, resolvePostSubmitRedirect } from '@/libs/api/client';
+import { resolveConfiguredFormEndpoint, resolveFormEndpoint, resolvePostSubmitRedirect } from '@/libs/api/client';
 import { API_CONFIG, siteConfig } from '@/libs/config/app';
 import type { Locale } from '@/i18n/locales';
 import { localizeHref } from '@/i18n/paths';
@@ -92,8 +92,11 @@ const resolveOptionalAuthUrl = (raw?: string): string | null => {
 
 const configuredAuthEndpoint = (endpoint?.trim() || API_CONFIG.endpoints?.auth?.trim() || '').trim();
 const resolvedEndpoint = configuredAuthEndpoint
-  ? resolveFormEndpoint('custom', configuredAuthEndpoint, API_CONFIG.baseUrl)
+  ? resolveConfiguredFormEndpoint(API_CONFIG, 'auth', {
+      endpoint: configuredAuthEndpoint,
+    })
   : null;
+const turnstileSiteKey = resolvedEndpoint ? API_CONFIG.turnstileSiteKey.trim() : '';
 const resolvedGithubUrl = resolveOptionalAuthUrl(socialEndpoints?.github);
 const resolvedSsoUrl = resolveOptionalAuthUrl(socialEndpoints?.sso);
 const hasGithubSocial = preview || resolvedGithubUrl !== null;
@@ -136,6 +139,8 @@ const copy = {
   previewSuccess: m.block_auth_preview_success({}, { locale: activeLocale }),
   successMsg: m.block_auth_success({}, { locale: activeLocale }),
   errValidation: m.block_auth_error_validation({}, { locale: activeLocale }),
+  errName: m.contact_error_name({}, { locale: activeLocale }),
+  errTurnstile: m.contact_error_turnstile({}, { locale: activeLocale }),
   errPassword: m.block_auth_error_password({}, { locale: activeLocale }),
   errTerms: m.block_auth_error_terms({}, { locale: activeLocale }),
   errHttp: m.block_auth_error_http({}, { locale: activeLocale }),
@@ -291,7 +296,11 @@ const cardSurface = !contained && surface === 'surface' ? 'bg-bg' : 'bg-surface'
             <form
               data-auth-form
               data-locale={activeLocale}
-              data-endpoint={resolvedEndpoint ?? ''}
+              data-provider={API_CONFIG.provider}
+              data-base-url={API_CONFIG.baseUrl}
+              data-endpoint={configuredAuthEndpoint}
+              data-access-key={API_CONFIG.accessKey}
+              data-turnstile-site-key={turnstileSiteKey || undefined}
               data-timeout-ms={String(API_CONFIG.timeoutMs)}
               data-redirect-to={resolvedRedirectTo || undefined}
               data-preview={preview ? 'true' : 'false'}
@@ -300,6 +309,8 @@ const cardSurface = !contained && surface === 'surface' ? 'bg-bg' : 'bg-surface'
               data-label-submitting={copy.submitting}
               data-msg-success={resolvedEndpoint ? copy.successMsg : copy.previewSuccess}
               data-err-validation={copy.errValidation}
+              data-err-name={copy.errName}
+              data-err-turnstile={copy.errTurnstile}
               data-err-password={copy.errPassword}
               data-err-terms={copy.errTerms}
               data-err-http={copy.errHttp}
@@ -307,8 +318,19 @@ const cardSurface = !contained && surface === 'surface' ? 'bg-bg' : 'bg-surface'
               data-err-timeout={copy.errTimeout}
               data-err-unconfigured={copy.errUnconfigured}
               novalidate
-              class="space-y-4"
+              class="relative space-y-4"
             >
+              <div
+                aria-hidden="true"
+                class="pointer-events-none absolute -z-10 m-0! h-0 w-0 overflow-hidden opacity-0"
+              >
+                <input
+                  type="text"
+                  name="company_website"
+                  tabindex="-1"
+                  autocomplete="off"
+                />
+              </div>
               <div data-auth-signup-only hidden={mode !== 'signup'}>
                 <UiInput
                   id={`${instancePrefix}-name`}
@@ -384,6 +406,10 @@ const cardSurface = !contained && surface === 'surface' ? 'bg-bg' : 'bg-surface'
                 />
               </div>
 
+              {turnstileSiteKey && (
+                <div data-turnstile-container class="min-h-[65px]" />
+              )}
+
               <div
                 data-auth-feedback
                 role="status"
@@ -419,8 +445,10 @@ const cardSurface = !contained && surface === 'surface' ? 'bg-bg' : 'bg-surface'
     submitExternalForm,
   } from '@/libs/api/client';
   import {
+    createTurnstileController,
     readFormErrorMessages,
     readFormRuntimeConfig,
+    setFormSubmitting,
   } from '@/libs/api/form-dom';
 
   function initAuthCards() {
@@ -440,6 +468,7 @@ const cardSurface = !contained && surface === 'surface' ? 'bg-bg' : 'bg-surface'
       const submitLabel = form.querySelector<HTMLElement>('[data-auth-submit-label]');
       const feedback = form.querySelector<HTMLElement>('[data-auth-feedback]');
       const passwordInput = form.querySelector<HTMLInputElement>('input[name="password"]');
+      const turnstile = createTurnstileController(form);
 
       const setFeedback = (kind: 'success' | 'error', text: string) => {
         if (!feedback) return;
@@ -510,28 +539,38 @@ const cardSurface = !contained && surface === 'surface' ? 'bg-bg' : 'bg-surface'
 
         const formData = new FormData(form);
         const activeMode = card.dataset.mode === 'signup' ? 'signup' : 'login';
+        const honeypot = String(formData.get('company_website') ?? '');
+        const resolvedToken = turnstile.getToken(formData);
+        const name = String(formData.get('name') ?? '').trim();
         const email = String(formData.get('email') ?? '').trim();
         const password = String(formData.get('password') ?? '');
         const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
-        if (!emailValid) {
-          setFeedback('error', form.dataset.errValidation ?? '');
-          return;
-        }
-        if (password.length < 8) {
-          setFeedback('error', form.dataset.errPassword ?? '');
-          return;
-        }
-        if (activeMode === 'signup' && formData.get('terms') !== 'on') {
-          setFeedback('error', form.dataset.errTerms ?? form.dataset.errValidation ?? '');
-          return;
+        if (!honeypot.trim()) {
+          if (activeMode === 'signup' && name.length < 2) {
+            setFeedback('error', form.dataset.errName ?? form.dataset.errValidation ?? '');
+            return;
+          }
+          if (!emailValid) {
+            setFeedback('error', form.dataset.errValidation ?? '');
+            return;
+          }
+          if (password.length < 8) {
+            setFeedback('error', form.dataset.errPassword ?? '');
+            return;
+          }
+          if (activeMode === 'signup' && formData.get('terms') !== 'on') {
+            setFeedback('error', form.dataset.errTerms ?? form.dataset.errValidation ?? '');
+            return;
+          }
         }
 
         const runtime = readFormRuntimeConfig(form.dataset);
         const isPreview = form.dataset.preview === 'true';
 
-        if (!runtime.endpoint) {
+        if (!runtime.endpoint && !(runtime.provider === 'web3forms' && runtime.accessKey.trim())) {
           if (isPreview) {
+            form.reset();
             setFeedback('success', form.dataset.msgSuccess ?? '');
           } else {
             setFeedback('error', form.dataset.errUnconfigured ?? '');
@@ -539,16 +578,23 @@ const cardSurface = !contained && surface === 'surface' ? 'bg-bg' : 'bg-surface'
           return;
         }
 
-        submitBtn.disabled = true;
-        if (submitLabel && form.dataset.labelSubmitting) {
-          submitLabel.textContent = form.dataset.labelSubmitting;
-        }
+        const idleLabel =
+          card.dataset.mode === 'signup'
+            ? (form.dataset.labelSignup ?? '')
+            : (form.dataset.labelLogin ?? '');
+        setFormSubmitting(
+          submitBtn,
+          submitLabel,
+          true,
+          idleLabel,
+          form.dataset.labelSubmitting
+        );
 
         const requestFields =
           activeMode === 'signup'
             ? {
                 mode: 'signup',
-                name: String(formData.get('name') ?? ''),
+                name,
                 email,
                 password,
                 termsAccepted: true,
@@ -565,39 +611,50 @@ const cardSurface = !contained && surface === 'surface' ? 'bg-bg' : 'bg-surface'
           {
             locale: runtime.locale,
             fields: requestFields,
+            honeypot,
+            ...(resolvedToken ? { turnstileToken: resolvedToken } : {}),
           },
           {
-            provider: 'custom',
+            provider: runtime.provider,
+            baseUrl: runtime.baseUrl,
             endpoint: runtime.endpoint,
+            accessKey: runtime.accessKey,
+            requireTurnstile: turnstile.enabled,
             timeoutMs: runtime.timeoutMs,
             formKey: 'auth',
           }
         );
 
-        submitBtn.disabled = false;
-        if (submitLabel) {
-          submitLabel.textContent =
-            card.dataset.mode === 'signup'
-              ? (form.dataset.labelSignup ?? '')
-              : (form.dataset.labelLogin ?? '');
-        }
+        setFormSubmitting(
+          submitBtn,
+          submitLabel,
+          false,
+          idleLabel,
+          form.dataset.labelSubmitting
+        );
 
         if (result.ok) {
           setFeedback('success', form.dataset.msgSuccess ?? '');
           form.reset();
-          const redirectTarget = resolvePostSubmitRedirect(form.dataset.redirectTo);
-          dispatchFormConversion('auth', {
-            locale: runtime.locale,
-            provider: 'custom',
-            source: activeMode,
-            ...(redirectTarget ? { redirectTo: redirectTarget } : {}),
-          });
-          if (redirectTarget) {
-            window.location.assign(redirectTarget);
+          turnstile.reset();
+          if (!honeypot.trim()) {
+            const redirectTarget = resolvePostSubmitRedirect(form.dataset.redirectTo);
+            dispatchFormConversion('auth', {
+              locale: runtime.locale,
+              provider: runtime.provider,
+              source: activeMode,
+              ...(redirectTarget ? { redirectTo: redirectTarget } : {}),
+            });
+            if (redirectTarget) {
+              window.location.assign(redirectTarget);
+            }
           }
           return;
         }
 
+        if (result.errorCode === 'turnstile' && !turnstile.isReady()) {
+          turnstile.retry();
+        }
         setFeedback('error', errorMessages[result.errorCode] ?? form.dataset.errNetwork ?? '');
       });
     });

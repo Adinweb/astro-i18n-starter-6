@@ -3,6 +3,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
+import {
+  inspectApiConfigReadiness,
+  inspectStarterTopBanner,
+} from '../../scripts/lib/client-readiness.mjs';
 import { buildAllowListedCommand } from '../../scripts/lib/studio/handlers-ops.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -194,5 +198,64 @@ describe('Template Audit Fixes & Agency CLI Guards', () => {
     expect(serp.title).toBe('معرفی محصول — آکمه');
     expect(serp.titleLen).toBe(11);
     expect(serp.noindex).toBe(true);
+  });
+
+  it('inspectApiConfigReadiness honors PUBLIC_* env overrides over app.config values and inspectStarterTopBanner flags starter placeholders', () => {
+    const readiness = inspectApiConfigReadiness(
+      rootDir,
+      {
+        api: {
+          provider: 'custom',
+          baseUrl: 'https://config.example.com',
+          accessKey: 'cfg-key',
+          turnstileSiteKey: 'cfg-turnstile',
+          endpoints: { contact: '/contact', newsletter: '/newsletter' },
+        },
+        site: { contactEmail: 'hello@acme.example' },
+      },
+      {
+        PUBLIC_API_PROVIDER: 'web3forms',
+        PUBLIC_WEB3FORMS_KEY: 'env-key',
+        PUBLIC_API_BASE_URL: 'https://env.example.com',
+        PUBLIC_TURNSTILE_SITE_KEY: 'env-turnstile',
+      }
+    );
+    expect(readiness.provider).toBe('web3forms');
+    expect(readiness.web3formsKey).toBe('env-key');
+    expect(readiness.apiBaseUrl).toBe('https://env.example.com');
+    expect(readiness.turnstileSiteKey).toBe('env-turnstile');
+
+    expect(
+      inspectStarterTopBanner({ ui: { topBanner: { enabled: true, id: 'promo', message: '' } } })
+    ).toEqual({ enabled: true, activeStarterBanners: ['promo'] });
+
+    expect(
+      inspectStarterTopBanner({
+        ui: {
+          topBanner: {
+            enabled: true,
+            items: [
+              { id: 'done', enabled: true, messageByLocale: { fa: 'اطلاعیه ویژه' } },
+              { id: 'disabled-empty', enabled: false, message: '' },
+            ],
+          },
+        },
+      })
+    ).toEqual({ enabled: true, activeStarterBanners: [] });
+  });
+
+  it('Turnstile controller handles load failure retries and BaseLayout/manifest normalize leading slashes', () => {
+    const formDom = fs.readFileSync(path.join(rootDir, 'src/libs/api/form-dom.ts'), 'utf-8');
+    expect(formDom).toContain('dataset.turnstileFailed');
+    expect(formDom).toContain('isReady:');
+    expect(formDom).toContain('retry:');
+
+    const layoutSrc = fs.readFileSync(path.join(rootDir, 'src/layouts/BaseLayout.astro'), 'utf-8');
+    const manifestSrc = fs.readFileSync(
+      path.join(rootDir, 'src/pages/site.webmanifest.ts'),
+      'utf-8'
+    );
+    expect(layoutSrc).toContain("siteConfig.appleTouchIcon.replace(/^\\/+/, '')");
+    expect(manifestSrc).toContain("item.file.replace(/^\\/+/, '')");
   });
 });

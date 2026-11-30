@@ -162,11 +162,11 @@ const emailInputId = `${id ?? `newsletter-${crypto.randomUUID().slice(0, 6)}`}-e
               data-err-http={copy.errHttp}
               data-err-network={copy.errNetwork}
               novalidate
-              class="space-y-3"
+              class="relative space-y-3"
             >
               <div
                 aria-hidden="true"
-                class="pointer-events-none absolute -z-10 h-0 w-0 overflow-hidden opacity-0"
+                class="pointer-events-none absolute -z-10 m-0! h-0 w-0 overflow-hidden opacity-0"
               >
                 <input
                   type="text"
@@ -321,6 +321,8 @@ const emailInputId = `${id ?? `newsletter-${crypto.randomUUID().slice(0, 6)}`}-e
         if (result.errorCode === 'validation') {
           emailInput?.setAttribute('aria-invalid', 'true');
           emailInput?.focus();
+        } else if (result.errorCode === 'turnstile' && !turnstile.isReady()) {
+          turnstile.retry();
         }
 
         renderFormFeedback(feedback, 'error', errorMessages[result.errorCode] ?? '', '', 'p-3.5');

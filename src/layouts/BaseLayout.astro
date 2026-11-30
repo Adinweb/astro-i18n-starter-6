@@ -318,7 +318,7 @@ const structuredData = schema ?? [
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" href="/favicon.ico" />
     <link rel="manifest" href="/site.webmanifest" />
-    <link rel="apple-touch-icon" href={`/${siteConfig.appleTouchIcon}`} />
+    <link rel="apple-touch-icon" href={`/${siteConfig.appleTouchIcon.replace(/^\/+/, '')}`} />
     <ClientRouter />
     <script is:inline src="/chronotrig.min.js"></script>
     {brandThemeCss && <style is:inline set:html={brandThemeCss} />}

@@ -16,8 +16,10 @@ interface TurnstileApi {
 
 export interface TurnstileController {
   readonly enabled: boolean;
+  readonly isReady: () => boolean;
   getToken: (formData: FormData) => string;
   reset: () => void;
+  retry: () => void;
 }
 
 export interface FeedbackElements {
@@ -40,9 +42,29 @@ function ensureTurnstileLoaded(): Promise<TurnstileApi | null> {
 
   win.__turnstilePromise = new Promise((resolve) => {
     const existing = document.querySelector<HTMLScriptElement>('script[data-turnstile-script]');
-    if (existing) {
-      existing.addEventListener('load', () => resolve(win.turnstile ?? null), { once: true });
-      existing.addEventListener('error', () => resolve(null), { once: true });
+    if (existing && existing.dataset.turnstileFailed === 'true') {
+      existing.remove();
+    } else if (existing) {
+      existing.addEventListener(
+        'load',
+        () => {
+          if (!win.turnstile) {
+            existing.dataset.turnstileFailed = 'true';
+            win.__turnstilePromise = undefined;
+          }
+          resolve(win.turnstile ?? null);
+        },
+        { once: true }
+      );
+      existing.addEventListener(
+        'error',
+        () => {
+          existing.dataset.turnstileFailed = 'true';
+          win.__turnstilePromise = undefined;
+          resolve(null);
+        },
+        { once: true }
+      );
       return;
     }
     const script = document.createElement('script');
@@ -50,8 +72,18 @@ function ensureTurnstileLoaded(): Promise<TurnstileApi | null> {
     script.async = true;
     script.defer = true;
     script.dataset.turnstileScript = 'true';
-    script.onload = () => resolve(win.turnstile ?? null);
-    script.onerror = () => resolve(null);
+    script.onload = () => {
+      if (!win.turnstile) {
+        script.dataset.turnstileFailed = 'true';
+        win.__turnstilePromise = undefined;
+      }
+      resolve(win.turnstile ?? null);
+    };
+    script.onerror = () => {
+      script.dataset.turnstileFailed = 'true';
+      win.__turnstilePromise = undefined;
+      resolve(null);
+    };
     document.head.appendChild(script);
   });
   return win.__turnstilePromise;
@@ -65,6 +97,8 @@ export function createTurnstileController(form: HTMLFormElement): TurnstileContr
   let activeTheme: 'light' | 'dark' = getActiveDocumentTheme();
   let apiRef: TurnstileApi | null = null;
   let themeObserver: MutationObserver | null = null;
+  let loadFailed = false;
+  let mountAttempt = 0;
 
   const cleanupObserver = () => {
     themeObserver?.disconnect();
@@ -74,6 +108,7 @@ export function createTurnstileController(form: HTMLFormElement): TurnstileContr
   const renderWidget = (api: TurnstileApi, theme: 'light' | 'dark') => {
     if (!container || !container.isConnected) return;
     activeTheme = theme;
+    container.classList.add('min-h-[65px]');
     widgetId = api.render(container, {
       sitekey: siteKey,
       theme,
@@ -84,16 +119,27 @@ export function createTurnstileController(form: HTMLFormElement): TurnstileContr
       'expired-callback': () => {
         callbackToken = '';
       },
+      'error-callback': () => {
+        callbackToken = '';
+      },
     });
   };
 
-  if (siteKey && container) {
+  const mountWidget = () => {
+    if (!siteKey || !container || !container.isConnected || widgetId !== null) return;
+    loadFailed = false;
+    const currentAttempt = ++mountAttempt;
     void ensureTurnstileLoaded().then((api) => {
-      if (!api || !container.isConnected || widgetId !== null) return;
+      if (currentAttempt !== mountAttempt || !container.isConnected || widgetId !== null) return;
+      if (!api) {
+        loadFailed = true;
+        container.classList.remove('min-h-[65px]');
+        return;
+      }
       apiRef = api;
       renderWidget(api, getActiveDocumentTheme());
 
-      if (typeof MutationObserver === 'function' && typeof api.remove === 'function') {
+      if (!themeObserver && typeof MutationObserver === 'function' && typeof api.remove === 'function') {
         themeObserver = new MutationObserver(() => {
           if (!form.isConnected || !container.isConnected) {
             cleanupObserver();
@@ -116,10 +162,15 @@ export function createTurnstileController(form: HTMLFormElement): TurnstileContr
         document.addEventListener('astro:before-swap', cleanupObserver, { once: true });
       }
     });
+  };
+
+  if (siteKey && container) {
+    mountWidget();
   }
 
   return {
     enabled: Boolean(siteKey),
+    isReady: () => widgetId !== null && !loadFailed,
     getToken: (formData: FormData) => {
       const winTurnstile = (window as unknown as { turnstile?: TurnstileApi }).turnstile;
       return (
@@ -131,7 +182,16 @@ export function createTurnstileController(form: HTMLFormElement): TurnstileContr
     reset: () => {
       callbackToken = '';
       const winTurnstile = (window as unknown as { turnstile?: TurnstileApi }).turnstile;
-      if (widgetId !== null) winTurnstile?.reset(widgetId);
+      if (widgetId !== null) {
+        winTurnstile?.reset(widgetId);
+      } else if (loadFailed) {
+        mountWidget();
+      }
+    },
+    retry: () => {
+      if (widgetId === null) {
+        mountWidget();
+      }
     },
   };
 }

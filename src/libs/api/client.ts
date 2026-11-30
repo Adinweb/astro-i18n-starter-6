@@ -6,6 +6,7 @@
  * `formspree`, `basin`, and generic `webhook` payloads such as n8n/Make), plus
  * optional Cloudflare Turnstile verification alongside the built-in honeypot.
  */
+import { CLIENT_API_CONFIG } from '@/libs/config/client';
 import { DEFAULT_API_TIMEOUT_MS } from '@/libs/config/defaults';
 
 export type FormProvider = 'custom' | 'web3forms' | 'formspree' | 'basin' | 'webhook';
@@ -496,6 +497,8 @@ export interface ExternalFormSubmissionInput {
 }
 
 export interface SubmitExternalFormOptions extends SubmitContactOptions {
+  /** Optional endpoints map forwarded to `resolveConfiguredFormEndpoint()` for `<formKey>` lookup. */
+  endpoints?: Record<string, string | undefined>;
   /** Form key resolved against `api.endpoints.<formKey>` and conversion/webhook metadata. */
   formKey?: string;
   /** Event identifier emitted in `webhook` payloads (defaults to `<formKey>_submission`). */
@@ -612,6 +615,7 @@ export async function submitExternalForm(
       provider,
       baseUrl: options.baseUrl ?? '',
       accessKey: options.accessKey ?? '',
+      ...(options.endpoints ? { endpoints: options.endpoints } : {}),
     },
     options.formKey ?? 'custom',
     {
@@ -638,6 +642,28 @@ export async function submitExternalForm(
     input.locale,
     options
   );
+}
+
+/**
+ * Convenience SSOT wrapper around `submitExternalForm()` that automatically reads
+ * `CLIENT_API_CONFIG` (`provider`, `baseUrl`, `accessKey`, `endpoints.<formKey>`,
+ * and `timeoutMs`), allowing bespoke client forms in `client/` to submit with
+ * zero manual config plumbing.
+ */
+export async function submitConfiguredForm(
+  formKey: string,
+  input: ExternalFormSubmissionInput,
+  options: Omit<SubmitExternalFormOptions, 'formKey'> = {}
+): Promise<ContactSubmissionResult> {
+  return submitExternalForm(input, {
+    ...options,
+    provider: options.provider ?? CLIENT_API_CONFIG.provider,
+    baseUrl: options.baseUrl ?? CLIENT_API_CONFIG.baseUrl,
+    accessKey: options.accessKey ?? CLIENT_API_CONFIG.accessKey,
+    endpoints: options.endpoints ?? CLIENT_API_CONFIG.endpoints,
+    timeoutMs: options.timeoutMs ?? CLIENT_API_CONFIG.timeoutMs,
+    formKey,
+  });
 }
 
 export type FormConversionKind = 'contact' | 'newsletter' | (string & {});

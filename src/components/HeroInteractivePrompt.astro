@@ -10,6 +10,7 @@ import AnnouncementPill from '@/components/ui/AnnouncementPill.astro';
 import BackdropLayer, { type BackdropVariant } from '@/components/ui/BackdropLayer.astro';
 import Button from '@/components/ui/Button.astro';
 import ChipGroup from '@/components/ui/ChipGroup.astro';
+import FormFallbackCard from '@/components/ui/FormFallbackCard.astro';
 import HeroHeadline from '@/components/ui/HeroHeadline.astro';
 import HeroParallaxLayer, {
   type HeroParallaxOverlay,
@@ -25,7 +26,7 @@ import UiBadge from '@/components/ui/UiBadge.astro';
 import type { Locale } from '@/i18n/locales';
 import { localizeHref } from '@/i18n/paths';
 import { resolveConfiguredFormEndpoint, resolvePostSubmitRedirect } from '@/libs/api/client';
-import { API_CONFIG } from '@/libs/config/app';
+import { API_CONFIG, siteConfig } from '@/libs/config/app';
 import { getHomeHref, getPageUrl } from '@/libs/content/service';
 import { resolveComponentLocale } from '@/libs/ui/locale';
 import type { HeroAnnouncement, HeroCtaAction, HeroPartnerPill } from '@/libs/ui/types';
@@ -171,6 +172,8 @@ const resolvedNewsletterUrl = resolveConfiguredFormEndpoint(API_CONFIG, 'newslet
 });
 const isLiveNewsletter = resolvedNewsletterUrl !== null;
 const newsletterPreviewOnly = compact && !isLiveNewsletter;
+const newsletterFallback = !compact && !isLiveNewsletter;
+const newsletterEmailHref = siteConfig.contactEmail ? `mailto:${siteConfig.contactEmail}` : null;
 const newsletterTurnstileSiteKey = isLiveNewsletter ? API_CONFIG.turnstileSiteKey.trim() : '';
 const safeNewsletterRedirect = resolvePostSubmitRedirect(API_CONFIG.redirects?.newsletter);
 const resolvedNewsletterRedirectTo = safeNewsletterRedirect
@@ -194,6 +197,10 @@ const subErrTimeoutMsg = m.newsletter_error_timeout({}, { locale: activeLocale }
 const subErrHttpMsg = m.newsletter_error_http({}, { locale: activeLocale });
 const subErrNetworkMsg = m.newsletter_error_network({}, { locale: activeLocale });
 const subErrUnconfiguredMsg = m.newsletter_error_unconfigured({}, { locale: activeLocale });
+const newsletterFallbackDesc = m.newsletter_fallback_desc({}, { locale: activeLocale });
+const newsletterFallbackCta = m.newsletter_fallback_cta({}, { locale: activeLocale });
+const newsletterUnavailableDesc = m.newsletter_unavailable_desc({}, { locale: activeLocale });
+const newsletterDevNotice = m.newsletter_unconfigured_notice({}, { locale: activeLocale });
 const promptOkMsg =
   mode === 'search'
     ? m.block_hero_search_feedback({}, { locale: activeLocale })
@@ -543,6 +550,18 @@ const promptOkMsg =
                 </Button>
               </div>
             </div>
+          ) : newsletterFallback ? (
+            <div class="mx-auto mt-8 max-w-lg text-start">
+              <FormFallbackCard
+                emailHref={newsletterEmailHref}
+                fallbackDesc={newsletterFallbackDesc}
+                fallbackCta={newsletterFallbackCta}
+                unavailableDesc={newsletterUnavailableDesc}
+                devNotice={newsletterDevNotice}
+                layout="inline"
+                class={isHeroSurface ? 'border-hero-fg/20 bg-surface/95 text-fg' : undefined}
+              />
+            </div>
           ) : (
             <div data-hero-newsletter-root class="mx-auto mt-8 max-w-lg">
               <form
@@ -568,11 +587,11 @@ const promptOkMsg =
                 data-msg-ok={subOkMsg}
                 data-msg-live-ok={subLiveOkMsg}
                 novalidate
-                class="space-y-2.5"
+                class="relative space-y-2.5"
               >
                 <div
                   aria-hidden="true"
-                  class="pointer-events-none absolute -z-10 h-0 w-0 overflow-hidden opacity-0"
+                  class="pointer-events-none absolute -z-10 m-0! h-0 w-0 overflow-hidden opacity-0"
                 >
                   <input
                     type="text"
@@ -846,6 +865,8 @@ const promptOkMsg =
         if (result.errorCode === 'validation') {
           input.setAttribute('aria-invalid', 'true');
           input.focus();
+        } else if (result.errorCode === 'turnstile' && !turnstile.isReady()) {
+          turnstile.retry();
         }
         showError(errorMessages[result.errorCode] ?? '');
       });

@@ -6,6 +6,7 @@ import {
   resolveConfiguredFormEndpoint,
   resolveFormEndpoint,
   resolvePostSubmitRedirect,
+  submitConfiguredForm,
   submitContactInquiry,
   submitExternalForm,
   submitNewsletterSubscription,
@@ -511,6 +512,35 @@ describe('src/libs/api/client.ts', () => {
         locale: 'fa',
         source: 'quote-modal',
       });
+    });
+
+    it('resolves formKey endpoints via submitExternalForm options.endpoints and submitConfiguredForm CLIENT_API_CONFIG defaults', async () => {
+      const customFetch = vi.fn().mockResolvedValue({ ok: true, status: 200 });
+      const res = await submitExternalForm(
+        { locale: 'en', fields: { company: 'Acme', seats: 12 } },
+        {
+          formKey: 'booking',
+          provider: 'custom',
+          baseUrl: 'https://api.example.com',
+          endpoints: { booking: '/v2/booking' },
+          fetchImpl: customFetch as unknown as typeof fetch,
+        }
+      );
+      expect(res).toEqual({ ok: true, status: 200 });
+      expect(customFetch.mock.calls[0]![0]).toBe('https://api.example.com/v2/booking');
+
+      const configuredFetch = vi.fn().mockResolvedValue({ ok: true, status: 201 });
+      const cfgRes = await submitConfiguredForm(
+        'quote',
+        { locale: 'fa', fields: { email: 'lead@example.com' } },
+        {
+          baseUrl: 'https://api.example.com',
+          endpoints: { quote: '/quote-req' },
+          fetchImpl: configuredFetch as unknown as typeof fetch,
+        }
+      );
+      expect(cfgRes).toEqual({ ok: true, status: 201 });
+      expect(configuredFetch.mock.calls[0]![0]).toBe('https://api.example.com/quote-req');
     });
   });
 });

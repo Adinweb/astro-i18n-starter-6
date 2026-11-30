@@ -164,10 +164,13 @@ export function inspectApiConfigReadiness(rootDir, appConfig, envVars = {}) {
     rawEnvProvider && validProviders.has(rawEnvProvider)
       ? rawEnvProvider
       : String(appConfig?.api?.provider || 'custom').trim();
-  const web3formsKey = String(appConfig?.api?.accessKey || readEnv('PUBLIC_WEB3FORMS_KEY') || '').trim();
-  const apiBaseUrl = String(appConfig?.api?.baseUrl || readEnv('PUBLIC_API_BASE_URL') || '').trim();
-  const contactEndpoint = String(appConfig?.api?.endpoints?.contact || '').trim();
+  const web3formsKey = String(readEnv('PUBLIC_WEB3FORMS_KEY') || appConfig?.api?.accessKey || '').trim();
+  const apiBaseUrl = String(readEnv('PUBLIC_API_BASE_URL') || appConfig?.api?.baseUrl || '').trim();
   const contactEnvUrl = readEnv('PUBLIC_CONTACT_API_URL');
+  const newsletterEnvUrl = readEnv('PUBLIC_NEWSLETTER_API_URL');
+  const contactEndpoint = String(contactEnvUrl || appConfig?.api?.endpoints?.contact || '').trim();
+  const newsletterEndpoint = String(newsletterEnvUrl || appConfig?.api?.endpoints?.newsletter || '').trim();
+  const turnstileSiteKey = String(readEnv('PUBLIC_TURNSTILE_SITE_KEY') || appConfig?.api?.turnstileSiteKey || '').trim();
   const missingWeb3formsKey = provider === 'web3forms' && !web3formsKey;
   const hasContactEndpoint = Boolean(
     apiBaseUrl ||
@@ -186,6 +189,9 @@ export function inspectApiConfigReadiness(rootDir, appConfig, envVars = {}) {
     apiBaseUrl,
     contactEndpoint,
     contactEnvUrl,
+    newsletterEndpoint,
+    newsletterEnvUrl,
+    turnstileSiteKey,
     missingWeb3formsKey,
     hasContactEndpoint,
     contactEmail,
@@ -227,11 +233,6 @@ export function inspectDemoForms(rootDir, appConfig, locales = [], envVars = {})
   }
 
   inspectSectionListForDemoForms(appConfig?.ui?.homeSections, 'ui.homeSections', issues);
-  if (appConfig?.ui?.homeSectionsByLocale && typeof appConfig.ui.homeSectionsByLocale === 'object') {
-    for (const [loc, list] of Object.entries(appConfig.ui.homeSectionsByLocale)) {
-      inspectSectionListForDemoForms(list, `ui.homeSectionsByLocale.${loc}`, issues);
-    }
-  }
 
   const knownTypeSet = new Set(getKnownTypes(rootDir));
   const configuredTypes = appConfig
@@ -291,5 +292,47 @@ export function inspectDemoForms(rootDir, appConfig, locales = [], envVars = {})
     issues,
     testEndpoints,
     clean: issues.length === 0 && testEndpoints.length === 0,
+  };
+}
+
+/**
+ * Checks whether `ui.topBanner` is enabled while one or more active banners still
+ * leave `message` and `messageByLocale` empty (rendering starter template default text).
+ *
+ * @param {Record<string, any> | null | undefined} appConfig
+ */
+export function inspectStarterTopBanner(appConfig) {
+  const tb = appConfig?.ui?.topBanner;
+  if (!tb || tb.enabled !== true) {
+    return { enabled: false, activeStarterBanners: /** @type {string[]} */ ([]) };
+  }
+
+  /** @param {Record<string, any>} entry */
+  const hasCustomMessage = (entry) => {
+    if (typeof entry.message === 'string' && entry.message.trim().length > 0) return true;
+    if (entry.messageByLocale && typeof entry.messageByLocale === 'object') {
+      return Object.values(entry.messageByLocale).some(
+        (val) => typeof val === 'string' && val.trim().length > 0
+      );
+    }
+    return false;
+  };
+
+  /** @type {string[]} */
+  const activeStarterBanners = [];
+  if (Array.isArray(tb.items) && tb.items.length > 0) {
+    for (const item of tb.items) {
+      if (!item || typeof item !== 'object' || item.enabled === false) continue;
+      if (!hasCustomMessage(item)) {
+        activeStarterBanners.push(String(item.id || 'item'));
+      }
+    }
+  } else if (!hasCustomMessage(tb)) {
+    activeStarterBanners.push(String(tb.id || 'site-announcement'));
+  }
+
+  return {
+    enabled: true,
+    activeStarterBanners,
   };
 }

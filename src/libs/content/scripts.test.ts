@@ -1078,10 +1078,13 @@ describe('site-init.mjs LocalBusiness/Geo flags & site-reset.mjs --clean-aistudi
     expect(report.summary.siteUrl).toBe('https://client.example');
     expect(report.summary.stagingNoindex).toBe(true);
     expect(report.summary.noindexCount).toBe(1);
+    expect(typeof report.summary.newsletterMode).toBe('string');
+    expect(report.summary.recommendedCsp).toContain("default-src 'self'");
     expect(report.summary.blockers.some((b: string) => b.includes('Staging'))).toBe(true);
     expect(report.markdown).toContain('# Client Handoff Report');
     expect(report.markdown).toContain('https://client.example');
     expect(report.markdown).toContain('telegram-worker.js');
+    expect(report.markdown).toContain('Suggested CSP for `public/_headers`');
 
     // Doctor reports blocking error in --handoff when STAGING_NOINDEX=true or brand.ogRtlFontPath is missing
     const cfg = JSON.parse(fs.readFileSync(path.join(sandboxDir, 'client', 'config.json'), 'utf-8'));

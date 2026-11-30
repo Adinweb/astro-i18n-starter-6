@@ -32,7 +32,7 @@ npm run link:check -- --quiet
 Before delivering the final repository or `dist/` bundle to the client:
 ```bash
 npm run doctor:handoff     # fails on demo leftovers, staging noindex, missing SITE_URL, or placeholder slugs
-npm run handoff:report     # writes HANDOFF-REPORT.md summarizing routes, forms, SEO & blockers
+npm run handoff:report     # writes HANDOFF-REPORT.md summarizing routes, forms, suggested CSP, SEO & blockers
 npm run lint               # full astro check + tsc --noEmit
 ```
 
@@ -43,7 +43,7 @@ npm run preflight:full        # preflight + Playwright CLS/WCAG QA + Lighthouse 
 ```
 
 ## Common Handoff Blockers Caught by `doctor:handoff`
-- Residual `starter-kit/` demo posts or placeholder brand name/author.
+- Residual `starter-kit/` demo posts, enabled starter `ui.topBanner` placeholder copy, or placeholder brand name/author.
 - Missing `SITE_URL` in `.env` or `STAGING_NOINDEX=true` left enabled.
 - Unoptimized `public/uploads/*.png|jpg` images (prefer `.webp` or `src/assets/`).
 - Commercial RTL font preset (`iransans`, `yekan-bakh`, `peyda`) without active `@font-face` or missing `public/fonts/` files.

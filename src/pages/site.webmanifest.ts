@@ -23,7 +23,7 @@ export const GET: APIRoute = async () => {
       .filter(Boolean);
     const uniquePurposes = purposes.length > 0 ? [...new Set(purposes)] : ['any'];
     return uniquePurposes.map((entryPurpose) => ({
-      src: `/${file}`,
+      src: `/${file.replace(/^\/+/, '')}`,
       sizes: `${size}x${size}`,
       type: 'image/png',
       purpose: entryPurpose,

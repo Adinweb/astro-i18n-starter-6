@@ -15,6 +15,7 @@ import {
   inspectApiConfigReadiness,
   inspectDemoForms,
   inspectStarterDefaultAssets,
+  inspectStarterTopBanner,
 } from './lib/client-readiness.mjs';
 import {
   contentDirFor,
@@ -514,6 +515,15 @@ if (appConfig) {
       'error',
       `ui.homeSections: ${brokenHomeSectionRefs.length} image reference(s) point at files that do not exist (${brokenHomeSectionRefs.slice(0, 3).join(', ')}${brokenHomeSectionRefs.length > 3 ? ', …' : ''}).`,
       'Fix or re-select broken image paths in `ui.homeSections` (`client/config.json`).'
+    );
+  }
+
+  const starterTopBanner = inspectStarterTopBanner(appConfig);
+  if (starterTopBanner.activeStarterBanners.length > 0) {
+    add(
+      'warn',
+      `ui.topBanner is enabled and still uses starter fallback message(s) (${starterTopBanner.activeStarterBanners.join(', ')}).`,
+      'Set custom `message` / `messageByLocale` copy or set `ui.topBanner.enabled: false` in `client/config.json` before client handoff.'
     );
   }
 }

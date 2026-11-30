@@ -18,6 +18,7 @@ import { parseFrontmatter } from './lib/frontmatter.mjs';
 import { readLocaleConfig } from './lib/locales.mjs';
 import { readMergedMessages, stripSchema } from './lib/merge-messages.mjs';
 import { validateRedirects } from './lib/redirects.mjs';
+import { inspectApiConfigReadiness, inspectStarterTopBanner } from './lib/client-readiness.mjs';
 import {
   isDefaultSiteAuthor,
   isPlaceholderSiteUrl,
@@ -28,6 +29,78 @@ import {
 } from './lib/validate.mjs';
 
 const defaultRootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+function extractOrigin(rawUrl) {
+  const clean = String(rawUrl || '').trim();
+  if (!/^https?:\/\//i.test(clean)) return '';
+  try {
+    return new URL(clean).origin;
+  } catch {
+    return '';
+  }
+}
+
+function buildRecommendedCsp({ apiReadiness, analytics }) {
+  const scriptHosts = new Set(["'self'", "'unsafe-inline'"]);
+  const connectHosts = new Set(["'self'"]);
+  const frameHosts = new Set();
+
+  if (apiReadiness.turnstileSiteKey) {
+    scriptHosts.add('https://challenges.cloudflare.com');
+    frameHosts.add('https://challenges.cloudflare.com');
+  }
+
+  if (apiReadiness.provider === 'web3forms') {
+    connectHosts.add('https://api.web3forms.com');
+  } else if (apiReadiness.provider === 'formspree') {
+    connectHosts.add('https://formspree.io');
+  } else if (apiReadiness.provider === 'basin') {
+    connectHosts.add('https://usebasin.com');
+  }
+  for (const candidate of [
+    apiReadiness.apiBaseUrl,
+    apiReadiness.contactEndpoint,
+    apiReadiness.newsletterEndpoint,
+  ]) {
+    const origin = extractOrigin(candidate);
+    if (origin) connectHosts.add(origin);
+  }
+
+  if (analytics?.ga4Id || analytics?.gtmId) {
+    scriptHosts.add('https://www.googletagmanager.com');
+    connectHosts.add('https://www.google-analytics.com');
+    connectHosts.add('https://region1.google-analytics.com');
+  }
+  if (analytics?.clarityId) {
+    scriptHosts.add('https://www.clarity.ms');
+    connectHosts.add('https://www.clarity.ms');
+  }
+  if (analytics?.plausibleDomain) {
+    const pOrigin = extractOrigin(analytics.plausibleSrc) || 'https://plausible.io';
+    scriptHosts.add(pOrigin);
+    connectHosts.add(pOrigin);
+  }
+  if (analytics?.umamiWebsiteId && analytics?.umamiSrc) {
+    const uOrigin = extractOrigin(analytics.umamiSrc);
+    if (uOrigin) {
+      scriptHosts.add(uOrigin);
+      connectHosts.add(uOrigin);
+    }
+  }
+
+  const directives = [
+    "default-src 'self'",
+    `script-src ${Array.from(scriptHosts).join(' ')}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: https:",
+    "font-src 'self' data:",
+    `connect-src ${Array.from(connectHosts).join(' ')}`,
+    `frame-src ${frameHosts.size > 0 ? Array.from(frameHosts).join(' ') : "'none'"}`,
+    "base-uri 'self'",
+    "object-src 'none'",
+  ];
+  return directives.join('; ');
+}
 
 /**
  * Computes a complete client handoff summary and formatted Markdown report.
@@ -47,17 +120,14 @@ export function buildHandoffReport(rootDir = defaultRootDir, options = {}) {
   const robotsPolicy = appConfig.site?.robotsPolicy || 'index';
   const stagingNoindex = stagingEnv || robotsPolicy === 'staging-noindex';
 
+  const apiReadiness = inspectApiConfigReadiness(resolvedRoot, appConfig, env);
+  const starterTopBanner = inspectStarterTopBanner(appConfig);
   const contactApiUrl =
-    readEffectiveEnvValue(resolvedRoot, 'PUBLIC_CONTACT_API_URL', env) ||
-    readEffectiveEnvValue(resolvedRoot, 'PUBLIC_API_BASE_URL', env) ||
-    appConfig.api?.baseUrl ||
-    '';
-  const web3FormsKey =
-    readEffectiveEnvValue(resolvedRoot, 'PUBLIC_WEB3FORMS_KEY', env) || appConfig.api?.accessKey || '';
-  const turnstileKey =
-    readEffectiveEnvValue(resolvedRoot, 'PUBLIC_TURNSTILE_SITE_KEY', env) ||
-    appConfig.api?.turnstileSiteKey ||
-    '';
+    apiReadiness.contactEnvUrl ||
+    (/^https?:\/\//i.test(apiReadiness.contactEndpoint) ? apiReadiness.contactEndpoint : '') ||
+    apiReadiness.apiBaseUrl;
+  const web3FormsKey = apiReadiness.web3formsKey;
+  const turnstileKey = apiReadiness.turnstileSiteKey;
 
   const routesSummary = [];
   const noindexEntries = [];
@@ -184,18 +254,35 @@ export function buildHandoffReport(rootDir = defaultRootDir, options = {}) {
   if (redirectErrors.length > 0) {
     blockers.push(...redirectErrors);
   }
+  if (starterTopBanner.activeStarterBanners.length > 0) {
+    blockers.push(
+      `ui.topBanner is enabled with starter placeholder copy (${starterTopBanner.activeStarterBanners.join(', ')}).`
+    );
+  }
   if (!distBuilt) {
     blockers.push('Static `dist/` build has not been generated yet (`npm run build`).');
   }
 
   const formMode =
-    appConfig.api?.provider === 'web3forms' && web3FormsKey
+    apiReadiness.provider === 'web3forms' && web3FormsKey
       ? 'Web3Forms API (configured)'
       : contactApiUrl
-        ? `${appConfig.api?.provider || 'custom'} endpoint (${contactApiUrl})`
+        ? `${apiReadiness.provider || 'custom'} endpoint (${contactApiUrl})`
         : appConfig.site?.contactEmail
           ? `Mailto fallback (${appConfig.site.contactEmail})`
           : 'Unconfigured (no endpoint or contactEmail)';
+  const newsletterMode =
+    apiReadiness.provider === 'web3forms' && web3FormsKey
+      ? 'Web3Forms API (configured)'
+      : apiReadiness.newsletterEndpoint &&
+          ( /^https?:\/\//i.test(apiReadiness.newsletterEndpoint) || apiReadiness.apiBaseUrl )
+        ? `${apiReadiness.provider || 'custom'} (${/^https?:\/\//i.test(apiReadiness.newsletterEndpoint) ? apiReadiness.newsletterEndpoint : `${apiReadiness.apiBaseUrl}${apiReadiness.newsletterEndpoint}`})`
+        : (apiReadiness.provider === 'formspree' || apiReadiness.provider === 'basin' || apiReadiness.provider === 'webhook') && apiReadiness.apiBaseUrl
+          ? `${apiReadiness.provider} (${apiReadiness.apiBaseUrl})`
+          : appConfig.site?.contactEmail
+            ? `Mailto fallback (${appConfig.site.contactEmail})`
+            : 'Unconfigured';
+  const recommendedCsp = buildRecommendedCsp({ apiReadiness, analytics: appConfig.analytics });
 
   const generatedAt = options.generatedAt ?? new Date().toISOString();
 
@@ -215,6 +302,8 @@ export function buildHandoffReport(rootDir = defaultRootDir, options = {}) {
     noindexEntries,
     routesSummary,
     formMode,
+    newsletterMode,
+    recommendedCsp,
     turnstileEnabled: Boolean(turnstileKey),
     analyticsProviders,
     cookiesEnabled: appConfig.cookies?.enabled !== false,
@@ -270,7 +359,8 @@ export function buildHandoffReport(rootDir = defaultRootDir, options = {}) {
   md.push(
     '## 3. Forms, Analytics & Privacy',
     '',
-    `- **Contact & Newsletter Destination:** ${formMode}`,
+    `- **Contact Destination:** ${formMode}`,
+    `- **Newsletter Destination:** ${newsletterMode}`,
     `- **Cloudflare Turnstile Spam Protection:** ${turnstileKey ? 'Enabled (`PUBLIC_TURNSTILE_SITE_KEY` configured)' : 'Disabled'}`,
     `- **Analytics Providers:** ${analyticsProviders.length > 0 ? analyticsProviders.join(', ') : 'None configured'}`,
     `- **Cookie Consent Banner:** ${summary.cookiesEnabled ? 'Enabled' : 'Disabled'} (requireConsent=\`${summary.requireConsent}\`)`,
@@ -280,6 +370,7 @@ export function buildHandoffReport(rootDir = defaultRootDir, options = {}) {
     `- **URL Redirects:** ${redirects.length} rule(s) configured`,
     `- **Pages CMS Schema (\`.pages.yml\`):** ${fs.existsSync(path.join(resolvedRoot, '.pages.yml')) ? 'Present (`npm run content:sync` keeps collections in sync)' : 'Missing'}`,
     `- **Security Headers (\`public/_headers\`):** ${fs.existsSync(path.join(resolvedRoot, 'public', '_headers')) ? 'Present' : 'Missing'}`,
+    `- **Suggested CSP for \`public/_headers\`:** \`${recommendedCsp}\``,
     `- **Generated Hosting Snippets (\`deploy/\`):** ${deployFiles.length > 0 ? deployFiles.map((f) => `\`deploy/${f}\``).join(', ') : 'None (run `npm run build` if URL redirects are configured)'}`,
     ...(deployReceivers.length > 0
       ? [`- **Deploy Receivers (\`docs/deploy/\`):** ${deployReceivers.map((f) => `\`docs/deploy/${f}\``).join(', ')}`]

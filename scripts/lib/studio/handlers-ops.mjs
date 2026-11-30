@@ -13,6 +13,7 @@ import {
   inspectApiConfigReadiness,
   inspectDemoForms,
   inspectStarterDefaultAssets,
+  inspectStarterTopBanner,
   isPlaceholderContactEmail,
 } from '../client-readiness.mjs';
 import {
@@ -496,6 +497,17 @@ export function getStudioHealth(rootDir = defaultRootDir) {
       'Fix or re-select broken image paths in Home Sections.',
       'config',
       'sections'
+    );
+  }
+
+  const starterTopBanner = inspectStarterTopBanner(mergedConfig);
+  if (starterTopBanner.activeStarterBanners.length > 0) {
+    pushCheck(
+      'warn',
+      `ui.topBanner is enabled with starter fallback text (${starterTopBanner.activeStarterBanners.join(', ')}).`,
+      'Customize ui.topBanner messages or disable ui.topBanner before handoff.',
+      'config',
+      'ui'
     );
   }
 

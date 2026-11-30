@@ -11,6 +11,7 @@ import AvatarGroup, { type AvatarItem } from '@/components/ui/AvatarGroup.astro'
 import BackdropLayer, { type BackdropVariant } from '@/components/ui/BackdropLayer.astro';
 import Button from '@/components/ui/Button.astro';
 import Card from '@/components/ui/Card.astro';
+import FormFallbackCard from '@/components/ui/FormFallbackCard.astro';
 import HeroHeadline from '@/components/ui/HeroHeadline.astro';
 import HeroParallaxLayer, {
   type HeroParallaxOverlay,
@@ -26,7 +27,7 @@ import TopBanner from '@/components/ui/TopBanner.astro';
 import type { Locale } from '@/i18n/locales';
 import { localizeHref } from '@/i18n/paths';
 import { resolveConfiguredFormEndpoint, resolvePostSubmitRedirect } from '@/libs/api/client';
-import { API_CONFIG, DEFAULT_HERO_IMAGE } from '@/libs/config/app';
+import { API_CONFIG, DEFAULT_HERO_IMAGE, siteConfig } from '@/libs/config/app';
 import type { ContentImage } from '@/libs/content/media';
 import { getHomeHref, getPageUrl } from '@/libs/content/service';
 import { resolveComponentLocale } from '@/libs/ui/locale';
@@ -197,6 +198,8 @@ const resolvedSubscribeUrl = resolveConfiguredFormEndpoint(API_CONFIG, 'newslett
 });
 const isLiveSubscribe = resolvedSubscribeUrl !== null;
 const subPreviewOnly = compact && !isLiveSubscribe;
+const subFallback = !compact && !isLiveSubscribe;
+const subEmailHref = siteConfig.contactEmail ? `mailto:${siteConfig.contactEmail}` : null;
 const subTurnstileSiteKey = isLiveSubscribe ? API_CONFIG.turnstileSiteKey.trim() : '';
 const safeSubRedirect = resolvePostSubmitRedirect(API_CONFIG.redirects?.newsletter);
 const resolvedSubRedirectTo = safeSubRedirect
@@ -218,6 +221,10 @@ const subErrTimeoutMsg = m.newsletter_error_timeout({}, { locale: activeLocale }
 const subErrHttpMsg = m.newsletter_error_http({}, { locale: activeLocale });
 const subErrNetworkMsg = m.newsletter_error_network({}, { locale: activeLocale });
 const subErrUnconfiguredMsg = m.newsletter_error_unconfigured({}, { locale: activeLocale });
+const subFallbackDesc = m.newsletter_fallback_desc({}, { locale: activeLocale });
+const subFallbackCta = m.newsletter_fallback_cta({}, { locale: activeLocale });
+const subUnavailableDesc = m.newsletter_unavailable_desc({}, { locale: activeLocale });
+const subDevNotice = m.newsletter_unconfigured_notice({}, { locale: activeLocale });
 ---
 
 <section
@@ -376,6 +383,19 @@ const subErrUnconfiguredMsg = m.newsletter_error_unconfigured({}, { locale: acti
 
         {
           showInlineSubscribe ? (
+            subFallback ? (
+              <div class="mt-7 max-w-md print:hidden">
+                <FormFallbackCard
+                  emailHref={subEmailHref}
+                  fallbackDesc={subFallbackDesc}
+                  fallbackCta={subFallbackCta}
+                  unavailableDesc={subUnavailableDesc}
+                  devNotice={subDevNotice}
+                  layout="inline"
+                  class={isHeroSurface ? 'border-hero-fg/20 bg-surface/95 text-fg' : undefined}
+                />
+              </div>
+            ) : (
             <div data-hero-split-sub-root class="mt-7 max-w-md print:hidden">
               <form
                 data-hero-split-sub-form
@@ -400,11 +420,11 @@ const subErrUnconfiguredMsg = m.newsletter_error_unconfigured({}, { locale: acti
                 data-msg-ok={subOkMsg}
                 data-msg-live-ok={subLiveOkMsg}
                 novalidate
-                class="space-y-2.5"
+                class="relative space-y-2.5"
               >
                 <div
                   aria-hidden="true"
-                  class="pointer-events-none absolute -z-10 h-0 w-0 overflow-hidden opacity-0"
+                  class="pointer-events-none absolute -z-10 m-0! h-0 w-0 overflow-hidden opacity-0"
                 >
                   <input
                     type="text"
@@ -462,6 +482,7 @@ const subErrUnconfiguredMsg = m.newsletter_error_unconfigured({}, { locale: acti
                 class="mt-2.5 rounded-xl border px-3.5 py-2 text-xs font-medium leading-relaxed"
               ></p>
             </div>
+            )
           ) : (
             (resolvedPrimaryCta || resolvedSecondaryCta) && (
               <div class="mt-8 flex flex-wrap items-center gap-3 print:hidden">
@@ -753,6 +774,8 @@ const subErrUnconfiguredMsg = m.newsletter_error_unconfigured({}, { locale: acti
         if (result.errorCode === 'validation') {
           input.setAttribute('aria-invalid', 'true');
           input.focus();
+        } else if (result.errorCode === 'turnstile' && !turnstile.isReady()) {
+          turnstile.retry();
         }
         showError(errorMessages[result.errorCode] ?? '');
       });
