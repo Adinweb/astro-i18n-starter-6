@@ -57,6 +57,10 @@ export function runCli() {
   let heroOption = '';
   let layoutOption = '';
   let presetOption = 'standard';
+  let flushTopOption;
+  let hasFlushTopArg = false;
+  let templateOption = '';
+  let hasTemplateArg = false;
   const titlesByLocale = {};
   const descriptionsByLocale = {};
   const slugsByLocale = {};
@@ -178,6 +182,25 @@ export function runCli() {
         process.exit(1);
       }
       presetOption = raw;
+    } else if (arg === '--flush-top' || arg === '--flush-top=true') {
+      flushTopOption = true;
+      hasFlushTopArg = true;
+    } else if (arg === '--no-flush-top' || arg === '--flush-top=false') {
+      flushTopOption = false;
+      hasFlushTopArg = true;
+    } else if (arg === '--no-template' || arg === '--template=none') {
+      templateOption = '';
+      hasTemplateArg = true;
+    } else if (arg.startsWith('--template=')) {
+      const raw = arg.slice(11).trim();
+      if (!raw || !/^[a-zA-Z0-9_-]+$/.test(raw)) {
+        console.error(
+          `❌ Invalid --template value: "${raw}". Use letters, digits, hyphens, or underscores (or --no-template).`
+        );
+        process.exit(1);
+      }
+      templateOption = raw;
+      hasTemplateArg = true;
     }
   }
 
@@ -196,6 +219,8 @@ Creation Options:
   --preset=standard|landing    Page template preset (default: standard; "landing" scaffolds composable canvas blocks)
   --hero=none|minimal|default  Page hero presentation mode (default: default, or none for --preset=landing)
   --container=canvas|contained|prose  Page body container mode (default: contained, or canvas when --hero=none / --preset=landing)
+  --flush-top / --no-flush-top Flush top edge under transparent header (default: true for --preset=landing)
+  --template=<name>            Assign a named template ("home" or key in CLIENT_PAGE_TEMPLATES; --no-template to clear)
   --image=cover.png            Hero background copied into src/assets/content/pages/<key>/
   --image=none                 Use the shared hero artwork instead of a page-specific one
   --slug:<locale>="<slug>"     Native slug of one language (default: <page-key> for the source locale)
@@ -366,12 +391,16 @@ Update / Sync Options:
         const slug = resolveSlug(loc, pageKey, sourceLocale, defaultLocale, slugsByLocale);
         const sourceDescription =
           typeof sourceFmData?.description === 'string' ? sourceFmData.description : '';
+        const resolvedFallbackFlushTop = hasFlushTopArg ? flushTopOption : sourceFmData?.flushTop;
+        const resolvedFallbackTemplate = hasTemplateArg ? templateOption : sourceFmData?.template;
         fmData = {
           title: `[TODO: ${loc}] ${sourceFmData?.title || title}`,
           slug,
           ...(sourceDescription ? { description: `[TODO: ${loc}] ${sourceDescription}` } : {}),
           hero: heroOption || sourceFmData?.hero || 'default',
           container: layoutOption || sourceFmData?.container || 'contained',
+          ...(resolvedFallbackFlushTop === true ? { flushTop: true } : {}),
+          ...(resolvedFallbackTemplate ? { template: resolvedFallbackTemplate } : {}),
           draft: hasDraftArg ? !publishAll : !isSource,
         };
         body = `\n${contentStub(loc)}`;
@@ -447,10 +476,18 @@ Update / Sync Options:
         else delete fmData.container;
       }
 
-      if (isSyncFrontmatter && sourceFmData && !isSource) {
+      if (hasFlushTopArg) {
+        if (flushTopOption) fmData.flushTop = true;
+        else delete fmData.flushTop;
+      } else if (isSyncFrontmatter && sourceFmData && !isSource) {
         if (sourceFmData.flushTop !== undefined) fmData.flushTop = sourceFmData.flushTop;
         else delete fmData.flushTop;
+      }
 
+      if (hasTemplateArg) {
+        if (templateOption) fmData.template = templateOption;
+        else delete fmData.template;
+      } else if (isSyncFrontmatter && sourceFmData && !isSource) {
         if (sourceFmData.template !== undefined) fmData.template = sourceFmData.template;
         else delete fmData.template;
       }
@@ -664,6 +701,7 @@ Update / Sync Options:
       : resolvedHero === 'none'
         ? `<section class="layout-container py-12">\n  <h1 class="text-4xl font-extrabold tracking-tight text-fg">${pageTitle}</h1>\n\n  ${stubBody}\n</section>`
         : stubBody;
+    const resolvedFlushTop = hasFlushTopArg ? flushTopOption : isLandingPreset;
     const fmRecord = {
       title: pageTitle,
       slug,
@@ -671,7 +709,8 @@ Update / Sync Options:
       ...(pageImage ? { image: pageImage } : {}),
       hero: resolvedHero,
       container: resolvedLayout,
-      ...(isLandingPreset ? { flushTop: true } : {}),
+      ...(resolvedFlushTop ? { flushTop: true } : {}),
+      ...(templateOption ? { template: templateOption } : {}),
       draft: isDraft,
       ...(noindexOption === true ? { noindex: true } : {}),
     };

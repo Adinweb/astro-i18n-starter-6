@@ -117,6 +117,7 @@ export function validateSiteSpec(spec, { rootDir = defaultRootDir } = {}) {
     return ['Site spec root must be a JSON object.'];
   }
 
+  const localeConfig = readLocaleConfig(rootDir);
   const themePresets = loadThemePresets(rootDir);
   const validPresets = new Set(Object.keys(themePresets.palettes ?? {}));
   const validFonts = new Set(Object.keys(themePresets.latinFonts ?? {}));
@@ -216,6 +217,50 @@ export function validateSiteSpec(spec, { rootDir = defaultRootDir } = {}) {
                 errors.push(
                   `Unsupported logo format for spec.brand.logo.${variant}: "${local.ext || 'none'}".`
                 );
+              }
+            }
+          }
+          if (b.logo.byLocale !== undefined) {
+            if (!isPlainObject(b.logo.byLocale)) {
+              errors.push('spec.brand.logo.byLocale must be an object.');
+            } else {
+              for (const [loc, locLogo] of Object.entries(b.logo.byLocale)) {
+                if (!localeConfig.locales.includes(loc)) {
+                  errors.push(
+                    `spec.brand.logo.byLocale.${loc} refers to an unregistered locale.`
+                  );
+                  continue;
+                }
+                if (!isPlainObject(locLogo)) {
+                  errors.push(`spec.brand.logo.byLocale.${loc} must be an object.`);
+                  continue;
+                }
+                for (const variant of ['light', 'dark']) {
+                  const val = locLogo[variant];
+                  if (val === undefined || val === '') continue;
+                  const local = resolveLocalLogoSource(val, rootDir);
+                  if (local) {
+                    if (!fs.existsSync(local.resolved) || !fs.statSync(local.resolved).isFile()) {
+                      errors.push(
+                        `Logo file not found for spec.brand.logo.byLocale.${loc}.${variant}: "${local.trimmed}".`
+                      );
+                    } else if (!VALID_LOGO_EXTS.has(local.ext)) {
+                      errors.push(
+                        `Unsupported logo format for spec.brand.logo.byLocale.${loc}.${variant}: "${local.ext || 'none'}".`
+                      );
+                    }
+                  }
+                }
+                for (const dimKey of ['width', 'height']) {
+                  if (locLogo[dimKey] !== undefined) {
+                    collectNumericBoundError(
+                      locLogo[dimKey],
+                      `spec.brand.logo.byLocale.${loc}.${dimKey}`,
+                      { min: 1, int: true },
+                      errors
+                    );
+                  }
+                }
               }
             }
           }
@@ -640,7 +685,26 @@ export function validateSiteSpec(spec, { rootDir = defaultRootDir } = {}) {
     }
   }
 
-  const localeConfig = readLocaleConfig(rootDir);
+  if (spec.blog !== undefined) {
+    if (!isPlainObject(spec.blog)) {
+      errors.push('spec.blog must be an object.');
+    } else {
+      if (spec.blog.postsPerPage !== undefined) {
+        collectNumericBoundError(
+          spec.blog.postsPerPage,
+          'spec.blog.postsPerPage',
+          { min: 1, int: true },
+          errors
+        );
+      }
+      for (const boolKey of ['showReadingTime', 'showTableOfContents', 'showRelatedPosts']) {
+        if (spec.blog[boolKey] !== undefined && typeof spec.blog[boolKey] !== 'boolean') {
+          errors.push(`spec.blog.${boolKey} must be a boolean.`);
+        }
+      }
+    }
+  }
+
   if (spec.locale !== undefined) {
     if (!isPlainObject(spec.locale)) {
       errors.push('spec.locale must be an object.');
@@ -917,11 +981,55 @@ function buildConfigFromSpec(spec, rootDir, { dryRun = false } = {}) {
           nextLogo[variant] = `src/assets/brand/${destName}`;
         }
       }
+      if (isPlainObject(logo.byLocale)) {
+        const prevByLocale = isPlainObject(config.brand.logo?.byLocale)
+          ? config.brand.logo.byLocale
+          : {};
+        const nextByLocale = {};
+        for (const [k, v] of Object.entries(prevByLocale)) {
+          if (isPlainObject(v)) nextByLocale[k] = { ...v };
+        }
+        for (const [loc, locLogo] of Object.entries(logo.byLocale)) {
+          if (!isPlainObject(locLogo)) continue;
+          const nextLoc = { ...(nextByLocale[loc] ?? {}), ...locLogo };
+          for (const variant of ['light', 'dark']) {
+            const prefix = variant === 'light' ? `logo-${loc}` : `logo-${loc}-dark`;
+            if (locLogo[variant] === '') {
+              delete nextLoc[variant];
+              if (!dryRun) {
+                removeBrandPrefix(brandDir, prefix);
+                removeBrandPrefix(legacyBrandDir, prefix);
+              }
+              continue;
+            }
+            const local = resolveLocalLogoSource(locLogo[variant], rootDir);
+            if (local) {
+              const destName = `${prefix}${local.ext}`;
+              const destPath = path.join(brandDir, destName);
+              if (!dryRun) {
+                fs.mkdirSync(brandDir, { recursive: true });
+                if (path.resolve(local.resolved) !== path.resolve(destPath)) {
+                  removeBrandPrefix(brandDir, prefix);
+                  fs.copyFileSync(local.resolved, destPath);
+                }
+                removeBrandPrefix(legacyBrandDir, prefix);
+                if (fs.existsSync(legacyBrandDir) && fs.readdirSync(legacyBrandDir).length === 0) {
+                  fs.rmSync(legacyBrandDir, { recursive: true, force: true });
+                }
+              }
+              copiedBrandFiles.push(path.relative(rootDir, destPath).replace(/\\/g, '/'));
+              nextLoc[variant] = `src/assets/brand/${destName}`;
+            }
+          }
+          nextByLocale[loc] = nextLoc;
+        }
+        nextLogo.byLocale = nextByLocale;
+      }
       config.brand.logo = nextLogo;
     }
   }
 
-  for (const key of ['business', 'social', 'analytics', 'cookies', 'api']) {
+  for (const key of ['blog', 'business', 'social', 'analytics', 'cookies', 'api']) {
     if (spec[key] !== undefined) {
       config[key] = deepMergeConfig(config[key] ?? {}, spec[key]);
     }

@@ -383,6 +383,28 @@ describe('Nested YAML Frontmatter & Agent DX Automation Tools', () => {
       expect(enAfter.custom_hero_badge).toBe('Custom Hero Badge');
       expect(faAfter.custom_hero_badge).toBe('[TODO: fa] Custom Hero Badge');
     });
+
+    it('extracts collection-scoped taxonomy keys for non-blog collections unless already covered by blog taxonomy', () => {
+      const servicesEntryDir = path.join(tmpRoot, 'src/content/services/cardiology');
+      fs.mkdirSync(servicesEntryDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(servicesEntryDir, 'en.mdx'),
+        `---\ntitle: "Cardiology"\nslug: "cardiology"\ncategories: ["heart-care", "engineering"]\ntags: ["telehealth", "i18n"]\ndraft: false\n---\n\nService body.\n`,
+        'utf-8'
+      );
+
+      syncDictionaryKeys(tmpRoot, { dryRun: false, compile: false });
+
+      const enAfter = JSON.parse(fs.readFileSync(path.join(tmpRoot, 'client/messages/en.json'), 'utf-8'));
+      const faAfter = JSON.parse(fs.readFileSync(path.join(tmpRoot, 'client/messages/fa.json'), 'utf-8'));
+      expect(enAfter['services_category_heart-care']).toBe('Heart Care');
+      expect(enAfter.services_tag_telehealth).toBe('Telehealth');
+      expect(faAfter['services_category_heart-care']).toBe('[TODO: fa] Heart Care');
+      expect(faAfter.services_tag_telehealth).toBe('[TODO: fa] Telehealth');
+      // Shared keys already present as blog_category_engineering / blog_tag_i18n should not be duplicated
+      expect(enAfter.services_category_engineering).toBeUndefined();
+      expect(enAfter.services_tag_i18n).toBeUndefined();
+    });
   });
 
   describe('site:apply (site-apply.mjs)', () => {
@@ -850,7 +872,19 @@ describe('Nested YAML Frontmatter & Agent DX Automation Tools', () => {
         brand: {
           preset: 'cobalt',
           appleTouchIcon: 'touch.png',
-          logo: { light: '/brand/logo.svg', showText: true },
+          logo: {
+            light: '/brand/logo.svg',
+            showText: true,
+            byLocale: {
+              fa: { light: '/brand/logo-fa.svg', alt: 'لوگو', width: 120, height: 32 },
+            },
+          },
+        },
+        blog: {
+          postsPerPage: 12,
+          showReadingTime: false,
+          showTableOfContents: true,
+          showRelatedPosts: false,
         },
         ui: {
           quickContact: { enabled: true, mobileOnly: false, channels: ['phone', 'whatsapp'] },
@@ -953,6 +987,74 @@ describe('Nested YAML Frontmatter & Agent DX Automation Tools', () => {
       expect(clearCmsRes.cmsShadowingPaths).toEqual([]);
       expect(JSON.parse(fs.readFileSync(path.join(tmpRoot, 'client', 'cms.json'), 'utf-8'))).toEqual({});
     }, 25000);
+
+    it('validates and applies spec.blog and spec.brand.logo.byLocale cleanly', () => {
+      const faLogoSrc = path.join(tmpRoot, 'logo-fa.svg');
+      fs.writeFileSync(
+        faLogoSrc,
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg>'
+      );
+
+      const badErrors = validateSiteSpec(
+        {
+          brand: {
+            logo: {
+              byLocale: {
+                zz: { light: '/brand/logo.svg' },
+                fa: { light: 'missing-fa.svg', width: 0 },
+              },
+            },
+          },
+          blog: {
+            postsPerPage: 0,
+            showReadingTime: 'yes' as never,
+          },
+        },
+        { rootDir: tmpRoot }
+      );
+      expect(badErrors.some((e) => e.includes('brand.logo.byLocale.zz'))).toBe(true);
+      expect(badErrors.some((e) => e.includes('brand.logo.byLocale.fa.light'))).toBe(true);
+      expect(badErrors.some((e) => e.includes('brand.logo.byLocale.fa.width'))).toBe(true);
+      expect(badErrors.some((e) => e.includes('blog.postsPerPage'))).toBe(true);
+      expect(badErrors.some((e) => e.includes('blog.showReadingTime'))).toBe(true);
+
+      const validSpec = {
+        site: { name: 'Locale Logo Co' },
+        brand: {
+          logo: {
+            showText: true,
+            byLocale: {
+              fa: { light: 'logo-fa.svg', alt: 'لوگوی فارسی', width: 140, height: 36 },
+            },
+          },
+        },
+        blog: {
+          postsPerPage: 12,
+          showReadingTime: false,
+          showTableOfContents: false,
+          showRelatedPosts: true,
+        },
+      };
+      expect(validateSiteSpec(validSpec, { rootDir: tmpRoot })).toEqual([]);
+
+      const res = applySiteSpec(validSpec, { rootDir: tmpRoot, dryRun: false, skipAssets: true });
+      expect(res.ok).toBe(true);
+      expect(res.copiedBrandFiles).toContain('src/assets/brand/logo-fa.svg');
+      expect(fs.existsSync(path.join(tmpRoot, 'src/assets/brand/logo-fa.svg'))).toBe(true);
+
+      const writtenCfg = JSON.parse(fs.readFileSync(path.join(tmpRoot, 'client', 'config.json'), 'utf-8'));
+      expect(writtenCfg.brand.logo.byLocale.fa).toEqual({
+        light: 'src/assets/brand/logo-fa.svg',
+        alt: 'لوگوی فارسی',
+        width: 140,
+        height: 36,
+      });
+      expect(writtenCfg.blog).toEqual({
+        postsPerPage: 12,
+        showReadingTime: false,
+        showTableOfContents: false,
+      });
+    }, 20000);
   });
 });
 

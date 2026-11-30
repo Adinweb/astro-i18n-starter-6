@@ -288,7 +288,7 @@ if (baseDictionary) {
     (t) => t.key !== 'pages' && t.key !== 'blog' && t.key !== 'projects'
   ).map((t) => `${t.key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}_`);
   const dynamicPrefixPattern = new RegExp(
-    `^(?:nav_|blog_category_|blog_tag_|(?:blog|projects)_field_|(?:blog|projects)_index_description$${
+    `^(?:nav_|(?:blog|projects)_(?:category|tag|field)_|(?:blog|projects)_index_description$${
       customTypePrefixes.length ? `|${customTypePrefixes.join('|')}` : ''
     })`
   );

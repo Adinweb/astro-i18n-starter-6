@@ -30,7 +30,7 @@ npm run content:disable -- projects
 
 ## 2. Scaffolding Pages, Posts & URL Discipline
 
-- **Pages**: `npm run new:page -- <group> --title:en="About" --slug:en="about" --title:fa="درباره ما" --slug:fa="درباره-ما" --publish` (supports `--preset=standard|landing` where `landing` sets `hero: "none"`, `container: "canvas"`, `flushTop: true`; `--hero=none|minimal|default`; `--container=canvas|contained|prose`; `--add-to-nav --nav-icon=<name>`; `--noindex`).
+- **Pages**: `npm run new:page -- <group> --title:en="About" --slug:en="about" --title:fa="درباره ما" --slug:fa="درباره-ما" --publish` (supports `--preset=standard|landing` where `landing` sets `hero: "none"`, `container: "canvas"`, `flushTop: true`; `--hero=none|minimal|default`; `--container=canvas|contained|prose`; `--flush-top` / `--no-flush-top`; `--template=<name>` / `--no-template`; `--add-to-nav --nav-icon=<name>`; `--noindex`).
 - **Posts / Projects**: `npm run new:post -- <group> --title="..." --slug:fa="..." --publish` (supports `--collection=projects`, `--category="a,b"`, `--tags="x,y"`, `--date="YYYY-MM-DD"`, `--clone-from=<group>`, `--noindex`).
 - **List/Remove**: `npm run content:list`, `npm run content:status`, `npm run remove:page -- <group>`, `npm run remove:post -- <group>`.
 - Always use native localized slugs (never `-fa`/`-en`). Default locale has no URL prefix (`/`, `/about/`); secondary locales use `/<locale>/<slug>/`.

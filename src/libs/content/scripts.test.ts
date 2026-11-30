@@ -1609,6 +1609,51 @@ describe('site-init.mjs LocalBusiness/Geo flags & site-reset.mjs --clean-aistudi
     expect(clearedOut).toContain('Cleared');
     expect(JSON.parse(fs.readFileSync(cmsPath, 'utf-8'))).toEqual({});
   }, 20000);
+
+  it('supports --flush-top / --no-flush-top and --template / --no-template flags in new-page.mjs', () => {
+    execFileSync(
+      process.execPath,
+      [
+        path.join(sandboxDir, 'scripts', 'new-page.mjs'),
+        'campaign',
+        '--title=Campaign',
+        '--hero=none',
+        '--container=canvas',
+        '--flush-top',
+        '--template=home',
+        '--skip-nav',
+        '--image=none',
+      ],
+      { cwd: sandboxDir, stdio: 'pipe' }
+    );
+
+    const createdEn = parsePageFm(
+      fs.readFileSync(path.join(sandboxDir, 'src', 'content', 'pages', 'campaign', 'en.mdx'), 'utf-8')
+    ) as { data: Record<string, unknown> };
+    expect(createdEn.data.hero).toBe('none');
+    expect(createdEn.data.container).toBe('canvas');
+    expect(createdEn.data.flushTop).toBe(true);
+    expect(createdEn.data.template).toBe('home');
+
+    execFileSync(
+      process.execPath,
+      [
+        path.join(sandboxDir, 'scripts', 'new-page.mjs'),
+        'campaign',
+        '--update',
+        '--no-flush-top',
+        '--no-template',
+        '--skip-nav',
+      ],
+      { cwd: sandboxDir, stdio: 'pipe' }
+    );
+
+    const updatedEn = parsePageFm(
+      fs.readFileSync(path.join(sandboxDir, 'src', 'content', 'pages', 'campaign', 'en.mdx'), 'utf-8')
+    ) as { data: Record<string, unknown> };
+    expect(updatedEn.data.flushTop).toBeUndefined();
+    expect(updatedEn.data.template).toBeUndefined();
+  }, 20000);
 });
 
 

@@ -39,11 +39,13 @@ export function deriveEnglishDefault(key, hints = new Map()) {
     const base = humanizeSegment(key.slice(0, -'_index_description'.length));
     return `Explore our ${base.toLowerCase()} collection.`;
   }
-  if (key.startsWith('blog_category_')) {
-    return humanizeSegment(key.slice('blog_category_'.length));
+  const categoryIdx = key.indexOf('_category_');
+  if (categoryIdx > 0) {
+    return humanizeSegment(key.slice(categoryIdx + '_category_'.length));
   }
-  if (key.startsWith('blog_tag_')) {
-    return humanizeSegment(key.slice('blog_tag_'.length));
+  const tagIdx = key.indexOf('_tag_');
+  if (tagIdx > 0) {
+    return humanizeSegment(key.slice(tagIdx + '_tag_'.length));
   }
 
   const fieldIdx = key.indexOf('_field_');
@@ -117,13 +119,14 @@ function collectStaticMessageKeys(rootDir) {
   return keys;
 }
 
-function collectFrontmatterTaxonomyKeys(rootDir, keys, hints) {
+function collectFrontmatterTaxonomyKeys(rootDir, keys, hints, existingBaseMessages = {}) {
   const contentDir = path.join(rootDir, 'src', 'content');
   if (!fs.existsSync(contentDir)) return;
 
   for (const colEntry of fs.readdirSync(contentDir, { withFileTypes: true })) {
-    if (!colEntry.isDirectory()) continue;
-    const colDir = path.join(contentDir, colEntry.name);
+    if (!colEntry.isDirectory() || colEntry.name === 'pages') continue;
+    const collection = colEntry.name;
+    const colDir = path.join(contentDir, collection);
     for (const groupEntry of fs.readdirSync(colDir, { withFileTypes: true })) {
       if (!groupEntry.isDirectory()) continue;
       const groupDir = path.join(colDir, groupEntry.name);
@@ -136,7 +139,11 @@ function collectFrontmatterTaxonomyKeys(rootDir, keys, hints) {
           for (const cat of data.categories) {
             const safe = String(cat).trim();
             if (!safe) continue;
-            const k = `blog_category_${safe}`;
+            const sharedKey = `blog_category_${safe}`;
+            const k =
+              collection === 'blog' || Object.prototype.hasOwnProperty.call(existingBaseMessages, sharedKey)
+                ? sharedKey
+                : `${collection}_category_${safe}`;
             keys.add(k);
             hints.set(k, humanizeSegment(safe));
           }
@@ -145,7 +152,11 @@ function collectFrontmatterTaxonomyKeys(rootDir, keys, hints) {
           for (const tag of data.tags) {
             const safe = String(tag).trim();
             if (!safe) continue;
-            const k = `blog_tag_${safe}`;
+            const sharedKey = `blog_tag_${safe}`;
+            const k =
+              collection === 'blog' || Object.prototype.hasOwnProperty.call(existingBaseMessages, sharedKey)
+                ? sharedKey
+                : `${collection}_tag_${safe}`;
             keys.add(k);
             hints.set(k, humanizeSegment(safe));
           }
@@ -164,11 +175,18 @@ export function syncDictionaryKeys(
   const mergedConfig = readMergedConfig(rootDir);
   const contentTypes = readContentTypes(mergedConfig, rootDir);
 
+  const mergedByLocale = {};
+  const clientByLocale = {};
+  for (const locale of locales) {
+    mergedByLocale[locale] = stripSchema(readMergedMessages(locale, rootDir));
+    clientByLocale[locale] = stripSchema(readClientMessages(locale, rootDir));
+  }
+
   const requiredKeys = collectStaticMessageKeys(rootDir);
   const hints = new Map();
 
   // 1. Collect taxonomy keys from existing MDX content
-  collectFrontmatterTaxonomyKeys(rootDir, requiredKeys, hints);
+  collectFrontmatterTaxonomyKeys(rootDir, requiredKeys, hints, mergedByLocale[baseLocale] ?? {});
 
   // 2. Collect keys from ui.navigation.pages without full inline label coverage
   const navPages = mergedConfig.ui?.navigation?.pages;
@@ -253,14 +271,7 @@ export function syncDictionaryKeys(
     }
   }
 
-  // 4. Load core/client/merged dictionaries and include parity keys across locales
-  const mergedByLocale = {};
-  const clientByLocale = {};
-  for (const locale of locales) {
-    mergedByLocale[locale] = stripSchema(readMergedMessages(locale, rootDir));
-    clientByLocale[locale] = stripSchema(readClientMessages(locale, rootDir));
-  }
-
+  // 4. Include parity keys across preloaded core/client/merged dictionaries
   // Any key present in baseLocale merged dictionary must also exist in other locales
   for (const k of Object.keys(mergedByLocale[baseLocale] ?? {})) {
     requiredKeys.add(k);

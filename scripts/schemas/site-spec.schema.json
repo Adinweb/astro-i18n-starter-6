@@ -140,7 +140,21 @@
             "alt": { "type": "string" },
             "width": { "type": "number", "minimum": 1 },
             "height": { "type": "number", "minimum": 1 },
-            "showText": { "type": "boolean" }
+            "showText": { "type": "boolean" },
+            "byLocale": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "light": { "type": "string" },
+                  "dark": { "type": "string" },
+                  "alt": { "type": "string" },
+                  "width": { "type": "integer", "minimum": 1 },
+                  "height": { "type": "integer", "minimum": 1 }
+                }
+              }
+            }
           }
         }
       }
@@ -436,6 +450,16 @@
         "homeSections": {
           "$ref": "#/definitions/sectionArray"
         }
+      }
+    },
+    "blog": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "postsPerPage": { "type": "integer", "minimum": 1 },
+        "showReadingTime": { "type": "boolean" },
+        "showTableOfContents": { "type": "boolean" },
+        "showRelatedPosts": { "type": "boolean" }
       }
     },
     "content": {
