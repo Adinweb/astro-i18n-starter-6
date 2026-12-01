@@ -230,22 +230,9 @@ const RING_SIZES = {
 <script>
   import { formatNumber } from '@/i18n/format';
   import { CLIENT_MOTION_CONFIG } from '@/libs/config/client';
+  import { isMotionReduced } from '@/scripts/motion';
 
   const cleanups: Array<() => void> = [];
-
-  function isMotionReduced(): boolean {
-    if (
-      document.documentElement.dataset.motion === 'reduced' ||
-      document.body.classList.contains('chronotrig-mobile-disabled')
-    ) {
-      return true;
-    }
-    try {
-      return Boolean(window.chronoTrig?.isDisabled?.());
-    } catch {
-      return false;
-    }
-  }
 
   function getStaggerFactor(index: number, total: number, mode: string | null): number {
     if (mode === 'reverse') return total - 1 - index;

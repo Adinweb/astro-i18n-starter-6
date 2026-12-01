@@ -1,6 +1,8 @@
 import {
   dispatchFormConversion,
   resolvePostSubmitRedirect,
+  submitNewsletterSubscription,
+  validateNewsletterPayload,
   type ContactSubmissionErrorCode,
   type FormConversionKind,
   type FormProvider,
@@ -316,4 +318,134 @@ export function finalizeFormSuccess(options: {
       window.location.assign(redirectTarget);
     }
   }
+}
+
+export interface InlineNewsletterOptions {
+  rootSelector: string;
+  formSelector: string;
+  labelSelector: string;
+  feedbackSelector: string;
+  defaultSource: string;
+  feedbackSpacingClass?: string;
+}
+
+export function bindInlineNewsletterForms(options: InlineNewsletterOptions): void {
+  const {
+    rootSelector,
+    formSelector,
+    labelSelector,
+    feedbackSelector,
+    defaultSource,
+    feedbackSpacingClass = 'mt-2.5 rounded-xl border px-3.5 py-2 text-xs font-medium leading-relaxed text-fg',
+  } = options;
+
+  document.querySelectorAll<HTMLElement>(rootSelector).forEach((root) => {
+    if (root.dataset.bound === 'true') return;
+    root.dataset.bound = 'true';
+
+    const form = root.querySelector<HTMLFormElement>(formSelector);
+    const input = root.querySelector<HTMLInputElement>('input[name="email"]');
+    const submitBtn = root.querySelector<HTMLButtonElement>('button[type="submit"]');
+    const submitLabel = root.querySelector<HTMLElement>(labelSelector);
+    const feedback = root.querySelector<HTMLElement>(feedbackSelector);
+    if (!form || !input || !feedback) return;
+
+    const turnstile = createTurnstileController(form);
+    const errorMessages = readFormErrorMessages(form.dataset);
+
+    const setStatus = (kind: 'error' | 'success', msg: string) => {
+      feedback.hidden = false;
+      feedback.className = `${feedbackSpacingClass} ${
+        kind === 'error' ? 'border-error/35 bg-error/10' : 'border-success/35 bg-success/10'
+      }`;
+      feedback.textContent = msg;
+    };
+
+    input.addEventListener('input', () => {
+      input.removeAttribute('aria-invalid');
+    });
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (submitBtn?.disabled) return;
+
+      const formData = new FormData(form);
+      const honeypot = String(formData.get('company_website') ?? '');
+      const runtime = readFormRuntimeConfig(form.dataset);
+      const resolvedToken = turnstile.getToken(formData);
+      const payload = {
+        email: String(formData.get('email') ?? ''),
+        locale: runtime.locale,
+        source: runtime.source ?? defaultSource,
+        honeypot,
+        ...(resolvedToken ? { turnstileToken: resolvedToken } : {}),
+      };
+
+      if (form.dataset.preview === 'true') {
+        if (!honeypot.trim() && !validateNewsletterPayload(payload)) {
+          input.setAttribute('aria-invalid', 'true');
+          input.focus();
+          setStatus('error', errorMessages.validation);
+          return;
+        }
+        form.reset();
+        input.removeAttribute('aria-invalid');
+        setStatus('success', form.dataset.msgOk ?? '');
+        return;
+      }
+
+      setFormSubmitting(
+        submitBtn,
+        submitLabel,
+        true,
+        form.dataset.labelSubmit,
+        form.dataset.labelSubmitting
+      );
+
+      const result = await submitNewsletterSubscription(payload, {
+        provider: runtime.provider,
+        baseUrl: runtime.baseUrl,
+        endpoint: runtime.endpoint,
+        accessKey: runtime.accessKey,
+        requireTurnstile: turnstile.enabled,
+        timeoutMs: runtime.timeoutMs,
+      });
+
+      setFormSubmitting(
+        submitBtn,
+        submitLabel,
+        false,
+        form.dataset.labelSubmit,
+        form.dataset.labelSubmitting
+      );
+
+      if (result.ok) {
+        form.reset();
+        input.removeAttribute('aria-invalid');
+        turnstile.reset();
+        setStatus('success', form.dataset.msgLiveOk ?? form.dataset.msgOk ?? '');
+        if (!honeypot.trim()) {
+          const redirectTarget = resolvePostSubmitRedirect(form.dataset.redirectTo);
+          dispatchFormConversion('newsletter', {
+            locale: runtime.locale,
+            provider: runtime.provider,
+            source: payload.source,
+            ...(redirectTarget ? { redirectTo: redirectTarget } : {}),
+          });
+          if (redirectTarget) {
+            window.location.assign(redirectTarget);
+          }
+        }
+        return;
+      }
+
+      if (result.errorCode === 'validation') {
+        input.setAttribute('aria-invalid', 'true');
+        input.focus();
+      } else if (result.errorCode === 'turnstile' && !turnstile.isReady()) {
+        turnstile.retry();
+      }
+      setStatus('error', errorMessages[result.errorCode] ?? '');
+    });
+  });
 }

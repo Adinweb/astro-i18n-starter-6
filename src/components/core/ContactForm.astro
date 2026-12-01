@@ -5,8 +5,8 @@ import FormFeedbackBox from '@/components/ui/FormFeedbackBox.astro';
 import UiCheckbox from '@/components/ui/UiCheckbox.astro';
 import UiInput from '@/components/ui/UiInput.astro';
 import { DEFAULT_LOCALE, type Locale } from '@/i18n/locales';
-import { localizeHref } from '@/i18n/paths';
 import { resolveConfiguredFormEndpoint, resolvePostSubmitRedirect } from '@/libs/api/client';
+import { resolveLocalizedPostSubmitRedirect } from '@/libs/api/form-ssr';
 import { API_CONFIG, siteConfig } from '@/libs/config/app';
 import { getPageUrl } from '@/libs/content/service';
 import * as m from '@/paraglide/messages';
@@ -85,14 +85,10 @@ const resolvedEndpoint = resolveConfiguredFormEndpoint(
 );
 const isConfigured = resolvedEndpoint !== null;
 const turnstileSiteKey = API_CONFIG.turnstileSiteKey.trim();
-const safeRawRedirect = resolvePostSubmitRedirect(
-  redirectTo ?? API_CONFIG.redirects?.[resolvedFormKey] ?? API_CONFIG.redirects?.contact
+const resolvedRedirectTo = resolveLocalizedPostSubmitRedirect(
+  redirectTo ?? API_CONFIG.redirects?.[resolvedFormKey] ?? API_CONFIG.redirects?.contact,
+  locale
 );
-const resolvedRedirectTo = safeRawRedirect
-  ? safeRawRedirect.startsWith('/')
-    ? localizeHref(safeRawRedirect, locale)
-    : safeRawRedirect
-  : '';
 const resolvedRequirePrivacy = requirePrivacyConsent ?? API_CONFIG.requirePrivacyConsent;
 const rawPrivacyHref = resolvedRequirePrivacy
   ? (privacyHref?.trim() || (await getPageUrl('privacy', locale)) || '')

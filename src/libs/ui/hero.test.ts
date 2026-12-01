@@ -3,7 +3,14 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { normalizeHeroMode, resolveViewHeroConfig } from './hero';
+import {
+  SURFACE_BASE_CLASSES,
+  extractHeroFrontmatter,
+  getHeroBandSurfaceClasses,
+  getPhotoOverlayLayers,
+  normalizeHeroMode,
+  resolveViewHeroConfig,
+} from './hero';
 import { contentTypeSchema } from '@/libs/config/app';
 import { validateAndNormalizeContentType } from '../../../scripts/lib/studio/validators.mjs';
 import { saveContentEntry } from '../../../scripts/lib/studio/handlers-content.mjs';
@@ -254,6 +261,35 @@ describe('src/libs/ui/hero.ts & configurable collection/page heroes', () => {
           body: 'Bad backdrop.',
         })
       ).toThrow(/heroBackdrop/);
+    });
+  });
+
+  it('provides SSOT surface classes, overlay scrim layers, and hero frontmatter extraction', () => {
+    expect(SURFACE_BASE_CLASSES.hero).toContain('bg-hero-base');
+    expect(getHeroBandSurfaceClasses('hero', 'box')).toBe(SURFACE_BASE_CLASSES.hero);
+    expect(getHeroBandSurfaceClasses('surface', 'box')).toContain('border border-border');
+    expect(getHeroBandSurfaceClasses('surface', 'bottom')).toContain('border-b border-border');
+    expect(getHeroBandSurfaceClasses('default', 'box')).toContain('border-b border-border');
+
+    expect(getPhotoOverlayLayers('gradient', 'hero').some((cls) => cls.includes('rtl:bg-linear-l'))).toBe(true);
+    expect(getPhotoOverlayLayers('dark', 'parallax')).toHaveLength(2);
+
+    expect(extractHeroFrontmatter(null)).toEqual({});
+    expect(
+      extractHeroFrontmatter({
+        hero: 'split',
+        heroBackground: 'backdrop',
+        heroBackdrop: 'aurora',
+        heroSurface: 'hero',
+        heroOverlay: 'dark',
+        unrelated: 'ignored',
+      })
+    ).toEqual({
+      hero: 'split',
+      heroBackground: 'backdrop',
+      heroBackdrop: 'aurora',
+      heroSurface: 'hero',
+      heroOverlay: 'dark',
     });
   });
 });

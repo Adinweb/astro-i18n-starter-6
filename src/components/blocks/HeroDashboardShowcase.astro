@@ -26,6 +26,7 @@ import UiBadge from '@/components/ui/UiBadge.astro';
 import type { Locale } from '@/i18n/locales';
 import type { ContentImage } from '@/libs/content/media';
 import { getHomeHref, getPageUrl } from '@/libs/content/service';
+import { getHeroBandSurfaceClasses } from '@/libs/ui/hero';
 import { resolveComponentLocale } from '@/libs/ui/locale';
 import type { HeroCtaAction, HeroTopBanner } from '@/libs/ui/types';
 import * as m from '@/paraglide/messages';
@@ -231,13 +232,7 @@ const rtlBadgeLabel = 'RTL / LTR';
           : 'pt-28 pb-16 sm:pt-36 sm:pb-24',
     topBanner && 'pt-0!',
     id && 'scroll-mt-24',
-    isHeroSurface
-      ? 'bg-hero-base text-hero-fg print:bg-bg print:text-fg'
-      : surface === 'surface'
-        ? 'border border-border bg-surface text-fg'
-        : surface === 'subtle'
-          ? 'border border-border bg-surface/60 text-fg'
-          : 'border-b border-border bg-bg text-fg',
+    getHeroBandSurfaceClasses(isHeroSurface ? 'hero' : surface, 'box'),
   ]}
   data-hero-surface={isHeroSurface ? 'hero' : 'standard'}
 >

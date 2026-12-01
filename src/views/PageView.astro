@@ -16,10 +16,11 @@ import {
   getHomeHref,
   getPageAncestors,
 } from '@/libs/content/service';
+import { buildWebPageSchema } from '@/libs/content/schema';
 import { resolveLocalizedSiteName } from '@/libs/content/seo';
 import { buildOgRouteKey, type SocialCardContext } from '@/libs/content/social';
 import { getContentType } from '@/libs/content/types';
-import { resolveViewHeroConfig } from '@/libs/ui/hero';
+import { extractHeroFrontmatter, resolveViewHeroConfig } from '@/libs/ui/hero';
 import HomePageTemplate from '@/views/pages/HomePageTemplate.astro';
 import CollectionHooks from '@client/CollectionHooks.astro';
 import { CLIENT_PAGE_TEMPLATES } from '@client/templates/index';
@@ -65,19 +66,15 @@ const localizedSiteName = resolveLocalizedSiteName(siteConfig, locale, m.site_na
 const pageSchema =
   breadcrumbs.length > 1
     ? [
-        {
-          '@context': 'https://schema.org',
-          '@type': 'WebPage',
+        buildWebPageSchema({
+          type: 'WebPage',
           name: entry.data.title,
           description: entry.data.description ?? m.site_description({}, { locale }),
           url: absoluteUrl(url),
           inLanguage: meta.htmlLang,
-          isPartOf: {
-            '@type': 'WebSite',
-            name: localizedSiteName,
-            url: absoluteUrl(breadcrumbs[0].href),
-          },
-        },
+          siteName: localizedSiteName,
+          siteUrl: absoluteUrl(breadcrumbs[0].href),
+        }),
         buildBreadcrumbSchema(breadcrumbs, absoluteUrl),
       ]
     : undefined;
@@ -96,13 +93,7 @@ const entryDir = `src/content/pages/${group}`;
 const heroConfig = resolveViewHeroConfig({
   role: 'page',
   typeHero: pageTypeConfig.hero?.entry,
-  frontmatter: {
-    hero: entry.data.hero,
-    heroBackground: entry.data.heroBackground,
-    heroBackdrop: entry.data.heroBackdrop,
-    heroSurface: entry.data.heroSurface,
-    heroOverlay: entry.data.heroOverlay,
-  },
+  frontmatter: extractHeroFrontmatter(entry.data),
 });
 
 const heroImage =

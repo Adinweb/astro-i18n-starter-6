@@ -29,7 +29,7 @@ import { parseContentEntryId } from '@/libs/content/entries';
 import { getCollectionCategoryLabel, getCollectionTagLabel } from '@/libs/content/taxonomy';
 import { resolveLocalizedSiteName } from '@/libs/content/seo';
 import { buildOgRouteKey, getSocialCard, type SocialCardContext } from '@/libs/content/social';
-import { resolveViewHeroConfig, type HeroFrontmatterOverrides } from '@/libs/ui/hero';
+import { extractHeroFrontmatter, resolveViewHeroConfig } from '@/libs/ui/hero';
 import { lookupCatalog } from '@/i18n/catalog';
 import { absoluteUrl, siteConfig } from '@/libs/config/app';
 import { formatYear } from '@/i18n/format';
@@ -199,13 +199,7 @@ const entryDir = `src/content/${contentType}/${group}`;
 const heroConfig = resolveViewHeroConfig({
   role: 'collection-entry',
   typeHero: typeConfig.hero?.entry,
-  frontmatter: {
-    hero: rawData.hero as HeroFrontmatterOverrides['hero'],
-    heroBackground: rawData.heroBackground as HeroFrontmatterOverrides['heroBackground'],
-    heroBackdrop: rawData.heroBackdrop as HeroFrontmatterOverrides['heroBackdrop'],
-    heroSurface: rawData.heroSurface as HeroFrontmatterOverrides['heroSurface'],
-    heroOverlay: rawData.heroOverlay as HeroFrontmatterOverrides['heroOverlay'],
-  },
+  frontmatter: extractHeroFrontmatter(rawData),
 });
 const heroImage =
   image ??

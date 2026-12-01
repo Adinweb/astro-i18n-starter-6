@@ -618,7 +618,7 @@ const heroImagePathSchema = z
     'Hero image must start with "src/assets/", "/", or "http(s)://".'
   );
 
-export const heroViewConfigSchema = z.object({
+const heroViewConfigSchema = z.object({
   mode: z.enum(COLLECTION_HERO_MODES).optional(),
   background: z.enum(HERO_BACKGROUNDS).optional(),
   backdrop: z.enum(BACKDROP_VARIANTS).optional(),
@@ -627,7 +627,7 @@ export const heroViewConfigSchema = z.object({
   image: heroImagePathSchema.optional(),
 });
 
-export const collectionHeroConfigSchema = z.object({
+const collectionHeroConfigSchema = z.object({
   index: heroViewConfigSchema.optional(),
   entry: heroViewConfigSchema.optional(),
 });

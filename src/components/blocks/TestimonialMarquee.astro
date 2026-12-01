@@ -198,113 +198,11 @@ const cardVariant = !contained && surface === 'surface' ? 'default' : 'surface';
 </PageSection>
 
 <script>
-  import EmblaCarousel, { type EmblaCarouselType } from 'embla-carousel';
-  import AutoScroll from 'embla-carousel-auto-scroll';
+  import { setupMarquee } from '@/scripts/marquee';
 
-  const activeInstances: EmblaCarouselType[] = [];
-  const marqueeCleanups: Array<() => void> = [];
-
-  function isMotionReduced(): boolean {
-    if (
-      document.documentElement.dataset.motion === 'reduced' ||
-      document.body.classList.contains('chronotrig-mobile-disabled')
-    ) {
-      return true;
-    }
-    try {
-      return Boolean(window.chronoTrig?.isDisabled?.());
-    } catch {
-      return false;
-    }
-  }
-
-  function initTestimonialMarquees() {
-    const roots = document.querySelectorAll<HTMLElement>('[data-embla-marquee]');
-    const isRtl = document.documentElement.dir === 'rtl';
-    const reduced = isMotionReduced();
-
-    roots.forEach((root) => {
-      if (root.dataset.bound === 'true') return;
-      root.dataset.bound = 'true';
-
-      const viewport = root.querySelector<HTMLElement>('[data-embla-viewport]');
-      if (!viewport) return;
-
-      const parsedSpeed = Number.parseFloat(root.dataset.speed ?? '1');
-      const speed = Number.isFinite(parsedSpeed) && parsedSpeed > 0 ? parsedSpeed : 1;
-
-      const emblaOptions = {
-        loop: true,
-        dragFree: true,
-        align: 'start' as const,
-        direction: (isRtl ? 'rtl' : 'ltr') as 'rtl' | 'ltr',
-      };
-
-      const hasIO = typeof IntersectionObserver === 'function';
-      const plugins = reduced
-        ? []
-        : [
-            AutoScroll({
-              speed,
-              startDelay: 400,
-              playOnInit: !hasIO,
-              stopOnInteraction: false,
-              stopOnMouseEnter: true,
-            }),
-          ];
-
-      const embla = EmblaCarousel(viewport, emblaOptions, plugins);
-      activeInstances.push(embla);
-
-      const autoScroll = embla.plugins().autoScroll as
-        | { play?: (delay?: number) => void; stop?: () => void }
-        | undefined;
-
-      let io: IntersectionObserver | null = null;
-      if (!reduced && autoScroll && hasIO) {
-        io = new IntersectionObserver(
-          (entries) => {
-            for (const entry of entries) {
-              if (entry.isIntersecting && !isMotionReduced()) {
-                autoScroll.play?.();
-              } else {
-                autoScroll.stop?.();
-              }
-            }
-          },
-          { root: null, rootMargin: '120px 0px', threshold: 0 }
-        );
-        io.observe(root);
-      }
-
-      const motionObserver = new MutationObserver(() => {
-        if (isMotionReduced()) {
-          autoScroll?.stop?.();
-        }
-      });
-      motionObserver.observe(document.documentElement, {
-        attributes: true,
-        attributeFilter: ['data-motion'],
-      });
-
-      marqueeCleanups.push(() => {
-        io?.disconnect();
-        motionObserver.disconnect();
-        delete root.dataset.bound;
-      });
-    });
-  }
-
-  function destroyTestimonialMarquees() {
-    while (marqueeCleanups.length > 0) {
-      marqueeCleanups.pop()?.();
-    }
-    while (activeInstances.length > 0) {
-      activeInstances.pop()?.destroy();
-    }
-  }
-
-  document.addEventListener('astro:before-swap', destroyTestimonialMarquees);
-  document.addEventListener('astro:page-load', initTestimonialMarquees);
-  initTestimonialMarquees();
+  setupMarquee({
+    selector: '[data-embla-marquee]',
+    defaultSpeed: 1,
+    startDelay: 400,
+  });
 </script>

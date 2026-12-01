@@ -12,9 +12,8 @@ import Button from '@/components/ui/Button.astro';
 import FormFallbackCard from '@/components/ui/FormFallbackCard.astro';
 import FormFeedbackBox from '@/components/ui/FormFeedbackBox.astro';
 import { getLocaleMeta, type Locale } from '@/i18n/locales';
-import { localizeHref } from '@/i18n/paths';
-import { resolveConfiguredFormEndpoint, resolvePostSubmitRedirect } from '@/libs/api/client';
-import { API_CONFIG, siteConfig } from '@/libs/config/app';
+import { resolveNewsletterFormRuntime } from '@/libs/api/form-ssr';
+import { API_CONFIG } from '@/libs/config/app';
 import { resolveComponentLocale } from '@/libs/ui/locale';
 import * as m from '@/paraglide/messages';
 
@@ -57,44 +56,43 @@ const activeLocale: Locale = resolveComponentLocale(locale, Astro.url.pathname);
 const isRtlPage = getLocaleMeta(activeLocale).dir === 'rtl';
 const effectiveProvider = API_CONFIG.provider;
 const effectiveBaseUrl = baseUrl ?? API_CONFIG.baseUrl;
-const effectiveEndpoint = endpoint ?? API_CONFIG.endpoints.newsletter ?? '';
 const effectiveAccessKey = API_CONFIG.accessKey;
-const resolvedEndpoint = resolveConfiguredFormEndpoint(API_CONFIG, 'newsletter', {
+const effectiveTimeout = timeoutMs ?? API_CONFIG.timeoutMs;
+const {
+  effectiveEndpoint,
+  isConfigured,
+  turnstileSiteKey,
+  resolvedRedirectTo,
+  emailHref,
+  copy: runtimeCopy,
+} = resolveNewsletterFormRuntime({
+  locale: activeLocale,
+  variant: 'banner',
   baseUrl,
   endpoint,
+  redirectTo,
 });
-const isConfigured = resolvedEndpoint !== null;
-const effectiveTimeout = timeoutMs ?? API_CONFIG.timeoutMs;
-const turnstileSiteKey = API_CONFIG.turnstileSiteKey.trim();
-const safeRawRedirect = resolvePostSubmitRedirect(redirectTo ?? API_CONFIG.redirects?.newsletter);
-const resolvedRedirectTo = safeRawRedirect
-  ? safeRawRedirect.startsWith('/')
-    ? localizeHref(safeRawRedirect, activeLocale)
-    : safeRawRedirect
-  : '';
-
-const emailHref = siteConfig.contactEmail ? `mailto:${siteConfig.contactEmail}` : null;
 
 const copy = {
   kicker: eyebrow ?? m.newsletter_kicker({}, { locale: activeLocale }),
   title: title ?? m.newsletter_title({}, { locale: activeLocale }),
   subtitle: subtitle ?? m.newsletter_subtitle({}, { locale: activeLocale }),
-  emailLabel: m.newsletter_email_label({}, { locale: activeLocale }),
-  emailPlaceholder: m.newsletter_email_placeholder({}, { locale: activeLocale }),
-  submit: m.newsletter_submit({}, { locale: activeLocale }),
-  submitting: m.newsletter_submitting({}, { locale: activeLocale }),
-  successTitle: m.newsletter_success_title({}, { locale: activeLocale }),
-  successDesc: m.newsletter_success_desc({}, { locale: activeLocale }),
-  errEmail: m.newsletter_error_email({}, { locale: activeLocale }),
-  errTurnstile: m.contact_error_turnstile({}, { locale: activeLocale }),
-  errTimeout: m.newsletter_error_timeout({}, { locale: activeLocale }),
-  errHttp: m.newsletter_error_http({}, { locale: activeLocale }),
-  errNetwork: m.newsletter_error_network({}, { locale: activeLocale }),
-  errUnconfigured: m.newsletter_error_unconfigured({}, { locale: activeLocale }),
-  fallbackDesc: m.newsletter_fallback_desc({}, { locale: activeLocale }),
-  fallbackCta: m.newsletter_fallback_cta({}, { locale: activeLocale }),
-  unavailableDesc: m.newsletter_unavailable_desc({}, { locale: activeLocale }),
-  devNotice: m.newsletter_unconfigured_notice({}, { locale: activeLocale }),
+  emailLabel: runtimeCopy.emailLabel,
+  emailPlaceholder: runtimeCopy.emailPlaceholder,
+  submit: runtimeCopy.submit,
+  submitting: runtimeCopy.submitting,
+  successTitle: runtimeCopy.successTitle,
+  successDesc: runtimeCopy.successDesc,
+  errEmail: runtimeCopy.errValidation,
+  errTurnstile: runtimeCopy.errTurnstile,
+  errTimeout: runtimeCopy.errTimeout,
+  errHttp: runtimeCopy.errHttp,
+  errNetwork: runtimeCopy.errNetwork,
+  errUnconfigured: runtimeCopy.errUnconfigured,
+  fallbackDesc: runtimeCopy.fallbackDesc,
+  fallbackCta: runtimeCopy.fallbackCta,
+  unavailableDesc: runtimeCopy.unavailableDesc,
+  devNotice: runtimeCopy.devNotice,
 };
 
 const cardSurface = !contained && surface === 'surface' ? 'bg-bg' : 'bg-surface';

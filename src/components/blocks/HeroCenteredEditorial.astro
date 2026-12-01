@@ -26,6 +26,7 @@ import TopBanner from '@/components/ui/TopBanner.astro';
 import type { Locale } from '@/i18n/locales';
 import type { ContentImage } from '@/libs/content/media';
 import { getHomeHref, getPageUrl } from '@/libs/content/service';
+import { getHeroBandSurfaceClasses } from '@/libs/ui/hero';
 import { resolveComponentLocale } from '@/libs/ui/locale';
 import type {
   HeroAnnouncement,
@@ -223,13 +224,7 @@ const isBottomCroppedArch = Boolean(bottomImage && bottomImageStyle === 'arch');
           : 'pt-28 pb-14 sm:pt-36 sm:pb-20 lg:pt-40 lg:pb-24',
     topBanner && 'pt-0!',
     id && 'scroll-mt-24',
-    isHeroSurface
-      ? 'bg-hero-base text-hero-fg print:bg-bg print:text-fg'
-      : surface === 'surface'
-        ? 'border border-border bg-surface text-fg'
-        : surface === 'subtle'
-          ? 'border border-border bg-surface/60 text-fg'
-          : 'border-b border-border bg-bg text-fg',
+    getHeroBandSurfaceClasses(isHeroSurface ? 'hero' : surface, 'box'),
   ]}
   data-backdrop={resolvedBackdrop}
   data-hero-surface={isHeroSurface ? 'hero' : 'standard'}
@@ -510,6 +505,7 @@ const isBottomCroppedArch = Boolean(bottomImage && bottomImageStyle === 'arch');
                 sizes="(min-width: 1024px) 62rem, 94vw"
                 class="aspect-[16/7] w-full object-cover"
                 loading={compact ? 'lazy' : 'eager'}
+                fetchpriority={compact ? undefined : 'high'}
               />
             </div>
           </div>

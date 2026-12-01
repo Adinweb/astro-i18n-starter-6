@@ -136,5 +136,6 @@ const effectiveNoindex = Boolean(noindex) || isStagingNoindex(siteConfig.robotsP
 <meta name="twitter:title" content={title} />
 <meta name="twitter:description" content={resolvedDescription} />
 <meta name="twitter:image" content={imageUrl} />
+<meta name="twitter:image:alt" content={title} />
 
 {jsonLd && <script type="application/ld+json" set:html={jsonLd} is:inline />}

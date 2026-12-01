@@ -10,6 +10,7 @@ import HeroHeadline from '@/components/ui/HeroHeadline.astro';
 import Icon from '@/components/ui/Icon.astro';
 import IconBox from '@/components/ui/IconBox.astro';
 import { HERO_TITLE_ID } from '@/libs/config/app';
+import { SURFACE_BASE_CLASSES } from '@/libs/ui/hero';
 import type { Locale } from '@/i18n/locales';
 import * as m from '@/paraglide/messages';
 
@@ -47,7 +48,8 @@ const titleId = headingTag === 'h1' ? HERO_TITLE_ID : undefined;
 <section
   aria-labelledby={titleId}
   class:list={[
-    'relative isolate overflow-hidden bg-hero-base text-hero-fg print:bg-bg print:text-fg',
+    'relative isolate overflow-hidden',
+    SURFACE_BASE_CLASSES.hero,
     compact && 'rounded-3xl',
   ]}
 >

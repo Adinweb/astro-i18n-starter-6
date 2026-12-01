@@ -17,14 +17,14 @@ import ResponsiveImage from '@/components/ui/ResponsiveImage.astro';
 import { DEFAULT_HERO_IMAGE, HERO_TITLE_ID } from '@/libs/config/app';
 import { isImageMetadata, type ContentImage } from '@/libs/content/media';
 
-import type {
-  PageHeroBackground,
-  PageHeroLayout,
-  PageHeroOverlay,
-  PageHeroSurface,
+import {
+  getHeroBandSurfaceClasses,
+  getPhotoOverlayLayers,
+  type PageHeroBackground,
+  type PageHeroLayout,
+  type PageHeroOverlay,
+  type PageHeroSurface,
 } from '@/libs/ui/hero';
-
-export type { PageHeroBackground, PageHeroLayout, PageHeroOverlay, PageHeroSurface };
 
 interface Props {
   /**
@@ -103,12 +103,8 @@ const backdropKey = compact ? undefined : `hero-backdrop:${resolvedPersistKey}`;
 const widths = [480, 768, 1024, 1280, 1920, 2560];
 const showSplitMedia = isSplit && Boolean(image);
 
-const SURFACE_CLASSES: Record<PageHeroSurface, string> = {
-  hero: 'bg-hero-base text-hero-fg print:bg-bg print:text-fg',
-  default: 'border-b border-border bg-bg text-fg',
-  surface: 'border-b border-border bg-surface text-fg',
-  subtle: 'border-b border-border bg-surface/60 text-fg',
-};
+const surfaceClass = getHeroBandSurfaceClasses(effectiveSurface, 'bottom');
+const photoOverlayLayers = getPhotoOverlayLayers(overlay, 'hero');
 ---
 
 <section
@@ -118,7 +114,7 @@ const SURFACE_CLASSES: Record<PageHeroSurface, string> = {
   data-hero-background-mode={resolvedBackground}
   class:list={[
     'relative isolate w-full overflow-hidden',
-    SURFACE_CLASSES[effectiveSurface],
+    surfaceClass,
     compact && 'rounded-3xl',
     compact && !isHeroSurface && 'border',
     className,
@@ -144,29 +140,7 @@ const SURFACE_CLASSES: Record<PageHeroSurface, string> = {
             resolvedBackground === 'image-blur' && 'scale-105 blur-md',
           ]}
         />
-        {overlay === 'dark' ? (
-          <>
-            <div class="absolute inset-0 bg-hero-base/55"></div>
-            <div class="absolute inset-0 bg-linear-to-t from-hero-base/95 via-hero-base/55 to-hero-base/40"></div>
-          </>
-        ) : overlay === 'subtle' ? (
-          <>
-            <div class="absolute inset-0 bg-hero-base/25"></div>
-            <div class="absolute inset-0 bg-linear-to-t from-hero-base/85 via-hero-base/35 to-hero-base/20"></div>
-          </>
-        ) : overlay === 'gradient' ? (
-          <>
-            <div class="absolute inset-0 bg-hero-base/30"></div>
-            <div class="absolute inset-0 bg-linear-to-t from-hero-base/90 from-8% via-hero-base/50 via-50% to-transparent to-90%"></div>
-            <div class="absolute inset-0 bg-linear-to-r from-hero-base/80 from-10% via-hero-base/35 via-55% to-transparent rtl:bg-linear-l"></div>
-          </>
-        ) : (
-          <>
-            <div class="absolute inset-0 bg-hero-base/35"></div>
-            <div class="absolute inset-0 bg-linear-to-t from-hero-base/95 from-8% via-hero-base/70 via-48% to-transparent to-90%"></div>
-          </>
-        )}
-        <div class="absolute inset-x-0 top-0 h-36 bg-linear-to-b from-hero-base/75 to-transparent"></div>
+        {photoOverlayLayers.map((layerClass) => <div class={layerClass} />)}
       </div>
     )
   }

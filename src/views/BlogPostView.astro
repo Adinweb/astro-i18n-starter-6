@@ -27,7 +27,7 @@ import { resolveAuthorSchema } from '@/libs/content/schema';
 import { resolveLocalizedSiteName } from '@/libs/content/seo';
 import { getCategoryLabel, getTagLabel } from '@/libs/content/taxonomy';
 import { getContentType } from '@/libs/content/types';
-import { resolveViewHeroConfig } from '@/libs/ui/hero';
+import { extractHeroFrontmatter, resolveViewHeroConfig } from '@/libs/ui/hero';
 import { absoluteUrl, siteConfig } from '@/libs/config/app';
 import { formatDate, formatNumber } from '@/i18n/format';
 import { getLocaleMeta, type Locale } from '@/i18n/locales';
@@ -84,13 +84,7 @@ const entryDir = `src/content/blog/${group}`;
 const heroConfig = resolveViewHeroConfig({
   role: 'blog-entry',
   typeHero: blogType.hero?.entry,
-  frontmatter: {
-    hero: entry.data.hero,
-    heroBackground: entry.data.heroBackground,
-    heroBackdrop: entry.data.heroBackdrop,
-    heroSurface: entry.data.heroSurface,
-    heroOverlay: entry.data.heroOverlay,
-  },
+  frontmatter: extractHeroFrontmatter(entry.data),
 });
 const heroImage =
   image ??

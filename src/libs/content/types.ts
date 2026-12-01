@@ -10,12 +10,10 @@ import {
   type CollectionFieldConfig,
   type CollectionSearchConfig,
 } from '@/libs/content/schema-config';
-import type { CollectionHeroConfig, HeroViewConfig } from '@/libs/ui/hero';
+import type { CollectionHeroConfig } from '@/libs/ui/hero';
 import { CLIENT_CONTENT_TYPES, clientCollections } from '@client/content';
 import * as m from '@/paraglide/messages';
 import { CORE_RESERVED_ROUTE_BASES } from '../../../scripts/lib/content-constants.mjs';
-
-export type { CollectionHeroConfig, HeroViewConfig };
 
 /**
  * The content-type registry: the single source of truth for which collections

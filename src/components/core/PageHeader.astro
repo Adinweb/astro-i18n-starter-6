@@ -9,6 +9,7 @@ import Breadcrumbs from '@/components/ui/Breadcrumbs.astro';
 import type { Locale } from '@/i18n/locales';
 import { HERO_TITLE_ID } from '@/libs/config/app';
 import type { BreadcrumbItem } from '@/libs/content/service';
+import { SURFACE_BASE_CLASSES } from '@/libs/ui/hero';
 
 interface Props {
   title: string;
@@ -43,13 +44,6 @@ const isHeroSurface = surface === 'hero';
 const hasBackdrop = backdrop !== 'none';
 const hasStyledBand = bleed || isHeroSurface || surface !== 'default' || hasBackdrop;
 const titleId = headingTag === 'h1' ? HERO_TITLE_ID : undefined;
-
-const SURFACES = {
-  default: 'bg-bg text-fg',
-  surface: 'bg-surface text-fg',
-  subtle: 'bg-surface/60 text-fg',
-  hero: 'bg-hero-base text-hero-fg print:bg-bg print:text-fg',
-} as const;
 ---
 
 <header
@@ -67,7 +61,7 @@ const SURFACES = {
       : hasStyledBand
         ? 'rounded-2xl border px-6 py-8 sm:px-8 sm:py-10'
         : 'pb-8 sm:pb-10',
-    hasStyledBand && SURFACES[surface],
+    hasStyledBand && SURFACE_BASE_CLASSES[surface],
     isCentered && 'text-center',
     className,
   ]}

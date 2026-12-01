@@ -23,6 +23,7 @@ import {
 } from '@/libs/content/types';
 import { resolveViewHeroConfig } from '@/libs/ui/hero';
 import { absoluteUrl, siteConfig } from '@/libs/config/app';
+import { buildWebPageSchema } from '@/libs/content/schema';
 import { resolveLocalizedSiteName } from '@/libs/content/seo';
 import { buildOgRouteKey, type SocialCardContext } from '@/libs/content/social';
 import { formatNumber } from '@/i18n/format';
@@ -91,19 +92,15 @@ const collectionFeedTitle = collectionFeedHref
   : undefined;
 
 const indexSchema = [
-  {
-    '@context': 'https://schema.org',
-    '@type': 'CollectionPage',
+  buildWebPageSchema({
+    type: 'CollectionPage',
     name: title,
     description,
     url: absoluteUrl(url),
     inLanguage: meta.htmlLang,
-    isPartOf: {
-      '@type': 'WebSite',
-      name: localizedSiteName,
-      url: absoluteUrl(breadcrumbs[0].href),
-    },
-  },
+    siteName: localizedSiteName,
+    siteUrl: absoluteUrl(breadcrumbs[0].href),
+  }),
   buildBreadcrumbSchema(breadcrumbs, absoluteUrl),
 ];
 const ogContext: SocialCardContext = {

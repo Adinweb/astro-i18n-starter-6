@@ -5,6 +5,7 @@ import {
   buildProductListSchema,
   buildProductSchema,
   buildServiceSchema,
+  buildWebPageSchema,
   collectSocialProfiles,
   normalizeIsoCurrency,
   resolveAuthorSchema,
@@ -185,6 +186,42 @@ describe('src/libs/content/schema.ts', () => {
     ]);
     expect(list['@type']).toBe('ItemList');
     expect(list.numberOfItems).toBe(1);
+  });
+
+  it('builds WebPage and CollectionPage structured data consistently', () => {
+    const webPage = buildWebPageSchema({
+      name: 'About Us',
+      description: '   Learn about our engineering team.   ',
+      url: 'https://studio.example.org/about/',
+      inLanguage: 'en-US',
+      siteName: 'Studio',
+      siteUrl: 'https://studio.example.org/',
+    });
+    expect(webPage).toEqual({
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      name: 'About Us',
+      description: 'Learn about our engineering team.',
+      url: 'https://studio.example.org/about/',
+      inLanguage: 'en-US',
+      isPartOf: {
+        '@type': 'WebSite',
+        name: 'Studio',
+        url: 'https://studio.example.org/',
+      },
+    });
+
+    const collectionPage = buildWebPageSchema({
+      type: 'CollectionPage',
+      name: 'Blog',
+      description: '',
+      url: 'https://studio.example.org/fa/blog/',
+      inLanguage: 'fa-IR',
+      siteName: 'استودیو',
+      siteUrl: 'https://studio.example.org/fa/',
+    });
+    expect(collectionPage['@type']).toBe('CollectionPage');
+    expect(collectionPage).not.toHaveProperty('description');
   });
 });
 

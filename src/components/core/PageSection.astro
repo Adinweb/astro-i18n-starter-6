@@ -7,6 +7,7 @@
  * content to `.layout-container` (`1280px`) unless `bleed={true}` is set.
  */
 import BackdropLayer, { type BackdropVariant } from '@/components/ui/BackdropLayer.astro';
+import { SURFACE_BASE_CLASSES } from '@/libs/ui/hero';
 
 interface Props {
   id?: string;
@@ -34,13 +35,6 @@ const {
   containerClass,
 } = Astro.props;
 
-const SURFACES = {
-  default: 'bg-bg text-fg',
-  surface: 'bg-surface text-fg',
-  subtle: 'bg-surface/60 text-fg',
-  hero: 'bg-hero-base text-hero-fg print:bg-bg print:text-fg',
-} as const;
-
 const SPACINGS = {
   none: 'py-0',
   sm: 'py-8 sm:py-10',
@@ -57,7 +51,7 @@ const isHeroSurface = surface === 'hero';
   class:list={[
     'relative isolate w-full overflow-x-clip',
     id && 'scroll-mt-28',
-    SURFACES[surface],
+    SURFACE_BASE_CLASSES[surface],
     SPACINGS[spacing],
     borderTop && 'border-t border-border',
     borderBottom && 'border-b border-border',

@@ -2,8 +2,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import ts from 'typescript';
 import { setupChronoTrig, refreshChronoTrig, replayStaggerGrid } from './chronotrig';
+import { setupParallax, initParallaxStages, destroyParallaxStages } from './parallax';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '../..');
@@ -14,8 +14,14 @@ describe('ChronoTrig v6.1.0 Integration & Lifecycle', () => {
   });
 
   afterEach(() => {
+    destroyParallaxStages();
     delete (globalThis as Record<string, unknown>).window;
     delete (globalThis as Record<string, unknown>).document;
+    delete (globalThis as Record<string, unknown>).requestAnimationFrame;
+    delete (globalThis as Record<string, unknown>).cancelAnimationFrame;
+    delete (globalThis as Record<string, unknown>).MutationObserver;
+    delete (globalThis as Record<string, unknown>).IntersectionObserver;
+    delete (globalThis as Record<string, unknown>).ResizeObserver;
   });
 
   it('safely no-ops in non-browser SSR/Node environments', () => {
@@ -760,21 +766,27 @@ describe('ChronoTrig v6.1.0 Integration & Lifecycle', () => {
   it('integrates ParallaxSection with viewport-gated --parallax-y scrubbing and reduced-motion flattening', () => {
     const css = fs.readFileSync(path.join(rootDir, 'src/styles/chronotrig.css'), 'utf-8');
     const parallax = fs.readFileSync(path.join(rootDir, 'src/components/blocks/ParallaxSection.astro'), 'utf-8');
+    const parallaxRuntime = fs.readFileSync(path.join(rootDir, 'src/scripts/parallax.ts'), 'utf-8');
+    const motionRuntime = fs.readFileSync(path.join(rootDir, 'src/scripts/motion.ts'), 'utf-8');
     const enMdx = fs.readFileSync(path.join(rootDir, 'src/content/pages/components/en.mdx'), 'utf-8');
     const faMdx = fs.readFileSync(path.join(rootDir, 'src/content/pages/components/fa.mdx'), 'utf-8');
 
     expect(parallax).toContain('data-parallax-stage');
     expect(parallax).toContain('data-parallax-media');
     expect(parallax).toContain('data-parallax-speed');
-    expect(parallax).toContain('IntersectionObserver');
-    expect(parallax).toContain('parallaxActive');
     expect(parallax).not.toContain('data-trig-pixels="true"');
-    expect(parallax).toContain('window.chronoTrig?.subscribe');
-    expect(parallax).toContain("window.addEventListener('lenis:scroll'");
-    expect(parallax).toContain('isMotionReduced');
-    expect(parallax).toContain('astro:page-load');
-    expect(parallax).toContain('astro:before-swap');
-    expect(parallax).toContain('--parallax-y');
+    expect(parallax).toContain("import { setupParallax } from '@/scripts/parallax'");
+    expect(parallax).toContain('setupParallax()');
+
+    expect(parallaxRuntime).toContain('IntersectionObserver');
+    expect(parallaxRuntime).toContain('parallaxActive');
+    expect(parallaxRuntime).toContain('window.chronoTrig?.subscribe');
+    expect(parallaxRuntime).toContain("window.addEventListener('lenis:scroll'");
+    expect(parallaxRuntime).toContain('isMotionReduced');
+    expect(parallaxRuntime).toContain('astro:page-load');
+    expect(parallaxRuntime).toContain('astro:before-swap');
+    expect(parallaxRuntime).toContain('--parallax-y');
+    expect(motionRuntime).toContain('export function isMotionReduced');
 
     expect(css).toContain('[data-parallax-stage] [data-parallax-media]');
     expect(css).toContain('[data-parallax-stage][data-parallax-active="true"] [data-parallax-media]');
@@ -788,15 +800,6 @@ describe('ChronoTrig v6.1.0 Integration & Lifecycle', () => {
     expect(faMdx).toContain('id="doc-parallax-section"');
 
     // Behavioral check: simulate off-screen pre-clamping -> viewport gating -> smooth Lenis/native scrubbing -> reduced-motion reset
-    const scriptMatch = parallax.match(/<script>([\s\S]*?)<\/script>/);
-    expect(scriptMatch).toBeTruthy();
-    const rawScript = ts.transpileModule(scriptMatch![1], {
-      compilerOptions: {
-        target: ts.ScriptTarget.ES2022,
-        module: ts.ModuleKind.ESNext,
-      },
-    }).outputText;
-
     const setProps: Record<string, string> = {};
     let simulatedTop = 14500;
     let fakeTime = 1000;
@@ -852,16 +855,6 @@ describe('ChronoTrig v6.1.0 Integration & Lifecycle', () => {
     };
 
     const rafQueue: Array<(frameTime: number) => void> = [];
-    const runParallax = new Function(
-      'document',
-      'window',
-      'requestAnimationFrame',
-      'cancelAnimationFrame',
-      'MutationObserver',
-      'IntersectionObserver',
-      'performance',
-      rawScript
-    );
     class FakeObserver {
       observe() {}
       disconnect() {}
@@ -873,22 +866,19 @@ describe('ChronoTrig v6.1.0 Integration & Lifecycle', () => {
       observe() {}
       disconnect() {}
     }
-    const fakePerformance = {
-      now: () => fakeTime,
-    };
 
-    runParallax(
-      fakeDoc,
-      fakeWin,
-      (cb: (frameTime: number) => void) => {
-        rafQueue.push(cb);
-        return rafQueue.length;
-      },
-      vi.fn(),
-      FakeObserver,
-      FakeIntersectionObserver,
-      fakePerformance
-    );
+    (globalThis as Record<string, unknown>).document = fakeDoc;
+    (globalThis as Record<string, unknown>).window = fakeWin;
+    (globalThis as Record<string, unknown>).requestAnimationFrame = (cb: (frameTime: number) => void) => {
+      rafQueue.push(cb);
+      return rafQueue.length;
+    };
+    (globalThis as Record<string, unknown>).cancelAnimationFrame = vi.fn();
+    (globalThis as Record<string, unknown>).MutationObserver = FakeObserver;
+    (globalThis as Record<string, unknown>).IntersectionObserver = FakeIntersectionObserver;
+    vi.spyOn(performance, 'now').mockImplementation(() => fakeTime);
+
+    initParallaxStages();
 
     // Drain initial snap RAF alignment
     while (rafQueue.length > 0) {
@@ -950,48 +940,48 @@ describe('ChronoTrig v6.1.0 Integration & Lifecycle', () => {
     expect(mockStage.dataset.parallaxActive).toBe('false');
   });
 
-  it('keeps HeroParallaxLayer listeners active across astro:page-load re-inits and isolates from ParallaxSection', () => {
+  it('unifies HeroParallaxLayer and ParallaxSection under shared setupParallax() across astro:page-load re-inits', () => {
     const heroLayer = fs.readFileSync(path.join(rootDir, 'src/components/ui/HeroParallaxLayer.astro'), 'utf-8');
     const parallaxSection = fs.readFileSync(path.join(rootDir, 'src/components/blocks/ParallaxSection.astro'), 'utf-8');
 
+    expect(heroLayer).toContain('data-parallax-stage');
     expect(heroLayer).toContain('data-hero-parallax="true"');
-    expect(heroLayer).not.toContain('stage.dataset.parallaxActive === undefined');
-    expect(parallaxSection).toContain('stage.dataset?.heroParallax === undefined');
+    expect(heroLayer).toContain("import { setupParallax } from '@/scripts/parallax'");
+    expect(heroLayer).toContain('setupParallax()');
+    expect(parallaxSection).toContain('data-parallax-stage');
+    expect(parallaxSection).toContain("import { setupParallax } from '@/scripts/parallax'");
+    expect(parallaxSection).toContain('setupParallax()');
 
-    const scriptMatch = heroLayer.match(/<script>([\s\S]*?)<\/script>/);
-    expect(scriptMatch).toBeTruthy();
-    const rawScript = ts.transpileModule(scriptMatch![1], {
-      compilerOptions: {
-        target: ts.ScriptTarget.ES2022,
-        module: ts.ModuleKind.ESNext,
-      },
-    }).outputText;
-
-    const setProps: Record<string, string> = {};
-    let simulatedTop = 420;
+    const heroProps: Record<string, string> = {};
+    const sectionProps: Record<string, string> = {};
+    let simulatedHeroTop = 420;
+    let simulatedSectionTop = 640;
     let fakeTime = 1000;
     const docListeners = new Map<string, Array<() => void>>();
     const scrollListeners: Array<() => void> = [];
     const ioCallbacks: Array<(entries: Array<{ target: unknown; isIntersecting: boolean }>) => void> = [];
 
-    const mockMedia = {
-      style: {
-        setProperty: (k: string, v: string) => {
-          setProps[k] = v;
-        },
-      },
-    };
     const mockHeroStage = {
       dataset: { heroParallax: 'true', parallaxSpeed: 'medium' } as Record<string, string>,
-      querySelector: () => mockMedia,
-      getBoundingClientRect: () => ({ top: simulatedTop, bottom: simulatedTop + 500, height: 500 }),
+      querySelector: () => ({
+        style: { setProperty: (k: string, v: string) => { heroProps[k] = v; } },
+      }),
+      getBoundingClientRect: () => ({ top: simulatedHeroTop, bottom: simulatedHeroTop + 500, height: 500 }),
+    };
+    const mockSectionStage = {
+      dataset: { parallaxSpeed: 'deep' } as Record<string, string>,
+      querySelector: () => ({
+        style: { setProperty: (k: string, v: string) => { sectionProps[k] = v; } },
+      }),
+      getBoundingClientRect: () => ({ top: simulatedSectionTop, bottom: simulatedSectionTop + 460, height: 460 }),
     };
 
     const docElement = { clientHeight: 900, dataset: { motion: 'full' } };
     const fakeDoc = {
       documentElement: docElement,
       body: { classList: { contains: () => false } },
-      querySelectorAll: (sel: string) => (sel === '[data-hero-parallax]' ? [mockHeroStage] : []),
+      querySelectorAll: (sel: string) =>
+        sel === '[data-parallax-stage]' ? [mockHeroStage, mockSectionStage] : [],
       addEventListener: (ev: string, cb: () => void) => {
         if (!docListeners.has(ev)) docListeners.set(ev, []);
         docListeners.get(ev)!.push(cb);
@@ -1024,54 +1014,54 @@ describe('ChronoTrig v6.1.0 Integration & Lifecycle', () => {
       disconnect() {}
     }
 
-    const runHeroParallax = new Function(
-      'document',
-      'window',
-      'requestAnimationFrame',
-      'cancelAnimationFrame',
-      'MutationObserver',
-      'IntersectionObserver',
-      'performance',
-      rawScript
-    );
+    (globalThis as Record<string, unknown>).document = fakeDoc;
+    (globalThis as Record<string, unknown>).window = fakeWin;
+    (globalThis as Record<string, unknown>).requestAnimationFrame = (cb: (frameTime: number) => void) => {
+      rafQueue.push(cb);
+      return rafQueue.length;
+    };
+    (globalThis as Record<string, unknown>).cancelAnimationFrame = vi.fn();
+    (globalThis as Record<string, unknown>).MutationObserver = FakeObserver;
+    (globalThis as Record<string, unknown>).IntersectionObserver = FakeIntersectionObserver;
+    vi.spyOn(performance, 'now').mockImplementation(() => fakeTime);
 
-    runHeroParallax(
-      fakeDoc,
-      fakeWin,
-      (cb: (frameTime: number) => void) => {
-        rafQueue.push(cb);
-        return rafQueue.length;
-      },
-      vi.fn(),
-      FakeObserver,
-      FakeIntersectionObserver,
-      { now: () => fakeTime }
-    );
+    // Calling setupParallax() multiple times (e.g. HeroParallaxLayer + ParallaxSection on same page)
+    // registers document lifecycle listeners only once while cleanly re-initializing stages.
+    setupParallax();
+    setupParallax();
+    expect(docListeners.get('astro:page-load')?.length).toBe(1);
+    expect(docListeners.get('astro:before-swap')?.length).toBe(1);
 
-    // Simulate Astro ClientRouter firing astro:page-load right after initial execution
+    // Simulate Astro ClientRouter firing astro:page-load
     docListeners.get('astro:page-load')?.forEach((cb) => cb());
     while (rafQueue.length > 0) {
       fakeTime += 16.67;
       rafQueue.shift()?.(fakeTime);
     }
 
-    expect(ioCallbacks.length).toBe(2);
-    expect(scrollListeners.length).toBe(2);
+    expect(ioCallbacks.length).toBe(3);
+    expect(scrollListeners.length).toBe(3);
 
-    // Latest IntersectionObserver & scroll listener remain active after double-init
-    ioCallbacks.at(-1)?.([{ target: mockHeroStage, isIntersecting: true }]);
+    // Latest IntersectionObserver & scroll listener drive both hero and section stages after re-init
+    ioCallbacks.at(-1)?.([
+      { target: mockHeroStage, isIntersecting: true },
+      { target: mockSectionStage, isIntersecting: true },
+    ]);
     expect(mockHeroStage.dataset.parallaxActive).toBe('true');
+    expect(mockSectionStage.dataset.parallaxActive).toBe('true');
 
-    const beforeScroll = Number.parseFloat(setProps['--parallax-y']);
-    simulatedTop = -180;
+    const beforeHeroScroll = Number.parseFloat(heroProps['--parallax-y']);
+    const beforeSectionScroll = Number.parseFloat(sectionProps['--parallax-y']);
+    simulatedHeroTop = -180;
+    simulatedSectionTop = -120;
     fakeTime += 16.67;
     scrollListeners.at(-1)?.();
     while (rafQueue.length > 0) {
       fakeTime += 16.67;
       rafQueue.shift()?.(fakeTime);
     }
-    const afterScroll = Number.parseFloat(setProps['--parallax-y']);
-    expect(afterScroll).toBeGreaterThan(beforeScroll);
+    expect(Number.parseFloat(heroProps['--parallax-y'])).toBeGreaterThan(beforeHeroScroll);
+    expect(Number.parseFloat(sectionProps['--parallax-y'])).toBeGreaterThan(beforeSectionScroll);
   });
 
   it('syncs BentoGrid internal visual animations with ChronoTrig reveals, RTL mirroring, and reduced-motion/print flattening', () => {

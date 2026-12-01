@@ -25,11 +25,11 @@ import Icon from '@/components/ui/Icon.astro';
 import IconBox from '@/components/ui/IconBox.astro';
 import TopBanner from '@/components/ui/TopBanner.astro';
 import { getLocaleMeta, type Locale } from '@/i18n/locales';
-import { localizeHref } from '@/i18n/paths';
-import { resolveConfiguredFormEndpoint, resolvePostSubmitRedirect } from '@/libs/api/client';
-import { API_CONFIG, DEFAULT_HERO_IMAGE, siteConfig } from '@/libs/config/app';
+import { resolveNewsletterFormRuntime } from '@/libs/api/form-ssr';
+import { API_CONFIG, DEFAULT_HERO_IMAGE } from '@/libs/config/app';
 import type { ContentImage } from '@/libs/content/media';
 import { getHomeHref, getPageUrl } from '@/libs/content/service';
+import { getHeroBandSurfaceClasses } from '@/libs/ui/hero';
 import { resolveComponentLocale } from '@/libs/ui/locale';
 import type { HeroAnnouncement, HeroCtaAction, HeroTopBanner } from '@/libs/ui/types';
 import * as m from '@/paraglide/messages';
@@ -191,41 +191,41 @@ const isHeroSurface = hasParallax || surface === 'hero';
 const effectiveNavSurface = hasParallax ? 'hero' : surface;
 const resolvedBackdrop = backdrop ?? (isHeroSurface ? 'glow' : 'none');
 
-const rawSubscribeEndpoint = subscribeEndpoint.trim();
-const effectiveSubscribeEndpoint =
-  rawSubscribeEndpoint || API_CONFIG.endpoints.newsletter || '';
-const resolvedSubscribeUrl = resolveConfiguredFormEndpoint(API_CONFIG, 'newsletter', {
-  endpoint: rawSubscribeEndpoint || undefined,
+const {
+  effectiveEndpoint: effectiveSubscribeEndpoint,
+  isConfigured: isLiveSubscribe,
+  turnstileSiteKey: subTurnstileSiteKey,
+  resolvedRedirectTo: resolvedSubRedirectTo,
+  emailHref: subEmailHref,
+  copy: {
+    emailLabel: subEmailLabel,
+    emailPlaceholder: subPlaceholder,
+    submit: subSubmit,
+    submitting: subSubmitting,
+    successDesc: subLiveOkMsg,
+    previewSuccessDesc: subOkMsg,
+    errValidation: subInvalidMsg,
+    errTurnstile: subErrTurnstileMsg,
+    errTimeout: subErrTimeoutMsg,
+    errHttp: subErrHttpMsg,
+    errNetwork: subErrNetworkMsg,
+    errUnconfigured: subErrUnconfiguredMsg,
+    fallbackDesc: subFallbackDesc,
+    fallbackCta: subFallbackCta,
+    unavailableDesc: subUnavailableDesc,
+    devNotice: subDevNotice,
+  },
+} = resolveNewsletterFormRuntime({
+  locale: activeLocale,
+  variant: 'hero',
+  endpoint: subscribeEndpoint,
+  placeholder: subscribePlaceholder,
+  submitLabel: subscribeSubmitLabel,
 });
-const isLiveSubscribe = resolvedSubscribeUrl !== null;
 const subPreviewOnly = compact && !isLiveSubscribe;
 const subFallback = !compact && !isLiveSubscribe;
-const subEmailHref = siteConfig.contactEmail ? `mailto:${siteConfig.contactEmail}` : null;
-const subTurnstileSiteKey = isLiveSubscribe ? API_CONFIG.turnstileSiteKey.trim() : '';
-const safeSubRedirect = resolvePostSubmitRedirect(API_CONFIG.redirects?.newsletter);
-const resolvedSubRedirectTo = safeSubRedirect
-  ? safeSubRedirect.startsWith('/')
-    ? localizeHref(safeSubRedirect, activeLocale)
-    : safeSubRedirect
-  : '';
 
 const subInputId = showInlineSubscribe ? `${id ?? 'hero-split'}-sub-${crypto.randomUUID().slice(0, 6)}-${activeLocale}` : '';
-const subEmailLabel = m.block_hero_sub_email_label({}, { locale: activeLocale });
-const subPlaceholder = subscribePlaceholder ?? m.block_hero_sub_email_placeholder({}, { locale: activeLocale });
-const subSubmit = subscribeSubmitLabel ?? m.block_hero_sub_submit({}, { locale: activeLocale });
-const subSubmitting = m.newsletter_submitting({}, { locale: activeLocale });
-const subInvalidMsg = m.block_hero_sub_invalid({}, { locale: activeLocale });
-const subOkMsg = m.block_hero_sub_preview_ok({}, { locale: activeLocale });
-const subLiveOkMsg = m.newsletter_success_desc({}, { locale: activeLocale });
-const subErrTurnstileMsg = m.contact_error_turnstile({}, { locale: activeLocale });
-const subErrTimeoutMsg = m.newsletter_error_timeout({}, { locale: activeLocale });
-const subErrHttpMsg = m.newsletter_error_http({}, { locale: activeLocale });
-const subErrNetworkMsg = m.newsletter_error_network({}, { locale: activeLocale });
-const subErrUnconfiguredMsg = m.newsletter_error_unconfigured({}, { locale: activeLocale });
-const subFallbackDesc = m.newsletter_fallback_desc({}, { locale: activeLocale });
-const subFallbackCta = m.newsletter_fallback_cta({}, { locale: activeLocale });
-const subUnavailableDesc = m.newsletter_unavailable_desc({}, { locale: activeLocale });
-const subDevNotice = m.newsletter_unconfigured_notice({}, { locale: activeLocale });
 ---
 
 <section
@@ -241,13 +241,7 @@ const subDevNotice = m.newsletter_unconfigured_notice({}, { locale: activeLocale
         : 'pt-28 pb-14 sm:pt-36 sm:pb-20 lg:pt-40 lg:pb-24',
     topBanner && 'pt-0!',
     id && 'scroll-mt-24',
-    isHeroSurface
-      ? 'bg-hero-base text-hero-fg print:bg-bg print:text-fg'
-      : surface === 'surface'
-        ? 'border border-border bg-surface text-fg'
-        : surface === 'subtle'
-          ? 'border border-border bg-surface/60 text-fg'
-          : 'border-b border-border bg-bg text-fg',
+    getHeroBandSurfaceClasses(isHeroSurface ? 'hero' : surface, 'box'),
   ]}
   data-hero-surface={isHeroSurface ? 'hero' : 'standard'}
 >
@@ -653,134 +647,17 @@ const subDevNotice = m.newsletter_unconfigured_notice({}, { locale: activeLocale
 </section>
 
 <script>
-  import {
-    dispatchFormConversion,
-    resolvePostSubmitRedirect,
-    submitNewsletterSubscription,
-    validateNewsletterPayload,
-  } from '@/libs/api/client';
-  import {
-    createTurnstileController,
-    readFormErrorMessages,
-    readFormRuntimeConfig,
-    setFormSubmitting,
-  } from '@/libs/api/form-dom';
+  import { bindInlineNewsletterForms } from '@/libs/api/form-dom';
 
   function initHeroSplitSubscribe() {
-    document.querySelectorAll<HTMLElement>('[data-hero-split-sub-root]').forEach((root) => {
-      if (root.dataset.bound === 'true') return;
-      root.dataset.bound = 'true';
-
-      const form = root.querySelector<HTMLFormElement>('[data-hero-split-sub-form]');
-      const input = root.querySelector<HTMLInputElement>('input[name="email"]');
-      const submitBtn = root.querySelector<HTMLButtonElement>('button[type="submit"]');
-      const submitLabel = root.querySelector<HTMLElement>('[data-hero-split-sub-label]');
-      const feedback = root.querySelector<HTMLElement>('[data-hero-split-sub-feedback]');
-      if (!form || !input || !feedback) return;
-
-      const turnstile = createTurnstileController(form);
-      const errorMessages = readFormErrorMessages(form.dataset);
-
-      const showError = (msg: string) => {
-        feedback.hidden = false;
-        feedback.className =
-          'mt-2.5 rounded-xl border border-error/35 bg-error/10 px-3.5 py-2 text-xs font-medium leading-relaxed text-fg';
-        feedback.textContent = msg;
-      };
-
-      const showSuccess = (msg: string) => {
-        feedback.hidden = false;
-        feedback.className =
-          'mt-2.5 rounded-xl border border-success/35 bg-success/10 px-3.5 py-2 text-xs font-medium leading-relaxed text-fg';
-        feedback.textContent = msg;
-      };
-
-      input.addEventListener('input', () => {
-        input.removeAttribute('aria-invalid');
-      });
-
-      form.addEventListener('submit', async (event) => {
-        event.preventDefault();
-        if (submitBtn?.disabled) return;
-
-        const formData = new FormData(form);
-        const honeypot = String(formData.get('company_website') ?? '');
-        const runtime = readFormRuntimeConfig(form.dataset);
-        const resolvedToken = turnstile.getToken(formData);
-        const payload = {
-          email: String(formData.get('email') ?? ''),
-          locale: runtime.locale,
-          source: runtime.source ?? 'hero-split',
-          honeypot,
-          ...(resolvedToken ? { turnstileToken: resolvedToken } : {}),
-        };
-
-        if (form.dataset.preview === 'true') {
-          if (!honeypot.trim() && !validateNewsletterPayload(payload)) {
-            input.setAttribute('aria-invalid', 'true');
-            input.focus();
-            showError(errorMessages.validation);
-            return;
-          }
-          form.reset();
-          input.removeAttribute('aria-invalid');
-          showSuccess(form.dataset.msgOk ?? '');
-          return;
-        }
-
-        setFormSubmitting(
-          submitBtn,
-          submitLabel,
-          true,
-          form.dataset.labelSubmit,
-          form.dataset.labelSubmitting
-        );
-
-        const result = await submitNewsletterSubscription(payload, {
-          provider: runtime.provider,
-          baseUrl: runtime.baseUrl,
-          endpoint: runtime.endpoint,
-          accessKey: runtime.accessKey,
-          requireTurnstile: turnstile.enabled,
-          timeoutMs: runtime.timeoutMs,
-        });
-
-        setFormSubmitting(
-          submitBtn,
-          submitLabel,
-          false,
-          form.dataset.labelSubmit,
-          form.dataset.labelSubmitting
-        );
-
-        if (result.ok) {
-          form.reset();
-          input.removeAttribute('aria-invalid');
-          turnstile.reset();
-          showSuccess(form.dataset.msgLiveOk ?? form.dataset.msgOk ?? '');
-          if (!honeypot.trim()) {
-            const redirectTarget = resolvePostSubmitRedirect(form.dataset.redirectTo);
-            dispatchFormConversion('newsletter', {
-              locale: runtime.locale,
-              provider: runtime.provider,
-              source: payload.source,
-              ...(redirectTarget ? { redirectTo: redirectTarget } : {}),
-            });
-            if (redirectTarget) {
-              window.location.assign(redirectTarget);
-            }
-          }
-          return;
-        }
-
-        if (result.errorCode === 'validation') {
-          input.setAttribute('aria-invalid', 'true');
-          input.focus();
-        } else if (result.errorCode === 'turnstile' && !turnstile.isReady()) {
-          turnstile.retry();
-        }
-        showError(errorMessages[result.errorCode] ?? '');
-      });
+    bindInlineNewsletterForms({
+      rootSelector: '[data-hero-split-sub-root]',
+      formSelector: '[data-hero-split-sub-form]',
+      labelSelector: '[data-hero-split-sub-label]',
+      feedbackSelector: '[data-hero-split-sub-feedback]',
+      defaultSource: 'hero-split',
+      feedbackSpacingClass:
+        'mt-2.5 rounded-xl border px-3.5 py-2 text-xs font-medium leading-relaxed text-fg',
     });
   }
 

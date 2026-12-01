@@ -15,6 +15,16 @@ export interface OrganizationSchemaInput {
   social?: SocialConfig;
 }
 
+export interface WebPageSchemaInput {
+  type?: 'WebPage' | 'CollectionPage';
+  name: string;
+  description?: string;
+  url: string;
+  inLanguage: string;
+  siteName: string;
+  siteUrl: string;
+}
+
 export interface ServiceSchemaInput {
   name: string;
   description?: string;
@@ -153,6 +163,22 @@ export function buildOrganizationSchema(
   }
 
   return schema;
+}
+
+export function buildWebPageSchema(input: WebPageSchemaInput): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': input.type ?? 'WebPage',
+    name: input.name,
+    ...(input.description?.trim() ? { description: input.description.trim() } : {}),
+    url: input.url,
+    inLanguage: input.inLanguage,
+    isPartOf: {
+      '@type': 'WebSite',
+      name: input.siteName,
+      url: input.siteUrl,
+    },
+  };
 }
 
 export function buildServiceSchema(input: ServiceSchemaInput): Record<string, unknown> {

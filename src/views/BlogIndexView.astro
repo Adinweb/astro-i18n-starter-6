@@ -16,6 +16,7 @@ import {
 import { resolveAssetImage } from '@/libs/content/assets';
 import { getSortedLocaleEntries } from '@/libs/content/entries';
 import { paginate } from '@/libs/content/pagination';
+import { buildWebPageSchema } from '@/libs/content/schema';
 import { resolveLocalizedSiteName } from '@/libs/content/seo';
 import { buildOgRouteKey, type SocialCardContext } from '@/libs/content/social';
 import { getContentType } from '@/libs/content/types';
@@ -67,19 +68,15 @@ const breadcrumbs = getBreadcrumbs(url, locale, {
 const meta = getLocaleMeta(locale);
 const localizedSiteName = resolveLocalizedSiteName(siteConfig, locale, m.site_name({}, { locale }));
 const indexSchema = [
-  {
-    '@context': 'https://schema.org',
-    '@type': 'CollectionPage',
+  buildWebPageSchema({
+    type: 'CollectionPage',
     name: pageTitle,
     description: indexDescription,
     url: absoluteUrl(url),
     inLanguage: meta.htmlLang,
-    isPartOf: {
-      '@type': 'WebSite',
-      name: localizedSiteName,
-      url: absoluteUrl(breadcrumbs[0].href),
-    },
-  },
+    siteName: localizedSiteName,
+    siteUrl: absoluteUrl(breadcrumbs[0].href),
+  }),
   buildBreadcrumbSchema(breadcrumbs, absoluteUrl),
 ];
 const ogContext: SocialCardContext = {
