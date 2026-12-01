@@ -11,11 +11,11 @@ import cmsConfig from '../../../client/cms.json';
 import {
   API_CONFIG_DEFAULTS,
   COOKIE_CONFIG_DEFAULTS,
-  MOTION_CONFIG_DEFAULTS,
   NAVBAR_CONFIG_DEFAULTS,
   QUICK_CONTACT_CONFIG_DEFAULTS,
   applyPublicApiEnvOverrides,
   mergeLayeredConfig,
+  resolveEffectiveMotionFromLayers,
 } from './defaults';
 import { API_PROVIDERS } from '../../../scripts/lib/schema-rules.mjs';
 import type {
@@ -34,7 +34,6 @@ const mergedConfig = mergeLayeredConfig(
 
 const cookieOverrides = (mergedConfig as { cookies?: Partial<CookieConfig> }).cookies;
 const navbarOverrides = (mergedConfig as { ui?: { navbar?: Partial<NavbarConfig> } }).ui?.navbar;
-const motionOverrides = (mergedConfig as { ui?: { motion?: Partial<MotionConfig> } }).ui?.motion;
 const quickContactOverrides = (
   mergedConfig as { ui?: { quickContact?: Partial<QuickContactConfig> } }
 ).ui?.quickContact;
@@ -53,10 +52,11 @@ export const CLIENT_NAVBAR_CONFIG: NavbarConfig = {
 };
 
 /** Reveal entrance timing, travel, stagger, and smooth-scroll settings for browser scripts. */
-export const CLIENT_MOTION_CONFIG: MotionConfig = {
-  ...MOTION_CONFIG_DEFAULTS,
-  ...motionOverrides,
-};
+export const CLIENT_MOTION_CONFIG: MotionConfig = resolveEffectiveMotionFromLayers(
+  rawConfig as Record<string, unknown>,
+  clientConfig as Record<string, unknown>,
+  cmsConfig as Record<string, unknown>
+);
 
 /** Quick-contact FAB settings for browser scripts. */
 export const CLIENT_QUICK_CONTACT_CONFIG: QuickContactConfig = {

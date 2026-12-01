@@ -102,6 +102,19 @@
           "type": "string",
           "enum": ["branded", "artwork", "default"]
         },
+        "radiusPreset": {
+          "type": "string",
+          "enum": ["pill", "soft", "sharp"]
+        },
+        "strictBrandColor": { "type": "boolean" },
+        "surfaces": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "light": { "$ref": "#/definitions/brandSurfaceMode" },
+            "dark": { "$ref": "#/definitions/brandSurfaceMode" }
+          }
+        },
         "ogFontPath": { "type": "string" },
         "ogRtlFontPath": { "type": "string" },
         "appleTouchIcon": {
@@ -287,6 +300,14 @@
       "type": "object",
       "properties": {
         "ctaPage": { "type": "string" },
+        "headerVariant": {
+          "type": "string",
+          "enum": ["floating", "bar", "minimal"]
+        },
+        "motionPreset": {
+          "type": "string",
+          "enum": ["editorial", "snappy", "calm", "none"]
+        },
         "showSearch": { "type": "boolean" },
         "showThemeToggle": { "type": "boolean" },
         "showLanguageSwitcher": { "type": "boolean" },
@@ -684,6 +705,19 @@
     }
   },
   "definitions": {
+    "brandSurfaceMode": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "bg": { "type": "string", "pattern": "^$|^#[0-9a-fA-F]{6}$" },
+        "surface": { "type": "string", "pattern": "^$|^#[0-9a-fA-F]{6}$" },
+        "surfaceHover": { "type": "string", "pattern": "^$|^#[0-9a-fA-F]{6}$" },
+        "fg": { "type": "string", "pattern": "^$|^#[0-9a-fA-F]{6}$" },
+        "muted": { "type": "string", "pattern": "^$|^#[0-9a-fA-F]{6}$" },
+        "border": { "type": "string", "pattern": "^$|^#[0-9a-fA-F]{6}$" },
+        "heroBase": { "type": "string", "pattern": "^$|^#[0-9a-fA-F]{6}$" }
+      }
+    },
     "heroViewConfig": {
       "type": "object",
       "additionalProperties": false,

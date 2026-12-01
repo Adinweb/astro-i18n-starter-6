@@ -59,9 +59,11 @@ import {
   VALID_BACKDROP_VARIANTS,
   VALID_BANNER_DISMISS_MODES,
   VALID_BANNER_VARIANTS,
+  VALID_BRAND_SURFACE_KEYS,
   VALID_BUSINESS_TYPES,
   VALID_COLLECTION_HERO_MODES,
   VALID_CONTAINER_VALUES,
+  VALID_HEADER_VARIANTS,
   VALID_HERO_BACKGROUNDS,
   VALID_HERO_OVERLAYS,
   VALID_HERO_SURFACES,
@@ -70,7 +72,9 @@ import {
   VALID_LOGO_EXTS,
   VALID_MENU_DISPLAY_MODES,
   VALID_MOBILE_BEHAVIORS,
+  VALID_MOTION_PRESETS,
   VALID_QUICK_CONTACT_CHANNELS,
+  VALID_RADIUS_PRESETS,
   VALID_SOCIAL_CARD_MODES,
   VALID_THEME_MODES,
   isValidSocialImagePath,
@@ -249,6 +253,32 @@ export function validateSiteSpec(spec, { rootDir = defaultRootDir } = {}) {
       }
       if (b.defaultTheme !== undefined && !VALID_THEME_MODES.has(b.defaultTheme)) {
         errors.push(`Invalid spec.brand.defaultTheme "${b.defaultTheme}". Valid: system, light, dark.`);
+      }
+      if (b.radiusPreset !== undefined && !VALID_RADIUS_PRESETS.has(b.radiusPreset)) {
+        errors.push(`Invalid spec.brand.radiusPreset "${b.radiusPreset}". Valid: pill, soft, sharp.`);
+      }
+      if (b.strictBrandColor !== undefined && typeof b.strictBrandColor !== 'boolean') {
+        errors.push('spec.brand.strictBrandColor must be a boolean.');
+      }
+      if (b.surfaces !== undefined) {
+        if (!isPlainObject(b.surfaces)) {
+          errors.push('spec.brand.surfaces must be an object with "light" and/or "dark" maps.');
+        } else {
+          for (const mode of ['light', 'dark']) {
+            if (b.surfaces[mode] === undefined) continue;
+            if (!isPlainObject(b.surfaces[mode])) {
+              errors.push(`spec.brand.surfaces.${mode} must be an object.`);
+              continue;
+            }
+            for (const [sKey, sVal] of Object.entries(b.surfaces[mode])) {
+              if (!VALID_BRAND_SURFACE_KEYS.has(sKey)) {
+                errors.push(`Unknown spec.brand.surfaces.${mode} token "${sKey}".`);
+              } else if (sVal !== undefined && String(sVal).trim() !== '' && !HEX_COLOR_RE.test(String(sVal).trim())) {
+                errors.push(`Invalid spec.brand.surfaces.${mode}.${sKey} "${sVal}". Expected 6-digit hex color.`);
+              }
+            }
+          }
+        }
       }
       for (const fontPathKey of ['ogFontPath', 'ogRtlFontPath']) {
         const check = validateCustomOgFontPath(b[fontPathKey], rootDir);
@@ -502,6 +532,12 @@ export function validateSiteSpec(spec, { rootDir = defaultRootDir } = {}) {
     } else {
       if (spec.ui.ctaPage !== undefined && spec.ui.ctaPage !== '' && entryKeyError(String(spec.ui.ctaPage), 'spec.ui.ctaPage')) {
         errors.push(`Invalid spec.ui.ctaPage "${spec.ui.ctaPage}". Expected safe group key.`);
+      }
+      if (spec.ui.headerVariant !== undefined && !VALID_HEADER_VARIANTS.has(spec.ui.headerVariant)) {
+        errors.push(`Invalid spec.ui.headerVariant "${spec.ui.headerVariant}". Valid: floating, bar, minimal.`);
+      }
+      if (spec.ui.motionPreset !== undefined && !VALID_MOTION_PRESETS.has(spec.ui.motionPreset)) {
+        errors.push(`Invalid spec.ui.motionPreset "${spec.ui.motionPreset}". Valid: editorial, snappy, calm, none.`);
       }
       if (spec.ui.navbar !== undefined) {
         if (!isPlainObject(spec.ui.navbar)) {

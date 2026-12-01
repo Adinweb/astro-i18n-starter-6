@@ -13,6 +13,7 @@ import { siteConfig } from '@/libs/config/app';
 import {
   BRAND_PRESET_KEYS,
   FONT_PRESET_KEYS,
+  RADIUS_PRESET_KEYS,
   RTL_FONT_PRESET_KEYS,
   THEME_PRESETS,
 } from '@/libs/config/theme';
@@ -28,6 +29,7 @@ const initialPrimary =
   siteConfig.primaryColor ??
   THEME_PRESETS.palettes[initialPreset]?.primary ??
   THEME_PRESETS.palettes.indigo.primary;
+const initialRadius = siteConfig.radiusPreset ?? 'pill';
 const initialFont = siteConfig.fontPreset ?? 'system';
 const initialRtlFont = siteConfig.rtlFontPreset ?? 'vazirmatn';
 ---
@@ -36,6 +38,7 @@ const initialRtlFont = siteConfig.rtlFontPreset ?? 'vazirmatn';
   data-dev-theme-preview
   data-initial-preset={initialPreset}
   data-initial-primary={initialPrimary}
+  data-initial-radius={initialRadius}
   data-initial-font={initialFont}
   data-initial-rtl-font={initialRtlFont}
   data-initial-theme={siteConfig.defaultTheme}
@@ -160,6 +163,23 @@ const initialRtlFont = siteConfig.rtlFontPreset ?? 'vazirmatn';
       </div>
 
       <div>
+        <label for="dev-theme-radius" class="mb-1 block font-semibold text-muted">
+          {m.dev_theme_radius({}, { locale })}
+        </label>
+        <select
+          id="dev-theme-radius"
+          data-dev-radius-select
+          class="w-full rounded-lg border border-border bg-bg px-2.5 py-1.5 text-xs text-fg focus:border-primary focus:outline-none"
+        >
+          {RADIUS_PRESET_KEYS.map((key) => (
+            <option value={key} selected={key === initialRadius}>
+              {key}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div>
         <label for="dev-theme-latin-font" class="mb-1 block font-semibold text-muted">
           {m.dev_theme_latin_font({}, { locale })}
         </label>
@@ -215,9 +235,11 @@ const initialRtlFont = siteConfig.rtlFontPreset ?? 'vazirmatn';
 
 <script>
   import {
+    RADIUS_PRESET_KEYS,
     resolveBrandTheme,
     THEME_PRESETS,
     type BrandThemeInput,
+    type RadiusPresetKey,
   } from '@/libs/config/theme';
 
   const THEME_TOKEN_KEYS = [
@@ -228,6 +250,13 @@ const initialRtlFont = siteConfig.rtlFontPreset ?? 'vazirmatn';
     '--theme-accent',
     '--theme-accent-fg',
     '--theme-shadow-floating',
+    '--theme-radius-control',
+    '--theme-radius-chip',
+    '--theme-radius-header',
+    '--theme-radius-panel',
+    '--theme-radius-card-sm',
+    '--theme-radius-card',
+    '--theme-radius-card-lg',
     '--font-sans',
     '--font-display',
     '--font-fa',
@@ -249,6 +278,7 @@ const initialRtlFont = siteConfig.rtlFontPreset ?? 'vazirmatn';
     const modeButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-dev-mode-btn]')];
     const primaryInput = root.querySelector<HTMLInputElement>('[data-dev-primary-input]');
     const primaryReadout = root.querySelector<HTMLElement>('[data-dev-primary-readout]');
+    const radiusSelect = root.querySelector<HTMLSelectElement>('[data-dev-radius-select]');
     const latinSelect = root.querySelector<HTMLSelectElement>('[data-dev-latin-select]');
     const rtlSelect = root.querySelector<HTMLSelectElement>('[data-dev-rtl-select]');
     const copyBtn = root.querySelector<HTMLButtonElement>('[data-dev-copy-btn]');
@@ -257,6 +287,7 @@ const initialRtlFont = siteConfig.rtlFontPreset ?? 'vazirmatn';
     const defaults = {
       preset: (root.dataset.initialPreset || 'indigo') as NonNullable<BrandThemeInput['preset']>,
       primary: root.dataset.initialPrimary || '',
+      radiusPreset: (root.dataset.initialRadius || 'pill') as RadiusPresetKey,
       fontPreset: (root.dataset.initialFont || 'system') as NonNullable<BrandThemeInput['fontPreset']>,
       rtlFontPreset: (root.dataset.initialRtlFont || 'vazirmatn') as NonNullable<
         BrandThemeInput['rtlFontPreset']
@@ -266,6 +297,7 @@ const initialRtlFont = siteConfig.rtlFontPreset ?? 'vazirmatn';
     let state = {
       preset: defaults.preset,
       primaryColor: '',
+      radiusPreset: defaults.radiusPreset,
       fontPreset: defaults.fontPreset,
       rtlFontPreset: defaults.rtlFontPreset,
     };
@@ -277,6 +309,12 @@ const initialRtlFont = siteConfig.rtlFontPreset ?? 'vazirmatn';
         const saved = JSON.parse(savedRaw) as Partial<typeof state>;
         if (saved.preset && saved.preset in THEME_PRESETS.palettes) state.preset = saved.preset;
         if (typeof saved.primaryColor === 'string') state.primaryColor = saved.primaryColor;
+        if (
+          saved.radiusPreset &&
+          (RADIUS_PRESET_KEYS as readonly string[]).includes(saved.radiusPreset)
+        ) {
+          state.radiusPreset = saved.radiusPreset;
+        }
         if (saved.fontPreset && saved.fontPreset in THEME_PRESETS.latinFonts) {
           state.fontPreset = saved.fontPreset;
         }
@@ -311,6 +349,7 @@ const initialRtlFont = siteConfig.rtlFontPreset ?? 'vazirmatn';
         preset: state.preset,
         themeColor: defaults.primary,
         ...(state.primaryColor ? { primaryColor: state.primaryColor } : {}),
+        radiusPreset: state.radiusPreset,
         fontPreset: state.fontPreset,
         rtlFontPreset: state.rtlFontPreset,
       });
@@ -321,6 +360,7 @@ const initialRtlFont = siteConfig.rtlFontPreset ?? 'vazirmatn';
 
       THEME_TOKEN_KEYS.forEach((key) => docStyle.removeProperty(key));
       Object.entries(tokens).forEach(([key, value]) => docStyle.setProperty(key, value));
+      Object.entries(resolved.radius).forEach(([key, value]) => docStyle.setProperty(key, value));
 
       docStyle.setProperty('--font-sans', resolved.fonts.sans);
       docStyle.setProperty('--font-display', resolved.fonts.display);
@@ -337,6 +377,7 @@ const initialRtlFont = siteConfig.rtlFontPreset ?? 'vazirmatn';
       const displayHex = state.primaryColor || resolved.primaryHex;
       if (primaryInput) primaryInput.value = displayHex;
       if (primaryReadout) primaryReadout.textContent = displayHex;
+      if (radiusSelect) radiusSelect.value = state.radiusPreset;
       if (latinSelect) latinSelect.value = state.fontPreset;
       if (rtlSelect) rtlSelect.value = state.rtlFontPreset;
       syncModeButtons();
@@ -380,6 +421,11 @@ const initialRtlFont = siteConfig.rtlFontPreset ?? 'vazirmatn';
       applyPreview(true);
     });
 
+    radiusSelect?.addEventListener('change', () => {
+      state.radiusPreset = radiusSelect.value as RadiusPresetKey;
+      applyPreview(true);
+    });
+
     latinSelect?.addEventListener('change', () => {
       state.fontPreset = latinSelect.value as NonNullable<BrandThemeInput['fontPreset']>;
       applyPreview(true);
@@ -394,6 +440,7 @@ const initialRtlFont = siteConfig.rtlFontPreset ?? 'vazirmatn';
       state = {
         preset: defaults.preset,
         primaryColor: '',
+        radiusPreset: defaults.radiusPreset,
         fontPreset: defaults.fontPreset,
         rtlFontPreset: defaults.rtlFontPreset,
       };
@@ -406,6 +453,7 @@ const initialRtlFont = siteConfig.rtlFontPreset ?? 'vazirmatn';
         THEME_PRESETS.palettes[defaults.preset]?.primary ?? defaults.primary;
       if (primaryInput) primaryInput.value = paletteHex;
       if (primaryReadout) primaryReadout.textContent = paletteHex;
+      if (radiusSelect) radiusSelect.value = defaults.radiusPreset;
       if (latinSelect) latinSelect.value = defaults.fontPreset;
       if (rtlSelect) rtlSelect.value = defaults.rtlFontPreset;
       presetButtons.forEach((btn) => {
@@ -425,6 +473,7 @@ const initialRtlFont = siteConfig.rtlFontPreset ?? 'vazirmatn';
         brand: {
           preset: state.preset,
           ...(state.primaryColor ? { primaryColor: state.primaryColor } : {}),
+          ...(state.radiusPreset !== 'pill' ? { radiusPreset: state.radiusPreset } : {}),
           fontPreset: state.fontPreset,
           rtlFontPreset: state.rtlFontPreset,
           themeColor: themeHex,

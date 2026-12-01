@@ -66,6 +66,14 @@
     0 24px 56px -12px oklch(20% 0.03 250 / 0.34),
     0 10px 24px -6px oklch(50% 0.2 260 / 0.16);
 
+  --theme-radius-control: 9999px;
+  --theme-radius-chip: 9999px;
+  --theme-radius-header: 9999px;
+  --theme-radius-panel: 1rem;
+  --theme-radius-card-sm: 0.75rem;
+  --theme-radius-card: 1rem;
+  --theme-radius-card-lg: 1.5rem;
+
   --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
   --font-display: var(--font-sans);
   --font-fa: 'Vazirmatn Variable', 'Vazirmatn', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, sans-serif;
@@ -263,7 +271,24 @@ input[type='search']::-webkit-search-results-decoration {
 
   /* The frosted bar that carries the navigation. */
   .glass-surface {
-    @apply rounded-2xl border border-glass-border bg-glass shadow-glass backdrop-blur-md;
+    @apply border border-glass-border bg-glass shadow-glass backdrop-blur-md;
+    border-radius: var(--theme-radius-panel, 1rem);
+  }
+
+  .site-header-pill {
+    border-radius: var(--theme-radius-header, 9999px);
+  }
+
+  .site-header-bar {
+    @apply w-full border-b border-glass-border bg-glass shadow-glass backdrop-blur-md;
+  }
+
+  .site-header-minimal {
+    @apply w-full border-b border-border/50 bg-bg/75 backdrop-blur-md transition-[background-color,border-color,box-shadow] duration-200;
+  }
+
+  .site-header[data-header-variant='minimal'][data-header-stuck='true'] .site-header-minimal {
+    @apply border-glass-border bg-glass shadow-glass;
   }
 
   /* Site-wide announcement strip with configurable heightPx via --site-banner-height. */
@@ -310,32 +335,38 @@ input[type='search']::-webkit-search-results-decoration {
   /* A control sitting *inside* the glass bar: translucent, with a hairline
      ring that keeps it readable over any artwork. */
   .glass-control {
-    @apply inline-flex items-center justify-center gap-1.5 rounded-full border border-glass-border bg-glass-control text-muted transition-colors hover:bg-glass-hover hover:text-fg;
+    @apply inline-flex items-center justify-center gap-1.5 border border-glass-border bg-glass-control text-muted transition-colors hover:bg-glass-hover hover:text-fg;
+    border-radius: var(--theme-radius-control, 9999px);
   }
 
   /* A control sitting on an opaque panel: no fill, no ring until hover. */
   .ghost-control {
-    @apply inline-flex items-center justify-center gap-1.5 rounded-full text-muted transition-colors hover:bg-surface-hover hover:text-fg;
+    @apply inline-flex items-center justify-center gap-1.5 text-muted transition-colors hover:bg-surface-hover hover:text-fg;
+    border-radius: var(--theme-radius-control, 9999px);
   }
 
   /* Primary call to action. */
   .cta {
-    @apply inline-flex items-center justify-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-fg transition-colors hover:bg-primary/90;
+    @apply inline-flex items-center justify-center gap-2 bg-primary px-4 text-sm font-semibold text-primary-fg transition-colors hover:bg-primary/90;
+    border-radius: var(--theme-radius-control, 9999px);
   }
 
   /* Secondary call to action: an outlined button on a solid surface. */
   .btn-secondary {
-    @apply inline-flex items-center justify-center rounded-full border border-border bg-surface px-5 py-2.5 text-sm font-medium text-fg transition-colors hover:bg-surface-hover;
+    @apply inline-flex items-center justify-center border border-border bg-surface px-5 py-2.5 text-sm font-medium text-fg transition-colors hover:bg-surface-hover;
+    border-radius: var(--theme-radius-control, 9999px);
   }
 
   /* Frosted secondary call to action sitting over hero artwork scrims. */
   .btn-hero-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-full border border-hero-fg/30 bg-hero-fg/10 px-6 text-sm font-semibold text-hero-fg backdrop-blur-md transition-colors hover:bg-hero-fg/20;
+    @apply inline-flex items-center justify-center gap-2 border border-hero-fg/30 bg-hero-fg/10 px-6 text-sm font-semibold text-hero-fg backdrop-blur-md transition-colors hover:bg-hero-fg/20;
+    border-radius: var(--theme-radius-control, 9999px);
   }
 
   /* Pill-shaped chip used by blog filters, taxonomy tags, tabs and card tags. */
   .chip {
-    @apply inline-flex items-center rounded-full border border-border bg-surface font-medium text-muted transition-colors hover:border-primary/50 hover:text-fg;
+    @apply inline-flex items-center border border-border bg-surface font-medium text-muted transition-colors hover:border-primary/50 hover:text-fg;
+    border-radius: var(--theme-radius-chip, 9999px);
   }
 
   .chip[aria-selected='true'],
@@ -349,7 +380,8 @@ input[type='search']::-webkit-search-results-decoration {
   .hero-badge {
     /* Persian and Arabic letters join, so the Latin uppercase tracking is reset
        in RTL the same way `.section-kicker` does it. */
-    @apply inline-flex items-center rounded-full border border-hero-fg/20 bg-scrim px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-hero-fg rtl:tracking-normal;
+    @apply inline-flex items-center border border-hero-fg/20 bg-scrim px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-hero-fg rtl:tracking-normal;
+    border-radius: var(--theme-radius-chip, 9999px);
   }
 
   /* Editorial eyebrow label shared across section headers. */

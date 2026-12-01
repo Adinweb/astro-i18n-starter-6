@@ -2585,7 +2585,92 @@ Hello
     expect(script).toContain('assetOrphansOnly');
     expect(script).toContain('brand.logo.byLocale');
   }, 20000);
+
+  it('introspects custom CLIENT_BLOCKS schemas and persists radiusPreset, strictBrandColor, surfaces, headerVariant, and motionPreset', async () => {
+    fs.writeFileSync(
+      path.join(tmpRoot, 'client', 'blocks', 'CustomHighlight.astro'),
+      `---
+interface HighlightItem {
+  title: string;
+  href?: string;
+}
+interface Props {
+  heading?: string;
+  compact?: boolean;
+  tone?: 'primary' | 'accent';
+  items?: HighlightItem[];
+}
+const { heading = 'Highlights', compact = false, tone = 'primary', items = [] } = Astro.props;
+---
+<section>{heading}</section>
+`,
+      'utf-8'
+    );
+    fs.writeFileSync(
+      path.join(tmpRoot, 'client', 'blocks', 'index.ts'),
+      `import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
+import CustomHighlight from './CustomHighlight.astro';
+
+export const CLIENT_BLOCKS: Record<string, AstroComponentFactory> = {
+  CustomHighlight,
+};
+
+export const CLIENT_HERO_BLOCKS: Record<string, AstroComponentFactory> = {};
+`,
+      'utf-8'
+    );
+
+    const handler = createStudioHandler({ rootDir: tmpRoot });
+    const stateRes = await invokeStudio(handler, { method: 'GET', url: '/api/state' });
+    expect(stateRes.status).toBe(200);
+    const customMeta = stateRes.json.sectionBlocks.find((b: { name: string }) => b.name === 'CustomHighlight');
+    expect(customMeta).toBeDefined();
+    expect(customMeta.clientCustom).toBe(true);
+    expect(customMeta.props.some((p: { name: string }) => p.name === 'heading')).toBe(true);
+    expect(customMeta.props.some((p: { name: string; type: string }) => p.name === 'compact' && p.type === 'boolean')).toBe(true);
+    expect(customMeta.arraySchemas.items).toBeDefined();
+    expect(customMeta.arraySchemas.items.fields.some((f: { name: string }) => f.name === 'title')).toBe(true);
+
+    const cfgRes = await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/config-save',
+      body: {
+        patch: {
+          brand: {
+            radiusPreset: 'soft',
+            strictBrandColor: true,
+            surfaces: {
+              light: { bg: '#fafaf9', surface: '#ffffff' },
+              dark: { bg: '#09090b', heroBase: '#050507' },
+            },
+          },
+          ui: {
+            headerVariant: 'bar',
+            motionPreset: 'snappy',
+          },
+        },
+      },
+    });
+    expect(cfgRes.status).toBe(200);
+    expect(cfgRes.json.clientOverrides.brand.radiusPreset).toBe('soft');
+    expect(cfgRes.json.clientOverrides.brand.strictBrandColor).toBe(true);
+    expect(cfgRes.json.clientOverrides.brand.surfaces.light.bg).toBe('#fafaf9');
+    expect(cfgRes.json.clientOverrides.ui.headerVariant).toBe('bar');
+    expect(cfgRes.json.clientOverrides.ui.motionPreset).toBe('snappy');
+
+    const badCfg = await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/config-save',
+      body: {
+        patch: {
+          ui: { headerVariant: 'sidebar' },
+        },
+      },
+    });
+    expect(badCfg.status).toBe(400);
+  }, 20000);
 });
+
 
 
 

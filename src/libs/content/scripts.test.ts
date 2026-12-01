@@ -1293,16 +1293,36 @@ describe('site-init.mjs LocalBusiness/Geo flags & site-reset.mjs --clean-aistudi
     expect(future.hidden).toBe(true);
     expect(active.hidden).toBe(false);
 
-    // Verify site-reset.mjs restores clean client hooks after modification
+    // Verify site-reset.mjs restores clean client hooks after modification,
+    // preserves hooks/styles under --keep-client-code, and cleans navigation on --clean-starter unless --keep-nav is passed
     const { execFileSync } = await import('node:child_process');
+    fs.cpSync(path.join(process.cwd(), 'starter-kit'), path.join(sandboxDir, 'starter-kit'), { recursive: true });
+    fs.cpSync(path.join(process.cwd(), 'src', 'content', 'pages', 'home'), path.join(sandboxDir, 'src', 'content', 'pages', 'home'), { recursive: true });
     const customHook = path.join(sandboxDir, 'client', 'LayoutHooks.astro');
-    fs.writeFileSync(customHook, '---\n---\n<div>Dirty hook</div>\n', 'utf-8');
-    execFileSync(process.execPath, [path.join(sandboxDir, 'scripts', 'site-reset.mjs'), '--yes'], {
-      cwd: sandboxDir,
-      stdio: 'pipe',
-    });
-    expect(fs.readFileSync(customHook, 'utf-8')).not.toContain('Dirty hook');
-  });
+    const customStyles = path.join(sandboxDir, 'client', 'styles.css');
+    const customNav = path.join(sandboxDir, 'client', 'navigation.ts');
+
+    fs.writeFileSync(customHook, '---\n---\n<div>Keep hook</div>\n', 'utf-8');
+    fs.writeFileSync(customStyles, '/* Keep CSS */\n', 'utf-8');
+    fs.writeFileSync(customNav, '// Custom nav marker\nexport const CLIENT_PAGE_ITEMS = [];\nexport function getClientPrimaryExtras() { return []; }\nexport function getClientFooterColumns() { return []; }\nexport function getClientLegalNavigation() { return []; }\n', 'utf-8');
+
+    execFileSync(
+      process.execPath,
+      [path.join(sandboxDir, 'scripts', 'site-reset.mjs'), '--yes', '--clean-starter', '--keep-nav', '--keep-client-code'],
+      { cwd: sandboxDir, stdio: 'pipe' }
+    );
+    expect(fs.readFileSync(customHook, 'utf-8')).toContain('Keep hook');
+    expect(fs.readFileSync(customStyles, 'utf-8')).toContain('Keep CSS');
+    expect(fs.readFileSync(customNav, 'utf-8')).toContain('Custom nav marker');
+
+    execFileSync(
+      process.execPath,
+      [path.join(sandboxDir, 'scripts', 'site-reset.mjs'), '--yes', '--clean-starter'],
+      { cwd: sandboxDir, stdio: 'pipe' }
+    );
+    expect(fs.readFileSync(customHook, 'utf-8')).not.toContain('Keep hook');
+    expect(fs.readFileSync(customNav, 'utf-8')).not.toContain('Custom nav marker');
+  }, 25000);
 
   it('inspects commercial RTL font @font-face setup, flags missing assets in doctor.mjs, and enforces extended site-apply.mjs bounds', async () => {
     const { execFileSync } = await import('node:child_process');

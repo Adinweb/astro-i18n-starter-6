@@ -740,6 +740,10 @@
       BUSINESS_TYPES = [],
       API_PROVIDERS = [],
       LOCALE_CALENDARS = [],
+      RADIUS_PRESETS = ['pill', 'soft', 'sharp'],
+      HEADER_VARIANTS = ['floating', 'bar', 'minimal'],
+      MOTION_PRESETS = ['editorial', 'snappy', 'calm', 'none'],
+      BRAND_SURFACE_KEYS = ['bg', 'surface', 'surfaceHover', 'fg', 'muted', 'border', 'heroBase'],
     } = BOOT.enums || {};
 
     let uiLang = localStorage.getItem('studio_lang') || 'fa';
@@ -1072,15 +1076,36 @@
         ? studioRgbToOklch(parsedAccent)
         : { l: 0.65, c: clampNum(Math.max(pOklch.c, 0.12), 0.1, 0.18), h: (pOklch.h + 290) % 360 };
 
-      const lightSurfaceHex = studioParseHexRgb(brand?.backgroundColor || '#f8fafc') ? brand.backgroundColor : '#f8fafc';
+      const lightSurfaceHex = studioParseHexRgb(brand?.surfaces?.light?.bg || brand?.backgroundColor || '#f8fafc')
+        ? (brand?.surfaces?.light?.bg || brand?.backgroundColor || '#f8fafc')
+        : '#f8fafc';
       const lightSurfaceRgb = studioParseHexRgb(lightSurfaceHex) || [248, 250, 252];
-      const darkSurfaceHex = studioParseHexRgb(brand?.darkThemeColor || '#0f172a') ? brand.darkThemeColor : '#0f172a';
+      const darkSurfaceHex = studioParseHexRgb(brand?.surfaces?.dark?.bg || brand?.darkThemeColor || '#0f172a')
+        ? (brand?.surfaces?.dark?.bg || brand?.darkThemeColor || '#0f172a')
+        : '#0f172a';
       const darkSurfaceRgb = studioParseHexRgb(darkSurfaceHex) || [15, 23, 42];
+      const strictColor = Boolean(brand?.strictBrandColor);
 
-      const lp = studioResolveColorTokenPreview({ l: clampNum(pOklch.l, 0.36, 0.48), c: clampNum(pOklch.c, 0, 0.22), h: pOklch.h }, lightSurfaceRgb);
-      const la = studioResolveColorTokenPreview({ l: clampNum(aOklch.l, 0.52, 0.7), c: clampNum(aOklch.c, 0.04, 0.19), h: aOklch.h }, lightSurfaceRgb);
-      const dp = studioResolveColorTokenPreview({ l: clampNum(Math.max(pOklch.l + 0.18, 0.68), 0.66, 0.78), c: clampNum(pOklch.c * 0.85, 0, 0.18), h: pOklch.h }, darkSurfaceRgb);
-      const da = studioResolveColorTokenPreview({ l: clampNum(Math.max(aOklch.l + 0.08, 0.72), 0.7, 0.82), c: clampNum(aOklch.c * 0.9, 0.04, 0.16), h: aOklch.h }, darkSurfaceRgb);
+      const lp = studioResolveColorTokenPreview(
+        strictColor ? pOklch : { l: clampNum(pOklch.l, 0.36, 0.48), c: clampNum(pOklch.c, 0, 0.22), h: pOklch.h },
+        lightSurfaceRgb
+      );
+      const la = studioResolveColorTokenPreview(
+        strictColor && parsedAccent ? aOklch : { l: clampNum(aOklch.l, 0.52, 0.7), c: clampNum(aOklch.c, 0.04, 0.19), h: aOklch.h },
+        lightSurfaceRgb
+      );
+      const dp = studioResolveColorTokenPreview(
+        strictColor
+          ? { l: clampNum(Math.max(pOklch.l, 0.62), 0.62, 0.82), c: clampNum(pOklch.c * 0.92, 0, 0.24), h: pOklch.h }
+          : { l: clampNum(Math.max(pOklch.l + 0.18, 0.68), 0.66, 0.78), c: clampNum(pOklch.c * 0.85, 0, 0.18), h: pOklch.h },
+        darkSurfaceRgb
+      );
+      const da = studioResolveColorTokenPreview(
+        strictColor && parsedAccent
+          ? { l: clampNum(Math.max(aOklch.l, 0.68), 0.68, 0.84), c: clampNum(aOklch.c * 0.92, 0.04, 0.22), h: aOklch.h }
+          : { l: clampNum(Math.max(aOklch.l + 0.08, 0.72), 0.7, 0.82), c: clampNum(aOklch.c * 0.9, 0.04, 0.16), h: aOklch.h },
+        darkSurfaceRgb
+      );
 
       const renderCard = (title, bgCss, inkCss, pTok, aTok) => {
         const pBtnGrade = studioContrastGrade(pTok.btnRatio);
@@ -2538,19 +2563,19 @@
               : null;
 
         const surfaceOpts = isHero
-          ? ['default', 'hero', 'surface', 'subtle']
+          ? (meta?.clientCustom && !propNames.has('surface') ? null : ['default', 'hero', 'surface', 'subtle'])
           : sec.block === 'CtaBanner'
             ? ['hero', 'surface']
             : sec.block === 'PromoBanner'
               ? null
-              : ['default', 'surface', 'subtle'];
+              : (meta?.clientCustom && !propNames.has('surface') ? null : ['default', 'surface', 'subtle']);
         const spacingOpts = isHero
           ? null
           : sec.block === 'PromoBanner'
             ? ['none', 'sm', 'md']
             : sec.block === 'ParallaxSection'
               ? ['none', 'sm', 'md', 'lg']
-              : ['sm', 'md', 'lg'];
+              : (meta?.clientCustom && !propNames.has('spacing') ? null : ['sm', 'md', 'lg']);
 
         return `<div class="sec-item">
           <div class="between" style="margin-bottom:8px;">
@@ -2615,6 +2640,26 @@
               <div class="field"><label>secondaryCta.label</label><input type="text" data-sec-nested="${scope}:${idx}:secondaryCta:label" value="${esc(props.secondaryCta?.label || '')}" /></div>
               <div class="field"><label>secondaryCta.href</label><input type="text" class="mono" data-sec-nested="${scope}:${idx}:secondaryCta:href" value="${esc(props.secondaryCta?.href || '')}" /></div>
             ` : ''}
+            ${meta?.clientCustom ? (meta.props || []).filter((p) => {
+              if ([primaryCopyField, secondaryCopyField, bodyCopyField, 'id', 'surface', 'backdrop', 'spacing', 'columns', 'image', 'parallaxImage', 'bottomImage', 'primaryCta', 'secondaryCta', 'contained'].includes(p.name)) return false;
+              if (meta?.arraySchemas?.[p.name]) return false;
+              return /^(string|number|boolean|Locale)/.test(p.type) || p.type.includes("'");
+            }).map((p) => {
+              const val = props[p.name];
+              if (p.type === 'boolean') {
+                return `<div class="field"><label>${esc(p.name)}</label><label class="check-pill"><input type="checkbox" data-sec-prop-bool="${scope}:${idx}:${esc(p.name)}" ${val ? 'checked' : ''} /><span>${esc(p.name)}</span></label></div>`;
+              }
+              if (p.type === 'number') {
+                return `<div class="field"><label>${esc(p.name)}</label><input type="number" class="mono" data-sec-prop-num="${scope}:${idx}:${esc(p.name)}" value="${esc(val ?? '')}" /></div>`;
+              }
+              if (p.type.includes("'")) {
+                const opts = [...p.type.matchAll(/'([^']+)'/g)].map((m) => m[1]);
+                if (opts.length > 0) {
+                  return `<div class="field"><label>${esc(p.name)}</label><select data-sec-prop="${scope}:${idx}:${esc(p.name)}"><option value="">(default)</option>${opts.map((o) => `<option value="${esc(o)}" ${val === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></div>`;
+                }
+              }
+              return `<div class="field"><label>${esc(p.name)}</label><input type="text" data-sec-prop="${scope}:${idx}:${esc(p.name)}" value="${esc(val ?? '')}" /></div>`;
+            }).join('') : ''}
           </div>
           ${renderSectionRepeaters(scope, idx, props, meta?.arraySchemas)}
           <details style="margin-top:8px;">
@@ -3295,6 +3340,30 @@
               <div class="field"><label>brand.ogFontPath (.ttf/.otf/.woff2)</label><input type="text" class="mono" placeholder="public/fonts/CustomSans.ttf" data-cfg="brand.ogFontPath" value="${esc(cfg.brand.ogFontPath || '')}" /></div>
               <div class="field"><label>brand.ogRtlFontPath (.ttf/.otf/.woff2)</label><input type="text" class="mono" placeholder="public/fonts/IRANSansX-Bold.ttf" data-cfg="brand.ogRtlFontPath" value="${esc(cfg.brand.ogRtlFontPath || '')}" /></div>
             </div>
+            <div class="grid grid-2">
+              <div class="field"><label>brand.radiusPreset (Corners)</label>
+                <select data-cfg="brand.radiusPreset">
+                  ${RADIUS_PRESETS.map((v) => `<option value="${v}" ${(cfg.brand.radiusPreset || 'pill') === v ? 'selected' : ''}>${v}</option>`).join('')}
+                </select>
+              </div>
+              <div class="field"><label>brand.strictBrandColor</label>
+                <label class="check-pill" style="margin-top:2px;"><input type="checkbox" data-cfg-bool="brand.strictBrandColor" ${cfg.brand.strictBrandColor ? 'checked' : ''} /><span>${L('حفظ دقیق رنگ برند (بدون کلمپ روشنایی)', 'Exact brand hex (bypass OKLCH lightness clamping)')}</span></label>
+              </div>
+            </div>
+            <details style="margin-top:6px; margin-bottom:10px;" ${(cfg.brand.surfaces && (Object.keys(cfg.brand.surfaces.light || {}).length || Object.keys(cfg.brand.surfaces.dark || {}).length)) ? 'open' : ''}>
+              <summary class="muted" style="cursor:pointer;">${L('سفارشی‌سازی رنگ پس‌زمینه و سطوح (brand.surfaces)', 'Surface & Background Color Overrides (brand.surfaces)')}</summary>
+              <div class="grid grid-2" style="margin-top:8px;">
+                ${['light', 'dark'].map((mode) => `
+                  <div class="sec-item" style="margin:0;">
+                    <strong class="mono" style="font-size:12px; display:block; margin-bottom:6px;">${mode} surfaces</strong>
+                    ${BRAND_SURFACE_KEYS.map((sKey) => {
+                      const sVal = cfg.brand.surfaces?.[mode]?.[sKey] || '';
+                      return `<div class="field" style="margin-bottom:6px;"><label>${esc(sKey)}</label><div class="row"><input type="color" data-cfg-color="brand.surfaces.${mode}.${sKey}" value="${esc(sVal || (mode === 'dark' ? '#0f172a' : '#f8fafc'))}" /><input type="text" class="mono" placeholder="(default)" data-cfg="brand.surfaces.${mode}.${sKey}" value="${esc(sVal)}" /><button type="button" class="btn btn-sm" data-cfg-clear="brand.surfaces.${mode}.${sKey}">✕</button></div></div>`;
+                    }).join('')}
+                  </div>
+                `).join('')}
+              </div>
+            </details>
             <div id="brand-wcag-preview">${renderBrandWcagPreviewHtml(cfg.brand)}</div>
             <div class="divider"></div>
             <h4 style="margin:0 0 8px; font-size:13.5px;">brand.logo</h4>
@@ -3388,18 +3457,28 @@
         panel = `
           <div class="card">
             <h3>${L('تنظیمات رابط کاربری، هدر و موشن (ui)', 'UI Chrome, Navbar & Motion (ui)')}</h3>
-            <div class="grid grid-2">
+            <div class="grid grid-3">
               <div class="field"><label>ui.ctaPage (Header CTA target page group)</label>
                 <input type="text" class="mono" list="pages-group-list" data-cfg="ui.ctaPage" value="${esc(cfg.ui.ctaPage || 'pricing')}" />
                 <datalist id="pages-group-list">${publishedPages.map((g) => `<option value="${esc(g)}"></option>`).join('')}</datalist>
               </div>
-              <div class="row" style="padding-top:16px;">
-                <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.stickyHeader" ${cfg.ui.stickyHeader !== false ? 'checked' : ''} /><span>stickyHeader</span></label>
-                <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.showSearch" ${cfg.ui.showSearch !== false ? 'checked' : ''} /><span>showSearch</span></label>
-                <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.showThemeToggle" ${cfg.ui.showThemeToggle !== false ? 'checked' : ''} /><span>showThemeToggle</span></label>
-                <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.showLanguageSwitcher" ${cfg.ui.showLanguageSwitcher !== false ? 'checked' : ''} /><span>showLanguageSwitcher</span></label>
-                <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.showTopLoadingBar" ${cfg.ui.showTopLoadingBar !== false ? 'checked' : ''} /><span>showTopLoadingBar</span></label>
+              <div class="field"><label>ui.headerVariant</label>
+                <select data-cfg="ui.headerVariant">
+                  ${HEADER_VARIANTS.map((v) => `<option value="${v}" ${(cfg.ui.headerVariant || 'floating') === v ? 'selected' : ''}>${v}</option>`).join('')}
+                </select>
               </div>
+              <div class="field"><label>ui.motionPreset</label>
+                <select data-cfg="ui.motionPreset">
+                  ${MOTION_PRESETS.map((v) => `<option value="${v}" ${(cfg.ui.motionPreset || 'editorial') === v ? 'selected' : ''}>${v}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div class="row" style="margin-bottom:6px;">
+              <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.stickyHeader" ${cfg.ui.stickyHeader !== false ? 'checked' : ''} /><span>stickyHeader</span></label>
+              <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.showSearch" ${cfg.ui.showSearch !== false ? 'checked' : ''} /><span>showSearch</span></label>
+              <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.showThemeToggle" ${cfg.ui.showThemeToggle !== false ? 'checked' : ''} /><span>showThemeToggle</span></label>
+              <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.showLanguageSwitcher" ${cfg.ui.showLanguageSwitcher !== false ? 'checked' : ''} /><span>showLanguageSwitcher</span></label>
+              <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.showTopLoadingBar" ${cfg.ui.showTopLoadingBar !== false ? 'checked' : ''} /><span>showTopLoadingBar</span></label>
             </div>
             <div class="divider"></div>
             <h4 style="margin:0 0 8px; font-size:13.5px;">ui.navbar</h4>
@@ -3412,7 +3491,7 @@
             <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.navbar.autoBannerOffset" ${cfg.ui.navbar.autoBannerOffset !== false ? 'checked' : ''} /><span>autoBannerOffset (ResizeObserver)</span></label>
 
             <div class="divider"></div>
-            <h4 style="margin:0 0 8px; font-size:13.5px;">ui.motion (ChronoTrig & Lenis)</h4>
+            <h4 style="margin:0 0 8px; font-size:13.5px;">ui.motion (ChronoTrig & Lenis Overrides)</h4>
             <div class="grid grid-4">
               <div class="field"><label>revealDelayMs</label><input type="number" min="0" max="5000" class="mono" data-cfg-num="ui.motion.revealDelayMs" value="${esc(cfg.ui.motion.revealDelayMs ?? 0)}" /></div>
               <div class="field"><label>revealDurationMs</label><input type="number" min="100" max="5000" class="mono" data-cfg-num="ui.motion.revealDurationMs" value="${esc(cfg.ui.motion.revealDurationMs ?? 1600)}" /></div>
@@ -6028,6 +6107,10 @@
                 const prop = inp.dataset.secProp.split(':')[2];
                 inp.value = parsed[prop] ?? '';
               });
+              document.querySelectorAll(`[data-sec-prop-bool^="${scope}:${idxStr}:"]`).forEach((inp) => {
+                const prop = inp.dataset.secPropBool.split(':')[2];
+                inp.checked = Boolean(parsed[prop]);
+              });
               document.querySelectorAll(`[data-sec-prop-num^="${scope}:${idxStr}:"]`).forEach((inp) => {
                 const prop = inp.dataset.secPropNum.split(':')[2];
                 inp.value = parsed[prop] ?? '';
@@ -6302,6 +6385,19 @@
         else wizardDraft.selectedPages.delete(el.dataset.wizPage);
       } else if (el.dataset.cfgBool) {
         setPath(configDraft, el.dataset.cfgBool, el.checked);
+        if (el.dataset.cfgBool === 'brand.strictBrandColor') refreshBrandWcagPreviewDom();
+      } else if (el.dataset.secPropBool) {
+        const [scope, idxStr, prop] = el.dataset.secPropBool.split(':');
+        if (scope === 'wizard') wizardDraft.homeSectionsMode = 'shared';
+        flushPendingSecUndo(scope);
+        const arr = resolveSectionArray(scope);
+        const sec = arr?.[Number(idxStr)];
+        if (sec) {
+          pushSectionHistory(scope);
+          sec.props = sec.props || {};
+          sec.props[prop] = Boolean(el.checked);
+          syncSectionJsonUi(scope, idxStr);
+        }
       } else if (el.dataset.menuNodeBool) {
         const [miStr, pathStr, field] = el.dataset.menuNodeBool.split(':');
         const ref = resolveMenuNodeRef(Number(miStr), pathStr);

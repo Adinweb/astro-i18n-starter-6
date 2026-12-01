@@ -6,6 +6,7 @@ import path from 'node:path';
 import { syncCollections } from '../../content-sync.mjs';
 import {
   buildBlocksCatalog,
+  extractClientBlockSchemas,
   extractSectionArraySchemas,
   HERO_PRIORITY_PROPS,
 } from '../blocks-catalog.mjs';
@@ -114,36 +115,48 @@ export function listContentGroups(rootDir, collectionKey, locales) {
 export function buildSectionSchemaCatalog(rootDir) {
   const rawCatalog = buildBlocksCatalog(rootDir);
   const arraySchemas = extractSectionArraySchemas(rootDir);
+  const clientSchemas = extractClientBlockSchemas(rootDir);
   const byName = new Map();
   for (const entry of [...rawCatalog.heroes, ...rawCatalog.sections]) {
     byName.set(entry.name, entry.props);
   }
 
-  const builtin = SECTION_BLOCKS_META.map((meta) => {
-    const props = (byName.get(meta.name) ?? []).filter(
+  const normalizeBlockProps = (rawProps, isHero) => {
+    const filtered = (rawProps ?? []).filter(
       (p) => !['locale', 'headingTag', 'class'].includes(p.name)
     );
-    const sorted =
-      meta.category === 'hero'
-        ? [...props].sort((a, b) => {
-            const ai = HERO_PRIORITY_PROPS.indexOf(a.name);
-            const bi = HERO_PRIORITY_PROPS.indexOf(b.name);
-            if (ai !== -1 && bi !== -1) return ai - bi;
-            if (ai !== -1) return -1;
-            if (bi !== -1) return 1;
-            return 0;
-          })
-        : props;
+    const sorted = isHero
+      ? [...filtered].sort((a, b) => {
+          const ai = HERO_PRIORITY_PROPS.indexOf(a.name);
+          const bi = HERO_PRIORITY_PROPS.indexOf(b.name);
+          if (ai !== -1 && bi !== -1) return ai - bi;
+          if (ai !== -1) return -1;
+          if (bi !== -1) return 1;
+          return 0;
+        })
+      : filtered;
+    return sorted.map((p) => ({
+      name: p.name,
+      optional: p.optional,
+      type: p.type,
+      defaultValue: p.defaultValue,
+    }));
+  };
+
+  const builtin = SECTION_BLOCKS_META.map((meta) => {
+    const clientOverride = clientSchemas[meta.name];
+    const hasCustomProps = Boolean(clientOverride?.props?.length);
+    const rawProps = hasCustomProps ? clientOverride.props : (byName.get(meta.name) ?? []);
+    const blockArraySchemas =
+      hasCustomProps && Object.keys(clientOverride.arraySchemas || {}).length > 0
+        ? clientOverride.arraySchemas
+        : arraySchemas[meta.name] || {};
     return {
       name: meta.name,
       category: meta.category,
-      props: sorted.map((p) => ({
-        name: p.name,
-        optional: p.optional,
-        type: p.type,
-        defaultValue: p.defaultValue,
-      })),
-      arraySchemas: arraySchemas[meta.name] || {},
+      props: normalizeBlockProps(rawProps, meta.category === 'hero'),
+      arraySchemas: blockArraySchemas,
+      ...(clientOverride ? { clientOverride: true } : {}),
     };
   });
 
@@ -151,11 +164,13 @@ export function buildSectionSchemaCatalog(rootDir) {
   const clientBlocks = inspectClientBlockRegistrations(rootDir);
   for (const name of clientBlocks.blockKeys) {
     if (knownNames.has(name)) continue;
+    const isHero = clientBlocks.heroKeys.has(name);
+    const extracted = clientSchemas[name];
     builtin.push({
       name,
-      category: clientBlocks.heroKeys.has(name) ? 'hero' : 'section',
-      props: [],
-      arraySchemas: {},
+      category: isHero ? 'hero' : 'section',
+      props: normalizeBlockProps(extracted?.props ?? [], isHero),
+      arraySchemas: extracted?.arraySchemas ?? {},
       clientCustom: true,
     });
   }

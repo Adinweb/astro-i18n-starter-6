@@ -65,6 +65,18 @@ export const RTL_FONT_PRESET_KEYS = /** @type {const} */ ([
 
 export const SOCIAL_CARD_MODES = /** @type {const} */ (['branded', 'artwork', 'default']);
 export const THEME_MODES = /** @type {const} */ (['system', 'light', 'dark']);
+export const RADIUS_PRESET_KEYS = /** @type {const} */ (['pill', 'soft', 'sharp']);
+export const HEADER_VARIANTS = /** @type {const} */ (['floating', 'bar', 'minimal']);
+export const MOTION_PRESET_KEYS = /** @type {const} */ (['editorial', 'snappy', 'calm', 'none']);
+export const BRAND_SURFACE_KEYS = /** @type {const} */ ([
+  'bg',
+  'surface',
+  'surfaceHover',
+  'fg',
+  'muted',
+  'border',
+  'heroBase',
+]);
 export const VALID_ROBOTS_POLICIES = /** @type {const} */ (['index', 'staging-noindex']);
 
 export const FIELD_TYPES = /** @type {const} */ ([
@@ -138,6 +150,10 @@ export const VALID_FILTER_SORTS = new Set(FILTER_SORTS);
 export const VALID_CARD_LAYOUTS = new Set(CARD_LAYOUTS);
 export const VALID_ASPECT_RATIOS = new Set(ASPECT_RATIOS);
 export const VALID_THEME_MODES = new Set(THEME_MODES);
+export const VALID_RADIUS_PRESETS = new Set(RADIUS_PRESET_KEYS);
+export const VALID_HEADER_VARIANTS = new Set(HEADER_VARIANTS);
+export const VALID_MOTION_PRESETS = new Set(MOTION_PRESET_KEYS);
+export const VALID_BRAND_SURFACE_KEYS = new Set(BRAND_SURFACE_KEYS);
 export const VALID_SOCIAL_CARD_MODES = new Set(SOCIAL_CARD_MODES);
 export const VALID_BANNER_VARIANTS = new Set(TOP_BANNER_VARIANTS);
 export const VALID_BANNER_DISMISS_MODES = new Set(TOP_BANNER_DISMISS_MODES);
@@ -239,6 +255,10 @@ export const STUDIO_ENUMS = {
   BUSINESS_TYPES,
   API_PROVIDERS,
   LOCALE_CALENDARS,
+  RADIUS_PRESETS: RADIUS_PRESET_KEYS,
+  HEADER_VARIANTS,
+  MOTION_PRESETS: MOTION_PRESET_KEYS,
+  BRAND_SURFACE_KEYS,
 };
 export const VALID_LOGO_EXTS = new Set(['.svg', '.png', '.webp', '.jpg', '.jpeg']);
 export const CUSTOM_OG_FONT_EXTS = new Set(['.ttf', '.otf', '.woff2']);

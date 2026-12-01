@@ -48,10 +48,10 @@ npm run site:init -- [--name="Acme Studio"] [--short-name="Acme"] [--desc="..."]
   Swaps root `AGENTS.md`, `docs/`, and `.agents/skills/` cleanly between `template-dev` mode and the lean client-build kit under `docs-client/` (`--reset` also triggers `site:reset -- --clean-starter`; `--no-backup` omits `.template-docs-backup/`). Always restore `template-dev` before upstream template commits.
 * **Resetting & restoring a workspace between client projects (`site:reset`, `site:restore`)**:
   ```bash
-  npm run site:reset -- --yes [--clean-starter] [--clean-nav] [--keep-client-code] [--clean-aistudio] [--backup[=<dir>]]
+  npm run site:reset -- --yes [--clean-starter] [--clean-nav|--keep-nav] [--keep-client-code] [--clean-aistudio] [--backup[=<dir>]]
   npm run site:restore -- [--list] [--dry-run] [--latest|--snapshot=<id>] [--yes]
   ```
-  Resets `client/config.json` and `client/cms.json` back to `{}` and cleans generated `deploy/` redirect snippets and `src/assets/brand/` (plus legacy `public/brand/`) logos (`--clean-starter` also invokes `starter:seed --clean` to return `src/content/` to clean minimal base; `--clean-nav` resets `client/navigation.ts`; `--keep-client-code` preserves `client/content.ts`, `client/icons.ts`, `ClientIcons.astro`, `client/blocks/index.ts`, and `client/templates/index.ts`; `--clean-aistudio` also removes the dev-only `public/assets/aistudio/` reference folder; `--backup` saves a snapshot in `.backup/` before resetting, restorable with `npm run site:restore`).
+  Resets `client/config.json` and `client/cms.json` back to `{}` and cleans generated `deploy/` redirect snippets, `src/assets/brand/` (plus legacy `public/brand/`) logos, and client hook/CSS files (`--clean-starter` also invokes `starter:seed --clean` to return `src/content/` to clean minimal base and resets `client/navigation.ts` unless `--keep-nav` is passed; `--clean-nav` explicitly resets `client/navigation.ts`; `--keep-client-code` preserves `client/content.ts`, `client/icons.ts`, `ClientIcons.astro`, `client/blocks/index.ts`, `client/templates/index.ts`, `client/styles.css`, `LayoutHooks.astro`, and `CollectionHooks.astro`; `--clean-aistudio` also removes the dev-only `public/assets/aistudio/` reference folder; `--backup` saves a snapshot in `.backup/` before resetting, restorable with `npm run site:restore`).
 
 * **One-Step Client Project Bootstrap (`client:bootstrap`)**:
   ```bash

@@ -155,12 +155,16 @@ const effectiveShowSearch = showSearch && siteConfig.ui.showSearch;
 const effectiveShowCookies = siteConfig.cookies.enabled;
 const navbarConfig = siteConfig.ui.navbar;
 const motionConfig = siteConfig.ui.motion;
+const headerVariant = siteConfig.ui.headerVariant;
+const motionPreset = siteConfig.ui.motionPreset;
 const stickyHeaderEnabled = siteConfig.ui.stickyHeader;
+const effectiveInitialTopOffset = headerVariant === 'floating' ? navbarConfig.initialTopOffset : 0;
+const effectiveStickyTopOffset = headerVariant === 'floating' ? navbarConfig.stickyTopOffset : 0;
 const effectiveManualBannerOffset = navbarConfig.autoBannerOffset ? 0 : navbarConfig.manualBannerOffset;
 const rootStyle = [
   `font-family: ${meta.fontFamily}`,
-  `--navbar-initial-top: ${navbarConfig.initialTopOffset}px`,
-  `--navbar-sticky-top: ${navbarConfig.stickyTopOffset}px`,
+  `--navbar-initial-top: ${effectiveInitialTopOffset}px`,
+  `--navbar-sticky-top: ${effectiveStickyTopOffset}px`,
   `--navbar-manual-banner-offset: ${effectiveManualBannerOffset}px`,
   `--top-banner-height: ${effectiveManualBannerOffset}px`,
   `--trig-reveal-delay: ${motionConfig.revealDelayMs}ms`,
@@ -223,6 +227,7 @@ const structuredData = schema ?? [
   lang={meta.htmlLang}
   dir={meta.dir}
   data-default-theme={siteConfig.defaultTheme}
+  data-motion-preset={motionPreset}
   data-consent-key={siteConfig.cookies.storageKey}
   data-consent-version={String(siteConfig.cookies.consentVersion)}
   style={rootStyle}
@@ -312,6 +317,7 @@ const structuredData = schema ?? [
           return emptySnapshot;
         }
         function resolveMotion() {
+          if (document.documentElement.dataset.motionPreset === 'none') return 'reduced';
           try {
             var stored = window.localStorage.getItem('motion');
             if (stored === 'reduced' || stored === 'full') return stored;
@@ -409,10 +415,11 @@ const structuredData = schema ?? [
     >
       <header
         data-site-header
+        data-header-variant={headerVariant}
         data-sticky-enabled={stickyHeaderEnabled ? 'true' : 'false'}
-        data-initial-top={String(navbarConfig.initialTopOffset)}
+        data-initial-top={String(effectiveInitialTopOffset)}
         data-sticky-threshold={String(navbarConfig.stickyScrollThreshold)}
-        data-sticky-top={String(navbarConfig.stickyTopOffset)}
+        data-sticky-top={String(effectiveStickyTopOffset)}
         data-auto-banner-offset={navbarConfig.autoBannerOffset ? 'true' : 'false'}
         data-manual-banner-offset={String(navbarConfig.manualBannerOffset)}
         data-header-stuck="false"
@@ -442,6 +449,7 @@ const structuredData = schema ?? [
           alternates={alternates}
           switcherAlternates={switcherAlternates ?? alternates}
           stickyHeader={stickyHeaderEnabled}
+          headerVariant={headerVariant}
         />
       </header>
     </div>

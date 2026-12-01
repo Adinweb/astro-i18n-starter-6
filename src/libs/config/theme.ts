@@ -1,22 +1,73 @@
 import presets from './theme-presets.json';
 import {
   BRAND_PRESET_KEYS,
+  BRAND_SURFACE_KEYS,
   FONT_PRESET_KEYS,
+  RADIUS_PRESET_KEYS,
   RTL_FONT_PRESET_KEYS,
   SOCIAL_CARD_MODES,
 } from '../../../scripts/lib/schema-rules.mjs';
 
-export { BRAND_PRESET_KEYS, FONT_PRESET_KEYS, RTL_FONT_PRESET_KEYS, SOCIAL_CARD_MODES };
+export {
+  BRAND_PRESET_KEYS,
+  BRAND_SURFACE_KEYS,
+  FONT_PRESET_KEYS,
+  RADIUS_PRESET_KEYS,
+  RTL_FONT_PRESET_KEYS,
+  SOCIAL_CARD_MODES,
+};
 type BrandPresetKey = (typeof BRAND_PRESET_KEYS)[number];
 type FontPresetKey = (typeof FONT_PRESET_KEYS)[number];
 type RtlFontPresetKey = (typeof RTL_FONT_PRESET_KEYS)[number];
+export type RadiusPresetKey = (typeof RADIUS_PRESET_KEYS)[number];
+export type BrandSurfaceKey = (typeof BRAND_SURFACE_KEYS)[number];
+export type BrandSurfaceOverrides = Partial<Record<BrandSurfaceKey, string>>;
+export interface BrandSurfacesInput {
+  light?: BrandSurfaceOverrides;
+  dark?: BrandSurfaceOverrides;
+}
+
 export const THEME_PRESETS = presets;
+
+export const RADIUS_PRESET_TOKENS: Record<Exclude<RadiusPresetKey, 'pill'>, Record<string, string>> = {
+  soft: {
+    '--theme-radius-control': '0.75rem',
+    '--theme-radius-chip': '0.5rem',
+    '--theme-radius-header': '1rem',
+    '--theme-radius-panel': '0.875rem',
+    '--theme-radius-card-sm': '0.5rem',
+    '--theme-radius-card': '0.75rem',
+    '--theme-radius-card-lg': '1rem',
+  },
+  sharp: {
+    '--theme-radius-control': '0.25rem',
+    '--theme-radius-chip': '0.25rem',
+    '--theme-radius-header': '0.375rem',
+    '--theme-radius-panel': '0.375rem',
+    '--theme-radius-card-sm': '0.25rem',
+    '--theme-radius-card': '0.375rem',
+    '--theme-radius-card-lg': '0.5rem',
+  },
+};
+
+const SURFACE_CSS_VAR_MAP: Record<BrandSurfaceKey, string> = {
+  bg: '--theme-bg',
+  surface: '--theme-surface',
+  surfaceHover: '--theme-surface-hover',
+  fg: '--theme-fg',
+  muted: '--theme-muted',
+  border: '--theme-border',
+  heroBase: '--theme-hero-base',
+};
 
 export interface BrandThemeInput {
   preset?: BrandPresetKey;
   themeColor: string;
   primaryColor?: string;
   accentColor?: string;
+  strictBrandColor?: boolean;
+  radiusPreset?: RadiusPresetKey;
+  surfaces?: BrandSurfacesInput;
   fontPreset?: FontPresetKey;
   rtlFontPreset?: RtlFontPresetKey;
   ogFontPath?: string;
@@ -38,6 +89,7 @@ export interface ResolvedBrandTheme {
   accentHex: string;
   light: Record<string, string>;
   dark: Record<string, string>;
+  radius: Record<string, string>;
   fonts: {
     sans: string;
     display: string;
@@ -148,6 +200,32 @@ function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
+function resolveSurfaceTokens(
+  overrides: BrandSurfaceOverrides | undefined,
+  mode: 'light' | 'dark'
+): Record<string, string> {
+  if (!overrides) return {};
+  const result: Record<string, string> = {};
+  for (const key of BRAND_SURFACE_KEYS) {
+    const rawHex = overrides[key];
+    if (typeof rawHex !== 'string' || !rawHex.trim()) continue;
+    const rgb = parseHexRgb(rawHex);
+    if (!rgb) continue;
+    const oklch = rgbToOklch(rgb);
+    const formatted = formatOklch(oklch);
+    result[SURFACE_CSS_VAR_MAP[key]] = formatted;
+    if (key === 'surface') {
+      result['--theme-glass'] = formatted.replace(')', ' / 0.88)');
+      result['--theme-glass-hover'] = formatted.replace(')', ' / 0.94)');
+      result['--theme-glass-control'] = formatted.replace(')', mode === 'dark' ? ' / 0.62)' : ' / 0.5)');
+      if (mode === 'light') {
+        result['--theme-glass-border'] = formatted.replace(')', ' / 0.9)');
+      }
+    }
+  }
+  return result;
+}
+
 export function resolveBrandTheme(input: BrandThemeInput): ResolvedBrandTheme {
   const presetSpec = input.preset ? presets.palettes[input.preset] : undefined;
   const primaryHex = (
@@ -157,6 +235,7 @@ export function resolveBrandTheme(input: BrandThemeInput): ResolvedBrandTheme {
   ).toLowerCase();
   const primaryRgb = parseHexRgb(primaryHex) ?? [67, 56, 202];
   const primaryOklch = rgbToOklch(primaryRgb);
+  const strictColor = Boolean(input.strictBrandColor);
 
   const accentHex = (input.accentColor ?? presetSpec?.accent ?? '').toLowerCase();
   const parsedAccent = accentHex ? parseHexRgb(accentHex) : null;
@@ -175,21 +254,30 @@ export function resolveBrandTheme(input: BrandThemeInput): ResolvedBrandTheme {
       })();
 
   const isDefaultColor =
+    !strictColor &&
     primaryHex === DEFAULT_INDIGO_HEX &&
     (!input.preset || input.preset === 'indigo') &&
     !input.primaryColor &&
     !input.accentColor;
 
-  const lightPrimary: OklchColor = {
-    l: clamp(primaryOklch.l, 0.36, 0.48),
-    c: clamp(primaryOklch.c, 0, 0.22),
-    h: primaryOklch.h,
-  };
-  const darkPrimary: OklchColor = {
-    l: clamp(Math.max(primaryOklch.l + 0.18, 0.68), 0.66, 0.78),
-    c: clamp(primaryOklch.c * 0.85, 0, 0.18),
-    h: primaryOklch.h,
-  };
+  const lightPrimary: OklchColor = strictColor
+    ? primaryOklch
+    : {
+        l: clamp(primaryOklch.l, 0.36, 0.48),
+        c: clamp(primaryOklch.c, 0, 0.22),
+        h: primaryOklch.h,
+      };
+  const darkPrimary: OklchColor = strictColor
+    ? {
+        l: clamp(Math.max(primaryOklch.l, 0.62), 0.62, 0.82),
+        c: clamp(primaryOklch.c * 0.92, 0, 0.24),
+        h: primaryOklch.h,
+      }
+    : {
+        l: clamp(Math.max(primaryOklch.l + 0.18, 0.68), 0.66, 0.78),
+        c: clamp(primaryOklch.c * 0.85, 0, 0.18),
+        h: primaryOklch.h,
+      };
 
   const lightSecondary: OklchColor = {
     l: 0.53,
@@ -202,57 +290,83 @@ export function resolveBrandTheme(input: BrandThemeInput): ResolvedBrandTheme {
     h: (primaryOklch.h + 55) % 360,
   };
 
-  const lightAccent: OklchColor = {
-    l: clamp(accentOklch.l, 0.52, 0.7),
-    c: clamp(accentOklch.c, 0.04, 0.19),
-    h: accentOklch.h,
-  };
-  const darkAccent: OklchColor = {
-    l: clamp(Math.max(accentOklch.l + 0.08, 0.72), 0.7, 0.82),
-    c: clamp(accentOklch.c * 0.9, 0.04, 0.16),
-    h: accentOklch.h,
-  };
+  const lightAccent: OklchColor =
+    strictColor && parsedAccent
+      ? accentOklch
+      : {
+          l: clamp(accentOklch.l, 0.52, 0.7),
+          c: clamp(accentOklch.c, 0.04, 0.19),
+          h: accentOklch.h,
+        };
+  const darkAccent: OklchColor =
+    strictColor && parsedAccent
+      ? {
+          l: clamp(Math.max(accentOklch.l, 0.68), 0.68, 0.84),
+          c: clamp(accentOklch.c * 0.92, 0.04, 0.22),
+          h: accentOklch.h,
+        }
+      : {
+          l: clamp(Math.max(accentOklch.l + 0.08, 0.72), 0.7, 0.82),
+          c: clamp(accentOklch.c * 0.9, 0.04, 0.16),
+          h: accentOklch.h,
+        };
+
+  const lightSurfaces = resolveSurfaceTokens(input.surfaces?.light, 'light');
+  const darkSurfaces = resolveSurfaceTokens(input.surfaces?.dark, 'dark');
+
+  const lightPalette: Record<string, string> = isDefaultColor
+    ? {}
+    : {
+        '--theme-primary': formatOklch(lightPrimary),
+        '--theme-primary-fg': pickContrastForeground(lightPrimary),
+        '--theme-secondary': formatOklch(lightSecondary),
+        '--theme-secondary-fg': pickContrastForeground(lightSecondary),
+        '--theme-accent': formatOklch(lightAccent),
+        '--theme-accent-fg': pickContrastForeground(lightAccent),
+        '--theme-shadow-floating': [
+          '0 0 0 1px oklch(20% 0.02 250 / 0.08)',
+          '0 -6px 24px -6px oklch(20% 0.025 250 / 0.12)',
+          '0 24px 56px -12px oklch(20% 0.03 250 / 0.34)',
+          `0 10px 24px -6px ${formatOklch(lightPrimary).replace(')', ' / 0.16)')}`,
+        ].join(', '),
+      };
+
+  const darkPalette: Record<string, string> = isDefaultColor
+    ? {}
+    : {
+        '--theme-primary': formatOklch(darkPrimary),
+        '--theme-primary-fg': pickContrastForeground(darkPrimary),
+        '--theme-secondary': formatOklch(darkSecondary),
+        '--theme-secondary-fg': pickContrastForeground(darkSecondary),
+        '--theme-accent': formatOklch(darkAccent),
+        '--theme-accent-fg': pickContrastForeground(darkAccent),
+        '--theme-shadow-floating': [
+          '0 0 0 1px oklch(100% 0 0 / 0.16)',
+          '0 -8px 28px -6px oklch(0% 0 0 / 0.65)',
+          '0 28px 64px -12px oklch(0% 0 0 / 0.88)',
+          `0 10px 28px -6px ${formatOklch(darkPrimary).replace(')', ' / 0.22)')}`,
+        ].join(', '),
+      };
+
+  const light = { ...lightPalette, ...lightSurfaces };
+  const dark = { ...darkPalette, ...darkSurfaces };
+  const radius =
+    input.radiusPreset && input.radiusPreset !== 'pill'
+      ? { ...(RADIUS_PRESET_TOKENS[input.radiusPreset] ?? {}) }
+      : {};
 
   const latinSpec = presets.latinFonts[input.fontPreset ?? 'system'] ?? presets.latinFonts.system;
   const rtlSpec =
     presets.rtlFonts[input.rtlFontPreset ?? 'vazirmatn'] ?? presets.rtlFonts.vazirmatn;
 
   return {
-    isCustomPalette: !isDefaultColor,
+    isCustomPalette:
+      !isDefaultColor || Object.keys(lightSurfaces).length > 0 || Object.keys(darkSurfaces).length > 0,
     primaryHex,
     accentHex: resolvedAccentHex,
-    light: isDefaultColor
-      ? {}
-      : {
-          '--theme-primary': formatOklch(lightPrimary),
-          '--theme-primary-fg': pickContrastForeground(lightPrimary),
-          '--theme-secondary': formatOklch(lightSecondary),
-          '--theme-secondary-fg': pickContrastForeground(lightSecondary),
-          '--theme-accent': formatOklch(lightAccent),
-          '--theme-accent-fg': pickContrastForeground(lightAccent),
-          '--theme-shadow-floating': [
-            '0 0 0 1px oklch(20% 0.02 250 / 0.08)',
-            '0 -6px 24px -6px oklch(20% 0.025 250 / 0.12)',
-            '0 24px 56px -12px oklch(20% 0.03 250 / 0.34)',
-            `0 10px 24px -6px ${formatOklch(lightPrimary).replace(')', ' / 0.16)')}`,
-          ].join(', '),
-        },
-    dark: isDefaultColor
-      ? {}
-      : {
-          '--theme-primary': formatOklch(darkPrimary),
-          '--theme-primary-fg': pickContrastForeground(darkPrimary),
-          '--theme-secondary': formatOklch(darkSecondary),
-          '--theme-secondary-fg': pickContrastForeground(darkSecondary),
-          '--theme-accent': formatOklch(darkAccent),
-          '--theme-accent-fg': pickContrastForeground(darkAccent),
-          '--theme-shadow-floating': [
-            '0 0 0 1px oklch(100% 0 0 / 0.16)',
-            '0 -8px 28px -6px oklch(0% 0 0 / 0.65)',
-            '0 28px 64px -12px oklch(0% 0 0 / 0.88)',
-            `0 10px 28px -6px ${formatOklch(darkPrimary).replace(')', ' / 0.22)')}`,
-          ].join(', '),
-        },
+    light,
+    dark,
+    radius,
     fonts: {
       sans: latinSpec.body,
       display: latinSpec.display,
@@ -262,12 +376,16 @@ export function resolveBrandTheme(input: BrandThemeInput): ResolvedBrandTheme {
 }
 
 /**
- * Generates compact `<style>` rules overriding `--theme-*` and `--font-*` tokens
- * when a client customizes brand colors or font pairings in `app.config.json`.
+ * Generates compact `<style>` rules overriding `--theme-*`, `--theme-radius-*`,
+ * and `--font-*` tokens when a client customizes brand colors, surfaces, radii,
+ * or font pairings in `app.config.json` / `client/config.json`.
  */
 export function buildBrandThemeCss(input: BrandThemeInput): string {
   const resolved = resolveBrandTheme(input);
-  const rootEntries: [string, string][] = Object.entries(resolved.light);
+  const rootEntries: [string, string][] = [
+    ...Object.entries(resolved.light),
+    ...Object.entries(resolved.radius),
+  ];
 
   if (input.fontPreset && input.fontPreset !== 'system') {
     rootEntries.push(['--font-sans', resolved.fonts.sans]);

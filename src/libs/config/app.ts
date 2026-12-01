@@ -18,10 +18,12 @@ import {
   UI_CONFIG_DEFAULTS,
   applyPublicApiEnvOverrides,
   mergeLayeredConfig,
+  resolveEffectiveMotionFromLayers,
 } from './defaults';
 import {
   BRAND_PRESET_KEYS,
   FONT_PRESET_KEYS,
+  RADIUS_PRESET_KEYS,
   RTL_FONT_PRESET_KEYS,
   SOCIAL_CARD_MODES,
 } from './theme';
@@ -39,12 +41,14 @@ import {
   FILTER_PARAM_RE,
   GA4_ID_RE,
   GTM_ID_RE,
+  HEADER_VARIANTS,
   HERO_BACKGROUNDS,
   HERO_OVERLAYS,
   HERO_SURFACES,
   HEX_COLOR_RE,
   HOSTNAME_RE,
   isValidSocialImagePath,
+  MOTION_PRESET_KEYS,
   SAFE_FIELD_NAME_RE,
   SAFE_MENU_ID_RE,
   THEME_MODES,
@@ -68,6 +72,21 @@ import {
 const hexColor = z
   .string()
   .regex(HEX_COLOR_RE, 'Use a six-digit hex colour, for example "#4338ca".');
+
+const brandSurfaceModeSchema = z.object({
+  bg: hexColor.optional(),
+  surface: hexColor.optional(),
+  surfaceHover: hexColor.optional(),
+  fg: hexColor.optional(),
+  muted: hexColor.optional(),
+  border: hexColor.optional(),
+  heroBase: hexColor.optional(),
+});
+
+const brandSurfacesSchema = z.object({
+  light: brandSurfaceModeSchema.optional(),
+  dark: brandSurfaceModeSchema.optional(),
+});
 
 const scheduleDateSchema = z
   .string()
@@ -506,6 +525,8 @@ export const uiConfigSchema = z.object({
    * that page is unpublished, and any published page can become its target.
    */
   ctaPage: z.string().min(1).default('pricing'),
+  headerVariant: z.enum(HEADER_VARIANTS).default(UI_CONFIG_DEFAULTS.headerVariant),
+  motionPreset: z.enum(MOTION_PRESET_KEYS).default(UI_CONFIG_DEFAULTS.motionPreset),
   showSearch: z.boolean().default(true),
   showThemeToggle: z.boolean().default(true),
   showLanguageSwitcher: z.boolean().default(true),
@@ -920,6 +941,9 @@ export const appConfigSchema = z.object({
     preset: z.enum(BRAND_PRESET_KEYS).optional(),
     primaryColor: hexColor.optional(),
     accentColor: hexColor.optional(),
+    strictBrandColor: z.boolean().default(false),
+    radiusPreset: z.enum(RADIUS_PRESET_KEYS).default('pill'),
+    surfaces: brandSurfacesSchema.optional(),
     fontPreset: z.enum(FONT_PRESET_KEYS).default('system'),
     rtlFontPreset: z.enum(RTL_FONT_PRESET_KEYS).default('vazirmatn'),
     ogFontPath: z.string().trim().optional(),
@@ -954,11 +978,22 @@ export const appConfigSchema = z.object({
   }),
 });
 
-const mergedRawConfig = mergeLayeredConfig(
+const mergedRawBase = mergeLayeredConfig(
   rawConfig as Record<string, unknown>,
   clientConfig as Record<string, unknown>,
   cmsConfig as Record<string, unknown>
 );
+const mergedRawConfig = {
+  ...mergedRawBase,
+  ui: {
+    ...(typeof mergedRawBase.ui === 'object' && mergedRawBase.ui ? mergedRawBase.ui : {}),
+    motion: resolveEffectiveMotionFromLayers(
+      rawConfig as Record<string, unknown>,
+      clientConfig as Record<string, unknown>,
+      cmsConfig as Record<string, unknown>
+    ),
+  },
+};
 
 export const appConfig = appConfigSchema.parse(mergedRawConfig);
 
@@ -976,6 +1011,9 @@ const siteConfigSchema = z.object({
   preset: z.enum(BRAND_PRESET_KEYS).optional(),
   primaryColor: hexColor.optional(),
   accentColor: hexColor.optional(),
+  strictBrandColor: z.boolean().default(false),
+  radiusPreset: z.enum(RADIUS_PRESET_KEYS).default('pill'),
+  surfaces: brandSurfacesSchema.optional(),
   fontPreset: z.enum(FONT_PRESET_KEYS),
   rtlFontPreset: z.enum(RTL_FONT_PRESET_KEYS),
   ogFontPath: z.string().optional(),
@@ -1023,6 +1061,9 @@ export const siteConfig = siteConfigSchema.parse({
   preset: appConfig.brand.preset,
   primaryColor: appConfig.brand.primaryColor,
   accentColor: appConfig.brand.accentColor,
+  strictBrandColor: appConfig.brand.strictBrandColor,
+  radiusPreset: appConfig.brand.radiusPreset,
+  ...(appConfig.brand.surfaces ? { surfaces: appConfig.brand.surfaces } : {}),
   fontPreset: appConfig.brand.fontPreset,
   rtlFontPreset: appConfig.brand.rtlFontPreset,
   ...(appConfig.brand.ogFontPath ? { ogFontPath: appConfig.brand.ogFontPath } : {}),

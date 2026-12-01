@@ -35,9 +35,10 @@ if (args.includes('--help') || args.includes('-h')) {
 Options:
   --yes / -y          Confirm resetting client/config.json, client/cms.json, deploy/, and public/brand/
   --backup[=<dir>]    Save a timestamped backup under .backup/site-reset-<timestamp>/ (or custom relative dir) before resetting
-  --clean-starter     Also run "npm run starter:seed -- --clean --yes" to strip demo pages/posts/projects
+  --clean-starter     Also run "npm run starter:seed -- --clean --yes" to strip demo pages/posts/projects and reset client/navigation.ts
   --clean-nav         Also reset client/navigation.ts back to the minimal Home navigation
-  --keep-client-code  Keep client/content.ts, icons.ts, ClientIcons.astro, blocks/index.ts, and templates/index.ts
+  --keep-nav          Keep existing client/navigation.ts even when --clean-starter is passed
+  --keep-client-code  Keep client/styles.css, hooks, content.ts, icons.ts, ClientIcons.astro, blocks/index.ts, and templates/index.ts
   --clean-uploads     Also clear src/assets/uploads/ and public/uploads/
   --clean-messages    Also reset client/messages/<locale>.json dictionaries back to {}
   --clean-aistudio    Also remove dev-only public/assets/aistudio/ reference folder
@@ -48,6 +49,8 @@ Options:
 let confirmed = args.includes('--yes') || args.includes('-y') || args.includes('--force');
 const cleanStarter = args.includes('--clean-starter');
 const cleanNav = args.includes('--clean-nav');
+const keepNav = args.includes('--keep-nav');
+const shouldCleanNav = cleanNav || (cleanStarter && !keepNav);
 const keepClientCode = args.includes('--keep-client-code');
 const cleanUploads = args.includes('--clean-uploads');
 const cleanMessages = args.includes('--clean-messages');
@@ -125,7 +128,15 @@ if (wantsBackup) {
     JSON.stringify(
       {
         createdAt: new Date().toISOString(),
-        options: { cleanStarter, cleanNav, keepClientCode, cleanUploads, cleanMessages, cleanAiStudio },
+        options: {
+          cleanStarter,
+          cleanNav: shouldCleanNav,
+          keepNav,
+          keepClientCode,
+          cleanUploads,
+          cleanMessages,
+          cleanAiStudio,
+        },
         backedUp,
       },
       null,
@@ -157,11 +168,11 @@ if (cleanUploads) {
   }
 }
 
-resetClientHookFiles(rootDir);
 if (!keepClientCode) {
+  resetClientHookFiles(rootDir);
   resetClientExtensionFiles(rootDir);
 }
-if (cleanNav) {
+if (shouldCleanNav) {
   resetClientNavigationFile(rootDir);
 }
 
@@ -191,7 +202,13 @@ if (cleanAiStudio) {
 }
 
 if (cleanStarter) {
-  execFileSync(process.execPath, [path.join(rootDir, 'scripts', 'seed-starter.mjs'), '--clean', '--yes'], {
+  const seedArgs = [path.join(rootDir, 'scripts', 'seed-starter.mjs'), '--clean', '--yes'];
+  if (keepClientCode || keepNav) {
+    seedArgs.push('--pages', '--blog', '--projects', '--assets', '--messages', '--config');
+    if (!keepNav) seedArgs.push('--nav');
+    if (!keepClientCode) seedArgs.push('--hooks');
+  }
+  execFileSync(process.execPath, seedArgs, {
     cwd: rootDir,
     stdio: 'inherit',
   });
@@ -202,12 +219,16 @@ if (fs.existsSync(coreConfigPathFor(rootDir)) && fs.existsSync(path.join(rootDir
 }
 
 console.log('✅ Reset client/config.json and client/cms.json to `{}`.');
-console.log('✅ Restored clean client/styles.css, LayoutHooks.astro, and CollectionHooks.astro templates.');
 if (!keepClientCode) {
+  console.log('✅ Restored clean client/styles.css, LayoutHooks.astro, and CollectionHooks.astro templates.');
   console.log('✅ Restored clean client/content.ts, icons.ts, ClientIcons.astro, blocks/index.ts, and templates/index.ts.');
+} else {
+  console.log('ℹ️ Kept existing client/styles.css, hooks, and extension modules (--keep-client-code).');
 }
-if (cleanNav) {
+if (shouldCleanNav) {
   console.log('✅ Restored minimal client/navigation.ts.');
+} else if (cleanStarter && keepNav) {
+  console.log('ℹ️ Kept existing client/navigation.ts (--keep-nav).');
 }
 if (cleanMessages) {
   console.log('✅ Reset client/messages/*.json overrides to `{}` and recompiled messages.');

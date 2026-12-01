@@ -363,6 +363,9 @@ function parseModuleAst(filePath) {
     } else if (ts.isImportDeclaration(stmt) && ts.isStringLiteral(stmt.moduleSpecifier)) {
       const spec = stmt.moduleSpecifier.text;
       const clause = stmt.importClause;
+      if (clause?.name) {
+        imports.set(clause.name.text, { spec, importedName: 'default' });
+      }
       if (clause?.namedBindings && ts.isNamedImports(clause.namedBindings)) {
         for (const el of clause.namedBindings.elements) {
           const localName = el.name.text;
@@ -387,6 +390,23 @@ function resolveImportedFile(spec, currentFile, rootDir) {
         path.join(r, 'src', `${rel}.ts`),
         path.join(r, 'src', `${rel}.astro`),
         path.join(r, 'src', rel, 'index.ts'),
+      ]) {
+        if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+          return candidate;
+        }
+      }
+    }
+    return null;
+  }
+  if (spec.startsWith('@client/')) {
+    const rel = spec.slice(8);
+    const roots = rootDir === defaultRootDir ? [rootDir] : [rootDir, defaultRootDir];
+    for (const r of roots) {
+      for (const candidate of [
+        path.join(r, 'client', rel),
+        path.join(r, 'client', `${rel}.ts`),
+        path.join(r, 'client', `${rel}.astro`),
+        path.join(r, 'client', rel, 'index.ts'),
       ]) {
         if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
           return candidate;
@@ -545,6 +565,49 @@ function findComponentAstroPath(blockName, rootDir) {
   return null;
 }
 
+function extractArraySchemasForModule(mod, getMod, rootDir) {
+  const propsEntry = mod.interfaces.get('Props');
+  if (!propsEntry) return {};
+
+  const blockSchemas = {};
+  for (const member of propsEntry.node.members) {
+    if (!ts.isPropertySignature(member) || !member.name || !member.type) continue;
+    const propName = member.name.getText(mod.sf);
+    let elemNode = extractArrayElementTypeNode(member.type);
+    if (!elemNode) continue;
+
+    let curMod = mod;
+    for (let hop = 0; hop < 4 && elemNode && ts.isTypeReferenceNode(elemNode); hop++) {
+      const refName = elemNode.typeName.getText(curMod.sf);
+      const resolved = resolveTypeSymbol(refName, curMod, getMod, rootDir, 0);
+      if (!resolved) break;
+      if (resolved.kind === 'interface') {
+        blockSchemas[propName] = {
+          kind: 'object[]',
+          fields: buildFieldsFromInterface(resolved.decl, resolved.mod, getMod, rootDir, 0),
+        };
+        elemNode = null;
+        break;
+      }
+      curMod = resolved.mod;
+      elemNode = unwrapTypeNode(resolved.decl.type);
+    }
+
+    if (!blockSchemas[propName] && elemNode) {
+      if (elemNode.kind === ts.SyntaxKind.StringKeyword) {
+        blockSchemas[propName] = { kind: 'string[]' };
+      } else if (ts.isTypeLiteralNode(elemNode)) {
+        blockSchemas[propName] = {
+          kind: 'object[]',
+          fields: buildFieldsFromInterface(elemNode, curMod, getMod, rootDir, 0),
+        };
+      }
+    }
+  }
+
+  return blockSchemas;
+}
+
 export function extractSectionArraySchemas(rootDir = defaultRootDir) {
   const modCache = new Map();
   const getMod = (filePath) => {
@@ -559,52 +622,96 @@ export function extractSectionArraySchemas(rootDir = defaultRootDir) {
     const compPath = findComponentAstroPath(blockName, rootDir);
     if (!compPath) continue;
 
-    const mod = getMod(compPath);
-    const propsEntry = mod.interfaces.get('Props');
-    if (!propsEntry) continue;
-
-    const blockSchemas = {};
-    for (const member of propsEntry.node.members) {
-      if (!ts.isPropertySignature(member) || !member.name || !member.type) continue;
-      const propName = member.name.getText(mod.sf);
-      let elemNode = extractArrayElementTypeNode(member.type);
-      if (!elemNode) continue;
-
-      let curMod = mod;
-      for (let hop = 0; hop < 4 && elemNode && ts.isTypeReferenceNode(elemNode); hop++) {
-        const refName = elemNode.typeName.getText(curMod.sf);
-        const resolved = resolveTypeSymbol(refName, curMod, getMod, rootDir, 0);
-        if (!resolved) break;
-        if (resolved.kind === 'interface') {
-          blockSchemas[propName] = {
-            kind: 'object[]',
-            fields: buildFieldsFromInterface(resolved.decl, resolved.mod, getMod, rootDir, 0),
-          };
-          elemNode = null;
-          break;
-        }
-        curMod = resolved.mod;
-        elemNode = unwrapTypeNode(resolved.decl.type);
-      }
-
-      if (!blockSchemas[propName] && elemNode) {
-        if (elemNode.kind === ts.SyntaxKind.StringKeyword) {
-          blockSchemas[propName] = { kind: 'string[]' };
-        } else if (ts.isTypeLiteralNode(elemNode)) {
-          blockSchemas[propName] = {
-            kind: 'object[]',
-            fields: buildFieldsFromInterface(elemNode, curMod, getMod, rootDir, 0),
-          };
-        }
-      }
-    }
-
+    const blockSchemas = extractArraySchemasForModule(getMod(compPath), getMod, rootDir);
     if (Object.keys(blockSchemas).length > 0) {
       schemas[blockName] = blockSchemas;
     }
   }
 
   return schemas;
+}
+
+/**
+ * Inspects `client/blocks/index.ts` and extracts typed `Props` + `arraySchemas`
+ * for any client-registered `.astro` components so Dev Studio renders real form
+ * inputs instead of empty prop placeholders.
+ */
+export function extractClientBlockSchemas(rootDir = defaultRootDir) {
+  const indexFile = path.join(rootDir, 'client', 'blocks', 'index.ts');
+  if (!fs.existsSync(indexFile)) return {};
+
+  const modCache = new Map();
+  const getMod = (filePath) => {
+    if (!modCache.has(filePath)) {
+      modCache.set(filePath, parseModuleAst(filePath));
+    }
+    return modCache.get(filePath);
+  };
+
+  const indexMod = getMod(indexFile);
+  const blockVarBindings = new Map();
+
+  function recordObjBindings(objLiteral) {
+    for (const prop of objLiteral.properties) {
+      if (ts.isShorthandPropertyAssignment(prop)) {
+        blockVarBindings.set(prop.name.text, prop.name.text);
+      } else if (ts.isPropertyAssignment(prop) && ts.isIdentifier(prop.initializer)) {
+        const key = ts.isIdentifier(prop.name) || ts.isStringLiteral(prop.name)
+          ? prop.name.text
+          : null;
+        if (key) blockVarBindings.set(key, prop.initializer.text);
+      }
+    }
+  }
+
+  for (const stmt of indexMod.sf.statements) {
+    if (ts.isVariableStatement(stmt)) {
+      for (const decl of stmt.declarationList.declarations) {
+        if (
+          ts.isIdentifier(decl.name) &&
+          decl.name.text === 'CLIENT_BLOCKS' &&
+          decl.initializer &&
+          ts.isObjectLiteralExpression(decl.initializer)
+        ) {
+          recordObjBindings(decl.initializer);
+        }
+      }
+    } else if (
+      ts.isExpressionStatement(stmt) &&
+      ts.isBinaryExpression(stmt.expression) &&
+      stmt.expression.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+      ts.isIdentifier(stmt.expression.right)
+    ) {
+      const lhs = stmt.expression.left;
+      if (
+        ts.isPropertyAccessExpression(lhs) &&
+        ts.isIdentifier(lhs.expression) &&
+        lhs.expression.text === 'CLIENT_BLOCKS'
+      ) {
+        blockVarBindings.set(lhs.name.text, stmt.expression.right.text);
+      } else if (
+        ts.isElementAccessExpression(lhs) &&
+        ts.isIdentifier(lhs.expression) &&
+        lhs.expression.text === 'CLIENT_BLOCKS' &&
+        ts.isStringLiteral(lhs.argumentExpression)
+      ) {
+        blockVarBindings.set(lhs.argumentExpression.text, stmt.expression.right.text);
+      }
+    }
+  }
+
+  const out = {};
+  for (const [blockName, varName] of blockVarBindings.entries()) {
+    const imp = indexMod.imports.get(varName);
+    if (!imp) continue;
+    const compPath = resolveImportedFile(imp.spec, indexFile, rootDir);
+    if (!compPath || !compPath.endsWith('.astro') || !fs.existsSync(compPath)) continue;
+    const { props } = extractPropsFromAstro(compPath);
+    const arraySchemas = extractArraySchemasForModule(getMod(compPath), getMod, rootDir);
+    out[blockName] = { props, arraySchemas };
+  }
+
+  return out;
 }
 
 export function extractSectionDetailedSchemas(rootDir = defaultRootDir) {

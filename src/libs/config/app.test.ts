@@ -52,6 +52,7 @@ import {
   SOCIAL_CONFIG_DEFAULTS,
   applyPublicApiEnvOverrides,
   mergeLayeredConfig,
+  resolveEffectiveMotionFromLayers,
   sanitizeCmsConfig,
 } from './defaults';
 import { pageSectionItemSchema } from '@/libs/ui/sections';
@@ -225,6 +226,41 @@ describe('src/libs/config/app.ts', () => {
       expect(() => motionConfigSchema.parse({ revealDurationMs: 50 })).toThrow();
       expect(() => motionConfigSchema.parse({ revealEasing: 'ease; color: red' })).toThrow();
       expect(() => motionConfigSchema.parse({ smoothScrollLerp: 1.5 })).toThrow();
+    });
+
+    it('supports ui.headerVariant and ui.motionPreset with client override precedence', () => {
+      expect(uiConfigSchema.parse({ headerVariant: 'bar' }).headerVariant).toBe('bar');
+      expect(uiConfigSchema.parse({ headerVariant: 'minimal' }).headerVariant).toBe('minimal');
+      expect(() => uiConfigSchema.parse({ headerVariant: 'sidebar' })).toThrow();
+
+      expect(uiConfigSchema.parse({ motionPreset: 'snappy' }).motionPreset).toBe('snappy');
+      expect(uiConfigSchema.parse({ motionPreset: 'none' }).motionPreset).toBe('none');
+      expect(() => uiConfigSchema.parse({ motionPreset: 'bouncy' })).toThrow();
+
+      // Core explicitly sets revealDurationMs: 1600; client setting motionPreset: 'snappy' must still win
+      const snappyMotion = resolveEffectiveMotionFromLayers(
+        { ui: { motionPreset: 'editorial', motion: { revealDurationMs: 1600, smoothScrollLerp: 0.125 } } },
+        { ui: { motionPreset: 'snappy' } },
+        {}
+      );
+      expect(snappyMotion.revealDurationMs).toBe(550);
+      expect(snappyMotion.smoothScrollLerp).toBe(0.18);
+
+      // Explicit client ui.motion fields still win over the chosen motionPreset
+      const customSnappy = resolveEffectiveMotionFromLayers(
+        { ui: { motionPreset: 'editorial', motion: { revealDurationMs: 1600 } } },
+        { ui: { motionPreset: 'snappy', motion: { revealDurationMs: 420 } } },
+        {}
+      );
+      expect(customSnappy.revealDurationMs).toBe(420);
+
+      const noneMotion = resolveEffectiveMotionFromLayers(
+        { ui: { motionPreset: 'editorial', motion: { revealDistancePx: 56, smoothScroll: true } } },
+        { ui: { motionPreset: 'none' } },
+        {}
+      );
+      expect(noneMotion.revealDistancePx).toBe(0);
+      expect(noneMotion.smoothScroll).toBe(false);
     });
   });
 

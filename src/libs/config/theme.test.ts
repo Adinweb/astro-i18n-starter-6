@@ -136,4 +136,52 @@ describe('src/libs/config/theme.ts', () => {
     expect(GTM_ID_RE.test('GTM-AB12CD3')).toBe(true);
     expect(GTM_ID_RE.test('GTM-1')).toBe(false);
   });
+
+  it('supports brand.radiusPreset, brand.strictBrandColor, and brand.surfaces overrides', () => {
+    const softCss = buildBrandThemeCss({
+      preset: 'indigo',
+      themeColor: '#4338ca',
+      radiusPreset: 'soft',
+    });
+    expect(softCss).toContain('--theme-radius-control:0.75rem');
+    expect(softCss).toContain('--theme-radius-header:1rem');
+    expect(softCss).toContain('--theme-radius-card:0.75rem');
+
+    const sharpCss = buildBrandThemeCss({
+      preset: 'indigo',
+      themeColor: '#4338ca',
+      radiusPreset: 'sharp',
+    });
+    expect(sharpCss).toContain('--theme-radius-control:0.25rem');
+    expect(sharpCss).toContain('--theme-radius-chip:0.25rem');
+
+    const brightBrand = '#facc15';
+    const expectedOklch = rgbToOklch(parseHexRgb(brightBrand)!);
+    const strictResolved = resolveBrandTheme({
+      preset: 'indigo',
+      themeColor: '#4338ca',
+      primaryColor: brightBrand,
+      strictBrandColor: true,
+    });
+    const strictPrimary = parseOklchString(strictResolved.light['--theme-primary']);
+    expect(strictPrimary.l).toBeCloseTo(expectedOklch.l, 2);
+    const strictFgRgb = oklchToRgb(parseOklchString(strictResolved.light['--theme-primary-fg']));
+    expect(contrastRatio(oklchToRgb(strictPrimary), strictFgRgb)).toBeGreaterThanOrEqual(4.5);
+
+    const surfaceCss = buildBrandThemeCss({
+      preset: 'indigo',
+      themeColor: '#4338ca',
+      surfaces: {
+        light: { bg: '#fafaf9', surface: '#ffffff', border: '#e7e5e4' },
+        dark: { bg: '#09090b', surface: '#18181b', fg: '#fafafa', heroBase: '#050507' },
+      },
+    });
+    expect(surfaceCss).toContain('--theme-bg:');
+    expect(surfaceCss).toContain('--theme-surface:');
+    expect(surfaceCss).toContain('--theme-glass:');
+    expect(surfaceCss).toContain('--theme-border:');
+    expect(surfaceCss).toContain('--theme-fg:');
+    expect(surfaceCss).toContain('--theme-hero-base:');
+  });
 });
+

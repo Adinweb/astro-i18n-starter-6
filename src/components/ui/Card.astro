@@ -63,9 +63,9 @@ const PADDINGS: Record<CardPadding, string> = {
 };
 
 const RADII: Record<CardRadius, string> = {
-  xl: 'rounded-xl',
-  '2xl': 'rounded-2xl',
-  '3xl': 'rounded-3xl',
+  xl: 'rounded-[var(--theme-radius-card-sm,0.75rem)]',
+  '2xl': 'rounded-[var(--theme-radius-card,1rem)]',
+  '3xl': 'rounded-[var(--theme-radius-card-lg,1.5rem)]',
 };
 
 const hoverClasses = hover

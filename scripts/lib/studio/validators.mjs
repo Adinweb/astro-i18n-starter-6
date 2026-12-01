@@ -30,6 +30,7 @@ import {
   VALID_BACKDROP_VARIANTS,
   VALID_BANNER_DISMISS_MODES,
   VALID_BANNER_VARIANTS,
+  VALID_BRAND_SURFACE_KEYS,
   VALID_BUSINESS_TYPES,
   VALID_CARD_LAYOUTS,
   VALID_COLLECTION_HERO_MODES,
@@ -37,13 +38,16 @@ import {
   VALID_FILTER_MODES,
   VALID_FILTER_SORTS,
   VALID_FOOTER_SLOT_MODES,
+  VALID_HEADER_VARIANTS,
   VALID_HERO_BACKGROUNDS,
   VALID_HERO_OVERLAYS,
   VALID_HERO_SURFACES,
   VALID_ITEM_CHILDREN_DISPLAY,
   VALID_MENU_DISPLAY_MODES,
   VALID_MOBILE_BEHAVIORS,
+  VALID_MOTION_PRESETS,
   VALID_QUICK_CONTACT_CHANNELS,
+  VALID_RADIUS_PRESETS,
   VALID_ROBOTS_POLICIES,
   VALID_SOCIAL_CARD_MODES,
   VALID_THEME_MODES,
@@ -252,6 +256,33 @@ export function validateConfigObject(cfg, rootDir) {
       if (cfg.brand.defaultTheme !== undefined && !VALID_THEME_MODES.has(cfg.brand.defaultTheme)) {
         errors.push(`Invalid brand.defaultTheme "${cfg.brand.defaultTheme}".`);
       }
+      if (cfg.brand.radiusPreset !== undefined && cfg.brand.radiusPreset !== '' && !VALID_RADIUS_PRESETS.has(cfg.brand.radiusPreset)) {
+        errors.push(`Invalid brand.radiusPreset "${cfg.brand.radiusPreset}".`);
+      }
+      if (cfg.brand.strictBrandColor !== undefined && typeof cfg.brand.strictBrandColor !== 'boolean') {
+        errors.push('brand.strictBrandColor must be a boolean.');
+      }
+      if (cfg.brand.surfaces !== undefined) {
+        if (!isPlainObject(cfg.brand.surfaces)) {
+          errors.push('brand.surfaces must be an object with optional "light" and "dark" maps.');
+        } else {
+          for (const mode of ['light', 'dark']) {
+            const modeMap = cfg.brand.surfaces[mode];
+            if (modeMap === undefined) continue;
+            if (!isPlainObject(modeMap)) {
+              errors.push(`brand.surfaces.${mode} must be an object.`);
+              continue;
+            }
+            for (const [sKey, sVal] of Object.entries(modeMap)) {
+              if (!VALID_BRAND_SURFACE_KEYS.has(sKey)) {
+                errors.push(`Unknown brand.surfaces.${mode} token "${sKey}".`);
+              } else if (sVal !== undefined && sVal !== '' && !HEX_COLOR_RE.test(String(sVal).trim())) {
+                errors.push(`Invalid brand.surfaces.${mode}.${sKey} "${sVal}". Expected 6-digit hex color.`);
+              }
+            }
+          }
+        }
+      }
       if (cfg.brand.socialCardMode !== undefined && !VALID_SOCIAL_CARD_MODES.has(cfg.brand.socialCardMode)) {
         errors.push(`Invalid brand.socialCardMode "${cfg.brand.socialCardMode}".`);
       }
@@ -358,6 +389,12 @@ export function validateConfigObject(cfg, rootDir) {
   if (cfg.ui !== undefined && isPlainObject(cfg.ui)) {
     if (cfg.ui.ctaPage !== undefined && !String(cfg.ui.ctaPage).trim()) {
       errors.push('ui.ctaPage cannot be empty.');
+    }
+    if (cfg.ui.headerVariant !== undefined && cfg.ui.headerVariant !== '' && !VALID_HEADER_VARIANTS.has(cfg.ui.headerVariant)) {
+      errors.push(`Invalid ui.headerVariant "${cfg.ui.headerVariant}".`);
+    }
+    if (cfg.ui.motionPreset !== undefined && cfg.ui.motionPreset !== '' && !VALID_MOTION_PRESETS.has(cfg.ui.motionPreset)) {
+      errors.push(`Invalid ui.motionPreset "${cfg.ui.motionPreset}".`);
     }
     if (isPlainObject(cfg.ui.navbar)) {
       const nb = cfg.ui.navbar;
@@ -833,6 +870,24 @@ export function cleanConfigBeforeWrite(cfg) {
     if (next.brand.primaryColor === '') delete next.brand.primaryColor;
     if (next.brand.accentColor === '') delete next.brand.accentColor;
     if (next.brand.darkThemeColor === '') delete next.brand.darkThemeColor;
+    if (next.brand.radiusPreset === '' || next.brand.radiusPreset === 'pill') {
+      delete next.brand.radiusPreset;
+    }
+    if (next.brand.strictBrandColor === false) {
+      delete next.brand.strictBrandColor;
+    }
+    if (isPlainObject(next.brand.surfaces)) {
+      for (const mode of ['light', 'dark']) {
+        if (!isPlainObject(next.brand.surfaces[mode])) continue;
+        next.brand.surfaces[mode] = stripEmptyMapEntries(next.brand.surfaces[mode]);
+        if (Object.keys(next.brand.surfaces[mode]).length === 0) {
+          delete next.brand.surfaces[mode];
+        }
+      }
+      if (Object.keys(next.brand.surfaces).length === 0) {
+        delete next.brand.surfaces;
+      }
+    }
     for (const fontKey of ['ogFontPath', 'ogRtlFontPath']) {
       if (typeof next.brand[fontKey] === 'string') {
         next.brand[fontKey] = next.brand[fontKey].trim();
@@ -953,6 +1008,12 @@ export function cleanConfigBeforeWrite(cfg) {
   }
 
   if (isPlainObject(next.ui)) {
+    if (next.ui.headerVariant === '' || next.ui.headerVariant === 'floating') {
+      delete next.ui.headerVariant;
+    }
+    if (next.ui.motionPreset === '' || next.ui.motionPreset === 'editorial') {
+      delete next.ui.motionPreset;
+    }
     if (isPlainObject(next.ui.navigation)) {
       if (Array.isArray(next.ui.navigation.pages)) {
         next.ui.navigation.pages = next.ui.navigation.pages.map((p) => {

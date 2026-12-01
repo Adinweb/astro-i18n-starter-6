@@ -102,13 +102,93 @@ export const MOTION_CONFIG_DEFAULTS = {
   revealEasing: 'cubic-bezier(0.16, 1, 0.3, 1)',
   staggerStepMs: 80,
   rootMargin: '0px 0px -8% 0px',
-  mobileBehavior: 'lightweight' as const,
+  mobileBehavior: 'lightweight' as 'lightweight' | 'disable' | 'full',
   smoothScroll: true,
   smoothScrollLerp: 0.125,
 };
 
+export type HeaderVariant = 'floating' | 'bar' | 'minimal';
+export type MotionPresetKey = 'editorial' | 'snappy' | 'calm' | 'none';
+
+/** Named ChronoTrig + Lenis motion presets selectable via `ui.motionPreset`. */
+export const MOTION_PRESETS: Record<MotionPresetKey, typeof MOTION_CONFIG_DEFAULTS> = {
+  editorial: { ...MOTION_CONFIG_DEFAULTS },
+  snappy: {
+    ...MOTION_CONFIG_DEFAULTS,
+    revealDurationMs: 550,
+    revealDistancePx: 20,
+    revealSmallDistancePx: 12,
+    staggerStepMs: 45,
+    smoothScrollLerp: 0.18,
+  },
+  calm: {
+    ...MOTION_CONFIG_DEFAULTS,
+    revealDurationMs: 900,
+    revealDistancePx: 28,
+    revealSmallDistancePx: 14,
+    staggerStepMs: 60,
+    smoothScrollLerp: 0.14,
+  },
+  none: {
+    ...MOTION_CONFIG_DEFAULTS,
+    revealDurationMs: 100,
+    revealDistancePx: 0,
+    revealSmallDistancePx: 0,
+    staggerStepMs: 0,
+    mobileBehavior: 'disable',
+    smoothScroll: false,
+  },
+};
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+/**
+ * Resolves effective motion settings across the 3 config layers while letting
+ * a client/CMS `ui.motionPreset` override core `app.config.json` motion defaults,
+ * yet preserving explicit client/CMS `ui.motion.*` field overrides.
+ */
+export function resolveEffectiveMotionFromLayers(
+  coreConfig: Record<string, unknown>,
+  clientConfig: Record<string, unknown> = {},
+  cmsConfig: Record<string, unknown> = {}
+): typeof MOTION_CONFIG_DEFAULTS {
+  const sanitizedCms = sanitizeCmsConfig(cmsConfig);
+  const coreUi = isPlainRecord(coreConfig.ui) ? coreConfig.ui : {};
+  const clientUi = isPlainRecord(clientConfig.ui) ? clientConfig.ui : {};
+  const cmsUi = isPlainRecord(sanitizedCms.ui) ? sanitizedCms.ui : {};
+
+  const rawPreset = cmsUi.motionPreset ?? clientUi.motionPreset ?? coreUi.motionPreset ?? 'editorial';
+  const presetKey: MotionPresetKey =
+    typeof rawPreset === 'string' && rawPreset in MOTION_PRESETS
+      ? (rawPreset as MotionPresetKey)
+      : 'editorial';
+
+  const coreMotion = isPlainRecord(coreUi.motion) ? coreUi.motion : {};
+  const clientMotion = isPlainRecord(clientUi.motion) ? clientUi.motion : {};
+  const cmsMotion = isPlainRecord(cmsUi.motion) ? cmsUi.motion : {};
+
+  if (presetKey === 'editorial') {
+    return {
+      ...MOTION_CONFIG_DEFAULTS,
+      ...coreMotion,
+      ...clientMotion,
+      ...cmsMotion,
+    } as typeof MOTION_CONFIG_DEFAULTS;
+  }
+
+  return {
+    ...MOTION_PRESETS[presetKey],
+    ...clientMotion,
+    ...cmsMotion,
+  } as typeof MOTION_CONFIG_DEFAULTS;
+}
+
 export const UI_CONFIG_DEFAULTS = {
   ctaPage: 'pricing',
+  headerVariant: 'floating' as HeaderVariant,
+  motionPreset: 'editorial' as MotionPresetKey,
   showSearch: true,
   showThemeToggle: true,
   showLanguageSwitcher: true,

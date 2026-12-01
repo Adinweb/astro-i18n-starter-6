@@ -41,7 +41,7 @@ TestimonialGrid: eyebrow?,heading?,subheading?,items?
 BentoGrid(eyebrow?,+9),HomeHero(description?,+5),LatestPostsCarousel(eyebrow?,+6),SwipeableTabs(eyebrow?,+4),TestimonialMarquee(eyebrow?,+4)
 
 ## Chrome (3)
-DefaultFooter(url,+17),DefaultHeader(url,+21),DefaultMobileDrawer(url,+27)
+DefaultFooter(url,+17),DefaultHeader(url,+22),DefaultMobileDrawer(url,+27)
 
 ## Core (27)
 AnalyticsScripts,BlogPostHeroContent(title,+8),BrandLogo(lightLogo?,+9),CollectionBrowser(collection,+13),ComponentDoc(name,+7),ContactForm(embedded?,+16),CookieConsent(privacyHref?,+1),DevThemePreview,DrawerMenuNode(item,+1),DrawerNavLink(item,+1),DrawerSearch,FooterMenuNode(item,+1),HeaderMenuBranch(item,+1),HeroCopy(title,+3),HorizontalNavItem(item,+1),LanguageSwitcher(currentLocale,+5),NavMenu(menuId,+4),PageHeader(title,+6),PageHero(image?,+7),PageSection(backdropScale?,+4),PostCard(post,+6),QuickContactWidget,SearchModal,Seo(title,+15),SiteTopBanner(url?),ThemeToggle(variant?,+1),TopLoadingBar
