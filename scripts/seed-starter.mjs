@@ -68,7 +68,9 @@ function listDirNames(dirPath) {
     .map((entry) => entry.name);
 }
 
-function copyGroupDirs(srcDir, dstDir, label) {
+const IMAGE_FILE_RE = /\.(?:png|jpe?g|webp|avif|gif|svg)$/i;
+
+function copyGroupDirs(srcDir, dstDir, label, { skipImages = false } = {}) {
   let count = 0;
   fs.mkdirSync(dstDir, { recursive: true });
   for (const name of listDirNames(srcDir)) {
@@ -78,7 +80,13 @@ function copyGroupDirs(srcDir, dstDir, label) {
       console.log(`⏭️  Skipped existing ${label}/${name} (pass --force to overwrite)`);
       continue;
     }
-    fs.cpSync(src, dst, { recursive: true, force: true });
+    fs.cpSync(src, dst, {
+      recursive: true,
+      force: true,
+      ...(skipImages
+        ? { filter: (entryPath) => !IMAGE_FILE_RE.test(entryPath) }
+        : {}),
+    });
     count += 1;
   }
   return count;
@@ -199,13 +207,13 @@ if (isClean) {
 
 const stats = {
   pages: wantPages
-    ? copyGroupDirs(path.join(starterDir, 'content', 'pages'), path.join(rootDir, 'src', 'content', 'pages'), 'pages')
+    ? copyGroupDirs(path.join(starterDir, 'content', 'pages'), path.join(rootDir, 'src', 'content', 'pages'), 'pages', { skipImages: true })
     : 0,
   blog: wantBlog
-    ? copyGroupDirs(path.join(starterDir, 'content', 'blog'), path.join(rootDir, 'src', 'content', 'blog'), 'blog')
+    ? copyGroupDirs(path.join(starterDir, 'content', 'blog'), path.join(rootDir, 'src', 'content', 'blog'), 'blog', { skipImages: true })
     : 0,
   projects: wantProjects
-    ? copyGroupDirs(path.join(starterDir, 'content', 'projects'), path.join(rootDir, 'src', 'content', 'projects'), 'projects')
+    ? copyGroupDirs(path.join(starterDir, 'content', 'projects'), path.join(rootDir, 'src', 'content', 'projects'), 'projects', { skipImages: true })
     : 0,
 };
 

@@ -38,6 +38,26 @@ content:
         options:
           values: ["none", "minimal", "default", "split"]
         default: "none"
+      - name: heroBackground
+        label: Hero Background Mode
+        type: select
+        options:
+          values: ["image-blur", "image", "backdrop", "none"]
+      - name: heroBackdrop
+        label: Hero Backdrop Pattern
+        type: select
+        options:
+          values: ["glow", "grid", "dots", "orbital", "wash", "noise", "net", "aurora", "stripes", "spotlight", "none"]
+      - name: heroSurface
+        label: Hero Surface Token
+        type: select
+        options:
+          values: ["hero", "default", "surface", "subtle"]
+      - name: heroOverlay
+        label: Hero Scrim Overlay
+        type: select
+        options:
+          values: ["hero", "gradient", "dark", "subtle"]
       - name: container
         label: Page Container
         type: select
@@ -103,6 +123,34 @@ content:
         label: Hide from Search (noindex)
         type: boolean
         default: false
+      - name: hero
+        label: Hero Variant Override
+        type: select
+        options:
+          values: ["default", "minimal", "split", "none"]
+      - name: heroBackground
+        label: Hero Background Mode
+        type: select
+        options:
+          values: ["image-blur", "image", "backdrop", "none"]
+      - name: heroBackdrop
+        label: Hero Backdrop Pattern
+        type: select
+        options:
+          values: ["glow", "grid", "dots", "orbital", "wash", "noise", "net", "aurora", "stripes", "spotlight", "none"]
+      - name: heroSurface
+        label: Hero Surface Token
+        type: select
+        options:
+          values: ["hero", "default", "surface", "subtle"]
+      - name: heroOverlay
+        label: Hero Scrim Overlay
+        type: select
+        options:
+          values: ["hero", "gradient", "dark", "subtle"]
+      - name: template
+        label: Bespoke Template Key
+        type: string
       - name: image
         label: Cover Image
         type: image
@@ -146,6 +194,10 @@ content:
         label: Categories
         type: string
         list: true
+      - name: tags
+        label: Tags
+        type: string
+        list: true
       - name: draft
         label: Draft
         type: boolean
@@ -154,6 +206,34 @@ content:
         label: Hide from Search (noindex)
         type: boolean
         default: false
+      - name: hero
+        label: Hero Variant Override
+        type: select
+        options:
+          values: ["default", "minimal", "split", "none"]
+      - name: heroBackground
+        label: Hero Background Mode
+        type: select
+        options:
+          values: ["image-blur", "image", "backdrop", "none"]
+      - name: heroBackdrop
+        label: Hero Backdrop Pattern
+        type: select
+        options:
+          values: ["glow", "grid", "dots", "orbital", "wash", "noise", "net", "aurora", "stripes", "spotlight", "none"]
+      - name: heroSurface
+        label: Hero Surface Token
+        type: select
+        options:
+          values: ["hero", "default", "surface", "subtle"]
+      - name: heroOverlay
+        label: Hero Scrim Overlay
+        type: select
+        options:
+          values: ["hero", "gradient", "dark", "subtle"]
+      - name: template
+        label: Bespoke Template Key
+        type: string
       - name: image
         label: Cover Image
         type: image

@@ -215,7 +215,7 @@ draft: false
 بعد از `---` یک خط خالی، بعد importها، بعد بدنه:
 
 ```mdx
-import PageSection from '@/components/PageSection.astro';
+import PageSection from '@/components/core/PageSection.astro';
 import Icon from '@/components/ui/Icon.astro';
 import Button from '@/components/ui/Button.astro';
 ```
@@ -315,7 +315,7 @@ import Button from '@/components/ui/Button.astro';
 ---
 import { render, type CollectionEntry } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import PageSection from '@/components/PageSection.astro';
+import PageSection from '@/components/core/PageSection.astro';
 import Button from '@/components/ui/Button.astro';
 import Icon from '@/components/ui/Icon.astro';
 import { HERO_TITLE_ID } from '@/libs/config/app';
@@ -460,8 +460,8 @@ flushTop: true
 ### ۷.۱ هیرو و نوار لوگوی مشتریان (`LandingHeroSplit` + `PartnerLogos`)
 
 ```astro
-import LandingHeroSplit from '@/components/LandingHeroSplit.astro';
-import PartnerLogos from '@/components/PartnerLogos.astro';
+import LandingHeroSplit from '@/components/blocks/LandingHeroSplit.astro';
+import PartnerLogos from '@/components/blocks/PartnerLogos.astro';
 
 <LandingHeroSplit
   eyebrow="طراحی و توسعه"
@@ -483,8 +483,8 @@ import PartnerLogos from '@/components/PartnerLogos.astro';
 ### ۷.۲ قابلیت‌ها و نظرات مشتریان (`BentoCapabilities` + `TestimonialGrid`)
 
 ```astro
-import BentoCapabilities from '@/components/BentoCapabilities.astro';
-import TestimonialGrid from '@/components/TestimonialGrid.astro';
+import BentoCapabilities from '@/components/blocks/BentoCapabilities.astro';
+import TestimonialGrid from '@/components/blocks/TestimonialGrid.astro';
 
 <BentoCapabilities
   id="services"
@@ -515,8 +515,8 @@ import TestimonialGrid from '@/components/TestimonialGrid.astro';
 ### ۷.۳ تعرفه‌ها و اعضای تیم (`PricingSection` + `TeamSection`)
 
 ```astro
-import PricingSection from '@/components/PricingSection.astro';
-import TeamSection from '@/components/TeamSection.astro';
+import PricingSection from '@/components/blocks/PricingSection.astro';
+import TeamSection from '@/components/blocks/TeamSection.astro';
 
 <PricingSection
   locale={locale}
@@ -545,9 +545,9 @@ import TeamSection from '@/components/TeamSection.astro';
 ### ۷.۴ خبرنامه، پرسش‌های متداول و CTA پایانی (`NewsletterBanner` + `CtaBanner`)
 
 ```astro
-import FaqAccordion from '@/components/FaqAccordion.astro';
-import NewsletterBanner from '@/components/NewsletterBanner.astro';
-import CtaBanner from '@/components/CtaBanner.astro';
+import FaqAccordion from '@/components/blocks/FaqAccordion.astro';
+import NewsletterBanner from '@/components/blocks/NewsletterBanner.astro';
+import CtaBanner from '@/components/blocks/CtaBanner.astro';
 
 <FaqAccordion
   heading="پرسش‌های متداول"
@@ -751,16 +751,16 @@ npm run verify:cli     # تست سرتاسری گردش‌کارهای CLI در 
 ```text
 src/content/pages/home/en.mdx         متن + فرانت‌متر (en)
 src/content/pages/home/fa.mdx         متن + فرانت‌متر (fa)
-src/content/pages/home/home.png       تصویر هیرو/OG
+src/assets/content/pages/home/home.png  تصویر هیرو/OG
 src/views/PageView.astro              انتخاب قالب بر اساس frontmatter.template
 src/views/pages/HomePageTemplate.astro  قالب پایهٔ هسته (مسیر A)
 client/templates/StudioHome.astro     قالب اختصاصی مشتری (مسیر C)
 client/templates/index.ts             ثبت CLIENT_PAGE_TEMPLATES
 client/styles.css                     استایل‌ها و بازنویسی توکن‌های مشتری
 src/content.config.ts                 شمای صفحه (template باز است)
-src/components/PageSection.astro      بخش full-bleed با ریتم و سطح
-src/components/PageHero.astro         هیروی آماده با عکس (hero: default)
-src/components/PageHeader.astro       هدر تایپوگرافیک (hero: minimal)
+src/components/core/PageSection.astro بخش full-bleed با ریتم و سطح
+src/components/core/PageHero.astro    هیروی آماده با عکس (hero: default)
+src/components/core/PageHeader.astro  هدر تایپوگرافیک (hero: minimal)
 src/styles/global.css                 توکن رنگ پایه، .layout-container، .cta، .btn-secondary، .chip
 client/navigation.ts                  آیتم‌های صفحه (CLIENT_PAGE_ITEMS)، فوتر و لینک‌های حقوقی مشتری
 src/libs/config/navigation.ts         سازندهٔ هدر/دراور/فوتر هسته

@@ -81,13 +81,13 @@ src/content/<type>/<group>/<group>.png   ← کاور، با ارجاع نسبی
 
 ## ۳. استفاده از کامپوننت `<CollectionBrowser />`
 
-کامپوننت `src/components/CollectionBrowser.astro` شناسهٔ هر مجموعه (`collection`) را می‌گیرد و فرم فیلتر آکاردئونی بازشونده (`<details open>` با عنوان `collection_filters_title` که به‌صورت پیش‌فرض باز است و امکان باز و بسته شدن دارد)، جستجوی سازگار با فارسی/عربی (حذف/نرمال‌سازی نیم‌فاصله و حروف عربی)، گرید کارت‌ها، شمارندهٔ بومی (`formatNumber`)، صفحه‌بندی و بازپخش انیمیشن ChronoTrig (`replayStaggerGrid`) را به‌طور خودکار رندر می‌کند.
+کامپوننت `src/components/core/CollectionBrowser.astro` شناسهٔ هر مجموعه (`collection`) را می‌گیرد و فرم فیلتر آکاردئونی بازشونده (`<details open>` با عنوان `collection_filters_title` که به‌صورت پیش‌فرض باز است و امکان باز و بسته شدن دارد)، جستجوی سازگار با فارسی/عربی (حذف/نرمال‌سازی نیم‌فاصله و حروف عربی)، گرید کارت‌ها، شمارندهٔ بومی (`formatNumber`)، صفحه‌بندی و بازپخش انیمیشن ChronoTrig (`replayStaggerGrid`) را به‌طور خودکار رندر می‌کند.
 
 نمای فهرست وبلاگ (`BlogIndexView.astro`) و نمای فهرست هر مجموعه (`CollectionIndexView.astro`) هر دو از همین کامپوننت استفاده می‌کنند؛ علاوه بر این می‌توانید آن را مستقیماً درون هر صفحهٔ دلخواه (`.mdx` یا `.astro`) نیز جاسازی کنید:
 
 ```astro
 ---
-import CollectionBrowser from '@/components/CollectionBrowser.astro';
+import CollectionBrowser from '@/components/core/CollectionBrowser.astro';
 ---
 
 <CollectionBrowser

@@ -272,8 +272,8 @@ All automation scripts run from the terminal using `npm run <command>` (or `pnpm
 | `npm run i18n:remove-lang` | Removes a language from `client/` and cleans associated files | `npm run i18n:remove-lang -- es --with-content --force` |
 | `npm run i18n:set-default` | Swaps the root prefix-less default locale cleanly in `client/locales.json` | `npm run i18n:set-default fa` |
 | `npm run i18n:solo` | Optional: switches to strict solo locale and archives alternate files | `npm run i18n:solo fa` |
-| `npm run block:adapt` | Adapts external Tailwind HTML/JSX to logical RTL tokens | `npm run block:adapt -- --file=src/components/MyCard.astro` |
-| `npm run i18n:extract` | Extracts raw copy into Paraglide message keys in `client/messages/` | `npm run i18n:extract -- --target=src/components/MyCard.astro --key=card --auto-add --replace` |
+| `npm run block:adapt` | Adapts external Tailwind HTML/JSX to logical RTL tokens | `npm run block:adapt -- --file=src/components/blocks/MyCard.astro` |
+| `npm run i18n:extract` | Extracts raw copy into Paraglide message keys in `client/messages/` | `npm run i18n:extract -- --target=src/components/blocks/MyCard.astro --key=card --auto-add --replace` |
 | `npm run i18n:add` | Adds a single translation key to `client/messages/*.json` | `npm run i18n:add -- --category=nav --key=docs --en="Docs" --fa="مستندات"` |
 | `npm run content:list` | Lists every declared content type with its route base, state and entry counts | `npm run content:list -- --json` |
 | `npm run content:sync` | Syncs `.pages.yml` CMS fields and `src/content/<type>/` directories from `content.types` | `npm run content:sync -- --check` |
@@ -366,7 +366,7 @@ npm run assets:generate
 #### Page layouts & the hero band
 Unlike `blog` posts (which render uniformly through `BlogPostView.astro` + `PageHero.astro`), static `pages` give you full layout freedom via frontmatter in `src/content.config.ts`:
 
-* **`hero`**: `'none'` (default — no forced banner), `'minimal'` (`src/components/PageHeader.astro` typographic header with breadcrumbs), or `'default'` (`src/components/PageHero.astro` atmospheric banner).
+* **`hero`**: `'none'` (default — no forced banner), `'minimal'` (`src/components/core/PageHeader.astro` typographic header with breadcrumbs), or `'default'` (`src/components/core/PageHero.astro` atmospheric banner).
 * **`container`**: `'canvas'` (default — full-bleed `<main>` for custom `<PageSection>` / `.layout-container` compositions), `'contained'` (`1280px` `.layout-container` + `.prose-wide`), or `'prose'` (`72ch` editorial column). Named `container` so it never collides with `@astrojs/mdx`'s reserved `layout` key.
 * **`flushTop`, `sections` & `template`**: Set `flushTop: true` when a custom `hero: 'none'` canvas starts directly under the fixed glass header; pass declarative `sections: [{ block, props }]` in frontmatter (or `ui.homeSections` in `client/config.json`) to compose any of the 29 section blocks via `SectionComposer.astro`; or set `template: '<name>'` to delegate rendering to a bespoke `.astro` view registered in `CLIENT_PAGE_TEMPLATES` (`client/templates/index.ts`) — or `template: 'home'` (`src/views/pages/`) — while sourcing localized copy/SEO from MDX.
 * **`ui.navigation` (`client/config.json`)**: Declare `pages`, `footerColumns`, and reusable multi-level tree `menus` bound to `slots` (`header`, `drawer`, `footer`, `legal`) or `<NavMenu menuId />`, merging cleanly over `client/navigation.ts`.

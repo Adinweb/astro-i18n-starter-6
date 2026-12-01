@@ -47,6 +47,7 @@ import { parseFrontmatter } from './lib/frontmatter.mjs';
 import {
   collectSectionAssetRefs,
   findImagesInContentDir,
+  findImagesInStarterContentDir,
   findUnoptimizedPublicUploads,
   isExistingAssetRef,
 } from './lib/image-reference.mjs';
@@ -840,7 +841,16 @@ if (imagesInContent.length > 0) {
 }
 
 if (fs.existsSync(path.join(rootDir, 'starter-kit'))) {
-  add('ok', 'starter-kit/ demo bundle is available (`npm run starter:seed`).');
+  const starterImagesInContent = findImagesInStarterContentDir(rootDir);
+  if (starterImagesInContent.length > 0) {
+    add(
+      'warn',
+      `${starterImagesInContent.length} image file(s) found inside starter-kit/content/ instead of starter-kit/assets/content/ (${starterImagesInContent.slice(0, 3).join(', ')}${starterImagesInContent.length > 3 ? ', …' : ''}).`,
+      'Move starter demo images under starter-kit/assets/content/ so `npm run starter:seed` keeps src/content/ clean.'
+    );
+  } else {
+    add('ok', 'starter-kit/ demo bundle is available (`npm run starter:seed`).');
+  }
 }
 
 if (!fs.existsSync(path.join(rootDir, 'dist'))) {

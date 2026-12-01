@@ -301,7 +301,7 @@ We work with operations-heavy companies that outgrew their internal tools. ...
 | ۴ | `site_description` یک منبع (یا هشدار در `doctor`) | `messages/*.json` یا `src/libs/config/app.ts` | جلوگیری از باقی‌ماندن متن تمپلیت |
 | ۵ | بدنهٔ کپی‌شده در زبان جدید را صریح «ترجمه‌نشده» علامت بزن | `scripts/add-language.mjs`، `scripts/content-status.mjs` | جلوگیری از انتشار بدنهٔ انگلیسی |
 | ۶ | `prefers-reduced-motion` را به `data-motion` وصل کن و مستندات را هم‌راست کن | `src/scripts/chronotrig.ts`، `lenis.ts`، `features/*.mdx` | عبور از ممیزی WCAG |
-| ۷ | پیام فرم تنظیم‌نشده را از دید بازدیدکننده پنهان کن | `src/components/ContactForm.astro` | آمادهٔ تحویل شدن |
+| ۷ | پیام فرم تنظیم‌نشده را از دید بازدیدکننده پنهان کن | `src/components/core/ContactForm.astro` | آمادهٔ تحویل شدن |
 | ۸ | اسلاگ پیش‌فرض زبان‌های غیرمبدأ را `[TODO]` بگذار | `scripts/new-page.mjs` | URL بومی درست از ابتدا |
 
 ---

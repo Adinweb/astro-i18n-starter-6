@@ -5072,9 +5072,10 @@
               <div class="field"><label>year</label><input type="number" class="mono" data-efm-num="year" value="${esc(fm.year ?? '')}" /></div>
               <div class="field"><label>link</label><input type="url" class="mono" data-efm="link" value="${esc(fm.link || '')}" /></div>
             </div>
-            <div class="grid grid-2">
+            <div class="grid grid-3">
               <div class="field"><label>stack (comma-sep)</label><input type="text" data-efm-list="stack" value="${esc((fm.stack || []).join(', '))}" /></div>
               <div class="field"><label>categories (comma-sep)</label><input type="text" data-efm-list="categories" value="${esc((fm.categories || []).join(', '))}" /></div>
+              <div class="field"><label>tags (comma-sep)</label><input type="text" data-efm-list="tags" value="${esc((fm.tags || []).join(', '))}" /></div>
             </div>
           ` : ''}
 
@@ -5126,6 +5127,20 @@
               <select data-psec="container">${['canvas', 'contained', 'prose'].map((v) => `<option value="${v}" ${d.container === v ? 'selected' : ''}>${v}</option>`).join('')}</select>
             </div>
             <div class="field"><label>Header Overlay</label><label class="check-pill"><input type="checkbox" data-psec-bool="flushTop" ${d.flushTop ? 'checked' : ''} /><span>flushTop</span></label></div>
+          </div>
+          <div class="grid grid-4">
+            <div class="field"><label>heroBackground</label>
+              <select data-psec="heroBackground"><option value="">(auto)</option>${HERO_BACKGROUNDS.map((v) => `<option value="${v}" ${d.heroBackground === v ? 'selected' : ''}>${v}</option>`).join('')}</select>
+            </div>
+            <div class="field"><label>heroBackdrop</label>
+              <select data-psec="heroBackdrop"><option value="">(auto)</option>${BACKDROP_VARIANTS.map((v) => `<option value="${v}" ${d.heroBackdrop === v ? 'selected' : ''}>${v}</option>`).join('')}</select>
+            </div>
+            <div class="field"><label>heroSurface</label>
+              <select data-psec="heroSurface"><option value="">(auto)</option>${HERO_SURFACES.map((v) => `<option value="${v}" ${d.heroSurface === v ? 'selected' : ''}>${v}</option>`).join('')}</select>
+            </div>
+            <div class="field"><label>heroOverlay</label>
+              <select data-psec="heroOverlay"><option value="">(auto)</option>${HERO_OVERLAYS.map((v) => `<option value="${v}" ${d.heroOverlay === v ? 'selected' : ''}>${v}</option>`).join('')}</select>
+            </div>
           </div>
           <div class="between" style="margin:8px 0;">
             <strong>Sections (${d.sections.length})</strong>
@@ -6985,6 +7000,8 @@
           }
           openModal('sections', {
             group, locale, hero: info.hero === false ? 'none' : info.hero === true ? 'default' : (info.hero || 'none'),
+            heroBackground: info.heroBackground || '', heroBackdrop: info.heroBackdrop || '',
+            heroSurface: info.heroSurface || '', heroOverlay: info.heroOverlay || '',
             container: info.container || 'canvas', flushTop: Boolean(info.flushTop), sections: deepClone(info.sections || []),
           });
         }
@@ -7468,7 +7485,10 @@
         await withBusy('page-sections', async () => {
           try {
             const res = await apiPost('api/page-sections', {
-              group: d.group, locale: d.locale, hero: d.hero, container: d.container, flushTop: d.flushTop, sections: d.sections,
+              group: d.group, locale: d.locale, hero: d.hero,
+              heroBackground: d.heroBackground || '', heroBackdrop: d.heroBackdrop || '',
+              heroSurface: d.heroSurface || '', heroOverlay: d.heroOverlay || '',
+              container: d.container, flushTop: d.flushTop, sections: d.sections,
             });
             logConsole('page-sections', 'Updated ' + res.file, true);
             closeModal();

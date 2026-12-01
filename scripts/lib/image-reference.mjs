@@ -341,3 +341,18 @@ export function findImagesInContentDir(rootDir) {
     .map((rel) => `src/content/${rel}`)
     .sort();
 }
+
+/**
+ * Lists any image files placed inside `starter-kit/content/` instead of `starter-kit/assets/content/`,
+ * so `starter:seed` never re-introduces unoptimized images into `src/content/`.
+ */
+export function findImagesInStarterContentDir(rootDir) {
+  const starterContentDir = path.join(rootDir, 'starter-kit', 'content');
+  if (!fs.existsSync(starterContentDir)) return [];
+  return fs
+    .readdirSync(starterContentDir, { recursive: true })
+    .map((rel) => String(rel).replace(/\\/g, '/'))
+    .filter((rel) => /\.(?:png|jpe?g|webp|avif|gif|svg)$/i.test(rel))
+    .map((rel) => `starter-kit/content/${rel}`)
+    .sort();
+}

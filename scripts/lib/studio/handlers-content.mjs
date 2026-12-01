@@ -92,6 +92,10 @@ export function listContentGroups(rootDir, collectionKey, locales) {
         draft: Boolean(data.draft),
         noindex: Boolean(data.noindex),
         hero: data.hero ?? 'none',
+        heroBackground: typeof data.heroBackground === 'string' ? data.heroBackground : '',
+        heroBackdrop: typeof data.heroBackdrop === 'string' ? data.heroBackdrop : '',
+        heroSurface: typeof data.heroSurface === 'string' ? data.heroSurface : '',
+        heroOverlay: typeof data.heroOverlay === 'string' ? data.heroOverlay : '',
         container: data.container ?? 'canvas',
         flushTop: Boolean(data.flushTop),
         template: typeof data.template === 'string' ? data.template : undefined,
@@ -203,6 +207,22 @@ export function savePageSections(rootDir, payload) {
   if (payload.hero !== undefined) {
     if (!VALID_HERO_VALUES.has(payload.hero)) throw new Error('Invalid hero mode.');
     nextData.hero = payload.hero;
+  }
+  const heroAppearanceChecks = [
+    ['heroBackground', VALID_HERO_BACKGROUNDS],
+    ['heroBackdrop', VALID_BACKDROP_VARIANTS],
+    ['heroSurface', VALID_HERO_SURFACES],
+    ['heroOverlay', VALID_HERO_OVERLAYS],
+  ];
+  for (const [key, validSet] of heroAppearanceChecks) {
+    if (payload[key] !== undefined) {
+      if (payload[key] === '' || payload[key] === null) {
+        delete nextData[key];
+      } else {
+        if (!validSet.has(payload[key])) throw new Error(`Invalid ${key} "${String(payload[key])}".`);
+        nextData[key] = payload[key];
+      }
+    }
   }
   if (payload.container !== undefined) {
     if (!VALID_CONTAINER_VALUES.has(payload.container)) throw new Error('Invalid container mode.');
@@ -417,6 +437,7 @@ export function readContentEntry(rootDir, collectionRaw, groupRaw, localeRaw) {
           ...(sourceData.link ? { link: sourceData.link } : {}),
           ...(Array.isArray(sourceData.stack) ? { stack: sourceData.stack } : {}),
           ...(Array.isArray(sourceData.categories) ? { categories: sourceData.categories } : {}),
+          ...(Array.isArray(sourceData.tags) ? { tags: sourceData.tags } : {}),
         }
       : {}),
     ...customSuggested,

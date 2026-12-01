@@ -14,6 +14,14 @@ import { pathToFileURL } from 'node:url';
 import { readMergedConfig } from './lib/config.mjs';
 import { contentDirFor, readContentTypes, rootDir } from './lib/content-types.mjs';
 import { readLocaleConfig } from './lib/locales.mjs';
+import {
+  BACKDROP_VARIANTS,
+  COLLECTION_HERO_MODES,
+  HERO_BACKGROUNDS,
+  HERO_OVERLAYS,
+  HERO_SURFACES,
+  PAGE_HERO_MODES,
+} from './lib/schema-rules.mjs';
 
 function humanize(key) {
   return String(key)
@@ -99,6 +107,39 @@ function mapFieldToPagesCms(field) {
   return lines.join('\n');
 }
 
+const yamlOptions = (values) => `[${values.map((v) => yamlScalar(v)).join(', ')}]`;
+
+function renderOptionalHeroOverrideFields(heroValues) {
+  return `      - name: hero
+        label: Hero Variant Override
+        type: select
+        options:
+          values: ${yamlOptions(heroValues)}
+      - name: heroBackground
+        label: Hero Background Mode
+        type: select
+        options:
+          values: ${yamlOptions(HERO_BACKGROUNDS)}
+      - name: heroBackdrop
+        label: Hero Backdrop Pattern
+        type: select
+        options:
+          values: ${yamlOptions(BACKDROP_VARIANTS)}
+      - name: heroSurface
+        label: Hero Surface Token
+        type: select
+        options:
+          values: ${yamlOptions(HERO_SURFACES)}
+      - name: heroOverlay
+        label: Hero Scrim Overlay
+        type: select
+        options:
+          values: ${yamlOptions(HERO_OVERLAYS)}
+      - name: template
+        label: Bespoke Template Key
+        type: string`;
+}
+
 const CORE_COLLECTION_BLOCKS = {
   pages: {
     baseFields: new Set([
@@ -108,6 +149,10 @@ const CORE_COLLECTION_BLOCKS = {
       'draft',
       'noindex',
       'hero',
+      'heroBackground',
+      'heroBackdrop',
+      'heroSurface',
+      'heroOverlay',
       'container',
       'flushTop',
       'template',
@@ -143,8 +188,28 @@ const CORE_COLLECTION_BLOCKS = {
         label: Hero Variant
         type: select
         options:
-          values: ["none", "minimal", "default", "split"]
+          values: ${yamlOptions(PAGE_HERO_MODES)}
         default: "none"
+      - name: heroBackground
+        label: Hero Background Mode
+        type: select
+        options:
+          values: ${yamlOptions(HERO_BACKGROUNDS)}
+      - name: heroBackdrop
+        label: Hero Backdrop Pattern
+        type: select
+        options:
+          values: ${yamlOptions(BACKDROP_VARIANTS)}
+      - name: heroSurface
+        label: Hero Surface Token
+        type: select
+        options:
+          values: ${yamlOptions(HERO_SURFACES)}
+      - name: heroOverlay
+        label: Hero Scrim Overlay
+        type: select
+        options:
+          values: ${yamlOptions(HERO_OVERLAYS)}
       - name: container
         label: Page Container
         type: select
@@ -177,6 +242,12 @@ const CORE_COLLECTION_BLOCKS = {
       'tags',
       'draft',
       'noindex',
+      'hero',
+      'heroBackground',
+      'heroBackdrop',
+      'heroSurface',
+      'heroOverlay',
+      'template',
       'image',
     ]),
     yaml: `  - name: blog
@@ -224,6 +295,7 @@ const CORE_COLLECTION_BLOCKS = {
         label: Hide from Search (noindex)
         type: boolean
         default: false
+${renderOptionalHeroOverrideFields(COLLECTION_HERO_MODES)}
       - name: image
         label: Cover Image
         type: image
@@ -241,8 +313,15 @@ const CORE_COLLECTION_BLOCKS = {
       'link',
       'stack',
       'categories',
+      'tags',
       'draft',
       'noindex',
+      'hero',
+      'heroBackground',
+      'heroBackdrop',
+      'heroSurface',
+      'heroOverlay',
+      'template',
       'image',
     ]),
     yaml: `  - name: projects
@@ -281,6 +360,10 @@ const CORE_COLLECTION_BLOCKS = {
         label: Categories
         type: string
         list: true
+      - name: tags
+        label: Tags
+        type: string
+        list: true
       - name: draft
         label: Draft
         type: boolean
@@ -289,6 +372,7 @@ const CORE_COLLECTION_BLOCKS = {
         label: Hide from Search (noindex)
         type: boolean
         default: false
+${renderOptionalHeroOverrideFields(COLLECTION_HERO_MODES)}
       - name: image
         label: Cover Image
         type: image
@@ -316,7 +400,21 @@ export function renderCollectionCmsBlock(type) {
   }
 
   const label = type.labels?.en?.trim() || humanize(type.key);
-  const reserved = new Set(['title', 'slug', 'description', 'draft', 'noindex', 'image', 'body']);
+  const reserved = new Set([
+    'title',
+    'slug',
+    'description',
+    'draft',
+    'noindex',
+    'hero',
+    'heroBackground',
+    'heroBackdrop',
+    'heroSurface',
+    'heroOverlay',
+    'template',
+    'image',
+    'body',
+  ]);
   const customFields = configuredFields.filter(
     (f) => f?.name && f.cms !== false && !reserved.has(f.name)
   );
@@ -356,6 +454,7 @@ export function renderCollectionCmsBlock(type) {
     `        label: Hide from Search (noindex)`,
     `        type: boolean`,
     `        default: false`,
+    renderOptionalHeroOverrideFields(COLLECTION_HERO_MODES),
     `      - name: image`,
     `        label: Cover Image`,
     `        type: image`,

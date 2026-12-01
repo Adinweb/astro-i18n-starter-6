@@ -153,7 +153,6 @@ export function buildBlocksCatalog(rootDir = defaultRootDir) {
     { dir: blocksDir, relPrefix: 'src/components/blocks' },
     { dir: coreDir, relPrefix: 'src/components/core' },
     { dir: chromeDir, relPrefix: 'src/components/chrome' },
-    { dir: componentsDir, relPrefix: 'src/components' },
   ];
 
   const uiFiles = listAstroFiles(uiDir);
@@ -534,12 +533,10 @@ function buildFieldsFromInterface(node, mod, getMod, rootDir, depth = 0) {
 }
 
 function findComponentAstroPath(blockName, rootDir) {
-  const subdirs = ['blocks', 'core', 'chrome', 'ui', ''];
+  const subdirs = ['blocks', 'core', 'chrome', 'ui'];
   for (const baseRoot of [rootDir, defaultRootDir]) {
     for (const sub of subdirs) {
-      const candidate = sub
-        ? path.join(baseRoot, 'src', 'components', sub, `${blockName}.astro`)
-        : path.join(baseRoot, 'src', 'components', `${blockName}.astro`);
+      const candidate = path.join(baseRoot, 'src', 'components', sub, `${blockName}.astro`);
       if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
         return candidate;
       }

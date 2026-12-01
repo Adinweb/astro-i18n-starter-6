@@ -806,7 +806,7 @@ draft: false
   (`/images/x.png` → `C:/Program Files/Git/images/x.png`) و همین حالت هم اصلاح
   می‌شود.
 
-### بخش هیرو — `src/components/PageHero.astro`
+### بخش هیرو — `src/components/core/PageHero.astro`
 
 هیرو یک بخش تمام‌عرض است که **تصویر خودش پس‌زمینهٔ آن است**. یعنی یک لایهٔ
 تصویر، نه یک کارت کنار متن و نه دو لایهٔ تکراری.
@@ -1035,7 +1035,7 @@ Paraglide کامپایل می‌شود.
 ### ۷.۶ استخراج متن سخت‌کد از قالب
 
 ```bash
-npm run i18n:extract -- --target=src/components/Foo.astro --key=foo --auto-add --replace
+npm run i18n:extract -- --target=src/components/blocks/Foo.astro --key=foo --auto-add --replace
 ```
 
 | گزینه | کار |
@@ -1763,7 +1763,7 @@ export const CLIENT_PAGE_ITEMS: ClientPageItemConfig[] = [
 `getLegalNavigation`؛ نیازی به ویرایش فایل‌های هسته نیست. صفحه‌ای که ترجمه‌ای برای زبانی
 ندارد، خودکار از منو حذف می‌شود (`getPageUrl` مقدار `null` برمی‌گرداند).
 
-**فیلتر و مرورگر خودکار کالکشن‌ها (`<CollectionBrowser />` در `BlogIndexView` و `CollectionIndexView`)**: فهرست `blog`، `projects` و تمام مجموعه‌های اعلان‌محور مشتری از طریق کامپوننت `src/components/CollectionBrowser.astro` به‌طور خودکار پنل فیلتر آکاردئونی قابل باز و بسته‌شدن (`<details open>` با عنوان `collection_filters_title` که به‌صورت پیش‌فرض باز است)، فیلترهای تاکسونومی/سفارشی (`single`، `multi`، `select`، `toggle`، `range`)، جستجوی فارسی/عربی (`normalizeForFallbackMatch`)، شمارندهٔ بومی (`formatNumber`)، صفحه‌بندی چندصفحه‌ای با `/api/collections/<type>/<locale>.json` و بازپخش انیمیشن ChronoTrig را می‌سازد و قابل جاسازی مستقیم در هر صفحهٔ دلخواه هم هست.
+**فیلتر و مرورگر خودکار کالکشن‌ها (`<CollectionBrowser />` در `BlogIndexView` و `CollectionIndexView`)**: فهرست `blog`، `projects` و تمام مجموعه‌های اعلان‌محور مشتری از طریق کامپوننت `src/components/core/CollectionBrowser.astro` به‌طور خودکار پنل فیلتر آکاردئونی قابل باز و بسته‌شدن (`<details open>` با عنوان `collection_filters_title` که به‌صورت پیش‌فرض باز است)، فیلترهای تاکسونومی/سفارشی (`single`، `multi`، `select`، `toggle`، `range`)، جستجوی فارسی/عربی (`normalizeForFallbackMatch`)، شمارندهٔ بومی (`formatNumber`)، صفحه‌بندی چندصفحه‌ای با `/api/collections/<type>/<locale>.json` و بازپخش انیمیشن ChronoTrig را می‌سازد و قابل جاسازی مستقیم در هر صفحهٔ دلخواه هم هست.
 
 **ویرایشگر Git-محور (Pages CMS)**: فایل `.pages.yml` در ریشهٔ مخزن با `npm run content:sync` همگام با `content.types` نگه داشته می‌شود و آمادهٔ مدیریت صفحات، مقالات، پروژه‌ها، کالکشن‌های سفارشی و تنظیمات `client/cms.json` است.
 
@@ -2070,7 +2070,7 @@ npm run verify:cli     # تست سرتاسری گردش‌کارهای CLI
 | `src/scripts/chronotrig.test.ts` | قرارداد `.js [data-trig]`، جهت‌های منطقی RTL، پلکانی‌سازی، انتشار `data-trig-root-margin`، تأخیر `revealDelayMs` / `--trig-reveal-offset`، `prefers-reduced-motion` و سازگاری Lenis |
 | `src/libs/ui/button.test.ts` | نگاشت `variant`/`size` به کلاس‌های `global.css`، حرکت هاور/فشرده‌سازی و اولویت `className` فراخوان |
 | `src/libs/ui/contact.test.ts` | منطق ویجت تماس سریع (`QuickContactWidget`)، لینک‌های تلگرام/واتساپ/تلفن و پنهان‌سازی هوشمند |
-| `src/components/TopLoadingBar.test.ts` | پیشرفت یکنواخت، محو شدن و ریست سریع نوار بارگذاری بالای صفحه (`#nprogress`)، جداسازی View Transitions و حالت `data-motion="reduced"` |
+| `src/components/core/TopLoadingBar.test.ts` | پیشرفت یکنواخت، محو شدن و ریست سریع نوار بارگذاری بالای صفحه (`#nprogress`)، جداسازی View Transitions و حالت `data-motion="reduced"` |
 | `src/libs/ui/icons.test.ts` | یکتایی و kebab-case بودن `SITE_ICONS` (۶۹ آیکون هسته)، `resolveIconName`، آیکون‌های جهت‌دار RTL و پوشش آیکون‌های ناوبری |
 | `src/libs/ui/blocks.test.ts` | ۶۷ بلوک آماده (۲۹ بلوک سکشن شامل ۷ هیرو + ۲۲ سکشن محتوا و ۳۸ پریمیتیو رابط کاربری در `src/components/ui/`)؛ خواص منطقی، نبود `<svg>` خام، کلیدهای Paraglide و توکن‌های معنایی |
 
