@@ -33,6 +33,10 @@ import {
 import { isPlaceholderSiteUrl, isPlaceholderSocialUrl } from '../../../scripts/lib/validate.mjs';
 import { syncDictionaryKeys } from '../../../scripts/lib/i18n-sync.mjs';
 import { applySiteSpec, validateSiteSpec } from '../../../scripts/lib/site-apply.mjs';
+import {
+  CLEAN_CLIENT_TEMPLATES,
+  inspectClientTemplateRegistrations,
+} from '../../../scripts/lib/client-templates.mjs';
 import { HERO_SECTION_NAMES, SECTION_BLOCK_NAMES } from '@/libs/ui/sections';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -615,6 +619,28 @@ describe('Nested YAML Frontmatter & Agent DX Automation Tools', () => {
       expect(fs.existsSync(path.join(tmpRoot, 'docs', 'deploy', 'nginx.conf'))).toBe(true);
       expect(fs.existsSync(path.join(tmpRoot, 'docs-human', 'GUIDE-FA.md'))).toBe(true);
 
+      // Creates tool-level core isolation guards without blocking client/ or src/content/
+      const aiIgnore = fs.readFileSync(path.join(tmpRoot, '.aiignore'), 'utf-8');
+      const cursorIgnore = fs.readFileSync(path.join(tmpRoot, '.cursorignore'), 'utf-8');
+      expect(aiIgnore).toBe(cursorIgnore);
+      const ignoredEntries = aiIgnore
+        .split('\n')
+        .map((line) => line.trim())
+        .filter((line) => line && !line.startsWith('#'));
+      expect(ignoredEntries).toContain('src/components/');
+      expect(ignoredEntries).toContain('src/layouts/');
+      expect(ignoredEntries).toContain('src/views/');
+      expect(ignoredEntries).not.toContain('src/content/');
+      expect(ignoredEntries).not.toContain('client/');
+
+      const claudeSettings = JSON.parse(
+        fs.readFileSync(path.join(tmpRoot, '.claude', 'settings.json'), 'utf-8')
+      ) as { permissions: { deny: string[] } };
+      expect(claudeSettings.permissions.deny).toContain('Read(src/components/**)');
+      expect(claudeSettings.permissions.deny).toContain('Edit(src/layouts/**)');
+      expect(claudeSettings.permissions.deny).not.toContain('Read(src/content/**)');
+      expect(claudeSettings.permissions.deny).not.toContain('Edit(client/**)');
+
       // Idempotent second call
       const again = switchToClientMode(tmpRoot, { dryRun: false });
       expect(again.alreadyActive).toBe(true);
@@ -630,6 +656,9 @@ describe('Nested YAML Frontmatter & Agent DX Automation Tools', () => {
         true
       );
       expect(fs.existsSync(path.join(tmpRoot, '.agents', 'skills', 'client-site-builder'))).toBe(false);
+      expect(fs.existsSync(path.join(tmpRoot, '.aiignore'))).toBe(false);
+      expect(fs.existsSync(path.join(tmpRoot, '.cursorignore'))).toBe(false);
+      expect(fs.existsSync(path.join(tmpRoot, '.claude'))).toBe(false);
     });
 
     it('keeps scripts/schemas/site-spec.schema.json enums and key field types synchronized with app.ts', async () => {
@@ -1055,6 +1084,53 @@ describe('Nested YAML Frontmatter & Agent DX Automation Tools', () => {
         showTableOfContents: false,
       });
     }, 20000);
+  });
+
+  describe('client template registration inspection', () => {
+    it('extracts page, collection, and layout template overrides accurately while ignoring comments', () => {
+      const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'astro-client-tpl-'));
+      try {
+        const tplDir = path.join(tmpRoot, 'client', 'templates');
+        fs.mkdirSync(tplDir, { recursive: true });
+        fs.writeFileSync(
+          path.join(tplDir, 'index.ts'),
+          `import DefaultPage from './DefaultPage.astro';
+import HeaderBar from './HeaderBar.astro';
+import DrawerPanel from './DrawerPanel.astro';
+import BlogEntry from './BlogEntry.astro';
+
+/*
+export const CLIENT_PAGE_TEMPLATES = { commentedOut: true };
+*/
+// default: shouldNotMatchComment
+
+export const CLIENT_PAGE_TEMPLATES = {
+  default: DefaultPage,
+  home: DefaultPage,
+};
+
+export const CLIENT_COLLECTION_TEMPLATES = {
+  'blog:entry': BlogEntry,
+};
+CLIENT_COLLECTION_TEMPLATES['projects:index'] = BlogEntry;
+
+export const CLIENT_LAYOUT_TEMPLATES = {
+  header: HeaderBar,
+  mobileDrawer: DrawerPanel,
+};
+`,
+          'utf-8'
+        );
+
+        const regs = inspectClientTemplateRegistrations(tmpRoot);
+        expect([...regs.pageKeys].sort()).toEqual(['default', 'home']);
+        expect([...regs.collectionKeys].sort()).toEqual(['blog:entry', 'projects:index']);
+        expect([...regs.layoutKeys].sort()).toEqual(['header', 'mobileDrawer']);
+        expect(CLEAN_CLIENT_TEMPLATES).toContain('mobileDrawer?: AstroComponentFactory');
+      } finally {
+        fs.rmSync(tmpRoot, { recursive: true, force: true });
+      }
+    });
   });
 });
 

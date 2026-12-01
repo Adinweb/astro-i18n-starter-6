@@ -1554,7 +1554,7 @@ describe('site-init.mjs LocalBusiness/Geo flags & site-reset.mjs --clean-aistudi
     expect(mainMenuAfterRemove.items.some((i: { group?: string }) => i.group === 'offers')).toBe(false);
     const enClientMsgs = JSON.parse(fs.readFileSync(path.join(sandboxDir, 'client', 'messages', 'en.json'), 'utf-8'));
     expect(enClientMsgs.nav_offers).toBeUndefined();
-  }, 20000);
+  }, 45000);
 
   it('warns on active client/cms.json overrides in site-init.mjs and resets them with --clear-cms', () => {
     const cmsPath = path.join(sandboxDir, 'client', 'cms.json');

@@ -182,9 +182,19 @@ const hookAssertions = [
     label: 'LayoutHooks slot hook in src/layouts/BaseLayout.astro',
   },
   {
+    file: 'src/layouts/BaseLayout.astro',
+    pattern: /CLIENT_LAYOUT_TEMPLATES/,
+    label: 'CLIENT_LAYOUT_TEMPLATES header/footer override hook in src/layouts/BaseLayout.astro',
+  },
+  {
     file: 'src/views/PageView.astro',
     pattern: /\.\.\.CLIENT_PAGE_TEMPLATES/,
     label: 'CLIENT_PAGE_TEMPLATES spread in src/views/PageView.astro',
+  },
+  {
+    file: 'src/views/PageView.astro',
+    pattern: /CLIENT_PAGE_TEMPLATES\.default/,
+    label: 'CLIENT_PAGE_TEMPLATES.default fallback in src/views/PageView.astro',
   },
   {
     file: 'src/views/BlogPostView.astro',

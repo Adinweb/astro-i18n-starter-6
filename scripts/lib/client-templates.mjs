@@ -248,8 +248,12 @@ const IconComponent = ICONS[name];
 export const CLEAN_CLIENT_TEMPLATES = `import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
 
 /**
- * Client-owned Astro page templates (\`template: "<name>"\` in page frontmatter).
- * Register entries here and \`src/views/PageView.astro\` resolves them automatically.
+ * Client-owned Astro page templates (\`client/templates/\`).
+ *
+ * - \`"default"\`: replaces the built-in page template for all standard pages when
+ *   \`template\` is omitted in page frontmatter.
+ * - \`"home"\`: overrides the built-in starter homepage template.
+ * - \`"<name>"\`: matched by \`template: "<name>"\` in page frontmatter.
  */
 export const CLIENT_PAGE_TEMPLATES: Record<string, AstroComponentFactory> = {};
 
@@ -262,7 +266,93 @@ export const CLIENT_PAGE_TEMPLATES: Record<string, AstroComponentFactory> = {};
  * - Index views: \`"<collection>:index"\`
  */
 export const CLIENT_COLLECTION_TEMPLATES: Record<string, AstroComponentFactory> = {};
+
+/**
+ * Client-owned site chrome overrides rendered by \`BaseLayout.astro\`.
+ *
+ * - \`header\`: replaces the default inner header bar inside \`<header data-site-header>\`.
+ * - \`mobileDrawer\`: replaces the default \`<aside data-mobile-panel>\` drawer panel inside \`#mobile-nav-menu\`.
+ * - \`footer\`: replaces the default \`<footer>\` landmark.
+ */
+export interface ClientLayoutTemplates {
+  header?: AstroComponentFactory;
+  mobileDrawer?: AstroComponentFactory;
+  footer?: AstroComponentFactory;
+}
+
+export const CLIENT_LAYOUT_TEMPLATES: ClientLayoutTemplates = {};
 `;
+
+function extractBalancedObjectKeys(source, exportName) {
+  const keys = new Set();
+  const assignRe = new RegExp(
+    `(?:export\\s+)?(?:const|let|var)\\s+${exportName}(?:\\s*:[^=]+)?\\s*=\\s*\\{`
+  );
+  const match = assignRe.exec(source);
+  if (match) {
+    let depth = 1;
+    let index = match.index + match[0].length;
+    const start = index;
+    let quote = null;
+    while (index < source.length && depth > 0) {
+      const ch = source[index];
+      const prev = source[index - 1];
+      if (quote) {
+        if (ch === quote && prev !== '\\') quote = null;
+      } else if (ch === '\'' || ch === '"' || ch === '`') {
+        quote = ch;
+      } else if (ch === '{') {
+        depth += 1;
+      } else if (ch === '}') {
+        depth -= 1;
+        if (depth === 0) break;
+      }
+      index += 1;
+    }
+    const body = source.slice(start, index);
+    for (const part of body.split(',')) {
+      const trimmed = part.trim();
+      if (!trimmed || trimmed.startsWith('...')) continue;
+      const keyMatch = trimmed.match(/^(?:['"]([^'"]+)['"]|([A-Za-z_$][A-Za-z0-9_$]*))(?:\s*:|$)/);
+      if (keyMatch) {
+        keys.add(keyMatch[1] ?? keyMatch[2]);
+      }
+    }
+  }
+
+  const dotRe = new RegExp(`\\b${exportName}\\.([A-Za-z_$][A-Za-z0-9_$]*)\\s*=`, 'g');
+  for (const m of source.matchAll(dotRe)) keys.add(m[1]);
+  const bracketRe = new RegExp(`\\b${exportName}\\[['"]([^'"]+)['"]\\]\\s*=`, 'g');
+  for (const m of source.matchAll(bracketRe)) keys.add(m[1]);
+
+  return keys;
+}
+
+/**
+ * Inspects `client/templates/index.ts` statically to determine which page,
+ * collection, and layout template keys are registered by the client.
+ *
+ * @param {string} rootDir
+ */
+export function inspectClientTemplateRegistrations(rootDir) {
+  const indexFile = path.join(rootDir, 'client', 'templates', 'index.ts');
+  if (!fs.existsSync(indexFile)) {
+    return {
+      pageKeys: new Set(),
+      collectionKeys: new Set(),
+      layoutKeys: new Set(),
+    };
+  }
+  const raw = fs.readFileSync(indexFile, 'utf-8');
+  const stripped = raw
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(^|[^:])\/\/.*$/gm, '$1');
+  return {
+    pageKeys: extractBalancedObjectKeys(stripped, 'CLIENT_PAGE_TEMPLATES'),
+    collectionKeys: extractBalancedObjectKeys(stripped, 'CLIENT_COLLECTION_TEMPLATES'),
+    layoutKeys: extractBalancedObjectKeys(stripped, 'CLIENT_LAYOUT_TEMPLATES'),
+  };
+}
 
 export function resetClientHookFiles(rootDir) {
   const clientDir = path.join(rootDir, 'client');

@@ -56,7 +56,7 @@
   - همگام‌سازی و افزودن ترجمه‌ها در `client/messages/<locale>.json`:
     ```bash
     npm run i18n:sync-keys
-    npm run i18n:add-batch -- --key=cta.quote --en="Request Quote" --fa="درخواست پیش‌فاکتور"
+    npm run i18n:add -- --category=cta --key=quote --en="Request Quote" --fa="درخواست پیش‌فاکتور"
     ```
 
 ---
@@ -113,8 +113,8 @@
 - **روش مستقیم و CLI:**
   - ساخت سریع محتوا با CLI:
     ```bash
-    npm run new:page -- services --fa-title="خدمات" --fa-slug="خدمات" --add-to-nav --publish
-    npm run new:post -- first-news --fa-title="اولین خبر" --publish
+    npm run new:page -- services --title:fa="خدمات" --slug:fa="خدمات" --add-to-nav --publish
+    npm run new:post -- first-news --title:fa="اولین خبر" --publish
     npm run content:new -- <collection> <group-key>
     ```
   - چیدمان صفحه در فرانت‌متر فایل `src/content/pages/<group>/<locale>.mdx` با استفاده از لیست بلوک‌ها و Propsها در `docs/BLOCKS-REFERENCE.md` (در صورت نیاز به فیلد `sections: [{ block, props }]`، `hero: "none"`، `container: "canvas"` و `flushTop: true`).

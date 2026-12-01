@@ -37,9 +37,12 @@ interface Props {
 const { entry, locale, alternates, url } = Astro.props;
 const CustomTemplate = entry.data.template
   ? PAGE_TEMPLATES[entry.data.template]
-  : undefined;
+  : CLIENT_PAGE_TEMPLATES.default;
 
-const { Content } = CustomTemplate ? { Content: null } : await render(entry);
+const isBuiltInHome = CustomTemplate === HomePageTemplate;
+const { Content, headings } = isBuiltInHome
+  ? { Content: null, headings: [] }
+  : await render(entry);
 
 const [homeHref, parentCrumbs] = await Promise.all([
   getHomeHref(locale),
@@ -100,11 +103,21 @@ const entryDir = `src/content/pages/${group}`;
   CustomTemplate ? (
     <CustomTemplate
       entry={entry}
+      Content={Content}
+      headings={headings}
       locale={locale}
       alternates={alternates}
       url={url}
       schema={pageSchema}
       ogContext={ogContext}
+      breadcrumbs={breadcrumbs}
+      sections={sections}
+      entryDir={entryDir}
+      heroMode={heroMode}
+      containerMode={containerMode}
+      isDefaultHero={isDefaultHero}
+      isMinimalHero={isMinimalHero}
+      isCanvas={isCanvas}
     />
   ) : (
     <BaseLayout

@@ -276,7 +276,7 @@ input[type='search']::-webkit-search-results-decoration {
     padding-block-start: calc(
       var(--navbar-initial-top, 16px) +
         max(0px, calc(var(--navbar-manual-banner-offset, 0px) - var(--actual-banner-height, 0px))) +
-        5rem
+        var(--navbar-clearance-height, 5rem)
     );
   }
 
@@ -285,7 +285,7 @@ input[type='search']::-webkit-search-results-decoration {
       padding-block-start: calc(
         var(--navbar-initial-top, 16px) +
           max(0px, calc(var(--navbar-manual-banner-offset, 0px) - var(--actual-banner-height, 0px))) +
-          5.75rem
+          var(--navbar-clearance-height-sm, 5.75rem)
       );
     }
   }

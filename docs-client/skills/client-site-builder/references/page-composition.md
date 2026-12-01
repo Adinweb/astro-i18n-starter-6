@@ -1,32 +1,16 @@
-# Page Composition, Blocks & `client/` Extensions
+# Page Composition, Custom Header/Footer & `client/` Templates
 
-Pages default to `hero: "none"` and `container: "canvas"`. Compose pages declaratively using `docs/BLOCKS-REFERENCE.md` without reading core views, layouts, or components.
+Pages default to `hero: "none"` and `container: "canvas"`, giving full control over full-bleed bands without touching core layouts or views.
 
-## 1. Page Frontmatter & Declarative `sections:`
+## 1. Declarative Pages (`sections` / `ui.homeSections`)
 
-Page files live at `src/content/pages/<group>/<locale>.mdx`:
+Compose pages using `sections: [{ block, props }]` in `src/content/pages/<group>/<locale>.mdx` — or via `ui.homeSections` in `client/config.json` for the homepage:
 
-| Key | Type / Default | Notes |
-| :--- | :--- | :--- |
-| `title` | `string` (required) | Page title & SEO title |
-| `slug` | `string` (required) | Use `""` for homepage; nested paths like `"services/consulting"` supported |
-| `description` | `string` | Unique meta description (required for clean handoff) |
-| `image` | `string` | `"src/assets/..."` or `"./cover.jpg"` for build-time WebP + OG fallback |
-| `hero` | `"none" \| "minimal" \| "default"` (`"none"`) | `"none"` lets a Hero block inside `sections:` own the page `<h1>` |
-| `container` | `"canvas" \| "contained" \| "prose"` (`"canvas"`) | `"canvas"` is full-bleed; `"contained"`/`"prose"` wrap MDX body |
-| `flushTop` | `boolean` (`false`) | Set `true` when the first block is a full-bleed Hero |
-| `template` | `string` | `"home"` or a key registered in `client/templates/index.ts` |
-| `sections` | `Array<{ block, props }>` | Ordered list of blocks from `docs/BLOCKS-REFERENCE.md` |
-| `draft` | `boolean` (`false`) | Draft entries are excluded from production builds |
-| `noindex` | `boolean` (`false`) | Excludes page from indexing and Pagefind |
-
-### Example Composable Homepage (`src/content/pages/home/en.mdx`)
 ```yaml
 ---
 title: "Precision Industrial Automation"
 description: "Turnkey control and monitoring systems."
-slug: ""
-template: "home"
+slug: "home"
 hero: "none"
 container: "canvas"
 flushTop: true
@@ -46,13 +30,6 @@ sections:
       columns: 3
       items:
         - { icon: "layers", title: "Architecture", description: "Modular PLC & SCADA design." }
-  - block: ContactSplitSection
-    props:
-      surface: "default"
-      heading: "Request Proposal"
-      formKey: "quote"
-      showPhone: true
-      showCompany: true
   - block: CtaBanner
     props:
       surface: "hero"
@@ -61,17 +38,129 @@ sections:
 ---
 ```
 
-**Homepage note:** When `src/content/pages/home/<locale>.mdx` uses `template: "home"`, frontmatter `sections:` renders first; if omitted, `ui.homeSections` from `client/config.json` renders instead, followed by any MDX body (so you can append `<CollectionBrowser />` or interactive showcases below `sections:`). Use per-locale `sections:` in `home/<locale>.mdx` for multilingual copy, or `ui.homeSections` for single-language sites.
+Consult `docs/BLOCKS-REFERENCE.md` for all **7 Hero blocks**, **22 Structural Sections**, exact props, nested item fields, and YAML examples. **Never open `.astro` files under `src/`**.
 
-### Composition Guardrails
-- **Single `<h1>`**: Every page must emit exactly one `<h1>`. The first Hero block in `sections:` automatically renders `<h1>` and subsequent Hero blocks render `<h2>` (unless `hero: "minimal"` or `"default"` already emits `<h1>`).
+### Composition Rules
+- **Single `<h1>`**: Every page emits exactly one `<h1>`. First Hero block in `sections:` becomes `<h1>` automatically; subsequent Heroes become `<h2>` (unless `hero: "minimal"` or `"default"` already emits the page `<h1>`).
 - **Surface Rhythm**: Alternate `surface: "default"` with `"surface"` or `"subtle"` across consecutive sections; use `surface: "hero"` for high-contrast CTAs.
-- **Images**: Store assets in `src/assets/` (`"src/assets/uploads/..."`, `"src/assets/content/..."`) or beside the `.mdx` file (`"./photo.jpg"`) for automatic WebP optimization. Always provide descriptive `imageAlt`.
-- **Nested Usage**: Pass `contained: true` when rendering a section block inside a `container: "contained"` page.
+- **Image Paths**: Store images in `src/assets/` (`"src/assets/uploads/..."`, `"src/assets/content/..."`) with descriptive `imageAlt`.
+- **Nested Usage**: Inside `container: "contained"` pages, pass `contained: true` to section blocks.
+- **Multi-Purpose Forms**: Reuse `ContactSplitSection` (or `ContactForm` in MDX/templates) with `formKey`, `source`, `showTopic`, `showPhone`, `showCompany`, `showBudget`, `submitLabel`, and `redirectTo`.
 
-## 2. Embedding `<CollectionBrowser />` & Showcases
+## 2. Custom Default Header, Drawer & Footer (`CLIENT_LAYOUT_TEMPLATES`)
 
-Embed any enabled collection (`blog`, `projects`, or `content.types.<id>`) inside MDX or a `client/templates/*.astro` file with built-in search, filters, and pagination:
+Replace the default floating pill header, mobile drawer panel, and/or footer globally without editing `BaseLayout.astro`:
+1. Create `client/templates/SiteHeader.astro`, `client/templates/MobileDrawer.astro`, and/or `client/templates/SiteFooter.astro`.
+2. Export `CLIENT_LAYOUT_TEMPLATES = { header, mobileDrawer, footer }` in `client/templates/index.ts`.
+3. Pair full-width non-floating headers with `ui.navbar: { initialTopOffset: 0, stickyTopOffset: 0 }` in `client/config.json`. For taller custom headers, override `--navbar-clearance-height` (and `@media (min-width: 640px) { :root { --navbar-clearance-height-sm: ... } }`) in `client/styles.css`.
+
+### Header Contract (`CLIENT_LAYOUT_TEMPLATES.header`)
+Rendered inside `<header data-site-header class="site-header z-40">` (sticky scroll, top-banner offset, and mobile drawer inertness work automatically).
+- **Pre-resolved Props**: `locale`, `url`, `homeHref`, `siteName`, `siteDescription`, `headerNav`, `ctaHref`, `ctaLabel`, `preserveCtaSlot`, `brandLogo` (`{ width, height }`), `lightLogo`, `darkLogo`, `logoAlt`, `showBrandText`, `shouldSyncAlt`, `showSearch`, `searchLabel`, `menuLabel`, `showThemeToggle`, `showLanguageSwitcher`, `alternates`, `switcherAlternates`, `stickyHeader`.
+- **Required DOM Hooks**:
+  - Brand link: `<a href={homeHref} data-brand-link>...</a>`
+  - Mobile menu button: `<IconButton icon="menu" size={18} label={menuLabel} class="lg:hidden" data-mobile-menu-btn aria-expanded="false" aria-controls="mobile-nav-menu" />`
+  - Search triggers (if `showSearch`): `[data-open-search]` (desktop) and `[data-mobile-search-btn]` (mobile, `class="lg:hidden"`)
+  - Desktop nav: render `{headerNav.map((item) => <HorizontalNavItem item={item} activeUnderline />)}` (or keep `[data-dropdown-item]` / `[data-dropdown-trigger]` / `[data-dropdown-menu]` for custom dropdowns)
+  - Theme & Locale toggles: `{showThemeToggle && <ThemeToggle locale={locale} />}` and `{showLanguageSwitcher && <LanguageSwitcher currentLocale={locale} alternates={switcherAlternates} />}`
+  - CTA slot (optional): `data-cta-link="get-started"` wrapping `<span data-cta-label>{ctaLabel}</span>`
+
+```astro
+---
+// client/templates/SiteHeader.astro
+import BrandLogo from '@/components/BrandLogo.astro';
+import HorizontalNavItem from '@/components/HorizontalNavItem.astro';
+import LanguageSwitcher from '@/components/LanguageSwitcher.astro';
+import ThemeToggle from '@/components/ThemeToggle.astro';
+import Button from '@/components/ui/Button.astro';
+import IconButton from '@/components/ui/IconButton.astro';
+import LayoutHooks from '@client/LayoutHooks.astro';
+
+const {
+  locale, url, homeHref, siteName, headerNav, ctaHref, ctaLabel, preserveCtaSlot,
+  brandLogo, lightLogo, darkLogo, logoAlt, showBrandText, shouldSyncAlt,
+  showSearch, searchLabel, menuLabel, showThemeToggle, showLanguageSwitcher, switcherAlternates,
+} = Astro.props;
+---
+<div class="w-full border-b border-border bg-surface/90 backdrop-blur-md">
+  <div class="layout-container flex h-16 items-center justify-between gap-4">
+    <a href={homeHref} data-brand-link class="flex min-w-0 items-center gap-2 font-bold text-lg text-fg hover:text-primary">
+      <BrandLogo lightLogo={lightLogo} darkLogo={darkLogo} alt={logoAlt} siteName={siteName} showBrandText={showBrandText} shouldSyncAlt={shouldSyncAlt} width={brandLogo.width} height={brandLogo.height} />
+      <LayoutHooks slot="brand-badge" locale={locale} url={url} />
+    </a>
+    <nav class="hidden items-center gap-5 text-sm font-medium lg:flex" aria-label={menuLabel}>
+      {headerNav.map((item: any) => <HorizontalNavItem item={item} activeUnderline />)}
+    </nav>
+    <div class="flex items-center gap-2">
+      {showSearch && (
+        <>
+          <IconButton icon="search" size={16} label={searchLabel} data-open-search aria-haspopup="dialog" class="hidden lg:inline-flex" />
+          <IconButton icon="search" size={16} label={searchLabel} data-mobile-search-btn aria-haspopup="dialog" class="lg:hidden" />
+        </>
+      )}
+      <div class="hidden lg:flex items-center gap-2">
+        {showThemeToggle && <ThemeToggle locale={locale} />}
+        {showLanguageSwitcher && <LanguageSwitcher currentLocale={locale} alternates={switcherAlternates} />}
+        {(ctaHref || preserveCtaSlot) && (
+          <Button href={ctaHref ?? homeHref} size="sm" data-cta-link="get-started" class={ctaHref ? undefined : 'hidden'}>
+            <span data-cta-label>{ctaLabel}</span>
+          </Button>
+        )}
+      </div>
+      <LayoutHooks slot="header-actions" locale={locale} url={url} />
+      <IconButton icon="menu" size={18} label={menuLabel} class="lg:hidden" data-mobile-menu-btn aria-expanded="false" aria-controls="mobile-nav-menu" />
+    </div>
+  </div>
+</div>
+```
+
+### Mobile Drawer Contract (`CLIENT_LAYOUT_TEMPLATES.mobileDrawer`)
+Rendered inside `<div id="mobile-nav-menu" data-mobile-menu ...>` alongside `<div data-mobile-backdrop>` (inert toggling, scroll locking, focus trapping, `Escape`/backdrop close, and `is-open` CSS work automatically).
+- **Pre-resolved Props**: `locale`, `url`, `homeHref`, `siteName`, `locales`, `localeMetadata`, `drawerNav`, `alternates`, `switcherAlternates`, `ctaHref`, `ctaLabel`, `preserveCtaSlot`, `brandLogo`, `lightLogo`, `darkLogo`, `logoAlt`, `showBrandText`, `shouldSyncAlt`, `showSearch`, `showThemeToggle`, `showLanguageSwitcher`, `showCookies`, `menuLabel`, `closeLabel`, `navTabLabel`, `searchTabLabel`, `languageHeading`, `themeLabel`, `cookieTriggerLabel`.
+- **Required DOM Hooks**: Root panel `<aside data-mobile-panel data-lenis-prevent inert ...>`; close button `[data-close-menu]`; optional drawer tabs `[data-drawer-tab="nav" | "search"]` + `[data-drawer-panel="nav" | "search"]` (rendering `<DrawerSearch locale={locale} />` inside search panel); locale links `<a href={...} data-drawer-lang-link data-target={...}>` inside `[data-drawer-language-section]`.
+
+### Footer Contract (`CLIENT_LAYOUT_TEMPLATES.footer`)
+Replaces `<footer>` landmark directly.
+- **Pre-resolved Props**: `locale`, `url`, `homeHref`, `siteName`, `siteDescription`, `footerNav` (`{ key, title, items }[]`), `legalNav`, `currentYear`, `formattedYear`, `rightsLabel`, `legalAriaLabel`, `showCookies`, `cookieTriggerLabel`, `brandLogo`, `lightLogo`, `darkLogo`, `logoAlt`, `showBrandText`, `shouldSyncAlt`.
+- **Helpers & Hooks**: Render column items with `<FooterMenuNode item={item} />` (`@/components/FooterMenuNode.astro`), cookie settings button with `data-open-cookie-settings` + `<span data-cookie-trigger-label>{cookieTriggerLabel}</span>`, and `<LayoutHooks slot="footer-top" | "footer-bottom" locale={locale} url={url} />`.
+
+## 3. Custom Default & Named Page / Collection Templates
+
+Register custom templates in `client/templates/index.ts`:
+- `CLIENT_PAGE_TEMPLATES`:
+  - `default`: overrides ALL standard pages that omit `template:` in frontmatter
+  - `home`: overrides the built-in homepage template
+  - `<name>`: matched by `template: "<name>"` in MDX frontmatter
+- `CLIENT_COLLECTION_TEMPLATES`:
+  - `"blog:index"` / `"<collection>:index"` for listing pages
+  - `"blog:entry"` / `"<collection>:entry"` / `"<collection>"` / `<templateName>` for entries
+
+### Props Received by Page Templates (`CLIENT_PAGE_TEMPLATES`)
+`entry`, `Content`, `headings`, `locale`, `alternates`, `url`, `schema`, `ogContext`, `breadcrumbs`, `sections`, `entryDir`, `heroMode`, `containerMode`, `isDefaultHero`, `isMinimalHero`, `isCanvas`.
+
+### Props Received by Collection Templates (`CLIENT_COLLECTION_TEMPLATES`)
+- **Index**: `collection`, `view` (`"index"`), `contentType?`, `locale`, `alternates`, `switcherAlternates?`, `url`, `page`, `totalPages`, `perPage`, `indexHref`/`blogHref`, `previousHref`, `nextHref`, `feedHref?`, `feedTitle?`, `posts?`, `pagePosts?`, `schema`, `ogContext`, `breadcrumbs`.
+- **Entry**: `collection`, `view` (`"entry"`), `contentType?`, `entry`, `Content`, `headings?`, `locale`, `alternates`, `url`, `indexHref?`, `feedHref?`, `feedTitle?`, `schema`, `ogContext`, `breadcrumbs`, `relatedPosts?`, `newerPost?`, `olderPost?`.
+
+### Safe Core Wrapper & Helper Imports (Do Not Read Their Source)
+```ts
+import BaseLayout from '@/layouts/BaseLayout.astro';
+// Props: title, description?, locale, url, activeUrl?, alternates, switcherAlternates?,
+//        hero?, flushTop?, canvas?, image?, ogContext?, type?: 'website'|'article',
+//        publishedTime?, modifiedTime?, schema?, noindex?, noPagefind?, prevUrl?, nextUrl?
+// Named slot: <slot name="hero" /> (used when hero={true})
+import PageHero from '@/components/PageHero.astro';         // image?, persistKey?, compact?
+import PageHeader from '@/components/PageHeader.astro';     // title, description?, locale, breadcrumbs?, kicker?, align?: 'start'|'center'
+import SectionComposer from '@/components/SectionComposer.astro'; // sections, locale, entryDir?, contained?, hasPageH1?
+import CollectionBrowser from '@/components/CollectionBrowser.astro';
+import ContactForm from '@/components/ContactForm.astro';
+import Button from '@/components/ui/Button.astro';
+import Icon from '@/components/ui/Icon.astro';
+import IconButton from '@/components/ui/IconButton.astro';
+```
+Prefer `<ContactForm embedded formKey="..." showPhone showCompany showBudget />` for custom inquiry forms, or `submitConfiguredForm(formKey, { locale, fields, honeypot, turnstileToken })` from `@/libs/api/client`.
+
+## 4. Embedding `<CollectionBrowser />` & Hooks
 
 ```mdx
 import CollectionBrowser from "@/components/CollectionBrowser.astro";
@@ -79,60 +168,21 @@ import CollectionBrowser from "@/components/CollectionBrowser.astro";
 <CollectionBrowser
   collection="projects"
   columns={3}
-  perPage={6}
-  initialFilters={{ categories: ["industrial"] }}
+  initialFilters={{ categories: ["enterprise"] }}
   lockedFilters={["categories"]}
+  syncUrl={false}
   contained
 />
 ```
-Pass `lockedFilters={true}` to lock all `initialFilters`, or an array of field keys (e.g. `['categories']`, `['query']`) to build pre-filtered landing sections. You can also embed the 4 interactive showcases (`BentoGrid`, `LatestPostsCarousel`, `SwipeableTabs`, `TestimonialMarquee`) from `@/components/<Name>.astro`. See `docs/BLOCKS-REFERENCE.md` for all props.
+- `initialFilters`: `{ query?, categories?, tags?, fields?: Record<string, string | string[] | { min?, max? }> }`
+- `lockedFilters`: `true` or array of field names / `"query"` / `"categories"` / `"tags"`.
+- `client/LayoutHooks.astro` slots: `"head"`, `"top-banner"`, `"brand-badge"`, `"header-actions"`, `"footer-top"`, `"footer-bottom"`.
+- `client/CollectionHooks.astro` slots: `"before-content"`, `"after-content"`, `"after-entry"`, `"sidebar"`, `"before-index"`, `"after-index"`.
 
-## 3. Client Extension Hooks
+## 5. ChronoTrig Motion & Performance Rules in `client/`
 
-Inject shared chrome or per-collection UI without editing core layouts or views:
-
-- **`client/LayoutHooks.astro`** (`slot: 'head' | 'top-banner' | 'brand-badge' | 'header-actions' | 'footer-top' | 'footer-bottom'`, `locale`, `url`):
-  ```astro
-  {slot === 'header-actions' && <Button href={localizeHref('/portal/', locale)} size="sm">Portal</Button>}
-  ```
-- **`client/CollectionHooks.astro`** (`hook: 'before-content' | 'after-content' | 'after-entry' | 'sidebar' | 'before-index' | 'after-index'`, `collection`, `view: 'entry' | 'index' | 'page'`, `locale`, `url`, `entry?`):
-  ```astro
-  {hook === 'after-entry' && collection === 'blog' && <NewsletterBanner locale={locale} surface="surface" />}
-  ```
-
-## 4. Custom Templates (`client/templates/index.ts`)
-
-Only create custom `.astro` templates when declarative `sections:` and hooks cannot achieve a layout:
-
-1. Create `client/templates/<MyTemplate>.astro`.
-2. Register in `client/templates/index.ts`:
-   - `CLIENT_PAGE_TEMPLATES`: `{ myLanding: MyLanding }` → reference `template: "myLanding"` in page frontmatter. Receives `{ entry, locale, alternates, url, schema, ogContext }`.
-   - `CLIENT_COLLECTION_TEMPLATES`: keys `"<collection>:entry"`, `"<collection>"`, `"<collection>:index"`, or a custom `entry.data.template` name.
-     - Entry templates receive `{ collection, view: 'entry', contentType, entry, Content, locale, alternates, url, schema, ogContext, breadcrumbs }`.
-     - Index templates receive `{ collection, view: 'index', contentType, locale, alternates, switcherAlternates, url, page, totalPages, perPage, schema, ogContext, breadcrumbs }`.
-3. Custom page template wrapper example:
-   ```astro
-   ---
-   import BaseLayout from '@/layouts/BaseLayout.astro';
-   import Button from '@/components/ui/Button.astro';
-   import Icon from '@/components/ui/Icon.astro';
-   import { localizeHref } from '@/i18n/paths';
-   import * as m from '@/paraglide/messages';
-   const { entry, locale, alternates, url, schema, ogContext } = Astro.props;
-   ---
-   <BaseLayout title={entry.data.title} description={entry.data.description} image={entry.data.image} {ogContext} {schema} {locale} {url} {alternates} flushTop canvas>
-     <section class="layout-container py-16">
-       <h1>{entry.data.title}</h1>
-       <Button href={localizeHref('/contact/', locale)}>{m.nav_contact({}, { locale })}</Button>
-     </section>
-   </BaseLayout>
-   ```
-   Public UI helpers available under `@/components/ui/`: `Button`, `IconButton`, `Icon`, `ResponsiveImage`, `Card`, `UiBadge`, `SectionHeader`, `UiAlert` (props summarized in `docs/BLOCKS-REFERENCE.md`).
-
-## 5. Motion, Performance & Script Rules (Custom Markup Only)
-
-- Add `data-trig-once="true"` on custom `[data-trig]` and `[data-trig-stagger]` elements; use `.trig-delay-100`..`.trig-delay-1000` (never `data-trig-delay`) and logical `data-trig-direction="start" | "end"`.
+- Add `data-trig-once="true"` on custom `[data-trig]` and `[data-trig-stagger]` elements; use `.trig-delay-100`..`.trig-delay-1000` (never `data-trig-delay`).
+- Use logical horizontal directions: `data-trig-direction="start"` or `"end"`.
 - Put hover `transition` classes on inner child wrappers, never directly on `[data-trig]` roots.
-- Default below-the-fold images to `loading="lazy"`; use `.hero-glow-primary` / `.hero-glow-accent` instead of `blur-2xl`/`blur-3xl`.
-- Guard `astro:page-load` script listeners with `if (el.dataset.bound === 'true') return; el.dataset.bound = 'true';`. Never import `@/libs/config/app` inside browser `<script>`s (use `@/libs/config/client` if needed).
-- When custom client scripts dynamically append or filter `[data-trig]` elements, call `refreshChronoTrig()` or `replayStaggerGrid(grid)` from `@/scripts/chronotrig`.
+- Default below-the-fold images to `loading="lazy"`; avoid `blur-2xl`/`blur-3xl` glow classes (use `.hero-glow-primary` / `.hero-glow-accent`).
+- Guard client scripts on `astro:page-load` with `if (el.dataset.bound === 'true') return; el.dataset.bound = 'true';`.

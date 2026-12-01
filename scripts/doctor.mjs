@@ -17,6 +17,7 @@ import {
   inspectStarterDefaultAssets,
   inspectStarterTopBanner,
 } from './lib/client-readiness.mjs';
+import { inspectClientTemplateRegistrations } from './lib/client-templates.mjs';
 import {
   contentDirFor,
   getKnownTypes,
@@ -690,6 +691,12 @@ const HERO_SECTION_SET = new Set([
 ]);
 const BODY_H1_PATTERN =
   /(?:<h1[\s>]|<(?:PageHeader|HeroCopy|HomeHero|LandingHeroSplit|HeroCenteredEditorial|HeroDashboardShowcase|HeroCommandCli|HeroInteractivePrompt|HeroProofMarquee|HeroFloatingOrbSplit)\b|^\s*#\s+\S)/m;
+const clientTemplateRegistrations = inspectClientTemplateRegistrations(rootDir);
+const hasClientDefaultPageTemplate = clientTemplateRegistrations.pageKeys.has('default');
+const hasClientHomePageTemplate = clientTemplateRegistrations.pageKeys.has('home');
+const hasHomeSectionsHero =
+  Array.isArray(appConfig?.ui?.homeSections) &&
+  appConfig.ui.homeSections.some((sec) => sec && HERO_SECTION_SET.has(sec.block));
 
 for (const type of types.filter(
   (candidate) =>
@@ -737,11 +744,19 @@ for (const type of types.filter(
         type.key === 'pages' &&
         data.draft !== true &&
         !data.template &&
+        !hasClientDefaultPageTemplate &&
+        !(group === 'home' && hasClientHomePageTemplate) &&
         (data.hero === undefined || data.hero === 'none' || data.hero === false)
       ) {
+        const effectiveSections =
+          Array.isArray(data.sections) && data.sections.length > 0
+            ? data.sections
+            : group === 'home' && Array.isArray(appConfig?.ui?.homeSections)
+              ? appConfig.ui.homeSections
+              : [];
         const hasSectionHero =
-          Array.isArray(data.sections) &&
-          data.sections.some((sec) => sec && HERO_SECTION_SET.has(sec.block));
+          effectiveSections.some((sec) => sec && HERO_SECTION_SET.has(sec.block)) ||
+          (group === 'home' && hasHomeSectionsHero);
         const hasBodyHeading = BODY_H1_PATTERN.test(
           body.replace(/^import\s.+$/gm, '').trim()
         );

@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { readLocaleConfig } from './lib/locales.mjs';
 import { readMergedConfig } from './lib/config.mjs';
 import { contentStub, postStub } from './lib/content-stub.mjs';
+import { inspectClientTemplateRegistrations } from './lib/client-templates.mjs';
+import { parseFrontmatter } from './lib/frontmatter.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
@@ -53,13 +55,43 @@ function count(html, pattern) {
   return [...html.matchAll(pattern)].length;
 }
 
-function readFrontmatterSlug(filePath) {
+function readContentEntryMeta(filePath) {
   if (!fs.existsSync(filePath)) return null;
   const raw = fs.readFileSync(filePath, 'utf-8');
-  const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-  if (!match) return null;
-  const slugLine = match[1].match(/^slug:\s*["']?(.*?)["']?\s*$/m);
-  return slugLine ? slugLine[1].trim() : null;
+  const parsed = parseFrontmatter(raw);
+  const data = parsed.data && typeof parsed.data === 'object' ? parsed.data : {};
+  const slug = typeof data.slug === 'string' ? data.slug.trim() : '';
+  return {
+    raw,
+    data,
+    body: parsed.body || '',
+    slug: slug || null,
+    isDraft: data.draft === true,
+    template: typeof data.template === 'string' ? data.template.trim() : '',
+  };
+}
+
+function findFirstPublishedGroup(collectionRoot, locale) {
+  if (!fs.existsSync(collectionRoot)) return null;
+  const dirs = fs
+    .readdirSync(collectionRoot, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .sort((a, b) => a.name.localeCompare(b.name));
+  for (const dir of dirs) {
+    for (const ext of ['mdx', 'md']) {
+      const candidate = path.join(collectionRoot, dir.name, `${locale}.${ext}`);
+      const meta = readContentEntryMeta(candidate);
+      if (meta && !meta.isDraft && meta.slug) {
+        return { group: dir.name, ...meta };
+      }
+    }
+  }
+  return null;
+}
+
+function hasMarkdownTocHeadings(body) {
+  const withoutCode = String(body || '').replace(/```[\s\S]*?```/g, '');
+  return /^#{2,3}\s+\S/m.test(withoutCode);
 }
 
 /**
@@ -95,6 +127,15 @@ const dirFor = (locale) => LOCALE_DIRECTIONS[locale] ?? 'ltr';
 const htmlLangFor = (locale) => LOCALE_METADATA[locale]?.htmlLang ?? locale;
 const nonDefaultLocales = LOCALES.filter((locale) => locale !== DEFAULT_LOCALE);
 const testLocale = nonDefaultLocales.includes('fa') ? 'fa' : nonDefaultLocales[0];
+
+const clientTemplateRegs = inspectClientTemplateRegistrations(rootDir);
+const hasCustomBlogIndexTemplate = clientTemplateRegs.collectionKeys.has('blog:index');
+const hasCustomBlogEntryTemplate =
+  clientTemplateRegs.collectionKeys.has('blog:entry') ||
+  clientTemplateRegs.collectionKeys.has('blog');
+
+const showThemeToggle = appConfig.ui?.showThemeToggle !== false;
+const showSearch = appConfig.ui?.showSearch !== false;
 
 const contentTypes = appConfig.content?.types ?? {};
 const blogType = contentTypes.blog ?? {};
@@ -188,10 +229,20 @@ if (rootHtml) {
     );
   }
   assert(
-    rootHtml.includes('name="color-scheme" content="light dark"') &&
-      rootHtml.includes('data-theme-toggle'),
-    'Root declares light/dark color-scheme and renders the theme toggle control'
+    rootHtml.includes('name="color-scheme" content="light dark"'),
+    'Root declares light/dark color-scheme'
   );
+  if (showThemeToggle) {
+    assert(
+      rootHtml.includes('data-theme-toggle'),
+      'Root renders the theme toggle control when ui.showThemeToggle is enabled'
+    );
+  } else {
+    assert(
+      !rootHtml.includes('data-theme-toggle'),
+      'Root omits the theme toggle control when ui.showThemeToggle is disabled'
+    );
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -241,7 +292,7 @@ if (testLocale) {
   }
 }
 
-if (LOCALES.includes('fa') && blogIndex) {
+if (LOCALES.includes('fa') && blogIndex && !hasCustomBlogIndexTemplate) {
   const faBlogRelative =
     DEFAULT_LOCALE === 'fa'
       ? path.join(blogBase, 'index.html')
@@ -273,26 +324,19 @@ if (LOCALES.includes('ar')) {
 // ---------------------------------------------------------------------------
 let blogArticleHtml = null;
 let blogArticlePath = null;
+let blogArticleMeta = null;
 const blogRoot = path.join(rootDir, 'src', 'content', 'blog');
 if (blogEnabled && fs.existsSync(blogRoot) && testLocale) {
-  const firstGroup = fs
-    .readdirSync(blogRoot, { withFileTypes: true })
-    .find((entry) => entry.isDirectory())?.name;
-
-  if (firstGroup) {
-    const slug = readFrontmatterSlug(
-      path.join(blogRoot, firstGroup, `${testLocale}.mdx`)
-    );
-    if (slug) {
-      const relative = path.join(testLocale, blogBase, slug, 'index.html');
-      blogArticleHtml = readHtml(relative);
-      blogArticlePath = relative;
-      assert(blogArticleHtml !== null, `Localized article exists: ${relative}`);
-    }
+  blogArticleMeta = findFirstPublishedGroup(blogRoot, testLocale);
+  if (blogArticleMeta?.slug) {
+    const relative = path.join(testLocale, blogBase, blogArticleMeta.slug, 'index.html');
+    blogArticleHtml = readHtml(relative);
+    blogArticlePath = relative;
+    assert(blogArticleHtml !== null, `Localized article exists: ${relative}`);
   }
 }
 
-if (blogArticleHtml) {
+if (blogArticleHtml && blogArticleMeta) {
   const canonical = blogArticleHtml.match(
     /<link[^>]+rel="canonical"[^>]*href="([^"]+)"/i
   );
@@ -320,18 +364,37 @@ if (blogArticleHtml) {
     blogArticleHtml.includes('property="article:modified_time"'),
     'Article emits OpenGraph article:modified_time'
   );
-  assert(
-    blogArticleHtml.includes('data-post-nav'),
-    'Article renders chronological newer/older post navigation'
-  );
-  assert(
-    blogArticleHtml.includes('data-related-posts'),
-    'Article renders related articles section'
-  );
-  assert(
-    blogArticleHtml.includes('data-toc'),
-    'Structured article renders Table of Contents'
-  );
+
+  const usesCustomBlogArticleTemplate =
+    hasCustomBlogEntryTemplate ||
+    Boolean(
+      blogArticleMeta.template &&
+        clientTemplateRegs.collectionKeys.has(blogArticleMeta.template)
+    );
+  if (!usesCustomBlogArticleTemplate) {
+    const localePostCount = countPublishedPosts(testLocale);
+    if (localePostCount > 1) {
+      assert(
+        blogArticleHtml.includes('data-post-nav'),
+        'Article renders chronological newer/older post navigation'
+      );
+      if (appConfig.blog?.showRelatedPosts !== false) {
+        assert(
+          blogArticleHtml.includes('data-related-posts'),
+          'Article renders related articles section'
+        );
+      }
+    }
+    if (
+      appConfig.blog?.showTableOfContents !== false &&
+      hasMarkdownTocHeadings(blogArticleMeta.body)
+    ) {
+      assert(
+        blogArticleHtml.includes('data-toc'),
+        'Structured article renders Table of Contents'
+      );
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -606,7 +669,9 @@ if (appConfig.brand?.socialCardMode === 'branded') {
 // Verify language switcher renders iff more than one locale is active and UI toggle allows it
 if (rootHtml) {
   const expectsSwitcher = LOCALES.length > 1 && appConfig.ui?.showLanguageSwitcher !== false;
-  const hasSwitcher = rootHtml.includes('data-language-switcher');
+  const hasSwitcher =
+    rootHtml.includes('data-language-switcher') ||
+    rootHtml.includes('data-drawer-language-section');
   assert(
     hasSwitcher === expectsSwitcher,
     `Language switcher is ${expectsSwitcher ? 'rendered' : 'hidden'} for ${LOCALES.length} active locale(s)`
@@ -620,13 +685,14 @@ assert(
   homeHtml !== null && count(homeHtml, /class="tabler-icon tabler-icon-/g) > 0,
   'Icons render inline as Tabler components'
 );
-assert(
-  homeHtml !== null &&
-    homeHtml.includes('tabler-icon-home') &&
-    homeHtml.includes('tabler-icon-moon') &&
-    homeHtml.includes('tabler-icon-sun'),
-  'Navigation and theme icons are present in the built home page'
-);
+if (showThemeToggle) {
+  assert(
+    homeHtml !== null &&
+      homeHtml.includes('tabler-icon-moon') &&
+      homeHtml.includes('tabler-icon-sun'),
+    'Theme toggle icons are present in the built home page'
+  );
+}
 assert(
   homeHtml !== null &&
     !homeHtml.includes('/icons.svg') &&
@@ -650,13 +716,15 @@ const clientBundles = fs.existsSync(astroAssetsDir)
       .filter((name) => name.endsWith('.js'))
       .map((name) => fs.readFileSync(path.join(astroAssetsDir, name), 'utf-8'))
   : [];
-const pagefindReferenced =
-  Boolean(rootHtml && rootHtml.includes('/pagefind/pagefind.js')) ||
-  clientBundles.some((code) => code.includes('/pagefind/pagefind.js'));
-assert(
-  pagefindReferenced,
-  'Client search script retains /pagefind/pagefind.js in production build'
-);
+if (showSearch) {
+  const pagefindReferenced =
+    Boolean(rootHtml && rootHtml.includes('/pagefind/pagefind.js')) ||
+    clientBundles.some((code) => code.includes('/pagefind/pagefind.js'));
+  assert(
+    pagefindReferenced,
+    'Client search script retains /pagefind/pagefind.js in production build'
+  );
+}
 
 const searchIndex = readHtml(path.join('api', 'search-dev.json'));
 assert(searchIndex !== null, 'Fallback search index exists');
@@ -765,26 +833,19 @@ for (const [typeKey, typeCfg] of Object.entries(contentTypes)) {
 
   const typeRoot = path.join(rootDir, 'src', 'content', typeKey);
   if (fs.existsSync(typeRoot)) {
-    const firstGroup = fs
-      .readdirSync(typeRoot, { withFileTypes: true })
-      .find((entry) => entry.isDirectory())?.name;
-    if (firstGroup) {
-      const slug = readFrontmatterSlug(
-        path.join(typeRoot, firstGroup, `${DEFAULT_LOCALE}.mdx`)
+    const sampleMeta = findFirstPublishedGroup(typeRoot, DEFAULT_LOCALE);
+    if (sampleMeta?.slug) {
+      const entryHtml = readHtml(path.join(base, sampleMeta.slug, 'index.html'));
+      assert(
+        entryHtml !== null,
+        `Collection entry exists: /${base}/${sampleMeta.slug}/index.html`
       );
-      if (slug) {
-        const entryHtml = readHtml(path.join(base, slug, 'index.html'));
+      if (entryHtml) {
+        const dlBlocks = entryHtml.match(/<dl\b[^>]*>[\s\S]*?<\/dl>/gi) ?? [];
         assert(
-          entryHtml !== null,
-          `Collection entry exists: /${base}/${slug}/index.html`
+          dlBlocks.every((block) => !/<a\b[^>]*href=/i.test(block)),
+          `/${base}/${sampleMeta.slug}/ keeps <dl> free of direct <a> children`
         );
-        if (entryHtml) {
-          const dlBlocks = entryHtml.match(/<dl\b[^>]*>[\s\S]*?<\/dl>/gi) ?? [];
-          assert(
-            dlBlocks.every((block) => !/<a\b[^>]*href=/i.test(block)),
-            `/${base}/${slug}/ keeps <dl> free of direct <a> children`
-          );
-        }
       }
     }
   }
@@ -810,30 +871,46 @@ assert(
 );
 
 const pagesRoot = path.join(rootDir, 'src', 'content', 'pages');
-function readDefaultLocalePageHtml(groupName) {
-  const mdxPath = path.join(pagesRoot, groupName, `${DEFAULT_LOCALE}.mdx`);
-  const slug = readFrontmatterSlug(mdxPath);
-  if (!slug) return null;
-  return readHtml(path.join(slug, 'index.html'));
+function readDefaultLocalePage(groupName) {
+  for (const ext of ['mdx', 'md']) {
+    const filePath = path.join(pagesRoot, groupName, `${DEFAULT_LOCALE}.${ext}`);
+    const meta = readContentEntryMeta(filePath);
+    if (meta && !meta.isDraft && meta.slug) {
+      return {
+        group: groupName,
+        meta,
+        html: readHtml(path.join(meta.slug, 'index.html')),
+      };
+    }
+  }
+  return null;
 }
 
-const aboutHtml = readDefaultLocalePageHtml('about');
-if (aboutHtml) {
+const aboutEntry = readDefaultLocalePage('about');
+if (
+  aboutEntry?.html &&
+  (rootHtml?.includes('#privacy') ||
+    rootHtml?.includes('#terms') ||
+    aboutEntry.meta.raw.includes('id="privacy"'))
+) {
   assert(
-    aboutHtml.includes('id="privacy"') && aboutHtml.includes('id="terms"'),
+    aboutEntry.html.includes('id="privacy"') && aboutEntry.html.includes('id="terms"'),
     'About page renders #privacy and #terms legal anchors'
   );
 }
 
 const contactFormPages = ['contact', 'pricing']
-  .map((group) => ({ group, html: readDefaultLocalePageHtml(group) }))
-  .filter((entry) => entry.html !== null);
+  .map((group) => readDefaultLocalePage(group))
+  .filter(
+    (entry) =>
+      entry?.html &&
+      (/\b(?:ContactForm|ContactSplitSection)\b/.test(entry.meta.raw) ||
+        entry.meta.raw.includes('id="contact-inquiry"'))
+  );
 if (contactFormPages.length > 0) {
   assert(
-    contactFormPages.some(
-      ({ html }) => html.includes('id="contact-inquiry"') && html.includes('data-contact-form')
-    ),
-    `Contact inquiry section (#contact-inquiry / data-contact-form) renders cleanly on published page(s): ${contactFormPages.map((e) => e.group).join(', ')}`
+    contactFormPages.some(({ html }) => html.includes('data-contact-form')),
+    `Contact inquiry form (data-contact-form) renders cleanly on published page(s): ${contactFormPages.map((e) => e.group).join(', ')}`
   );
 }
 

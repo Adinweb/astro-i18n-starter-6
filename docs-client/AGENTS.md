@@ -1,40 +1,41 @@
 # AGENTS.md — Client Website Build Manual
 
-> **Scope:** Building & shipping a client website on Astro v7 SSG (Multilingual RTL/LTR, Tailwind v4, Paraglide JS).
-> **Strict Black-Box Boundary:** **Never read or edit core files** (`src/components/`, `src/layouts/`, `src/views/`, `src/pages/`, `src/libs/`, `src/styles/`, `src/i18n/`, `app.config.json`, `messages/core/`, `scripts/`, `docs-human/`). Work exclusively in `client/`, `src/content/`, `src/assets/`, `public/`, and `.env`.
+> **Scope:** Build & ship a client website on Astro v7 SSG (Multilingual RTL/LTR, Tailwind v4, Paraglide JS).
+> **Strict Read/Write Boundary:** Edit ONLY `client/`, `src/content/`, `src/assets/`, `public/`, and `.env`. **NEVER read, search, or edit core files or UI primitives** (`src/components/`, `src/layouts/`, `src/views/`, `src/pages/`, `src/libs/`, `src/styles/`, `src/i18n/`, `src/scripts/`, `src/paraglide/`, `src/content.config.ts`, `app.config.json`, `astro.config.mjs`, `messages/core/`, `scripts/`). Everything you need is in `docs/BLOCKS-REFERENCE.md` and `.agents/skills/client-site-builder/`.
 
 ---
 
-## 1. Client Workspace Map
+## 1. Client Customization Ladder
 
-| Need | Edit / Run This ✅ |
+| Need | Edit / Run |
 | :--- | :--- |
-| **Reset starter demo** | `npm run site:reset -- --clean-starter --yes` (or `npm run client:bootstrap`) |
-| **Brand, theme, fonts, SEO, business, forms, analytics, redirects, banner, navbar, motion, blog** | Sparse JSON in `client/config.json` (or `site:apply` / `site:init`); client CMS overrides in `client/cms.json` (`--clear-cms` to reset) |
-| **Menus (header, drawer, footer, legal) & CTA** | `ui.navigation` & `ui.ctaPage` in `client/config.json`, or `client/navigation.ts` |
-| **Home page & static pages** | `sections: [{ block, props }]` in page `.mdx` (or `ui.homeSections` in `client/config.json`), or `client/templates/index.ts` |
-| **Custom collections, fields, filters & views** | `content.types.<key>` in `client/config.json` → `npm run content:sync` → `npm run content:new`; optional `client/content.ts` & `client/templates/index.ts` |
-| **Shared layout or entry/index UI slots** | `client/LayoutHooks.astro` & `client/CollectionHooks.astro` |
-| **UI copy & locales** | `npm run i18n:sync-keys` → `npm run i18n:add-batch` (`client/messages/*.json`); `i18n:add-lang`, `i18n:set-default`, `ui.showLanguageSwitcher: false` (`client/locales.json`) |
-| **Custom CSS, Persian fonts & extra icons** | `client/styles.css`; register icons in `client/icons.ts` + per-icon `.mjs` imports in `client/ClientIcons.astro` |
+| **Reset starter demo** | `npm run site:reset -- --clean-starter --yes` (add `--clean-uploads --clean-messages` for a blank slate) |
+| **Brand, theme, fonts, logos (`byLocale`), SEO, business, forms, analytics, redirects, motion, banner, navbar** | Sparse JSON in `client/config.json` (or `npm run site:apply`); CMS toggles in `client/cms.json` |
+| **Menus, header/drawer/footer/legal & CTA** | `ui.navigation` & `ui.ctaPage` in `client/config.json`, or `client/navigation.ts` |
+| **Default header / drawer / footer design override** | Export `CLIENT_LAYOUT_TEMPLATES: { header, mobileDrawer, footer }` in `client/templates/index.ts` (see `references/page-composition.md`) |
+| **Home page, default page template & custom page layouts** | `ui.homeSections` (`client/config.json`), MDX `sections:` (`docs/BLOCKS-REFERENCE.md`), or `CLIENT_PAGE_TEMPLATES` (`default`, `home`, `<name>`) in `client/templates/index.ts` |
+| **Custom collections, fields, filters & views** | `content.types.<key>` in `client/config.json` → `npm run content:sync` → `npm run content:new`; optional `client/content.ts` & `CLIENT_COLLECTION_TEMPLATES` |
+| **Shared layout or post/collection slot injections** | `client/LayoutHooks.astro` & `client/CollectionHooks.astro` |
+| **UI strings, locales & calendars** | `npm run i18n:sync-keys`, `npm run i18n:add-batch` (`client/messages/*.json`); `i18n:add-lang`, `i18n:set-default`, `ui.showLanguageSwitcher: false` (`client/locales.json`) |
+| **Custom CSS, Persian `@font-face` & extra icons** | `client/styles.css`; register icons in `client/icons.ts` + per-icon `@tabler/icons-astro/dist/esm/icons/<name>.mjs` in `client/ClientIcons.astro` |
 
 ---
 
-## 2. Non-Negotiable Rules
+## 2. Non-Negotiable Client Rules
 
-1. **Use `docs/BLOCKS-REFERENCE.md`, Never Read Core Components**: All 29 section blocks, 4 showcases, `<CollectionBrowser />`, and 8 public UI helpers are documented with exact props and YAML snippets in `docs/BLOCKS-REFERENCE.md`.
-2. **Pure SSG (Zero Backend)**: Never add SSR routes or `src/pages/*` files. Forms submit via `api.provider` (`custom|web3forms|formspree|basin|webhook`) + Turnstile, or fall back to `site.contactEmail` `mailto:`.
-3. **Prefix-less Default Locale & Native Slugs**: Default locale (`client/locales.json`) has no URL prefix (`/`, `/about/`); secondary locales are prefixed (`/fa/درباره-ما/`). Always provide native localized slugs (no `-fa`/`-en`). In custom templates, never hardcode `/en/` or `/fa/` — use `localizeHref()`, `getPageUrl()`, or `getContentTypeIndexHref()`.
-4. **RTL-Native Logical CSS & Semantic Tokens**: Use logical Tailwind classes only (`ms-`, `me-`, `ps-`, `pe-`, `start-*`, `end-*`, `text-start`, `text-end`, `border-s-*`, `rounded-s-*`) and mirror horizontal gradients (`bg-linear-to-r rtl:bg-linear-l`). Keep `<pre>`/`<code>` LTR. Never hardcode hex colors inside components; use semantic tokens (`bg-bg`, `bg-surface`, `text-fg`, `text-primary`, etc.).
-5. **No Raw `<svg>` & Use Public UI Helpers**: In custom `client/` markup, always use `<Button>`, `<IconButton>`, and `<Icon name="..." />` (never raw `<svg>` or `<button><Icon>`).
-6. **Single `<h1>`, Surface Rhythm & Optimized Images**: Every page must emit **exactly one `<h1>`** (the first Hero block in `sections:` gets `h1` automatically). Alternate `surface: "default"` with `"surface"`/`"subtle"`. Store images in `src/assets/` (or beside `.mdx` as `"./photo.jpg"`) — avoid unoptimized `.png`/`.jpg` in `public/uploads/`.
-7. **Custom Template/Script Safety**: Call `m.<key>({}, { locale })` inside template markup (never at module top level). Switch locales via `window.location.assign(target)`. Guard `astro:page-load` listeners with `if (el.dataset.bound === 'true') return; el.dataset.bound = 'true';`. Use `data-trig-once="true"`, `.trig-delay-*`, `loading="lazy"` below the fold, `.hero-glow-*` (never `blur-2xl`/`blur-3xl`), and never import `@/libs/config/app` in browser `<script>`s.
+1. **Never Read Core Files**: Do not inspect `src/components/`, `src/layouts/`, `src/views/`, `src/libs/`, or `scripts/` — read `docs/BLOCKS-REFERENCE.md` and `.agents/skills/client-site-builder/references/page-composition.md` for all block props, header/footer contracts, and page template APIs.
+2. **Pure SSG (Zero Backend)**: Never add SSR routes or custom route files. Forms (`ContactForm`, `NewsletterBanner`, `AuthFormCard`, Hero inline forms) use `api` config in `client/config.json` + `.env` (`provider`: `custom|web3forms|formspree|basin|webhook`, `endpoints.<key>`, `redirects.<key>`, `requirePrivacyConsent`, Turnstile) or fall back to `site.contactEmail` `mailto:`.
+3. **Prefix-less Default Locale**: Default locale (`client/locales.json`) has no URL prefix (`/`, `/about/`); secondary locales are prefixed (`/fa/درباره-ما/`). Never hardcode `/en/` or `/fa/` in links or templates.
+4. **RTL-Native Logical CSS**: Use logical Tailwind classes only (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`, `text-start`, `text-end`, `border-s-*`, `rounded-s-*`) and mirror horizontal gradients (`bg-linear-to-r rtl:bg-linear-l`). Keep `<pre>`/`<code>` LTR.
+5. **Semantic OKLCH Tokens & Helpers**: Never hardcode hex colors inside components. Use `<Button>`, `<IconButton>`, and `<Icon>` (no raw `<svg>` or `<button><Icon>`).
+6. **Single `<h1>` & ChronoTrig Motion**: Every page emits **exactly one `<h1>`** (the first Hero block in `sections:` becomes `<h1>` automatically). Add `data-trig-once="true"` on custom `[data-trig]` elements, use `.trig-delay-*` (never `data-trig-delay`), keep `loading="lazy"` below the fold, and avoid `blur-2xl`/`blur-3xl`.
+7. **Render-Time i18n & Idempotent Scripts**: Call `m.<key>({}, { locale })` inside template render (never module top level). Guard `astro:page-load` listeners with `if (el.dataset.bound === 'true') return; el.dataset.bound = 'true';`. Switch locales with `window.location.assign(target)`.
 
 ---
 
 ## 3. Commands & References
 
-- **Build & Assets**: `site:reset -- --clean-starter --yes` · `site:apply -- --spec=site-spec.json [--dry-run]` · `client:bootstrap` · `site:init` · `studio` (`/__studio/` during `npm run dev`) · `assets:generate -- --brand-only` · `media:optimize`
+- **Provision**: `site:reset -- --clean-starter --yes` · `site:apply -- --spec=site-spec.json [--dry-run]` · `client:bootstrap` · `site:init` · `studio` (`/__studio/` in `dev`)
 - **Content & i18n**: `new:page` · `new:post` · `content:new` · `content:sync` · `content:enable|disable` · `i18n:sync-keys` · `i18n:add-batch` · `i18n:set-default` · `i18n:add-lang|remove-lang|solo`
-- **Verify**: `check:quick` · `blocks:catalog -- --check --quiet` · `upstream:check` · `content:sync -- --check` · `audit:i18n -- --quiet` · `doctor:handoff` · `handoff:report` · `build` · `smoke -- --quiet` · `link:check -- --quiet`
-- **References**: `docs/BLOCKS-REFERENCE.md` (block props & YAML) · `.agents/skills/client-site-builder/SKILL.md` (workflow & self-contained specs) · `docs/GUIDE-FA.md` (Persian human guide)
+- **Verify & Ship**: `check:quick` · `upstream:check` · `content:sync -- --check` · `audit:i18n -- --quiet` · `doctor:handoff` · `handoff:report` · `build` · `smoke -- --quiet` · `link:check -- --quiet`
+- **References**: `docs/BLOCKS-REFERENCE.md` (blocks & props) · `.agents/skills/client-site-builder/SKILL.md` (workflow & references) · `docs/GUIDE-FA.md` (human Persian guide)
