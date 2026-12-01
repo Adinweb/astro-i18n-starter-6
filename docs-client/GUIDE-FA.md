@@ -77,15 +77,18 @@ npm run site:apply -- --spec=site-spec.json
 
 ---
 
-## ۶. فارسی‌سازی، تقویم، فونت تجاری، فرم‌ها و سایت تک‌زبانه
+## ۶. فارسی‌سازی، تقویم، انیمیشن، طراحی OKLCH و فرم‌ها
 
 - **زبان پیش‌فرض فارسی (بدون پیشوند URL)**: `npm run i18n:set-default fa`
 - **افزودن زبان با تقویم دلخواه**: `npm run i18n:add-lang -- ar --calendar=islamic-umalqura --with-content --from=en` (`persian` | `gregorian` | `islamic` | `islamic-umalqura`)
+- **فرمت‌بندی بومی تاریخ و اعداد (`@/i18n/format`)**: در بلوک‌ها و قالب‌های اختصاصی `client/` به‌جای نصب کتابخانهٔ خارجی، از `formatDate`، `formatDateTime`، `formatNumber` و `formatYear` استفاده کنید تا تقویم و ارقام هر زبان خودکار اعمال شوند.
 - **سایت تک‌زبانه**: `"ui": { "showLanguageSwitcher": false }` در `client/config.json` (یا `npm run i18n:solo fa`).
 - **فونت‌های تجاری فارسی (IRANSansX / Yekan Bakh / Peyda)**: فایل‌های `.woff2` دارای لایسنس را در `public/fonts/` بگذارید، `@font-face` متناظر را در `client/styles.css` فعال کنید و `brand.rtlFontPreset` را تنظیم کنید.
+- **طراحی و رنگ‌های OKLCH**: ابتدا `brand.preset` یا `brand.primaryColor`/`accentColor` را در `client/config.json` بگذارید تا توکن‌های کنتراست‌سنجی‌شدهٔ روشن/تیره خودکار تولید شوند. هنگام تبدیل کد آماده به بلوک `client/blocks/` از `npm run block:adapt -- --file=...` استفاده کنید.
+- **انیمیشن و اسکرول نرم (`ui.motion` + ChronoTrig v6.2.0)**: تنظیمات سرعت، فاصله، موبایل و Lenis را از `ui.motion` در `client/config.json` تغییر دهید و برای انیمیشن‌های ظاهرشدن و استگر بدون کتابخانهٔ خارجی از ویژگی‌های `data-trig`، `data-trig-stagger`، `data-trig-once="true"` و `data-trig-direction="start|end"` استفاده کنید.
 - **لوگوی اختصاصی هر زبان**: در `brand.logo.byLocale` برای هر زبان لوگوی روشن/تیره مجزا تعریف کنید.
 - **فرم‌های استاتیک و چندمنظوره (`api`)**: تنظیمات از `api` در `client/config.json` و `.env` خوانده می‌شود؛ برای فرم‌های تخصصی کلید `api.endpoints.<formKey>` را تعریف کرده و به `ContactSplitSection` یا `ContactForm` بدهید.
-- **قوانین RTL**: همیشه از کلاس‌های منطقی Tailwind (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`, `text-start`) و گرادیان قرینه (`rtl:bg-linear-l`) استفاده کنید.
+- **قوانین RTL**: همیشه از کلاس‌های منطقی Tailwind (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`, `text-start`) و گرادیان قرینه (`rtl:bg-linear-l`) استفاده کنید و کدهای لاتین میان‌متن را داخل `<bdi dir="ltr">` قرار دهید.
 
 ---
 

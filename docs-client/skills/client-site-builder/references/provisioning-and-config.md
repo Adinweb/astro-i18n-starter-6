@@ -58,7 +58,7 @@ Or run interactive/CLI alternatives: `npm run client:bootstrap`, `npm run site:w
 Valid fields & enums (no need to read core schema files):
 - `blueprint`: `"corporate" | "agency" | "portfolio" | "medical" | "catalog" | "legal"` (auto-configures theme preset, fonts, blog/projects toggles, and domain `content.types`).
 - `site`: `name`, `localizedNames`, `shortName`, `description`, `author`, `authors` (`{ [id]: { name, jobTitle?, description?, url?, sameAs?, image? } }`), `contactEmail`, `robotsPolicy` (`"index" | "staging-noindex"`), `socialImage` (string `"src/assets/..."` or `"/..."` or `{ path, width, height }`), `socialImageWidth`/`socialImageHeight` (`site:apply` shorthand), `url` (optional validation-only field in `site-spec.json`; omit in `client/config.json` — canonical origin comes from `SITE_URL` in `.env`).
-- `brand`: `preset` (`"indigo"|"cobalt"|"emerald"|"amber"|"slate"|"rose"`), `fontPreset` (`"system"|"jakarta"|"manrope"|"outfit"|"editorial"`), `rtlFontPreset` (`"vazirmatn"|"noto-arabic"|"iransans"|"yekan-bakh"|"peyda"`), `socialCardMode` (`"branded"|"artwork"|"default"`), `defaultTheme` (`"system"|"light"|"dark"`), `primaryColor`, `accentColor`, `themeColor`, `darkThemeColor`, `backgroundColor` (`#RRGGBB`), `ogFontPath`, `ogRtlFontPath`, `appleTouchIcon` (`"file.png"` or `{ file, size }`), `icons` (`[{ file, size, purpose? }]`), `logo` (`{ light, dark?, alt?, width?, height?, showText?, byLocale?: { [loc]: { light?, dark?, alt?, width?, height? } } }`). Run `npm run assets:generate -- --brand-only` after changing logo/colors to regenerate favicons, PWA icons & OG defaults.
+- `brand`: `preset` (`"indigo"|"cobalt"|"emerald"|"amber"|"slate"|"rose"`), `fontPreset` (`"system"|"jakarta"|"manrope"|"outfit"|"editorial"`), `rtlFontPreset` (`"vazirmatn"|"noto-arabic"|"iransans"|"yekan-bakh"|"peyda"`), `socialCardMode` (`"branded"|"artwork"|"default"`), `defaultTheme` (`"system"|"light"|"dark"`), `primaryColor`, `accentColor`, `themeColor`, `darkThemeColor`, `backgroundColor` (`#RRGGBB`), `ogFontPath`, `ogRtlFontPath`, `appleTouchIcon` (`"file.png"` or `{ file, size }`), `icons` (`[{ file, size, purpose? }]`), `logo` (`{ light, dark?, alt?, width?, height?, showText?, byLocale?: { [loc]: { light?, dark?, alt?, width?, height? } } }`). Setting `primaryColor`/`accentColor` automatically generates light & dark OKLCH CSS variables and WCAG-accessible foreground tokens (`*-fg`) in `BaseLayout`—do **not** duplicate manual palette math unless customizing surfaces in `client/styles.css`. Run `npm run assets:generate -- --brand-only` after changing logo/colors to regenerate favicons, PWA icons & OG defaults.
 - `business`: `type` (`"Organization"|"LocalBusiness"|"ProfessionalService"|"MedicalBusiness"|"Store"`), `legalName`, `phone`, `whatsapp`, `telegram`, `address`, `city`, `country`, `workingHours`, `mapEmbedUrl`, `geo` (`{ lat, lng }`).
 - `social`: `github`, `twitter`, `linkedin`, `instagram`, `telegram`.
 - `ui`: `ctaPage`, `showSearch`, `showThemeToggle`, `showLanguageSwitcher`, `showTopLoadingBar`, `stickyHeader`, `topBanner`, `navbar`, `quickContact`, `motion`, `navigation`, `homeSections` (accepts built-in block names + any custom keys exported in `CLIENT_BLOCKS` inside `client/blocks/index.ts`).
@@ -69,6 +69,7 @@ Valid fields & enums (no need to read core schema files):
 - `redirects`: `[{ from: "/old/*", to: "/new/:splat", status: 301 | 302 }]`.
 - `content`: `{ types: { pages?, blog?, projects?, [customKey]: ... } }` (built-in `blog`/`projects` can be toggled via `enabled: false` or extended with extra `fields`).
 - `site:apply`-only root keys: `pages`, `entries`, `messages`, `locale` (`{ defaultLocale, solo, deleteContent, allowDraft }`).
+- **Multilingual Config Hooks**: Always populate localized config maps when building multilingual sites: `site.localizedNames`, `brand.logo.byLocale`, `ui.navigation.pages[].labels`, `ui.navigation.footerColumns[].titles`, `ui.navigation.menus[].titles` / `items[].labels`, `ui.topBanner.*ByLocale`, `api.topics[].labels`, and `content.types.<key>.{labels, descriptions, search.placeholder}`.
 - **Layer 3 (`client/cms.json`)**: Overrides `client/config.json` with automatic sanitization of blank/incomplete CMS fields (`geo`, `redirects`, empty locale strings). If `client/cms.json` shadows values you intend to control from `client/config.json`, pass `--clear-cms` to `site:apply` or empty `client/cms.json` (`{}`).
 
 ## 2. Config-First Navigation (`ui.navigation` + `client/navigation.ts`)
@@ -97,12 +98,29 @@ Declare pages, footer columns, and multi-level menus in `client/config.json`:
 - `ui.ctaPage` hides automatically if that page group is unpublished.
 - If programmatic nav logic is needed in `client/navigation.ts`, export `CLIENT_PAGE_ITEMS`, `getClientPrimaryExtras(ctx)`, `getClientFooterColumns(ctx)`, and `getClientLegalNavigation(ctx)` (`ctx` provides `{ locale, currentUrl, isActive }`).
 
-## 3. Top Banner, Navbar & Quick Contact
+## 3. Top Banner, Navbar, Quick Contact & Global Motion (`ui.motion`)
 
 - `ui.topBanner`: `enabled`, `id`, `variant` (`"primary"|"hero"|"surface"|"accent"|"info"|"warning"`), `icon`, `heightPx` (24–160), `badge`/`badgeByLocale`, `message`/`messageByLocale`, `ctaLabel`/`ctaLabelByLocale`, `ctaHref`/`ctaHrefByLocale`, `external`, `dismissible`, `dismissMode` (`"session"|"persistent"`), `dismissTtlDays` (1–365), `dismissVersion` (int), `startsAt`/`endsAt` (ISO date/datetime), `excludePaths` (`string[]`), `items[]`.
 - `ui.navbar`: `{ initialTopOffset, stickyScrollThreshold, stickyTopOffset, autoBannerOffset, manualBannerOffset }`.
 - `ui.quickContact`: `{ enabled, mobileOnly, channels: ["phone", "whatsapp", "telegram"] }` — pulls handles from `business` and auto-hides when drawers/modals/cookie banner open.
-- `ui.motion`: `{ revealDelayMs, revealDurationMs, revealDistancePx, revealSmallDistancePx, revealEasing, staggerStepMs, rootMargin, mobileBehavior: "lightweight"|"disable"|"full", smoothScroll, smoothScrollLerp }`.
+- `ui.motion` (drives ChronoTrig CSS variables & Lenis site-wide — configure here instead of writing custom CSS transitions or installing external scroll/animation packages):
+  ```json
+  "ui": {
+    "motion": {
+      "revealDelayMs": 0,
+      "revealDurationMs": 1200,
+      "revealDistancePx": 56,
+      "revealSmallDistancePx": 18,
+      "revealEasing": "cubic-bezier(0.16, 1, 0.3, 1)",
+      "staggerStepMs": 80,
+      "rootMargin": "0px 0px -8% 0px",
+      "mobileBehavior": "lightweight",
+      "smoothScroll": true,
+      "smoothScrollLerp": 0.1
+    }
+  }
+  ```
+  `mobileBehavior` supports `"lightweight"` (replaces heavy blur filters on phones while keeping reveals crisp), `"disable"` (flattens reveals on mobile), or `"full"`. Setting `smoothScroll: false` disables Lenis cleanly while honoring `prefers-reduced-motion` automatically.
 
 ## 4. Serverless Forms, Analytics & `.env`
 

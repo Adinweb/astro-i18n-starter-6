@@ -22,21 +22,30 @@
 
 ---
 
-## 2. Non-Negotiable Client Rules
+## 2. Capability-First Hierarchy (Do Not Reinvent Template Features)
+
+Always resolve client requirements in strict order: **1) Config First (`client/config.json` / `site:apply`)** → **2) Built-In Blocks & Primitives (`docs/BLOCKS-REFERENCE.md`)** → **3) `client/` Extensions (`client/blocks/`, `client/templates/`, `client/styles.css`)**. **NEVER install external UI, animation, slider, form, i18n, or date/calendar packages** (e.g. GSAP, AOS, Swiper, i18next, moment/jalali-moment):
+
+- **Design & Tokens**: Configure palette (`brand.preset` or `brand.primaryColor`/`accentColor` — OKLCH + WCAG `*-fg` derived automatically), `brand.defaultTheme`, `brand.fontPreset`/`rtlFontPreset`, `brand.logo.byLocale`, and `npm run assets:generate -- --brand-only` first. Compose custom markup strictly with semantic tokens (`bg-bg`, `bg-surface`, `text-fg`, `text-primary`, `border-border`), `.layout-container`, `.glass-surface`, `<Button>`, `<IconButton>`, and `<Icon>` (run `npm run block:adapt -- --file=...` if porting HTML/JSX snippets). Never hardcode hex colors inside components or paste raw `<svg>`.
+- **Animation & Scroll (`ui.motion` + ChronoTrig v6.2.0 + Lenis)**: Tune timing, distance, easing, stagger step, mobile mode, and Lenis smooth scroll via `ui.motion` in `client/config.json`. Prefer built-in motion blocks (`parallaxImage` Heroes, `ParallaxSection`, `CarouselSection`, `FeatureTabsSection`, `BentoGrid`, `TestimonialMarquee`) before writing custom JS. In `client/blocks/` or `client/templates/`, use ChronoTrig attributes (`data-trig`, `data-trig-stagger`, `data-trig-once="true"`, `data-trig-direction="start|end"`, `.trig-delay-*`, `.trig-duration-*`, `.trig-ease-*`) — see `references/page-composition.md`.
+- **i18n, Calendars & RTL**: Store copy in `client/messages/<locale>.json` (`m.<key>({}, { locale })` inside render), route links via `localizeHref`/`localeHref` (`@/i18n/paths`) or `getPageUrl`/`getContentTypeIndexHref`, and format ALL dates/numbers/years via `@/i18n/format` (`formatDate`, `formatDateTime`, `formatNumber`, `formatYear` — honors `client/locales.json` `calendar`: `persian` Jalali, `islamic`, `islamic-umalqura`, `gregorian`). Run `npm run i18n:extract` to move inline strings into Paraglide keys.
+
+---
+
+## 3. Non-Negotiable Client Rules
 
 1. **Never Read Core Files**: Do not inspect `src/components/`, `src/layouts/`, `src/views/`, `src/libs/`, or `scripts/` — read `docs/BLOCKS-REFERENCE.md` and `.agents/skills/client-site-builder/references/page-composition.md` for all block props, header/footer contracts, and page template APIs.
 2. **Pure SSG (Zero Backend)**: Never add SSR routes or custom route files. Forms (`ContactForm`, `NewsletterBanner`, `AuthFormCard`, Hero inline forms) use `api` config in `client/config.json` + `.env` (`provider`: `custom|web3forms|formspree|basin|webhook`, `endpoints.<key>`, `redirects.<key>`, `requirePrivacyConsent`, Turnstile) or fall back to `site.contactEmail` `mailto:`.
 3. **Prefix-less Default Locale**: Default locale (`client/locales.json`) has no URL prefix (`/`, `/about/`); secondary locales are prefixed (`/fa/درباره-ما/`). Never hardcode `/en/` or `/fa/` in links or templates.
-4. **RTL-Native Logical CSS**: Use logical Tailwind classes only (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`, `text-start`, `text-end`, `border-s-*`, `rounded-s-*`) and mirror horizontal gradients (`bg-linear-to-r rtl:bg-linear-l`). Keep `<pre>`/`<code>` LTR.
-5. **Semantic OKLCH Tokens & Helpers**: Never hardcode hex colors inside components. Use `<Button>`, `<IconButton>`, and `<Icon>` (no raw `<svg>` or `<button><Icon>`).
-6. **Single `<h1>` & ChronoTrig Motion**: Every page emits **exactly one `<h1>`** (the first Hero block in `sections:` becomes `<h1>` automatically). Add `data-trig-once="true"` on custom `[data-trig]` elements, use `.trig-delay-*` (never `data-trig-delay`), keep `loading="lazy"` below the fold, and avoid `blur-2xl`/`blur-3xl`.
-7. **Render-Time i18n & Idempotent Scripts**: Call `m.<key>({}, { locale })` inside template render (never module top level). Guard `astro:page-load` listeners with `if (el.dataset.bound === 'true') return; el.dataset.bound = 'true';`. Switch locales with `window.location.assign(target)`.
+4. **RTL-Native Logical CSS**: Use logical Tailwind classes only (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`, `text-start`, `text-end`, `border-s-*`, `rounded-s-*`) and mirror horizontal gradients (`bg-linear-to-r rtl:bg-linear-l`). Keep `<pre>`/`<code>` LTR and wrap inline ASCII tokens in `<bdi dir="ltr">`.
+5. **Single `<h1>` & ChronoTrig Guardrails**: Every page emits **exactly one `<h1>`** (the first Hero block in `sections:` or `CLIENT_HERO_BLOCKS` becomes `<h1>` automatically). Add `data-trig-once="true"` on custom `[data-trig]`/`[data-trig-stagger]` elements, use `.trig-delay-*` (never `data-trig-delay`), put hover `transition` classes on inner child wrappers (never `[data-trig]` roots), keep `loading="lazy"` below the fold, use `overflow-x: clip` for sticky/pins, and avoid `blur-2xl`/`blur-3xl` (use `.hero-glow-*`).
+6. **Render-Time i18n & Idempotent Scripts**: Call `m.<key>({}, { locale })` inside template render (never module top level). Guard `astro:page-load` listeners with `if (el.dataset.bound === 'true') return; el.dataset.bound = 'true';`. Switch locales with `window.location.assign(target)`.
 
 ---
 
-## 3. Commands & References
+## 4. Commands & References
 
 - **Provision**: `site:reset -- --clean-starter --yes` · `site:apply -- --spec=site-spec.json [--dry-run]` · `client:bootstrap` · `site:init` · `studio` (`/__studio/` in `dev`)
-- **Content & i18n**: `new:page` · `new:post` · `content:new` · `content:sync` · `content:enable|disable` · `i18n:sync-keys` · `i18n:add-batch` · `i18n:set-default` · `i18n:add-lang|remove-lang|solo`
+- **Content, Design & i18n**: `new:page` · `new:post` · `content:new` · `content:sync` · `content:enable|disable` · `block:adapt` · `i18n:extract` · `i18n:sync-keys` · `i18n:add-batch` · `i18n:set-default` · `i18n:add-lang|remove-lang|solo`
 - **Verify & Ship**: `check:quick` · `upstream:check` · `content:sync -- --check` · `audit:i18n -- --quiet` · `doctor:handoff` · `handoff:report` · `build` · `smoke -- --quiet` · `link:check -- --quiet`
 - **References**: `docs/BLOCKS-REFERENCE.md` (blocks & props) · `.agents/skills/client-site-builder/SKILL.md` (workflow & references) · `docs/GUIDE-FA.md` (human Persian guide)

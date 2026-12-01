@@ -9,6 +9,7 @@ import {
   extractSectionArraySchemas,
   HERO_PRIORITY_PROPS,
 } from '../blocks-catalog.mjs';
+import { inspectClientBlockRegistrations } from '../client-templates.mjs';
 import {
   deepMergeConfig,
   readClientConfig,
@@ -110,7 +111,7 @@ export function buildSectionSchemaCatalog(rootDir) {
     byName.set(entry.name, entry.props);
   }
 
-  return SECTION_BLOCKS_META.map((meta) => {
+  const builtin = SECTION_BLOCKS_META.map((meta) => {
     const props = (byName.get(meta.name) ?? []).filter(
       (p) => !['locale', 'headingTag', 'class'].includes(p.name)
     );
@@ -137,6 +138,20 @@ export function buildSectionSchemaCatalog(rootDir) {
       arraySchemas: arraySchemas[meta.name] || {},
     };
   });
+
+  const knownNames = new Set(builtin.map((b) => b.name));
+  const clientBlocks = inspectClientBlockRegistrations(rootDir);
+  for (const name of clientBlocks.blockKeys) {
+    if (knownNames.has(name)) continue;
+    builtin.push({
+      name,
+      category: clientBlocks.heroKeys.has(name) ? 'hero' : 'section',
+      props: [],
+      arraySchemas: {},
+      clientCustom: true,
+    });
+  }
+  return builtin;
 }
 
 export function enrichContentTypes(mergedConfig, rootDir) {
@@ -195,7 +210,11 @@ export function savePageSections(rootDir, payload) {
     if (!Array.isArray(payload.sections)) {
       throw new Error('sections must be an array.');
     }
-    const validSet = new Set(SECTION_BLOCKS_META.map((b) => b.name));
+    const clientBlocks = inspectClientBlockRegistrations(rootDir);
+    const validSet = new Set([
+      ...SECTION_BLOCKS_META.map((b) => b.name),
+      ...clientBlocks.blockKeys,
+    ]);
     for (const sec of payload.sections) {
       if (!sec || typeof sec !== 'object' || !validSet.has(sec.block)) {
         throw new Error(`Invalid section block "${sec?.block ?? ''}".`);
@@ -446,7 +465,11 @@ export function saveContentEntry(rootDir, payload) {
     }
     if (fm.sections !== undefined) {
       if (!Array.isArray(fm.sections)) throw new Error('sections must be an array.');
-      const validSet = new Set(SECTION_BLOCKS_META.map((b) => b.name));
+      const clientBlocks = inspectClientBlockRegistrations(rootDir);
+      const validSet = new Set([
+        ...SECTION_BLOCKS_META.map((b) => b.name),
+        ...clientBlocks.blockKeys,
+      ]);
       for (const sec of fm.sections) {
         if (!isPlainObject(sec) || !validSet.has(sec.block)) {
           throw new Error(`Invalid section block "${sec?.block ?? ''}".`);

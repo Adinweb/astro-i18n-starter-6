@@ -685,7 +685,10 @@ describe('Nested YAML Frontmatter & Agent DX Automation Tools', () => {
       expect(schema.properties.brand.properties.defaultTheme.enum).toEqual([...schemaRules.THEME_MODES]);
       expect(schema.properties.business.properties.type.enum).toEqual([...schemaRules.BUSINESS_TYPES]);
       expect(schema.properties.api.properties.provider.enum).toEqual([...schemaRules.API_PROVIDERS]);
-      expect(schema.definitions.sectionBlock.properties.block.enum).toEqual(ALL_SECTION_BLOCK_NAMES);
+      expect(schema.definitions.sectionBlock.properties.block.anyOf?.[0]?.enum).toEqual(
+        ALL_SECTION_BLOCK_NAMES
+      );
+      expect(schema.definitions.sectionBlock.properties.block.anyOf).toHaveLength(2);
 
       // Key parity with src/libs/config/app.ts
       const authorProps = schema.properties.site.properties.authors.additionalProperties.properties;

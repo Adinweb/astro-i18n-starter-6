@@ -156,7 +156,7 @@ describe('src/libs/content/blog.ts', () => {
     it('strips fenced code blocks, MDX imports, and JSX tags before counting words', () => {
       const codeBlock = '```ts\n' + Array.from({ length: 1200 }, () => 'const x = 1;').join('\n') + '\n```';
       const mdxBody = [
-        "import ContactForm from '@/components/ContactForm.astro';",
+        "import ContactForm from '@/components/core/ContactForm.astro';",
         'export const meta = { version: 1 };',
         '<div class="rounded-2xl border border-border p-6">',
         'Short editorial paragraph with twenty readable prose words right here.',

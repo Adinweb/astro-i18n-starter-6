@@ -669,36 +669,45 @@
       "properties": {
         "block": {
           "type": "string",
-          "enum": [
-            "LandingHeroSplit",
-            "HeroCenteredEditorial",
-            "HeroDashboardShowcase",
-            "HeroCommandCli",
-            "HeroInteractivePrompt",
-            "HeroProofMarquee",
-            "HeroFloatingOrbSplit",
-            "BentoCapabilities",
-            "ProofStatsRow",
-            "FaqAccordion",
-            "CtaBanner",
-            "PricingSection",
-            "TestimonialGrid",
-            "TeamSection",
-            "PartnerLogos",
-            "NewsletterBanner",
-            "PromoBanner",
-            "AboutSplitSection",
-            "ProcessSteps",
-            "FeatureTabsSection",
-            "ComparisonTable",
-            "FeatureCardGrid",
-            "ImageGallerySection",
-            "LatestPostsSection",
-            "ContactSplitSection",
-            "CarouselSection",
-            "ProductShowcaseGrid",
-            "AuthFormCard",
-            "ParallaxSection"
+          "anyOf": [
+            {
+              "enum": [
+                "LandingHeroSplit",
+                "HeroCenteredEditorial",
+                "HeroDashboardShowcase",
+                "HeroCommandCli",
+                "HeroInteractivePrompt",
+                "HeroProofMarquee",
+                "HeroFloatingOrbSplit",
+                "BentoCapabilities",
+                "ProofStatsRow",
+                "FaqAccordion",
+                "CtaBanner",
+                "PricingSection",
+                "TestimonialGrid",
+                "TeamSection",
+                "PartnerLogos",
+                "NewsletterBanner",
+                "PromoBanner",
+                "AboutSplitSection",
+                "ProcessSteps",
+                "FeatureTabsSection",
+                "ComparisonTable",
+                "FeatureCardGrid",
+                "ImageGallerySection",
+                "LatestPostsSection",
+                "ContactSplitSection",
+                "CarouselSection",
+                "ProductShowcaseGrid",
+                "AuthFormCard",
+                "ParallaxSection"
+              ]
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+            }
           ]
         },
         "props": {

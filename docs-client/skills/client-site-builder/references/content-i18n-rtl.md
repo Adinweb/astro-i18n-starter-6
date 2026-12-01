@@ -36,25 +36,34 @@ npm run content:disable -- projects
 - Always use native localized slugs (never `-fa`/`-en`). Default locale has no URL prefix (`/`, `/about/`); secondary locales use `/<locale>/<slug>/`.
 - Never hardcode `/en/` or `/fa/` in links or templates — use `localizeHref(path, locale)` (`@/i18n/paths`), `getPageUrl(group, locale)` or `getBlogIndexHref(locale)` (`@/libs/content/service`), or `getContentTypeIndexHref(type, locale)` (`@/libs/content/types`).
 
-## 3. Two-Tier i18n, Calendars & Locale Modes
+## 3. Two-Tier i18n, Calendars, Formatting & Locale Modes
 
 - **`client/locales.json`** holds `{ defaultLocale, locales: [...], metadata: { [loc]: { dir: "ltr"|"rtl", htmlLang, name, fontFamily, calendar } } }`.
 - Never edit `messages/core/*.json`. Add/override keys (including taxonomy labels `blog_category_<key>`, `blog_tag_<key>`, `<collection>_category_<key>`, `<collection>_tag_<key>`) in `client/messages/<locale>.json`:
 ```bash
+npm run i18n:extract -- --target=client/blocks/MyBlock.astro --key=my_block_cta --auto-add --replace
 npm run i18n:sync-keys -- --dry-run
 npm run i18n:sync-keys
 npm run i18n:add-batch -- --file=translations.json
 ```
+- **Locale-Aware Dates, Numbers & Years (`@/i18n/format`)**: Never install `moment`, `date-fns`, or `jalali-moment`. Import built-in Intl helpers honoring `client/locales.json` `calendar` (`persian` Jalali, `islamic`, `islamic-umalqura`, `gregorian`) and native digits (`۱۲۳` / `١٢٣` / `123`):
+  - `formatDate(date, locale, monthStyle?: 'short'|'long', calendarOverride?)` — UTC publication/content date
+  - `formatDateTime(date, locale, calendarOverride?)` — local date & time
+  - `formatNumber(value, locale)` — counts & metrics with locale grouping/numerals
+  - `formatYear(year, locale)` — calendar years without comma separators (`۲۰۲۶` vs `2026`)
 - **Default locale (prefix-less)**: `npm run i18n:set-default -- fa`
 - **Add/Remove language**: `npm run i18n:add-lang -- ar --calendar=islamic-umalqura --with-content --from=en` (`calendar`: `persian | gregorian | islamic | islamic-umalqura`) / `npm run i18n:remove-lang -- ar --with-content --force`
 - **Single-language site**: keep content clean and set `"ui": { "showLanguageSwitcher": false }` in `client/config.json` (or run `npm run i18n:solo -- fa --keep-content|--delete-content --force` to exclude secondary routes from `dist/`).
 - In custom `.astro` templates, always call `m.<key>({}, { locale })` inside template markup (never top-level module scope), and switch languages via `window.location.assign(target)`.
 
-## 4. RTL Logical CSS, OKLCH Tokens & Persian Fonts
+## 4. RTL Logical CSS, Bidi Safety, Design Grammar & OKLCH Tokens
 
 - **Logical classes only**: `ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`, `text-start`, `text-end`, `border-s-`, `border-e-`, `rounded-s-`, `rounded-e-`. Never use `ml-`, `mr-`, `pl-`, `pr-`, `left-`, `right-`, `text-left`, `text-right`.
-- Mirror horizontal gradients: `bg-linear-to-r rtl:bg-linear-l`. Keep `<pre>`/`<code>` LTR.
-- **Tailwind semantic classes**: `bg-bg`, `bg-surface`, `bg-surface-hover`, `text-fg`, `text-muted`, `border-border`, `bg-primary`, `text-primary`, `text-primary-fg`, `bg-secondary`, `text-secondary-fg`, `bg-accent`, `text-accent-fg`, `bg-neutral`, `text-neutral-fg`, `bg-info`, `bg-success`, `bg-warning`, `bg-error`; layout/utility classes: `.layout-container`, `.cta`, `.btn-secondary`, `.chip`, `.glass-card`, `.hero-glow-primary`, `.hero-glow-accent`.
+- **Mirroring & Bidi isolation**: Mirror horizontal gradients (`bg-linear-to-r rtl:bg-linear-l`). Cursive RTL scripts (`fa`, `ar`, etc.) automatically enforce `letter-spacing: 0` and keep `<pre>`/`<code>`/`.math` LTR; wrap inline Latin codes, emails, SKUs, or version tags in `<bdi dir="ltr">...</bdi>` and set `dir="ltr"` + `text-start rtl:text-end` on email/tel/URL inputs.
+- **Adapt external HTML/JSX snippets automatically**: Run `npm run block:adapt -- --file=client/blocks/MyBlock.astro` (`--dry-run` first) to convert physical `ml-`/`left-`/`text-left` classes and common raw colors into RTL-logical Tailwind & semantic tokens.
+- **Tailwind semantic classes & Design Grammar**: Configure palette first via `brand.preset` or `brand.primaryColor`/`accentColor` in `client/config.json`, then compose using:
+  - Colors: `bg-bg`, `bg-surface`, `bg-surface-hover`, `text-fg`, `text-muted`, `border-border`, `bg-primary`, `text-primary`, `text-primary-fg`, `bg-secondary`, `text-secondary-fg`, `bg-accent`, `text-accent-fg`, `bg-neutral`, `text-neutral-fg`, `bg-info`, `bg-success`, `bg-warning`, `bg-error`
+  - Shared UI classes: `.layout-container`, `.glass-surface`, `.glass-control`, `.ghost-control`, `.cta`, `.btn-secondary`, `.btn-hero-secondary`, `.chip`, `.hero-badge`, `.section-kicker`, `.hero-glow-primary`, `.hero-glow-accent`
 - **CSS token overrides (`client/styles.css`)**: Override inside `:root` and `:root[data-theme='dark']`:
   `--theme-bg`, `--theme-surface`, `--theme-surface-hover`, `--theme-fg`, `--theme-muted`, `--theme-border`, `--theme-primary`, `--theme-primary-fg`, `--theme-secondary`, `--theme-secondary-fg`, `--theme-accent`, `--theme-accent-fg`, `--theme-neutral`, `--theme-neutral-fg`, `--theme-info`, `--theme-info-fg`, `--theme-success`, `--theme-success-fg`, `--theme-warning`, `--theme-warning-fg`, `--theme-error`, `--theme-error-fg`, `--theme-hero-base`, `--theme-hero-fg`, `--theme-scrim`, `--theme-glass`, `--theme-glass-hover`, `--theme-glass-border`, `--theme-glass-control`, `--font-sans`, `--font-display`, `--font-fa`, `--font-ar`.
 - **Commercial Persian fonts (`IRANSansX`, `Yekan Bakh`, `Peyda`)**: Put licensed `.woff2` files in `public/fonts/`, uncomment the matching `@font-face` block in `client/styles.css`, and set `brand.rtlFontPreset` (`"iransans"|"yekan-bakh"|"peyda"`) in `client/config.json`.

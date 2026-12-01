@@ -694,8 +694,13 @@ const HERO_SECTION_SET = new Set([
   'HeroFloatingOrbSplit',
   ...clientBlockRegistrations.heroKeys,
 ]);
-const BODY_H1_PATTERN =
-  /(?:<h1[\s>]|<(?:PageHeader|HeroCopy|HomeHero|LandingHeroSplit|HeroCenteredEditorial|HeroDashboardShowcase|HeroCommandCli|HeroInteractivePrompt|HeroProofMarquee|HeroFloatingOrbSplit)\b|^\s*#\s+\S)/m;
+const heroComponentPattern = [...HERO_SECTION_SET]
+  .map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  .join('|');
+const BODY_H1_PATTERN = new RegExp(
+  `(?:<h1[\\s>]|<(?:PageHeader|HeroCopy|HomeHero|${heroComponentPattern})\\b|^\\s*#\\s+\\S)`,
+  'm'
+);
 const clientTemplateRegistrations = inspectClientTemplateRegistrations(rootDir);
 const hasClientDefaultPageTemplate = clientTemplateRegistrations.pageKeys.has('default');
 const hasClientHomePageTemplate = clientTemplateRegistrations.pageKeys.has('home');

@@ -157,16 +157,25 @@ import CollectionBrowser from '@/components/core/CollectionBrowser.astro';
 import ContactForm from '@/components/core/ContactForm.astro';
 // Built-in section blocks & showcases (e.g. LandingHeroSplit, BentoGrid, TestimonialMarquee):
 // import LandingHeroSplit from '@/components/blocks/LandingHeroSplit.astro';
-import Button from '@/components/ui/Button.astro';
+import SectionHeader from '@/components/ui/SectionHeader.astro'; // kicker?, heading, subtitle?, align?, headingTag?
+import Card from '@/components/ui/Card.astro';                   // hover?, padding?, class?
+import Button from '@/components/ui/Button.astro';               // href?, variant?: 'primary'|'secondary'|'hero'|'ghost'|'glass', size?: 'sm'|'md'|'lg'|'auto'
+import UiBadge from '@/components/ui/UiBadge.astro';             // variant?, size?
+import ResponsiveImage from '@/components/ui/ResponsiveImage.astro';
 import Icon from '@/components/ui/Icon.astro';
 import IconButton from '@/components/ui/IconButton.astro';
 ```
 Prefer `<ContactForm embedded formKey="..." showPhone showCompany showBudget />` for custom inquiry forms, or `submitConfiguredForm(formKey, { locale, fields, honeypot, turnstileToken })` from `@/libs/api/client`.
+For custom showcases directly inside templates or bespoke blocks, you can also import built-in interactive motion components from `@/components/blocks/`: `BentoGrid.astro`, `LatestPostsCarousel.astro`, `SwipeableTabs.astro`, `TestimonialMarquee.astro`, `ParallaxSection.astro`, and `HomeHero.astro`.
 
 ## 4. Custom & Overridden Section Blocks (`CLIENT_BLOCKS` in `client/blocks/`)
 
 Design bespoke section bands or replace any built-in section block without touching `src/components/blocks/`:
-1. Create your Astro component inside `client/blocks/<MyBlock>.astro`, wrapping bands in `<PageSection surface={surface} contained={contained}>` and reusing `@/components/ui/*` primitives (`SectionHeader`, `Button`, `Icon`, `ResponsiveImage`).
+1. Create your Astro component inside `client/blocks/<MyBlock>.astro`. Follow the template's exact design composition contract:
+   - Wrap section bands in `<PageSection id={id} surface={surface} spacing={spacing} contained={contained} class={className}>`.
+   - Reuse `@/components/ui/*` primitives (`SectionHeader`, `Card`, `UiBadge`, `Button`, `ResponsiveImage`, `Icon`), `.layout-container`, `.hero-glow-*`, and OKLCH semantic tokens (`bg-surface`, `text-fg`, `text-muted`, `border-border`, `text-primary`).
+   - Support dynamic heading levels (`headingTag = 'h2'` from `SectionComposer`), localization (`m.<key>({}, { locale })` + `@/i18n/format` + `localizeHref(..., locale)`), logical CSS (`ms-`/`me-`/`ps-`/`pe-`/`start-`/`end-`/`text-start`), and ChronoTrig `data-trig` attributes.
+   - Converting an existing HTML/JSX design snippet? Run `npm run block:adapt -- --file=client/blocks/MyBlock.astro` to rewrite physical directional classes and common raw colors into RTL-logical Tailwind & semantic tokens automatically.
 2. Register it in `client/blocks/index.ts`:
 ```ts
 import HeroBespoke from './HeroBespoke.astro';
@@ -200,10 +209,24 @@ import CollectionBrowser from "@/components/core/CollectionBrowser.astro";
 - `client/LayoutHooks.astro` slots: `"head"`, `"top-banner"`, `"brand-badge"`, `"header-actions"`, `"footer-top"`, `"footer-bottom"`.
 - `client/CollectionHooks.astro` slots: `"before-content"`, `"after-content"`, `"after-entry"`, `"sidebar"`, `"before-index"`, `"after-index"`.
 
-## 6. ChronoTrig Motion & Performance Rules in `client/`
+## 6. ChronoTrig v6.2.0 Motion, Built-In Motion Blocks & Lenis Rules
 
-- Add `data-trig-once="true"` on custom `[data-trig]` and `[data-trig-stagger]` elements; use `.trig-delay-100`..`.trig-delay-1000` (never `data-trig-delay`).
-- Use logical horizontal directions: `data-trig-direction="start"` or `"end"`.
-- Put hover `transition` classes on inner child wrappers, never directly on `[data-trig]` roots.
-- Default below-the-fold images to `loading="lazy"`; avoid `blur-2xl`/`blur-3xl` glow classes (use `.hero-glow-primary` / `.hero-glow-accent`).
-- Guard client scripts on `astro:page-load` with `if (el.dataset.bound === 'true') return; el.dataset.bound = 'true';`.
+**Zero-JS Motion First**: Before writing animation JS, check built-in template motion capabilities:
+- **Global tuning**: Adjust `ui.motion` in `client/config.json` (`revealDurationMs`, `revealDistancePx`, `revealEasing`, `staggerStepMs`, `mobileBehavior`, `smoothScroll`, `smoothScrollLerp`).
+- **Built-in animated blocks**: Any Hero supports `parallaxImage` + `parallaxSpeed` (`"subtle"|"medium"|"deep"`) + `parallaxOverlay`; structural blocks include `ParallaxSection`, `CarouselSection`, `FeatureTabsSection`, `BentoGrid`, `LatestPostsCarousel`, `SwipeableTabs`, and `TestimonialMarquee`.
+
+**Declarative ChronoTrig v6.2.0 Reference (Inside `client/blocks/` & `client/templates/`)**:
+- **Single reveals**: Add `data-trig data-trig-once="true"` on the element.
+  - Reveal preset classes: default (slide up), `fadeIn`, `fadeInUp`, `fadeInUpSm`, `fadeInDown`, `blurIn` (auto-downgrades on mobile lightweight mode), `clipUp`, `clipStart`, `zoomIn`, `zoomOut`, `trig-directional`.
+  - RTL-safe horizontal directions: `data-trig-direction="start"` or `"end"` (never `"left"` / `"right"`).
+  - Delay classes: `.trig-delay-100`, `.trig-delay-150`, `.trig-delay-200`, `.trig-delay-300`, `.trig-delay-400`, `.trig-delay-500`, `.trig-delay-600`, `.trig-delay-800`, `.trig-delay-1000` (never `data-trig-delay`).
+  - Duration & easing classes: `.trig-duration-300|500|700|1000|1500|2000` and `.trig-ease-smooth|spring|bounce|in-out`.
+  - Above-the-fold hero elements: wrap/mark top copy with `data-hero-immediate` + `data-trig data-trig-once="true"` so ChronoTrig triggers on the next frame with zero scroll flicker.
+- **Harmonic stagger grids**: Put `data-trig-stagger data-trig-once="true"` with optional `data-trig-stagger-mode="linear|wave|center|reverse"` and `data-trig-stagger-delay="0.06"` on the grid/list parent; add `data-trig-root-margin="0px"` on grids right below tall heroes.
+- **Hover, Lenis, Reduced Motion & Dynamic Refresh**:
+  - Put hover `transition` classes on inner child wrappers, never directly on `[data-trig]` roots.
+  - Use `overflow-x: clip` (never `overflow-x: hidden`) around sticky/pinned containers (`[data-trig-pin]`), and add `data-lenis-prevent` on scrollable overlays/modals.
+  - Respect `html[data-motion="reduced"]`: gate any continuous motion inside `client/` scripts on `IntersectionObserver` + `document.documentElement.dataset.motion !== 'reduced'`.
+  - Only import `{ refreshChronoTrig, replayStaggerGrid } from '@/scripts/chronotrig'` when dynamic DOM nodes are appended or grid filters toggle `[hidden]` (never on initial load or mounted tabs).
+  - Default below-the-fold images to `loading="lazy"`; avoid `blur-2xl`/`blur-3xl` glow classes (use `.hero-glow-primary` / `.hero-glow-accent`).
+  - Guard `astro:page-load` listeners with `if (el.dataset.bound === 'true') return; el.dataset.bound = 'true';`.
