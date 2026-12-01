@@ -589,6 +589,7 @@
   "dev_theme_radius": "انحنای گوشه‌ها (Radius)",
   "dev_theme_reset": "بازنشانی",
   "dev_theme_rtl_font": "فونت فارسی و راست‌چین",
+  "dev_theme_strict_color": "حفظ دقیق رنگ برند (بدون کلمپ OKLCH)",
   "dev_theme_title": "پیش‌نمایش زنده پوسته (DEV)",
   "doc_component_default": "پیش‌فرض",
   "doc_component_desc": "توضیح",

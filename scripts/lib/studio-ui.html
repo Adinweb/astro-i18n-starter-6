@@ -1324,12 +1324,18 @@
           preset: cfg.brand?.preset || 'indigo',
           primaryColor: cfg.brand?.primaryColor || '',
           accentColor: cfg.brand?.accentColor || '',
+          strictBrandColor: Boolean(cfg.brand?.strictBrandColor),
+          radiusPreset: cfg.brand?.radiusPreset || 'pill',
           fontPreset: cfg.brand?.fontPreset || 'system',
           rtlFontPreset: cfg.brand?.rtlFontPreset || 'vazirmatn',
           socialCardMode: cfg.brand?.socialCardMode || 'branded',
           defaultTheme: cfg.brand?.defaultTheme || 'system',
           logoLight: cfg.brand?.logo?.light || '',
           logoDark: cfg.brand?.logo?.dark || '',
+        },
+        ui: {
+          headerVariant: cfg.ui?.headerVariant || 'floating',
+          motionPreset: cfg.ui?.motionPreset || 'editorial',
         },
         api: {
           provider: cfg.api?.provider || 'custom',
@@ -1384,6 +1390,8 @@
         if (cloned.brand.preset) base.brand.preset = cloned.brand.preset;
         base.brand.primaryColor = cloned.brand.primaryColor || '';
         base.brand.accentColor = cloned.brand.accentColor || '';
+        base.brand.strictBrandColor = Boolean(cloned.brand.strictBrandColor);
+        base.brand.radiusPreset = cloned.brand.radiusPreset || bp?.radiusPreset || 'pill';
         if (cloned.brand.fontPreset) base.brand.fontPreset = cloned.brand.fontPreset;
         if (cloned.brand.rtlFontPreset) base.brand.rtlFontPreset = cloned.brand.rtlFontPreset;
         if (cloned.brand.socialCardMode) base.brand.socialCardMode = cloned.brand.socialCardMode;
@@ -1392,10 +1400,13 @@
         if (cloned.brand.logo?.dark !== undefined) base.brand.logoDark = cloned.brand.logo.dark;
       } else if (bp) {
         if (bp.preset) base.brand.preset = bp.preset;
+        if (bp.radiusPreset) base.brand.radiusPreset = bp.radiusPreset;
         if (bp.fontPreset) base.brand.fontPreset = bp.fontPreset;
         if (bp.rtlFontPreset) base.brand.rtlFontPreset = bp.rtlFontPreset;
         if (bp.socialCardMode) base.brand.socialCardMode = bp.socialCardMode;
       }
+      base.ui.headerVariant = cloned.ui?.headerVariant || 'floating';
+      base.ui.motionPreset = cloned.ui?.motionPreset || 'editorial';
 
       if (cloned.locale) {
         if (cloned.locale.defaultLocale) base.locales.defaultLocale = cloned.locale.defaultLocale;
@@ -1578,6 +1589,13 @@
       else delete spec.brand.primaryColor;
       if (wizardDraft.brand.accentColor) spec.brand.accentColor = wizardDraft.brand.accentColor;
       else delete spec.brand.accentColor;
+      if (wizardDraft.brand.strictBrandColor) spec.brand.strictBrandColor = true;
+      else delete spec.brand.strictBrandColor;
+      if (wizardDraft.brand.radiusPreset && wizardDraft.brand.radiusPreset !== 'pill') {
+        spec.brand.radiusPreset = wizardDraft.brand.radiusPreset;
+      } else {
+        delete spec.brand.radiusPreset;
+      }
 
       const nextLogo = {
         ...(baseSpec.brand?.logo || {}),
@@ -1646,14 +1664,24 @@
       if (Object.keys(nextPages).length > 0) spec.pages = nextPages;
       else delete spec.pages;
 
-      if (wizardDraft.homeSectionsMode !== 'preset-locales' && (wizardDraft.homeSections.length > 0 || (state?.coreAndClientConfig?.ui?.homeSections?.length || 0) > 0)) {
-        const prevUi = spec.ui && typeof spec.ui === 'object' ? deepClone(spec.ui) : null;
-        spec.ui = { homeSections: wizardDraft.homeSections };
-        if (prevUi) spec.ui = { ...prevUi, homeSections: wizardDraft.homeSections };
-      } else if (spec.ui && wizardDraft.homeSectionsMode === 'preset-locales') {
-        delete spec.ui.homeSections;
-        if (Object.keys(spec.ui).length === 0) delete spec.ui;
+      const nextUi = spec.ui && typeof spec.ui === 'object' ? deepClone(spec.ui) : {};
+      if (wizardDraft.ui?.headerVariant && wizardDraft.ui.headerVariant !== 'floating') {
+        nextUi.headerVariant = wizardDraft.ui.headerVariant;
+      } else {
+        delete nextUi.headerVariant;
       }
+      if (wizardDraft.ui?.motionPreset && wizardDraft.ui.motionPreset !== 'editorial') {
+        nextUi.motionPreset = wizardDraft.ui.motionPreset;
+      } else {
+        delete nextUi.motionPreset;
+      }
+      if (wizardDraft.homeSectionsMode !== 'preset-locales' && (wizardDraft.homeSections.length > 0 || (state?.coreAndClientConfig?.ui?.homeSections?.length || 0) > 0)) {
+        nextUi.homeSections = wizardDraft.homeSections;
+      } else if (wizardDraft.homeSectionsMode === 'preset-locales') {
+        delete nextUi.homeSections;
+      }
+      if (Object.keys(nextUi).length > 0) spec.ui = nextUi;
+      else delete spec.ui;
       return spec;
     }
 
@@ -2867,6 +2895,26 @@
                   </select>
                 </div>
               </div>
+              <div class="grid grid-3">
+                <div class="field"><label>Corner Radius</label>
+                  <select data-wiz="brand.radiusPreset">
+                    ${RADIUS_PRESETS.map((v) => `<option value="${v}" ${(wizardDraft.brand.radiusPreset || 'pill') === v ? 'selected' : ''}>${v}</option>`).join('')}
+                  </select>
+                </div>
+                <div class="field"><label>Header Style</label>
+                  <select data-wiz="ui.headerVariant">
+                    ${HEADER_VARIANTS.map((v) => `<option value="${v}" ${(wizardDraft.ui?.headerVariant || 'floating') === v ? 'selected' : ''}>${v}</option>`).join('')}
+                  </select>
+                </div>
+                <div class="field"><label>Motion Preset</label>
+                  <select data-wiz="ui.motionPreset">
+                    ${MOTION_PRESETS.map((v) => `<option value="${v}" ${(wizardDraft.ui?.motionPreset || 'editorial') === v ? 'selected' : ''}>${v}</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <label class="check-pill"><input type="checkbox" data-wiz-bool="brand.strictBrandColor" ${wizardDraft.brand.strictBrandColor ? 'checked' : ''} /><span>${L('حفظ دقیق رنگ برند (strictBrandColor)', 'Exact brand hex without OKLCH clamp (strictBrandColor)')}</span></label>
+              </div>
               <div class="grid grid-2">
                 <div class="field">
                   <label>Logo Light <span class="mono muted">${esc(wizardDraft.brand.logoLight || '')}</span></label>
@@ -2989,7 +3037,7 @@
           ` : ''}
           <div class="grid grid-4" style="margin-bottom:12px;">
             <div class="sec-item"><div class="muted">${L('الگوی Spec', 'Spec Template')}</div><strong class="mono">${esc(wizardDraft.selectedSpecId || 'custom')}</strong></div>
-            <div class="sec-item"><div class="muted">${L('بلوپرینت و پالت', 'Blueprint & Palette')}</div><strong class="mono">${esc((wizardDraft.blueprint || 'none') + ' · ' + wizardDraft.brand.preset)}</strong></div>
+            <div class="sec-item"><div class="muted">${L('بلوپرینت و پالت', 'Blueprint & Brand')}</div><strong class="mono">${esc((wizardDraft.blueprint || 'none') + ' · ' + wizardDraft.brand.preset + ' · ' + (wizardDraft.brand.radiusPreset || 'pill') + ' · ' + (wizardDraft.ui?.headerVariant || 'floating'))}</strong></div>
             <div class="sec-item"><div class="muted">${L('نام سایت و زبان پیش‌فرض', 'Site & Default Locale')}</div><strong>${esc(wizardDraft.site.name || '—')}</strong> <span class="badge mono">${esc(wizardDraft.locales.defaultLocale)}${wizardDraft.locales.solo ? ' (solo)' : ''}</span></div>
             <div class="sec-item"><div class="muted">${L('صفحات و کالکشن نمونه', 'Pages & Sample Entries')}</div><div class="mono" style="font-size:12px;">pages: ${esc(pageSummary)}<br/>entries: ${esc(entrySummary)}</div></div>
           </div>

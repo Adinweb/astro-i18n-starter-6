@@ -1,6 +1,10 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, it, expect } from 'vitest';
 import {
   BRAND_PRESET_KEYS,
+  BRAND_SURFACE_KEYS,
+  RADIUS_PRESET_TOKENS,
   buildBrandThemeCss,
   contrastRatio,
   oklchToRgb,
@@ -8,6 +12,9 @@ import {
   pickContrastForeground,
   resolveBrandTheme,
   rgbToOklch,
+  type BrandSurfaceKey,
+  type BrandSurfaceOverrides,
+  type BrandSurfacesInput,
 } from './theme';
 import {
   HEX_COLOR_RE,
@@ -168,13 +175,21 @@ describe('src/libs/config/theme.ts', () => {
     const strictFgRgb = oklchToRgb(parseOklchString(strictResolved.light['--theme-primary-fg']));
     expect(contrastRatio(oklchToRgb(strictPrimary), strictFgRgb)).toBeGreaterThanOrEqual(4.5);
 
+    const surfaceKey: BrandSurfaceKey = 'heroBase';
+    const sampleOverrides: BrandSurfaceOverrides = { [surfaceKey]: '#050507' };
+    const sampleSurfaces: BrandSurfacesInput = {
+      light: { bg: '#fafaf9', surface: '#ffffff', border: '#e7e5e4' },
+      dark: { bg: '#09090b', surface: '#18181b', fg: '#fafafa', ...sampleOverrides },
+    };
+    expect(BRAND_SURFACE_KEYS).toContain('heroBase');
+    expect(Object.keys(RADIUS_PRESET_TOKENS.soft)).toEqual(
+      Object.keys(RADIUS_PRESET_TOKENS.sharp)
+    );
+
     const surfaceCss = buildBrandThemeCss({
       preset: 'indigo',
       themeColor: '#4338ca',
-      surfaces: {
-        light: { bg: '#fafaf9', surface: '#ffffff', border: '#e7e5e4' },
-        dark: { bg: '#09090b', surface: '#18181b', fg: '#fafafa', heroBase: '#050507' },
-      },
+      surfaces: sampleSurfaces,
     });
     expect(surfaceCss).toContain('--theme-bg:');
     expect(surfaceCss).toContain('--theme-surface:');
@@ -182,6 +197,15 @@ describe('src/libs/config/theme.ts', () => {
     expect(surfaceCss).toContain('--theme-border:');
     expect(surfaceCss).toContain('--theme-fg:');
     expect(surfaceCss).toContain('--theme-hero-base:');
+
+    const previewSrc = fs.readFileSync(
+      path.resolve(import.meta.dirname, '../../components/core/DevThemePreview.astro'),
+      'utf-8'
+    );
+    expect(previewSrc).toContain('data-initial-strict');
+    expect(previewSrc).toContain('data-initial-accent');
+    expect(previewSrc).toContain('data-initial-surfaces');
+    expect(previewSrc).toContain('data-dev-strict-checkbox');
   });
 });
 

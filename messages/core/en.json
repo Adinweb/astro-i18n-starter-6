@@ -589,6 +589,7 @@
   "dev_theme_radius": "Corner radius",
   "dev_theme_reset": "Reset",
   "dev_theme_rtl_font": "Persian / RTL font",
+  "dev_theme_strict_color": "Exact brand hex (no OKLCH clamp)",
   "dev_theme_title": "Live Theme Studio (DEV)",
   "doc_component_default": "Default",
   "doc_component_desc": "Description",

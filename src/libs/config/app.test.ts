@@ -49,6 +49,7 @@ import {
 import {
   API_CONFIG_DEFAULTS,
   BUSINESS_CONFIG_DEFAULTS,
+  MOTION_PRESETS,
   SOCIAL_CONFIG_DEFAULTS,
   applyPublicApiEnvOverrides,
   mergeLayeredConfig,
@@ -261,6 +262,9 @@ describe('src/libs/config/app.ts', () => {
       );
       expect(noneMotion.revealDistancePx).toBe(0);
       expect(noneMotion.smoothScroll).toBe(false);
+      expect(MOTION_PRESETS.snappy.revealDurationMs).toBe(550);
+      expect(MOTION_PRESETS.calm.revealDurationMs).toBe(900);
+      expect(MOTION_PRESETS.none.mobileBehavior).toBe('disable');
     });
   });
 

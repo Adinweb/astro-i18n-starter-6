@@ -853,6 +853,15 @@ if (fs.existsSync(path.join(rootDir, 'starter-kit'))) {
   }
 }
 
+const aistudioDir = path.join(rootDir, 'public', 'assets', 'aistudio');
+if (fs.existsSync(aistudioDir) && fs.readdirSync(aistudioDir).length > 0) {
+  add(
+    'warn',
+    'Dev-only scratch folder public/assets/aistudio/ is present (omitted from dist/ on build).',
+    'Run `npm run site:reset -- --clean-aistudio` before final repository handoff.'
+  );
+}
+
 if (!fs.existsSync(path.join(rootDir, 'dist'))) {
   add(strictLevel, 'No dist/ build yet.', 'Run `npm run build` before `npm run smoke`.');
 }

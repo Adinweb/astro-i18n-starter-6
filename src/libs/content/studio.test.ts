@@ -515,7 +515,11 @@ describe('Dev Studio API & UI (studio-api.mjs / studio-ui.mjs)', () => {
     );
     expect(wizFn).toContain('locale: {');
     expect(wizFn).not.toContain('locales: {');
-    expect(wizFn).toContain('spec.ui = { homeSections: wizardDraft.homeSections }');
+    expect(wizFn).toContain('nextUi.homeSections = wizardDraft.homeSections');
+    expect(wizFn).toContain('spec.brand.radiusPreset');
+    expect(wizFn).toContain('spec.brand.strictBrandColor');
+    expect(wizFn).toContain('nextUi.headerVariant');
+    expect(wizFn).toContain('nextUi.motionPreset');
     expect(match![1]).toContain("'content:new'");
   });
 
