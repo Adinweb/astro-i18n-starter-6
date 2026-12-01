@@ -24,6 +24,18 @@ import {
   parseFrontmatter,
   stringifyFrontmatter,
 } from './lib/frontmatter.mjs';
+import {
+  BACKDROP_VARIANTS,
+  COLLECTION_HERO_MODES,
+  HERO_BACKGROUNDS,
+  HERO_OVERLAYS,
+  HERO_SURFACES,
+  VALID_BACKDROP_VARIANTS,
+  VALID_COLLECTION_HERO_MODES,
+  VALID_HERO_BACKGROUNDS,
+  VALID_HERO_OVERLAYS,
+  VALID_HERO_SURFACES,
+} from './lib/schema-rules.mjs';
 
 export { parseFrontmatter, stringifyFrontmatter };
 
@@ -55,6 +67,10 @@ export function runCli() {
   let customImage = '';
   let noImage = false;
   let heroOption = '';
+  let heroBackgroundOption = '';
+  let heroBackdropOption = '';
+  let heroSurfaceOption = '';
+  let heroOverlayOption = '';
   let layoutOption = '';
   let presetOption = 'standard';
   let flushTopOption;
@@ -157,13 +173,49 @@ export function runCli() {
       customImage = resolved;
     } else if (arg.startsWith('--hero=')) {
       const raw = arg.slice(7).trim();
-      if (!['none', 'minimal', 'default'].includes(raw)) {
+      if (!VALID_COLLECTION_HERO_MODES.has(raw)) {
         console.error(
-          `❌ Invalid --hero value: "${raw}". Expected "none", "minimal", or "default".`
+          `❌ Invalid --hero value: "${raw}". Expected ${COLLECTION_HERO_MODES.map((m) => `"${m}"`).join(', ')}.`
         );
         process.exit(1);
       }
       heroOption = raw;
+    } else if (arg.startsWith('--hero-background=')) {
+      const raw = arg.slice(18).trim();
+      if (!VALID_HERO_BACKGROUNDS.has(raw)) {
+        console.error(
+          `❌ Invalid --hero-background value: "${raw}". Expected ${HERO_BACKGROUNDS.map((m) => `"${m}"`).join(', ')}.`
+        );
+        process.exit(1);
+      }
+      heroBackgroundOption = raw;
+    } else if (arg.startsWith('--hero-backdrop=')) {
+      const raw = arg.slice(16).trim();
+      if (!VALID_BACKDROP_VARIANTS.has(raw)) {
+        console.error(
+          `❌ Invalid --hero-backdrop value: "${raw}". Expected ${BACKDROP_VARIANTS.map((m) => `"${m}"`).join(', ')}.`
+        );
+        process.exit(1);
+      }
+      heroBackdropOption = raw;
+    } else if (arg.startsWith('--hero-surface=')) {
+      const raw = arg.slice(15).trim();
+      if (!VALID_HERO_SURFACES.has(raw)) {
+        console.error(
+          `❌ Invalid --hero-surface value: "${raw}". Expected ${HERO_SURFACES.map((m) => `"${m}"`).join(', ')}.`
+        );
+        process.exit(1);
+      }
+      heroSurfaceOption = raw;
+    } else if (arg.startsWith('--hero-overlay=')) {
+      const raw = arg.slice(15).trim();
+      if (!VALID_HERO_OVERLAYS.has(raw)) {
+        console.error(
+          `❌ Invalid --hero-overlay value: "${raw}". Expected ${HERO_OVERLAYS.map((m) => `"${m}"`).join(', ')}.`
+        );
+        process.exit(1);
+      }
+      heroOverlayOption = raw;
     } else if (arg.startsWith('--container=') || arg.startsWith('--layout=')) {
       const raw = arg.slice(arg.indexOf('=') + 1).trim();
       if (!['canvas', 'contained', 'prose'].includes(raw)) {
@@ -217,7 +269,11 @@ Creation Options:
   --draft / --draft=true       Create every locale as a draft
   --noindex / --no-noindex     Exclude/include page in robots, sitemap, llms.txt & search
   --preset=standard|landing    Page template preset (default: standard; "landing" scaffolds composable canvas blocks)
-  --hero=none|minimal|default  Page hero presentation mode (default: default, or none for --preset=landing)
+  --hero=none|minimal|default|split  Page hero mode (default: default, or none for --preset=landing)
+  --hero-background=image-blur|image|backdrop|none  Hero background strategy (default/split modes)
+  --hero-backdrop=glow|grid|dots|orbital|wash|noise|net|aurora|stripes|spotlight|none  OKLCH backdrop pattern
+  --hero-surface=hero|default|surface|subtle        Hero surface tone
+  --hero-overlay=hero|gradient|dark|subtle          Photo scrim preset (image / image-blur modes)
   --container=canvas|contained|prose  Page body container mode (default: contained, or canvas when --hero=none / --preset=landing)
   --flush-top / --no-flush-top Flush top edge under transparent header (default: true for --preset=landing)
   --template=<name>            Assign a named template ("home" or key in CLIENT_PAGE_TEMPLATES; --no-template to clear)
@@ -393,11 +449,19 @@ Update / Sync Options:
           typeof sourceFmData?.description === 'string' ? sourceFmData.description : '';
         const resolvedFallbackFlushTop = hasFlushTopArg ? flushTopOption : sourceFmData?.flushTop;
         const resolvedFallbackTemplate = hasTemplateArg ? templateOption : sourceFmData?.template;
+        const resolvedFallbackHeroBg = heroBackgroundOption || sourceFmData?.heroBackground;
+        const resolvedFallbackHeroBackdrop = heroBackdropOption || sourceFmData?.heroBackdrop;
+        const resolvedFallbackHeroSurface = heroSurfaceOption || sourceFmData?.heroSurface;
+        const resolvedFallbackHeroOverlay = heroOverlayOption || sourceFmData?.heroOverlay;
         fmData = {
           title: `[TODO: ${loc}] ${sourceFmData?.title || title}`,
           slug,
           ...(sourceDescription ? { description: `[TODO: ${loc}] ${sourceDescription}` } : {}),
           hero: heroOption || sourceFmData?.hero || 'default',
+          ...(resolvedFallbackHeroBg ? { heroBackground: resolvedFallbackHeroBg } : {}),
+          ...(resolvedFallbackHeroBackdrop ? { heroBackdrop: resolvedFallbackHeroBackdrop } : {}),
+          ...(resolvedFallbackHeroSurface ? { heroSurface: resolvedFallbackHeroSurface } : {}),
+          ...(resolvedFallbackHeroOverlay ? { heroOverlay: resolvedFallbackHeroOverlay } : {}),
           container: layoutOption || sourceFmData?.container || 'contained',
           ...(resolvedFallbackFlushTop === true ? { flushTop: true } : {}),
           ...(resolvedFallbackTemplate ? { template: resolvedFallbackTemplate } : {}),
@@ -469,6 +533,34 @@ Update / Sync Options:
         else delete fmData.hero;
       }
 
+      if (heroBackgroundOption) {
+        fmData.heroBackground = heroBackgroundOption;
+      } else if (isSyncFrontmatter && sourceFmData && !isSource) {
+        if (sourceFmData.heroBackground !== undefined) fmData.heroBackground = sourceFmData.heroBackground;
+        else delete fmData.heroBackground;
+      }
+
+      if (heroBackdropOption) {
+        fmData.heroBackdrop = heroBackdropOption;
+      } else if (isSyncFrontmatter && sourceFmData && !isSource) {
+        if (sourceFmData.heroBackdrop !== undefined) fmData.heroBackdrop = sourceFmData.heroBackdrop;
+        else delete fmData.heroBackdrop;
+      }
+
+      if (heroSurfaceOption) {
+        fmData.heroSurface = heroSurfaceOption;
+      } else if (isSyncFrontmatter && sourceFmData && !isSource) {
+        if (sourceFmData.heroSurface !== undefined) fmData.heroSurface = sourceFmData.heroSurface;
+        else delete fmData.heroSurface;
+      }
+
+      if (heroOverlayOption) {
+        fmData.heroOverlay = heroOverlayOption;
+      } else if (isSyncFrontmatter && sourceFmData && !isSource) {
+        if (sourceFmData.heroOverlay !== undefined) fmData.heroOverlay = sourceFmData.heroOverlay;
+        else delete fmData.heroOverlay;
+      }
+
       if (layoutOption) {
         fmData.container = layoutOption;
       } else if (isSyncFrontmatter && sourceFmData && !isSource) {
@@ -500,9 +592,13 @@ Update / Sync Options:
         }
       }
 
-      // `hero: "minimal"` renders the frontmatter title as the page's only
-      // `<h1>`; a body that still carries its own heading would duplicate it.
-      if ((heroOption ?? fmData.hero) === 'minimal' && /<h1[\s>]/i.test(body)) {
+      // Built-in heroes (`minimal`, `default`, `split`) render frontmatter title as the page's
+      // only `<h1>`; a body that still carries its own heading would duplicate it.
+      const activeHero = heroOption || fmData.hero;
+      if (
+        (activeHero === 'minimal' || activeHero === 'default' || activeHero === 'split' || activeHero === true) &&
+        /<h1[\s>]/i.test(body)
+      ) {
         bodyHeadingLocales.push(loc);
       }
 
@@ -708,6 +804,10 @@ Update / Sync Options:
       ...(pageDesc ? { description: pageDesc } : {}),
       ...(pageImage ? { image: pageImage } : {}),
       hero: resolvedHero,
+      ...(heroBackgroundOption ? { heroBackground: heroBackgroundOption } : {}),
+      ...(heroBackdropOption ? { heroBackdrop: heroBackdropOption } : {}),
+      ...(heroSurfaceOption ? { heroSurface: heroSurfaceOption } : {}),
+      ...(heroOverlayOption ? { heroOverlay: heroOverlayOption } : {}),
       container: resolvedLayout,
       ...(resolvedFlushTop ? { flushTop: true } : {}),
       ...(templateOption ? { template: templateOption } : {}),

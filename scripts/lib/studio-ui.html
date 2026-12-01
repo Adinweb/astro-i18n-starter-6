@@ -729,6 +729,12 @@
     const FILTER_MODES = ['single', 'multi', 'select', 'toggle', 'range'];
     const CARD_LAYOUTS = ['grid', 'gallery', 'compact'];
     const CARD_RATIOS = ['video', 'square', 'portrait', 'auto'];
+    const BACKDROP_VARIANTS = ['glow', 'grid', 'dots', 'orbital', 'wash', 'noise', 'net', 'aurora', 'stripes', 'spotlight', 'none'];
+    const HERO_MODES = ['none', 'minimal', 'default', 'split'];
+    const COLLECTION_HERO_MODES = ['default', 'minimal', 'split', 'none'];
+    const HERO_BACKGROUNDS = ['image-blur', 'image', 'backdrop', 'none'];
+    const HERO_SURFACES = ['hero', 'default', 'surface', 'subtle'];
+    const HERO_OVERLAYS = ['hero', 'gradient', 'dark', 'subtle'];
     const BANNER_VARIANTS = ['primary', 'hero', 'surface', 'accent', 'info', 'warning'];
     const BUSINESS_TYPES = ['Organization', 'LocalBusiness', 'ProfessionalService', 'MedicalBusiness', 'Store'];
     const API_PROVIDERS = ['custom', 'web3forms', 'formspree', 'basin', 'webhook'];
@@ -2565,6 +2571,12 @@
               <select data-sec-prop="${scope}:${idx}:surface">
                 <option value="">(default)</option>
                 ${surfaceOpts.map((v) => `<option value="${v}" ${props.surface === v ? 'selected' : ''}>${v}</option>`).join('')}
+              </select>
+            </div>` : ''}
+            ${propNames.has('backdrop') ? `<div class="field"><label>backdrop</label>
+              <select data-sec-prop="${scope}:${idx}:backdrop">
+                <option value="">(default)</option>
+                ${BACKDROP_VARIANTS.map((v) => `<option value="${v}" ${props.backdrop === v ? 'selected' : ''}>${v}</option>`).join('')}
               </select>
             </div>` : ''}
             ${sec.block === 'PromoBanner' ? `<div class="field"><label>variant</label>
@@ -4862,7 +4874,7 @@
         const col = d.collection;
         const typeDef = (state.contentTypes || []).find((x) => x.key === col) || {};
         const customFields = typeDef.fields || [];
-        const knownKeys = new Set(['title', 'slug', 'description', 'draft', 'noindex', 'image', 'hero', 'container', 'flushTop', 'template', 'sections', 'publishedAt', 'updatedAt', 'author', 'categories', 'tags', 'client', 'year', 'link', 'stack', ...customFields.map((f) => f.name)]);
+        const knownKeys = new Set(['title', 'slug', 'description', 'draft', 'noindex', 'image', 'hero', 'heroBackground', 'heroBackdrop', 'heroSurface', 'heroOverlay', 'container', 'flushTop', 'template', 'sections', 'publishedAt', 'updatedAt', 'author', 'categories', 'tags', 'client', 'year', 'link', 'stack', ...customFields.map((f) => f.name)]);
         const extraFm = Object.fromEntries(Object.entries(fm).filter(([k]) => !knownKeys.has(k)));
 
         const customInputs = customFields.map((f) => {
@@ -4992,7 +5004,7 @@
           ${col === 'pages' ? `
             <div class="grid grid-4">
               <div class="field"><label>hero</label>
-                <select data-efm="hero">${['none', 'minimal', 'default'].map((v) => `<option value="${v}" ${normalizedHero === v ? 'selected' : ''}>${v}</option>`).join('')}</select>
+                <select data-efm="hero">${HERO_MODES.map((v) => `<option value="${v}" ${normalizedHero === v ? 'selected' : ''}>${v}</option>`).join('')}</select>
               </div>
               <div class="field"><label>container</label>
                 <select data-efm="container">${['canvas', 'contained', 'prose'].map((v) => `<option value="${v}" ${(fm.container || 'canvas') === v ? 'selected' : ''}>${v}</option>`).join('')}</select>
@@ -5003,7 +5015,42 @@
               </div>
               <div class="field"><label>Header Overlay</label><label class="check-pill"><input type="checkbox" data-efm-bool="flushTop" ${fm.flushTop ? 'checked' : ''} /><span>flushTop</span></label></div>
             </div>
-          ` : ''}
+            <div class="grid grid-4">
+              <div class="field"><label>heroBackground</label>
+                <select data-efm="heroBackground"><option value="">(auto)</option>${HERO_BACKGROUNDS.map((v) => `<option value="${v}" ${fm.heroBackground === v ? 'selected' : ''}>${v}</option>`).join('')}</select>
+              </div>
+              <div class="field"><label>heroBackdrop</label>
+                <select data-efm="heroBackdrop"><option value="">(auto)</option>${BACKDROP_VARIANTS.map((v) => `<option value="${v}" ${fm.heroBackdrop === v ? 'selected' : ''}>${v}</option>`).join('')}</select>
+              </div>
+              <div class="field"><label>heroSurface</label>
+                <select data-efm="heroSurface"><option value="">(auto)</option>${HERO_SURFACES.map((v) => `<option value="${v}" ${fm.heroSurface === v ? 'selected' : ''}>${v}</option>`).join('')}</select>
+              </div>
+              <div class="field"><label>heroOverlay</label>
+                <select data-efm="heroOverlay"><option value="">(auto)</option>${HERO_OVERLAYS.map((v) => `<option value="${v}" ${fm.heroOverlay === v ? 'selected' : ''}>${v}</option>`).join('')}</select>
+              </div>
+            </div>
+          ` : `
+            <details style="margin-bottom:8px;">
+              <summary class="muted" style="cursor:pointer;">${L('تنظیمات سفارشی هیروی این آیتم (اختیاری)', 'Entry Hero Overrides (optional — inherits collection config)')}</summary>
+              <div class="grid grid-3" style="margin-top:8px;">
+                <div class="field"><label>hero</label>
+                  <select data-efm="hero"><option value="">(inherit)</option>${HERO_MODES.map((v) => `<option value="${v}" ${String(fm.hero ?? '') === v ? 'selected' : ''}>${v}</option>`).join('')}</select>
+                </div>
+                <div class="field"><label>heroBackground</label>
+                  <select data-efm="heroBackground"><option value="">(inherit)</option>${HERO_BACKGROUNDS.map((v) => `<option value="${v}" ${fm.heroBackground === v ? 'selected' : ''}>${v}</option>`).join('')}</select>
+                </div>
+                <div class="field"><label>heroBackdrop</label>
+                  <select data-efm="heroBackdrop"><option value="">(inherit)</option>${BACKDROP_VARIANTS.map((v) => `<option value="${v}" ${fm.heroBackdrop === v ? 'selected' : ''}>${v}</option>`).join('')}</select>
+                </div>
+                <div class="field"><label>heroSurface</label>
+                  <select data-efm="heroSurface"><option value="">(inherit)</option>${HERO_SURFACES.map((v) => `<option value="${v}" ${fm.heroSurface === v ? 'selected' : ''}>${v}</option>`).join('')}</select>
+                </div>
+                <div class="field"><label>heroOverlay</label>
+                  <select data-efm="heroOverlay"><option value="">(inherit)</option>${HERO_OVERLAYS.map((v) => `<option value="${v}" ${fm.heroOverlay === v ? 'selected' : ''}>${v}</option>`).join('')}</select>
+                </div>
+              </div>
+            </details>
+          `}
 
           ${col === 'blog' ? `
             <div class="grid grid-3">
@@ -5071,7 +5118,7 @@
           </div>
           <div class="grid grid-3">
             <div class="field"><label>hero</label>
-              <select data-psec="hero">${['none', 'minimal', 'default'].map((v) => `<option value="${v}" ${String(d.hero) === v ? 'selected' : ''}>${v}</option>`).join('')}</select>
+              <select data-psec="hero">${HERO_MODES.map((v) => `<option value="${v}" ${String(d.hero) === v ? 'selected' : ''}>${v}</option>`).join('')}</select>
             </div>
             <div class="field"><label>container</label>
               <select data-psec="container">${['canvas', 'contained', 'prose'].map((v) => `<option value="${v}" ${d.container === v ? 'selected' : ''}>${v}</option>`).join('')}</select>
@@ -5208,6 +5255,40 @@
           <div class="grid grid-2">
             ${locs.map((l) => `<div class="field"><label>search.placeholder.${esc(l)}</label><input type="text" data-ct-search-ph="${esc(l)}" value="${esc(ct.search?.placeholder?.[l] || '')}" /></div>`).join('')}
           </div>
+          ${!isPagesType ? `
+            <div class="divider"></div>
+            <details ${(ct.hero?.index || ct.hero?.entry) ? 'open' : ''} style="margin-bottom:8px;">
+              <summary><strong>${L('طرح و پس‌زمینه بالای صفحات مجموعه (hero.index / hero.entry)', 'Collection Top Section & Hero Appearance (hero.index / hero.entry)')}</strong></summary>
+              ${['index', 'entry'].map((vk) => {
+                const hv = ct.hero?.[vk] || {};
+                return `
+                  <div class="sec-item" style="margin-top:8px;">
+                    <strong class="mono">hero.${vk}</strong>
+                    <div class="grid grid-3" style="margin-top:6px;">
+                      <div class="field"><label>mode</label>
+                        <select data-ct-hero="${vk}:mode"><option value="">(default)</option>${COLLECTION_HERO_MODES.map((m) => `<option value="${m}" ${hv.mode === m ? 'selected' : ''}>${m}</option>`).join('')}</select>
+                      </div>
+                      <div class="field"><label>background</label>
+                        <select data-ct-hero="${vk}:background"><option value="">(default)</option>${HERO_BACKGROUNDS.map((m) => `<option value="${m}" ${hv.background === m ? 'selected' : ''}>${m}</option>`).join('')}</select>
+                      </div>
+                      <div class="field"><label>backdrop</label>
+                        <select data-ct-hero="${vk}:backdrop"><option value="">(default)</option>${BACKDROP_VARIANTS.map((m) => `<option value="${m}" ${hv.backdrop === m ? 'selected' : ''}>${m}</option>`).join('')}</select>
+                      </div>
+                      <div class="field"><label>surface</label>
+                        <select data-ct-hero="${vk}:surface"><option value="">(default)</option>${HERO_SURFACES.map((m) => `<option value="${m}" ${hv.surface === m ? 'selected' : ''}>${m}</option>`).join('')}</select>
+                      </div>
+                      <div class="field"><label>overlay</label>
+                        <select data-ct-hero="${vk}:overlay"><option value="">(default)</option>${HERO_OVERLAYS.map((m) => `<option value="${m}" ${hv.overlay === m ? 'selected' : ''}>${m}</option>`).join('')}</select>
+                      </div>
+                      <div class="field"><label>image (optional fallback)</label>
+                        <input type="text" class="mono" placeholder="src/assets/..." data-ct-hero="${vk}:image" value="${esc(hv.image || '')}" />
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </details>
+          ` : ''}
           <div class="divider"></div>
           <div class="between" style="margin-bottom:8px;">
             <strong>Custom Schema Fields (${(ct.fields || []).length})</strong>
@@ -6054,6 +6135,12 @@
           ct.search = ct.search || { enabled: true };
           ct.search.placeholder = ct.search.placeholder || {};
           ct.search.placeholder[el.dataset.ctSearchPh] = el.value;
+        } else if (el.dataset.ctHero) {
+          const [viewKey, prop] = el.dataset.ctHero.split(':');
+          ct.hero = ct.hero || {};
+          ct.hero[viewKey] = ct.hero[viewKey] || {};
+          if (el.value === '') delete ct.hero[viewKey][prop];
+          else ct.hero[viewKey][prop] = el.value;
         } else if (el.dataset.ctf) {
           const [fiStr, prop] = el.dataset.ctf.split(':');
           const fi = Number(fiStr);

@@ -40,9 +40,15 @@ sections:
 
 Consult `docs/BLOCKS-REFERENCE.md` for all **7 Hero blocks**, **22 Structural Sections**, exact props, nested item fields, and YAML examples. **Never open `.astro` files under `src/`**.
 
-### Composition Rules
-- **Single `<h1>`**: Every page emits exactly one `<h1>`. First Hero block in `sections:` becomes `<h1>` automatically; subsequent Heroes become `<h2>` (unless `hero: "minimal"` or `"default"` already emits the page `<h1>`).
-- **Surface Rhythm**: Alternate `surface: "default"` with `"surface"` or `"subtle"` across consecutive sections; use `surface: "hero"` for high-contrast CTAs.
+### Composition Rules & Top Hero / Backdrop Presets
+- **Single `<h1>`**: Every page emits exactly one `<h1>`. First Hero block in `sections:` becomes `<h1>` automatically; subsequent Heroes become `<h2>` (unless `hero: "minimal" | "default" | "split"` already emits the page `<h1>`).
+- **Surface Rhythm & Reusable Backdrops**: Alternate `surface: "default"` with `"surface"` or `"subtle"` across consecutive sections (`surface: "hero"` for high-contrast CTAs). Pair any `<PageSection>`, `<PageHero>`, `<PageHeader>`, `<BackdropLayer>`, or any of the **29 section blocks** with `backdrop: "glow" | "grid" | "dots" | "orbital" | "wash" | "noise" | "net" | "aurora" | "stripes" | "spotlight" | "none"`.
+- **Page & Collection Top Sections (Without Forced Blur)**: Built-in collection indexes, collection entries, blog posts, and `pages` read `content.types.<key>.hero.{index,entry}` in `client/config.json` plus per-entry frontmatter overrides:
+  - `hero`: `"none" | "minimal" | "default" | "split"` (`"split"` displays copy on start alongside a crisp unblurred framed image on end)
+  - `heroBackground`: `"image-blur"` (defocused background photo), `"image"` (crisp unblurred photo), `"backdrop"` (reusable OKLCH `<BackdropLayer>` pattern with zero blurred image), or `"none"` (clean solid surface)
+  - `heroBackdrop`: any of the 11 `<BackdropLayer>` variants
+  - `heroSurface`: `"hero" | "default" | "surface" | "subtle"` (works on both `<PageHero>` and minimal `<PageHeader>`)
+  - `heroOverlay`: `"hero" | "gradient" | "dark" | "subtle"`
 - **Image Paths**: Store images in `src/assets/` (`"src/assets/uploads/..."`, `"src/assets/content/..."`) with descriptive `imageAlt`.
 - **Nested Usage**: Inside `container: "contained"` pages, pass `contained: true` to section blocks.
 - **Multi-Purpose Forms**: Reuse `ContactSplitSection` (or `ContactForm` in MDX/templates) with `formKey`, `source`, `showTopic`, `showPhone`, `showCompany`, `showBudget`, `submitLabel`, and `redirectTo`.
@@ -186,11 +192,11 @@ Register custom templates in `client/templates/index.ts`:
   - `"blog:entry"` / `"<collection>:entry"` / `"<collection>"` / `<templateName>` for entries
 
 ### Props Received by Page Templates (`CLIENT_PAGE_TEMPLATES`)
-`entry`, `Content`, `headings`, `locale`, `alternates`, `url`, `schema`, `ogContext`, `breadcrumbs`, `sections`, `entryDir`, `heroMode`, `containerMode`, `isDefaultHero`, `isMinimalHero`, `isCanvas`.
+`entry`, `Content`, `headings`, `locale`, `alternates`, `url`, `schema`, `ogContext`, `breadcrumbs`, `sections`, `entryDir`, `heroMode`, `heroConfig`, `containerMode`, `isDefaultHero`, `isMinimalHero`, `isSplitHero`, `isCanvas`.
 
 ### Props Received by Collection Templates (`CLIENT_COLLECTION_TEMPLATES`)
-- **Index**: `collection`, `view` (`"index"`), `contentType?`, `locale`, `alternates`, `switcherAlternates?`, `url`, `page`, `totalPages`, `perPage`, `indexHref`/`blogHref`, `previousHref`, `nextHref`, `feedHref?`, `feedTitle?`, `posts?`, `pagePosts?`, `schema`, `ogContext`, `breadcrumbs`.
-- **Entry**: `collection`, `view` (`"entry"`), `contentType?`, `entry`, `Content`, `headings?`, `locale`, `alternates`, `url`, `indexHref?`, `feedHref?`, `feedTitle?`, `schema`, `ogContext`, `breadcrumbs`, `relatedPosts?`, `newerPost?`, `olderPost?`.
+- **Index**: `collection`, `view` (`"index"`), `contentType?`, `locale`, `alternates`, `switcherAlternates?`, `url`, `page`, `totalPages`, `perPage`, `indexHref`/`blogHref`, `previousHref`, `nextHref`, `feedHref?`, `feedTitle?`, `posts?`, `pagePosts?`, `schema`, `ogContext`, `breadcrumbs`, `heroConfig`.
+- **Entry**: `collection`, `view` (`"entry"`), `contentType?`, `entry`, `Content`, `headings?`, `locale`, `alternates`, `url`, `indexHref?`, `feedHref?`, `feedTitle?`, `schema`, `ogContext`, `breadcrumbs`, `relatedPosts?`, `newerPost?`, `olderPost?`, `heroConfig`.
 
 ### Safe Core Helper & Block Imports (Do Not Read Their Source)
 ```ts
@@ -199,14 +205,15 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 //        hero?, flushTop?, canvas?, image?, ogContext?, type?: 'website'|'article',
 //        publishedTime?, modifiedTime?, schema?, noindex?, noPagefind?, prevUrl?, nextUrl?
 // Named slot: <slot name="hero" /> (used when hero={true})
-import PageHero from '@/components/core/PageHero.astro';               // image?, persistKey?, compact?
-import PageHeader from '@/components/core/PageHeader.astro';           // title, description?, locale, breadcrumbs?, kicker?, align?: 'start'|'center'
-import PageSection from '@/components/core/PageSection.astro';         // surface?, spacing?, borderTop?, borderBottom?, bleed?
+import PageHero from '@/components/core/PageHero.astro';               // image?, imageAlt?, background?: 'image-blur'|'image'|'backdrop'|'none', backdrop?, surface?: 'hero'|'default'|'surface'|'subtle', layout?: 'band'|'split', overlay?: 'hero'|'gradient'|'dark'|'subtle', headingId?, compact?, persistKey?, class?
+import PageHeader from '@/components/core/PageHeader.astro';           // title, description?, locale, breadcrumbs?, kicker?, align?: 'start'|'center', headingTag?: 'h1'|'h2', surface?, backdrop?, bleed?, class?
+import PageSection from '@/components/core/PageSection.astro';         // id?, surface?: 'default'|'surface'|'subtle'|'hero', backdrop?, backdropScale?: 'compact'|'wide', spacing?: 'none'|'sm'|'md'|'lg', bleed?, borderTop?, borderBottom?, class?, containerClass?
 import SectionComposer from '@/components/core/SectionComposer.astro'; // sections, locale, entryDir?, contained?, hasPageH1?
 import CollectionBrowser from '@/components/core/CollectionBrowser.astro';
 import ContactForm from '@/components/core/ContactForm.astro';
 // Built-in section blocks & showcases (e.g. LandingHeroSplit, BentoGrid, TestimonialMarquee):
 // import LandingHeroSplit from '@/components/blocks/LandingHeroSplit.astro';
+import BackdropLayer from '@/components/ui/BackdropLayer.astro';     // backdrop?: 'glow'|'grid'|'dots'|'orbital'|'wash'|'noise'|'net'|'aurora'|'stripes'|'spotlight'|'none', surface?: 'default'|'hero', orbitalScale?: 'compact'|'wide', glow?, class?
 import SectionHeader from '@/components/ui/SectionHeader.astro'; // kicker?, heading, subtitle?, align?, headingTag?
 import Card from '@/components/ui/Card.astro';                   // hover?, padding?, class?
 import Button from '@/components/ui/Button.astro';               // href?, variant?: 'primary'|'secondary'|'hero'|'ghost'|'glass', size?: 'sm'|'md'|'lg'|'auto'
@@ -222,8 +229,8 @@ For custom showcases directly inside templates or bespoke blocks, you can also i
 
 Design bespoke section bands or replace any built-in section block without touching `src/components/blocks/`:
 1. Create your Astro component inside `client/blocks/<MyBlock>.astro`. Follow the template's exact design composition contract:
-   - Wrap section bands in `<PageSection id={id} surface={surface} spacing={spacing} contained={contained} class={className}>`.
-   - Reuse `@/components/ui/*` primitives (`SectionHeader`, `Card`, `UiBadge`, `Button`, `ResponsiveImage`, `Icon`), `.layout-container`, `.hero-glow-*`, and OKLCH semantic tokens (`bg-surface`, `text-fg`, `text-muted`, `border-border`, `text-primary`).
+   - Wrap section bands in `<PageSection id={id} surface={contained ? 'default' : surface} backdrop={contained ? 'none' : backdrop} spacing={contained ? 'none' : spacing} bleed={contained} class={className}>` (so reusable `backdrop` presets work and nested `contained` pages skip redundant container padding).
+   - Reuse `@/components/ui/*` primitives (`BackdropLayer`, `SectionHeader`, `Card`, `UiBadge`, `Button`, `ResponsiveImage`, `Icon`), `.layout-container`, `.hero-glow-*`, and OKLCH semantic tokens (`bg-surface`, `text-fg`, `text-muted`, `border-border`, `text-primary`).
    - Support dynamic heading levels (`headingTag = 'h2'` from `SectionComposer`), localization (`m.<key>({}, { locale })` + `@/i18n/format` + `localizeHref(..., locale)`), logical CSS (`ms-`/`me-`/`ps-`/`pe-`/`start-`/`end-`/`text-start`), and ChronoTrig `data-trig` attributes.
    - Converting an existing HTML/JSX design snippet? Run `npm run block:adapt -- --file=client/blocks/MyBlock.astro` to rewrite physical directional classes and common raw colors into RTL-logical Tailwind & semantic tokens automatically.
 2. Register it in `client/blocks/index.ts`:

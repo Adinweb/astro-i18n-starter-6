@@ -1085,7 +1085,7 @@ import Kbd from '@/components/ui/Kbd.astro';
     title="Hero Building Primitives (BackdropLayer, TopBanner, AnnouncementPill, HeroHeadline, PartnerStrip, HeroPreviewNav)"
     summary="Modular sub-primitives powering all 43 Hero sections cleanly without duplication: CSS pattern backdrops, launch banners, announcement pills, gradient display headlines, partner bars, preview navbars, showcase cards, and GPU parallax backdrops."
     propsList={[
-      { name: "BackdropLayer", type: "'glow' | 'grid' | 'dots' | 'orbital' | 'wash' | 'noise' | 'net'", defaultVal: "'glow'", description: "Consolidated OKLCH grid, dot, orbital, noise, and net backdrops." },
+      { name: "BackdropLayer", type: "'glow' | 'grid' | 'dots' | 'orbital' | 'wash' | 'noise' | 'net' | 'aurora' | 'stripes' | 'spotlight' | 'none'", defaultVal: "'glow'", description: "Consolidated 11-mode OKLCH grid, dot, orbital, aurora, stripes, spotlight, wash, noise, and net backdrops." },
       { name: "TopBanner / AnnouncementPill", type: "Hero ribbons & badges", description: "Top announcement strips and interactive rounded pill callouts." },
       { name: "HeroHeadline / PartnerStrip / HeroPreviewNav", type: "Display & chrome primitives", description: "Gradient display typography, partner logo strips, and embedded hero navbars." }
     ]}
@@ -1141,11 +1141,12 @@ import PartnerStrip from '@/components/ui/PartnerStrip.astro';`}
     name="PageHeader"
     category="Headers & Heroes"
     title="PageHeader"
-    summary="Clean typographic page header used by hero: 'minimal' pages, composing <Breadcrumbs /> automatically with optional kicker and start/center alignment."
+    summary="Clean typographic page header used by hero: 'minimal' pages and collection indexes, composing <Breadcrumbs /> with optional kicker, start/center alignment, and reusable <BackdropLayer> surface bands."
     propsList={[
       { name: "title / description", type: "string", required: true, description: "Page title and optional lead summary." },
       { name: "breadcrumbs", type: "BreadcrumbItem[]", description: "Renders compact chevron <Breadcrumbs /> above the heading when 2+ crumbs exist." },
       { name: "kicker / align", type: "string / 'start' | 'center'", defaultVal: "'start'", description: "Section kicker text and horizontal alignment." },
+      { name: "surface / backdrop / bleed", type: "surface / BackdropVariant / boolean", defaultVal: "'default' / 'none' / false", description: "Semantic surface band, reusable OKLCH backdrop pattern, and optional full-bleed layout." },
       { name: "headingTag", type: "'h1' | 'h2'", defaultVal: "'h1'", description: "Use 'h2' when embedding previews on a page that already has an <h1>." }
     ]}
     usage={`import PageHeader from '@/components/core/PageHeader.astro';
@@ -1187,10 +1188,12 @@ import PartnerStrip from '@/components/ui/PartnerStrip.astro';`}
     name="PageHero, HeroCopy & BlogPostHeroContent"
     category="Headers & Heroes"
     title="PageHero, HeroCopy & BlogPostHeroContent"
-    summary="PageHero renders the full-bleed atmospheric backdrop from an Astro ImageMetadata asset; HeroCopy provides unified page/post typography; BlogPostHeroContent adds breadcrumbs, category pills, and publication meta."
+    summary="Configurable full-bleed hero band supporting blurred/sharp photo scrims, reusable 11-mode <BackdropLayer> patterns, solid surfaces, or a split framed-media layout; HeroCopy & BlogPostHeroContent provide unified typography, breadcrumbs, taxonomy, and meta."
     propsList={[
-      { name: "image", type: "ImageMetadata", defaultVal: "DEFAULT_HERO_IMAGE", description: "Background asset defocused with smooth vertical tonal scrims." },
-      { name: "size (HeroCopy)", type: "'page' | 'post'", defaultVal: "'page'", description: "Typographic scale for static pages vs. blog/project articles." },
+      { name: "background / overlay", type: "'image-blur' | 'image' | 'backdrop' | 'none' / 'hero' | 'gradient' | 'dark' | 'subtle'", defaultVal: "'image-blur' / 'hero'", description: "Choose defocused photo, sharp crisp photo, OKLCH backdrop pattern, or solid surface." },
+      { name: "backdrop / surface / layout", type: "BackdropVariant / 'hero'|'default'|'surface'|'subtle' / 'band'|'split'", defaultVal: "'none' / 'hero' / 'band'", description: "Reusable pattern layer, theme surface tone, and band vs. split framed-image layout." },
+      { name: "image / imageAlt", type: "ContentImage / string", defaultVal: "DEFAULT_HERO_IMAGE", description: "Photo used for background scrims or framed showcase in layout='split'." },
+      { name: "size (HeroCopy)", type: "'page' | 'post'", defaultVal: "'page'", description: "Typographic scale for static pages vs. blog/collection entries." },
       { name: "compact / headingId", type: "boolean / string | null", defaultVal: "false / HERO_TITLE_ID", description: "Reduces vertical height and disables aria-labelledby when previewed inline." }
     ]}
     usage={`import PageHero from '@/components/core/PageHero.astro';

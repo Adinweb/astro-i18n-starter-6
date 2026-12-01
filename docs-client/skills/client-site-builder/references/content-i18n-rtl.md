@@ -5,12 +5,13 @@
 ## 1. Built-In & Schema-Driven Collections (`content.types`)
 
 ### Built-In Frontmatter Keys
-- **All collections**: `title`, `slug`, `description`, `image` (`"src/assets/..."`, `"./photo.jpg"`, `"/..."`, or URL), `author`, `publishedAt` (required on `blog`), `updatedAt`, `categories` (`[lowercase-hyphen]`), `tags` (`[lowercase-hyphen]`), `draft` (`boolean`), `noindex` (`boolean`), `template`.
+- **All collections**: `title`, `slug`, `description`, `image` (`"src/assets/..."`, `"./photo.jpg"`, `"/..."`, or URL), `author`, `publishedAt` (required on `blog`), `updatedAt`, `categories` (`[lowercase-hyphen]`), `tags` (`[lowercase-hyphen]`), `hero` (`"none"|"minimal"|"default"|"split"`), `heroBackground` (`"image-blur"|"image"|"backdrop"|"none"`), `heroBackdrop` (`"glow"|"grid"|"dots"|"orbital"|"wash"|"noise"|"net"|"aurora"|"stripes"|"spotlight"|"none"`), `heroSurface` (`"hero"|"default"|"surface"|"subtle"`), `heroOverlay` (`"hero"|"gradient"|"dark"|"subtle"`), `draft` (`boolean`), `noindex` (`boolean`), `template`.
 - **`projects` extra keys**: `client` (`string`), `year` (`int 1990–2100`), `link` (`url`), `stack` (`string[]`).
 
 ### Custom Collections in `client/config.json` (`content.types.<key>`)
 Declare `services`, `products`, `gallery`, `team`, etc. without editing code:
 - **Collection options**: `enabled`, `base` (route segment), `index`, `paginated`, `perPage`, `feed`, `nav`, `schemaDriven`, `icon`, `sortBy`, `sortOrder` (`"asc"|"desc"`), `labels` (`{ en, fa }`), `descriptions` (`{ en, fa }`).
+- **`hero`**: `{ index?: HeroSlot, entry?: HeroSlot }` where each slot customizes the top band independently for listing (`index`) and detail (`entry`) pages: `{ mode?: "default"|"minimal"|"split"|"none", background?: "image-blur"|"image"|"backdrop"|"none", backdrop?: "<BackdropVariant>", surface?: "hero"|"default"|"surface"|"subtle", overlay?: "hero"|"gradient"|"dark"|"subtle", image?: "src/assets/..." }`.
 - **`fields[]`**: `{ name, type, required?, default?, options?, optionLabels?, min?, max?, labels?, searchable?, showOnCard?: true|false|"badge"|"meta"|"subtitle", showOnEntry?, cms?, filter?: { enabled, mode: "single"|"multi"|"select"|"toggle"|"range", sort?: "alpha"|"count"|"config", param?, labels?, allLabel? } }`.
   - Valid `type` values: `"string" | "text" | "number" | "boolean" | "date" | "url" | "image" | "enum" | "string[]" | "taxonomy[]"`.
 - **`card`**: `{ layout: "grid"|"gallery"|"compact", aspectRatio: "video"|"square"|"portrait"|"auto", badgeField, badgeLimit, metaFields: string[] }`.
@@ -30,7 +31,7 @@ npm run content:disable -- projects
 
 ## 2. Scaffolding Pages, Posts & URL Discipline
 
-- **Pages**: `npm run new:page -- <group> --title:en="About" --slug:en="about" --title:fa="درباره ما" --slug:fa="درباره-ما" --publish` (supports `--preset=standard|landing` where `landing` sets `hero: "none"`, `container: "canvas"`, `flushTop: true`; `--hero=none|minimal|default`; `--container=canvas|contained|prose`; `--flush-top` / `--no-flush-top`; `--template=<name>` / `--no-template`; `--add-to-nav --nav-icon=<name>`; `--noindex`).
+- **Pages**: `npm run new:page -- <group> --title:en="About" --slug:en="about" --title:fa="درباره ما" --slug:fa="درباره-ما" --publish` (supports `--preset=standard|landing` where `landing` sets `hero: "none"`, `container: "canvas"`, `flushTop: true`; `--hero=none|minimal|default|split`; `--hero-background=image-blur|image|backdrop|none`; `--hero-backdrop=glow|grid|dots|orbital|wash|noise|net|aurora|stripes|spotlight|none`; `--hero-surface=hero|default|surface|subtle`; `--hero-overlay=hero|gradient|dark|subtle`; `--container=canvas|contained|prose`; `--flush-top` / `--no-flush-top`; `--template=<name>` / `--no-template`; `--add-to-nav --nav-icon=<name>`; `--noindex`).
 - **Posts / Projects**: `npm run new:post -- <group> --title="..." --slug:fa="..." --publish` (supports `--collection=projects`, `--category="a,b"`, `--tags="x,y"`, `--date="YYYY-MM-DD"`, `--clone-from=<group>`, `--noindex`).
 - **List/Remove**: `npm run content:list`, `npm run content:status`, `npm run remove:page -- <group>`, `npm run remove:post -- <group>`.
 - Always use native localized slugs (never `-fa`/`-en`). Default locale has no URL prefix (`/`, `/about/`); secondary locales use `/<locale>/<slug>/`.

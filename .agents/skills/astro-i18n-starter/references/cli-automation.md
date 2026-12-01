@@ -63,7 +63,7 @@ npm run site:init -- [--name="Acme Studio"] [--short-name="Acme"] [--desc="..."]
 
 ### 2.1 Static Pages (`new:page`)
 ```bash
-npm run new:page <page-key> -- [--title="<Title>"] [--desc="<Desc>"] [--title:<locale>="..."] [--desc:<locale>="..."] [--slug:<locale>="<native-slug>"] [--from=<locale>] [--preset=standard|landing] [--hero=none|minimal|default] [--container=canvas|contained|prose] [--flush-top|--no-flush-top] [--template=<name>|--no-template] [--image=<path>|none] [--add-to-nav] [--nav-icon=<name>] [--data='{...}'|--file=copy.json] [--publish] [--noindex|--no-noindex]
+npm run new:page <page-key> -- [--title="<Title>"] [--desc="<Desc>"] [--title:<locale>="..."] [--desc:<locale>="..."] [--slug:<locale>="<native-slug>"] [--from=<locale>] [--preset=standard|landing] [--hero=none|minimal|default|split] [--hero-background=image-blur|image|backdrop|none] [--hero-backdrop=glow|grid|dots|orbital|wash|noise|net|aurora|stripes|spotlight|none] [--hero-surface=hero|default|surface|subtle] [--hero-overlay=hero|gradient|dark|subtle] [--container=canvas|contained|prose] [--flush-top|--no-flush-top] [--template=<name>|--no-template] [--image=<path>|none] [--add-to-nav] [--nav-icon=<name>] [--data='{...}'|--file=copy.json] [--publish] [--noindex|--no-noindex]
 ```
 * **Files Created**: `src/content/pages/<page-key>/<locale>.mdx` across all active locales in `client/locales.json` (`en.mdx`, `fa.mdx` out of the box) + `src/assets/content/pages/<page-key>/<page-key>.png`.
 * **Three Presentation Layers**:
@@ -77,9 +77,9 @@ npm run new:page <page-key> -- [--title="<Title>"] [--desc="<Desc>"] [--title:<l
 * **Placeholder Slugs**: the source locale owns the group slug (`contact`); every other locale starts with `contact-<locale>` so each has a valid route. Pass `--slug:fa="<native-slug>"` at creation time or fix via `--update --slug:fa="<native-slug>"` — `npm run doctor` reports any remaining placeholder slugs.
 * **Updating Frontmatter without Body Overwrite**:
   ```bash
-  npm run new:page <page-key> -- --update --sync-frontmatter --title="<New Title>" --desc="<Meta Desc>" --slug:fa="<native-slug>" --hero=minimal --container=contained
+  npm run new:page <page-key> -- --update --sync-frontmatter --title="<New Title>" --desc="<Meta Desc>" --slug:fa="<native-slug>" --hero=split --hero-backdrop=grid --container=contained
   ```
-  `--update` preserves existing markdown content while `--sync-frontmatter` aligns structural/shared frontmatter (`image`, `hero`, `container`, `flushTop`, `template`) across all locale files.
+  `--update` preserves existing markdown content while `--sync-frontmatter` aligns structural/shared frontmatter (`image`, `hero`, `heroBackground`, `heroBackdrop`, `heroSurface`, `heroOverlay`, `container`, `flushTop`, `template`) across all locale files.
 
 ### 2.2 Blog Posts (`new:post`)
 ```bash

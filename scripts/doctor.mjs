@@ -774,7 +774,7 @@ for (const type of types.filter(
           add(
             strictLevel,
             `pages/${group}/${locale} has hero="none" with no hero section or <h1> heading in its body.`,
-            'Set hero: "minimal" | "default", include a Hero block in sections, or add an <h1> / PageHeader so every page emits exactly one <h1>.'
+            'Set hero: "minimal" | "default" | "split", include a Hero block in sections, or add an <h1> / PageHeader so every page emits exactly one <h1>.'
           );
         }
       }

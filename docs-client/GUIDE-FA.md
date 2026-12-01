@@ -36,6 +36,7 @@ npm run mode:client -- --reset --yes
 | **ساخت بلوک سکشن اختصاصی یا جایگزینی بلوک‌های آماده** | فایل `.astro` در `client/blocks/` و ثبت `CLIENT_BLOCKS` / `CLIENT_HERO_BLOCKS` در `client/blocks/index.ts` | رجوع به `page-composition.md` |
 | **تغییر قالب پیش‌فرض همهٔ صفحات یا قالب اختصاصی صفحه/مجموعه** | `CLIENT_PAGE_TEMPLATES` (`default`، `home`، `<name>`) و `CLIENT_COLLECTION_TEMPLATES` در `client/templates/index.ts` | — |
 | **انواع محتوای جدید (محصولات، خدمات، گالری و…)** | بخش `content.types` در `client/config.json` | `npm run content:sync` و `content:new` |
+| **سفارشی‌سازی هدر و پس‌زمینهٔ بالای صفحات و مجموعه‌ها** | `content.types.<key>.hero.{index,entry}` در `client/config.json` یا `hero` / `heroBackground` / `heroBackdrop` / `heroSurface` در فرانت‌متر | استودیوی `/__studio/` یا CLI |
 | **تزریق المان به نقاط مشخص هدر/فوتر/پست** | `client/LayoutHooks.astro` و `client/CollectionHooks.astro` | — |
 | **ترجمه‌ها، تقویم زبان (`calendar`) و زبان پیش‌فرض** | `client/messages/<locale>.json` و `client/locales.json` | `npm run i18n:sync-keys` و `i18n:add-batch` |
 | **تغییر کامل سطوح تم روشن/تیره، فونت تجاری فارسی و آیکون جدید** | `client/styles.css`، `client/icons.ts`، `client/ClientIcons.astro` | — |
@@ -70,7 +71,8 @@ npm run site:apply -- --spec=site-spec.json
 ## ۵. کار با بلوک‌ها و چیدمان YAML (`BLOCKS-REFERENCE.md`)
 
 فایل `docs/BLOCKS-REFERENCE.md` شامل **تمام ۲۹ بلوک سکشن (۷ هیرو + ۲۲ سکشن ساختاری)، ۵ شوکیس تعاملی (از جمله `HomeHero`)، `<CollectionBrowser />` و ۳۸ هلپر پایهٔ UI** با نمونهٔ آمادهٔ YAML است.
-- پس‌زمینهٔ سکشن‌های پشت‌سرهم را بین `surface: "default"` و `"surface"` یا `"subtle"` متناوب کنید.
+- پس‌زمینهٔ سکشن‌های پشت‌سرهم را بین `surface: "default"` و `"surface"` یا `"subtle"` متناوب کنید و در هر بلوک یا `<PageSection>` می‌توانید یکی از **۱۱ پترن آمادهٔ پس‌زمینه (`backdrop`)** را انتخاب کنید (`glow`، `grid`، `dots`، `orbital`، `wash`، `noise`، `net`، `aurora`، `stripes`، `spotlight` یا `none`).
+- **تغییر طرح و پس‌زمینهٔ بالای صفحات `blog`، `projects`، مجموعه‌های سفارشی و `pages`**: بدون اجبار به تصویر بلور شدهٔ پیش‌فرض، می‌توانید از طریق `content.types.<key>.hero.{index,entry}` در `client/config.json` (یا مستقیم در فرانت‌متر هر ورودی) حالت `hero` (`"default"`، `"minimal"`، `"split"` با تصویر شفاف، یا `"none"`) و `heroBackground` (`"image-blur"`، `"image"` شفاف، `"backdrop"` بدون عکس با پترن، یا `"none"` سطح یک‌دست) به همراه `heroBackdrop` و `heroSurface` را تنظیم کنید.
 - هر صفحه باید **فقط یک `<h1>`** داشته باشد (اولین هیرو در `sections:` یا عضو `CLIENT_HERO_BLOCKS` خودکار `<h1>` می‌شود).
 - تمام تصاویر را داخل `src/assets/` قرار دهید و با مسیر `"src/assets/..."` ارجاع دهید تا در بیلد به WebP بهینه‌سازی شوند.
 - در `<CollectionBrowser />` می‌توانید با `initialFilters` و `lockedFilters` فهرست‌های ازپیش‌فیلترشده برای صفحات لندینگ بسازید.

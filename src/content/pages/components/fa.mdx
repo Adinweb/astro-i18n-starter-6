@@ -1085,7 +1085,7 @@ import Kbd from '@/components/ui/Kbd.astro';
     title="اجزای سازنده هیرو (BackdropLayer، TopBanner، AnnouncementPill، HeroHeadline، PartnerStrip، HeroPreviewNav)"
     summary="زیرمجموعه ماژولار تشکیل‌دهنده هر ۴۳ بخش هیرو بدون تکرار کد: پس‌زمینه الگوهای CSS، نوار اعلان بالایی، قرص معرفی، تیتر گرادیانی، ردیف لوگوهای همکاران، نوار ناوبری نمایشی، کارت‌های نمایشگاه و لایه پارالاکس."
     propsList={[
-      { name: "BackdropLayer", type: "'glow' | 'grid' | 'dots' | 'orbital' | 'wash' | 'noise' | 'net'", defaultVal: "'glow'", description: "الگوهای پس‌زمینه شبکه‌ای، نقطه‌ای، مداری، نویز و هاله OKLCH." },
+      { name: "BackdropLayer", type: "'glow' | 'grid' | 'dots' | 'orbital' | 'wash' | 'noise' | 'net' | 'aurora' | 'stripes' | 'spotlight' | 'none'", defaultVal: "'glow'", description: "الگوهای پس‌زمینه ۱۱گانه OKLCH شامل شبکه‌ای، نقطه‌ای، مداری، شفق، خطوط مورب، نورافکن، نویز و هاله." },
       { name: "TopBanner / AnnouncementPill", type: "نوارها و برچسب‌های هیرو", description: "نوار باریک اطلاع‌رسانی بالا و قرص خبر تعاملی." },
       { name: "HeroHeadline / PartnerStrip / HeroPreviewNav", type: "تایپوگرافی و کروم هیرو", description: "تیتر نمایشی با گرادیان منطقی، ردیف همکاران و منوی درون‌هیرو." }
     ]}
@@ -1141,11 +1141,12 @@ import PartnerStrip from '@/components/ui/PartnerStrip.astro';`}
     name="PageHeader"
     category="سرصفحه و هیرو"
     title="PageHeader (سرصفحه تایپوگرافیک)"
-    summary="سرصفحه تمیز و تایپوگرافیک برای صفحات hero: 'minimal' که به‌صورت خودکار کامپوننت <Breadcrumbs /> را با عنوان فرعی (kicker) و تراز start یا center ترکیب می‌کند."
+    summary="سرصفحه تمیز و تایپوگرافیک برای صفحات hero: 'minimal' و ایندکس کالکشن‌ها که به‌صورت خودکار <Breadcrumbs /> را با kicker، تراز start/center و الگوی پس‌زمینه <BackdropLayer> ترکیب می‌کند."
     propsList={[
       { name: "title / description", type: "string", required: true, description: "عنوان اصلی و توضیح کوتاه سرصفحه." },
       { name: "breadcrumbs", type: "BreadcrumbItem[]", description: "در صورت ارسال ۲ مورد یا بیشتر، <Breadcrumbs /> فشرده نمایش داده می‌شود." },
       { name: "kicker / align", type: "string / 'start' | 'center'", defaultVal: "'start'", description: "متن بالای تیتر و تراز افقی بخش." },
+      { name: "surface / backdrop / bleed", type: "surface / BackdropVariant / boolean", defaultVal: "'default' / 'none' / false", description: "سطح معنایی، الگوی پس‌زمینه OKLCH و حالت تمام‌عرض." },
       { name: "headingTag", type: "'h1' | 'h2'", defaultVal: "'h1'", description: "برای پیش‌نمایش درون صفحاتی که H1 دارند مقدار 'h2' ارسال کنید." }
     ]}
     usage={`import PageHeader from '@/components/core/PageHeader.astro';
@@ -1187,10 +1188,12 @@ import PartnerStrip from '@/components/ui/PartnerStrip.astro';`}
     name="PageHero, HeroCopy & BlogPostHeroContent"
     category="سرصفحه و هیرو"
     title="PageHero، HeroCopy و BlogPostHeroContent"
-    summary="PageHero پس‌زمینه محوشده تمام‌عرض را با تصویر بهینه Astro می‌سازد؛ HeroCopy تایپوگرافی هماهنگ صفحه و مقاله را تامین می‌کند و BlogPostHeroContent مسیر راهنما، دسته‌بندی‌ها و متادیتای انتشار مقاله را می‌افزاید."
+    summary="نوار هیروی قابل پیکربندی با پشتیبانی از تصویر محو، تصویر شفاف بدون تاری، الگوهای ۱۱گانه <BackdropLayer>، سطح ساده یا چیدمان دوستونهٔ split؛ همراه با تایپوگرافی یکپارچه HeroCopy و متادیتای BlogPostHeroContent."
     propsList={[
-      { name: "image", type: "ImageMetadata", defaultVal: "DEFAULT_HERO_IMAGE", description: "تصویر پس‌زمینه با لایه‌های کنتراست عمودی سازگار با RTL و LTR." },
-      { name: "size (HeroCopy)", type: "'page' | 'post'", defaultVal: "'page'", description: "مقیاس تیتر برای صفحات ثابت یا مقالات و نمونه کارها." },
+      { name: "background / overlay", type: "'image-blur' | 'image' | 'backdrop' | 'none' / 'hero' | 'gradient' | 'dark' | 'subtle'", defaultVal: "'image-blur' / 'hero'", description: "انتخاب بین تصویر محوشده، تصویر شفاف، الگوی OKLCH یا سطح رنگی ساده." },
+      { name: "backdrop / surface / layout", type: "BackdropVariant / 'hero'|'default'|'surface'|'subtle' / 'band'|'split'", defaultVal: "'none' / 'hero' / 'band'", description: "الگوی پس‌زمینه، سطح رنگی سازگار با تم و چیدمان سراسری یا دوستونه." },
+      { name: "image / imageAlt", type: "ContentImage / string", defaultVal: "DEFAULT_HERO_IMAGE", description: "تصویر پس‌زمینه یا تصویر قاب‌شده در حالت layout='split'." },
+      { name: "size (HeroCopy)", type: "'page' | 'post'", defaultVal: "'page'", description: "مقیاس تیتر برای صفحات ثابت یا مقالات و کالکشن‌ها." },
       { name: "compact / headingId", type: "boolean / string | null", defaultVal: "false / HERO_TITLE_ID", description: "ارتفاع فشرده و حذف aria-labelledby هنگام پیش‌نمایش درون مستندات." }
     ]}
     usage={`import PageHero from '@/components/core/PageHero.astro';
