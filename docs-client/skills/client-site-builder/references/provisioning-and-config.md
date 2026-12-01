@@ -68,6 +68,21 @@ Valid fields & enums (no need to read core schema files):
 - `api`: `provider` (`"custom"|"web3forms"|"formspree"|"basin"|"webhook"`), `baseUrl`, `accessKey`, `turnstileSiteKey`, `timeoutMs` (1000–60000), `requirePrivacyConsent`, `endpoints` (`{ contact, newsletter, [formKey]: string }`), `redirects` (`{ contact, newsletter, [formKey]: string }`), `topics` (`[{ value, label?, labels? }]`).
 - `redirects`: `[{ from: "/old/*", to: "/new/:splat", status: 301 | 302 }]`.
 - `content`: `{ types: { pages?, blog?, projects?, [customKey]: ... } }` (built-in `blog`/`projects` can be toggled via `enabled: false`, extended with extra `fields`, or customized via `hero: { index?: HeroSlot, entry?: HeroSlot }` where each slot configures `mode: "default"|"minimal"|"split"|"none"`, `background: "image-blur"|"image"|"backdrop"|"none"`, `backdrop: "glow"|"grid"|"dots"|"orbital"|"wash"|"noise"|"net"|"aurora"|"stripes"|"spotlight"|"none"`, `surface: "hero"|"default"|"surface"|"subtle"`, `overlay: "hero"|"gradient"|"dark"|"subtle"`, and `image`).
+  Example — override default top-band backdrop & fallback photo globally in `client/config.json` without editing `src/`:
+  ```json
+  "content": {
+    "types": {
+      "pages": { "hero": { "entry": { "mode": "default", "backdrop": "aurora", "surface": "hero" } } },
+      "blog": {
+        "hero": {
+          "index": { "mode": "split", "backdrop": "grid", "surface": "surface", "image": "src/assets/uploads/blog-hero.webp" },
+          "entry": { "mode": "default", "background": "image", "overlay": "gradient" }
+        }
+      }
+    }
+  }
+  ```
+  Note: Static `pages` read `hero.entry`; setting `backdrop` (other than `"none"`) or `mode: "split"` automatically switches `background` to `"backdrop"` unless `background` is set explicitly, and `hero.*.image` overrides the default core fallback photo.
 - `site:apply`-only root keys: `pages`, `entries`, `messages`, `locale` (`{ defaultLocale, solo, deleteContent, allowDraft }`).
 - **Multilingual Config Hooks**: Always populate localized config maps when building multilingual sites: `site.localizedNames`, `brand.logo.byLocale`, `ui.navigation.pages[].labels`, `ui.navigation.footerColumns[].titles`, `ui.navigation.menus[].titles` / `items[].labels`, `ui.topBanner.*ByLocale`, `api.topics[].labels`, and `content.types.<key>.{labels, descriptions, search.placeholder}`.
 - **Layer 3 (`client/cms.json`)**: Overrides `client/config.json` with automatic sanitization of blank/incomplete CMS fields (`geo`, `redirects`, empty locale strings). If `client/cms.json` shadows values you intend to control from `client/config.json`, pass `--clear-cms` to `site:apply` or empty `client/cms.json` (`{}`).

@@ -43,12 +43,13 @@ Consult `docs/BLOCKS-REFERENCE.md` for all **7 Hero blocks**, **22 Structural Se
 ### Composition Rules & Top Hero / Backdrop Presets
 - **Single `<h1>`**: Every page emits exactly one `<h1>`. First Hero block in `sections:` becomes `<h1>` automatically; subsequent Heroes become `<h2>` (unless `hero: "minimal" | "default" | "split"` already emits the page `<h1>`).
 - **Surface Rhythm & Reusable Backdrops**: Alternate `surface: "default"` with `"surface"` or `"subtle"` across consecutive sections (`surface: "hero"` for high-contrast CTAs). Pair any `<PageSection>`, `<PageHero>`, `<PageHeader>`, `<BackdropLayer>`, or any of the **29 section blocks** with `backdrop: "glow" | "grid" | "dots" | "orbital" | "wash" | "noise" | "net" | "aurora" | "stripes" | "spotlight" | "none"`.
-- **Page & Collection Top Sections (Without Forced Blur)**: Built-in collection indexes, collection entries, blog posts, and `pages` read `content.types.<key>.hero.{index,entry}` in `client/config.json` plus per-entry frontmatter overrides:
+- **Page & Collection Top Sections (Without Forced Blur)**: Built-in collection indexes, collection entries, blog posts, and `pages` read `content.types.<key>.hero.{index,entry}` in `client/config.json` (static `pages` use `.hero.entry`) plus per-entry frontmatter overrides:
   - `hero`: `"none" | "minimal" | "default" | "split"` (`"split"` displays copy on start alongside a crisp unblurred framed image on end)
-  - `heroBackground`: `"image-blur"` (defocused background photo), `"image"` (crisp unblurred photo), `"backdrop"` (reusable OKLCH `<BackdropLayer>` pattern with zero blurred image), or `"none"` (clean solid surface)
+  - `heroBackground`: `"image-blur"` (defocused background photo), `"image"` (crisp unblurred photo), `"backdrop"` (reusable OKLCH `<BackdropLayer>` pattern with zero blurred image), or `"none"` (clean solid surface). Setting a non-`"none"` `heroBackdrop` or `hero: "split"` automatically resolves `heroBackground` to `"backdrop"` when `heroBackground` is omitted.
   - `heroBackdrop`: any of the 11 `<BackdropLayer>` variants
   - `heroSurface`: `"hero" | "default" | "surface" | "subtle"` (works on both `<PageHero>` and minimal `<PageHeader>`)
   - `heroOverlay`: `"hero" | "gradient" | "dark" | "subtle"`
+  - Global fallback art & colors: set `content.types.<key>.hero.{index,entry}.image` in `client/config.json` to replace the default core hero photo per view, and tune `--theme-hero-base`, `--theme-hero-fg`, or `--theme-scrim` in `client/styles.css` to adjust dark hero band tones.
 - **Image Paths**: Store images in `src/assets/` (`"src/assets/uploads/..."`, `"src/assets/content/..."`) with descriptive `imageAlt`.
 - **Nested Usage**: Inside `container: "contained"` pages, pass `contained: true` to section blocks.
 - **Multi-Purpose Forms**: Reuse `ContactSplitSection` (or `ContactForm` in MDX/templates) with `formKey`, `source`, `showTopic`, `showPhone`, `showCompany`, `showBudget`, `submitLabel`, and `redirectTo`.
