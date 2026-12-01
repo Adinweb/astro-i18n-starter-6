@@ -283,6 +283,25 @@ export interface ClientLayoutTemplates {
 export const CLIENT_LAYOUT_TEMPLATES: ClientLayoutTemplates = {};
 `;
 
+export const CLEAN_CLIENT_BLOCKS = `import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
+
+/**
+ * Client-owned custom or overridden section blocks (\`client/blocks/\`).
+ *
+ * Register Astro components here to make them usable inside \`<SectionComposer />\`,
+ * page frontmatter \`sections: [{ block, props }]\`, \`ui.homeSections\`, and \`site:apply\`.
+ * Using a built-in block name (such as \`"LandingHeroSplit"\` or \`"CtaBanner"\`) overrides
+ * that block cleanly without modifying \`src/components/blocks/\`.
+ */
+export const CLIENT_BLOCKS: Record<string, AstroComponentFactory> = {};
+
+/**
+ * Client block names that act as primary hero sections and automatically
+ * manage single-\`<h1>\` assignment (\`headingTag: 'h1' | 'h2'\`).
+ */
+export const CLIENT_HERO_BLOCKS: readonly string[] = [];
+`;
+
 function extractBalancedObjectKeys(source, exportName) {
   const keys = new Set();
   const assignRe = new RegExp(
@@ -328,6 +347,40 @@ function extractBalancedObjectKeys(source, exportName) {
   return keys;
 }
 
+function extractStringArrayItems(source, exportName) {
+  const items = new Set();
+  const assignRe = new RegExp(
+    `(?:export\\s+)?(?:const|let|var)\\s+${exportName}(?:\\s*:[^=]+)?\\s*=\\s*\\[`
+  );
+  const match = assignRe.exec(source);
+  if (!match) return items;
+
+  let depth = 1;
+  let index = match.index + match[0].length;
+  const start = index;
+  let quote = null;
+  while (index < source.length && depth > 0) {
+    const ch = source[index];
+    const prev = source[index - 1];
+    if (quote) {
+      if (ch === quote && prev !== '\\') quote = null;
+    } else if (ch === '\'' || ch === '"' || ch === '`') {
+      quote = ch;
+    } else if (ch === '[') {
+      depth += 1;
+    } else if (ch === ']') {
+      depth -= 1;
+      if (depth === 0) break;
+    }
+    index += 1;
+  }
+  const body = source.slice(start, index);
+  for (const m of body.matchAll(/['"]([^'"]+)['"]/g)) {
+    if (m[1]) items.add(m[1]);
+  }
+  return items;
+}
+
 /**
  * Inspects `client/templates/index.ts` statically to determine which page,
  * collection, and layout template keys are registered by the client.
@@ -354,6 +407,30 @@ export function inspectClientTemplateRegistrations(rootDir) {
   };
 }
 
+/**
+ * Inspects `client/blocks/index.ts` statically to determine which custom or
+ * override section block names are registered by the client.
+ *
+ * @param {string} rootDir
+ */
+export function inspectClientBlockRegistrations(rootDir) {
+  const indexFile = path.join(rootDir, 'client', 'blocks', 'index.ts');
+  if (!fs.existsSync(indexFile)) {
+    return {
+      blockKeys: new Set(),
+      heroKeys: new Set(),
+    };
+  }
+  const raw = fs.readFileSync(indexFile, 'utf-8');
+  const stripped = raw
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(^|[^:])\/\/.*$/gm, '$1');
+  return {
+    blockKeys: extractBalancedObjectKeys(stripped, 'CLIENT_BLOCKS'),
+    heroKeys: extractStringArrayItems(stripped, 'CLIENT_HERO_BLOCKS'),
+  };
+}
+
 export function resetClientHookFiles(rootDir) {
   const clientDir = path.join(rootDir, 'client');
   fs.mkdirSync(clientDir, { recursive: true });
@@ -365,11 +442,14 @@ export function resetClientHookFiles(rootDir) {
 export function resetClientExtensionFiles(rootDir) {
   const clientDir = path.join(rootDir, 'client');
   const templatesDir = path.join(clientDir, 'templates');
+  const blocksDir = path.join(clientDir, 'blocks');
   fs.mkdirSync(templatesDir, { recursive: true });
+  fs.mkdirSync(blocksDir, { recursive: true });
   fs.writeFileSync(path.join(clientDir, 'content.ts'), CLEAN_CLIENT_CONTENT, 'utf-8');
   fs.writeFileSync(path.join(clientDir, 'icons.ts'), CLEAN_CLIENT_ICONS_TS, 'utf-8');
   fs.writeFileSync(path.join(clientDir, 'ClientIcons.astro'), CLEAN_CLIENT_ICONS_ASTRO, 'utf-8');
   fs.writeFileSync(path.join(templatesDir, 'index.ts'), CLEAN_CLIENT_TEMPLATES, 'utf-8');
+  fs.writeFileSync(path.join(blocksDir, 'index.ts'), CLEAN_CLIENT_BLOCKS, 'utf-8');
 }
 
 export function resetClientNavigationFile(rootDir) {

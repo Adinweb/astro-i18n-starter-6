@@ -98,7 +98,7 @@ const UI_PRIMITIVES = [...LOCALIZED_UI_PRIMITIVES, ...PURE_UI_PRIMITIVES] as con
 const ALL_REUSABLE_ENTRIES = [
   ...COMPOSABLE_SECTIONS.map((name) => ({
     name,
-    relPath: `src/components/${name}.astro`,
+    relPath: `src/components/blocks/${name}.astro`,
     requiresLocale: true,
   })),
   ...LOCALIZED_UI_PRIMITIVES.map((name) => ({
@@ -148,7 +148,7 @@ describe('PrebuiltUI-Adapted Reusable Corporate & Landing Blocks', () => {
   it('all section blocks declare data-trig viewport reveal attributes', () => {
     for (const block of COMPOSABLE_SECTIONS) {
       const source = fs.readFileSync(
-        path.join(rootDir, `src/components/${block}.astro`),
+        path.join(rootDir, `src/components/blocks/${block}.astro`),
         'utf-8'
       );
       expect(source).toContain('data-trig');
@@ -159,7 +159,7 @@ describe('PrebuiltUI-Adapted Reusable Corporate & Landing Blocks', () => {
     for (const block of COMPOSABLE_SECTIONS) {
       if ((HERO_SECTIONS as readonly string[]).includes(block)) continue;
       const source = fs.readFileSync(
-        path.join(rootDir, `src/components/${block}.astro`),
+        path.join(rootDir, `src/components/blocks/${block}.astro`),
         'utf-8'
       );
       expect(source).toContain('PageSection');
@@ -187,7 +187,7 @@ describe('PrebuiltUI-Adapted Reusable Corporate & Landing Blocks', () => {
   it('hero sections support <h1> and configurable headingTag for nested showcase previews', () => {
     for (const heroName of HERO_SECTIONS) {
       const hero = fs.readFileSync(
-        path.join(rootDir, `src/components/${heroName}.astro`),
+        path.join(rootDir, `src/components/blocks/${heroName}.astro`),
         'utf-8'
       );
       expect(hero).toMatch(/<h1[\s>]|<HeroHeadline[\s>]/);
@@ -200,13 +200,36 @@ describe('PrebuiltUI-Adapted Reusable Corporate & Landing Blocks', () => {
     expect([...SECTION_BLOCK_NAMES].sort()).toEqual([...COMPOSABLE_SECTIONS].sort());
 
     const composerSource = fs.readFileSync(
-      path.join(rootDir, 'src/components/SectionComposer.astro'),
+      path.join(rootDir, 'src/components/core/SectionComposer.astro'),
       'utf-8'
     );
     expect(composerSource).not.toMatch(/<svg[\s>]/i);
     expect(composerSource).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
     for (const block of COMPOSABLE_SECTIONS) {
       expect(composerSource, `SectionComposer missing ${block}`).toContain(block);
+    }
+  });
+
+  it('chrome components obey RTL logical properties, zero raw <svg>, zero hex, and single-<h1> hygiene', () => {
+    for (const chromeName of ['DefaultHeader', 'DefaultMobileDrawer', 'DefaultFooter']) {
+      const source = fs.readFileSync(
+        path.join(rootDir, `src/components/chrome/${chromeName}.astro`),
+        'utf-8'
+      );
+      expect(source).not.toMatch(/<svg[\s>]/i);
+      expect(source).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(source).not.toMatch(/<h1[\s>]/i);
+      const markup = source.split(/^---$/m).slice(2).join('---');
+      const quotedStrings = [...markup.matchAll(/["']([^"'\n]+)["']/g)].map((m) => m[1]);
+      for (const str of quotedStrings) {
+        for (const token of str.split(/\s+/).filter(Boolean)) {
+          const utility = token.replace(/^(?:[a-z0-9-[\]=]+:)+/, '');
+          expect(
+            FORBIDDEN_PHYSICAL_CLASS.test(utility),
+            `Physical class "${token}" found in ${chromeName}.astro`
+          ).toBe(false);
+        }
+      }
     }
   });
 });

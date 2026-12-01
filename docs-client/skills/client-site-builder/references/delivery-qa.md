@@ -47,7 +47,7 @@ npm run preflight:full     # preflight + Playwright CLS/WCAG QA + Lighthouse aud
 ## Blockers Caught by `doctor:handoff`
 - Residual `starter-kit/` demo posts, placeholder brand name/author, placeholder social links, or default starter favicons/`og-default.png`.
 - Missing `SITE_URL` in `.env`, `STAGING_NOINDEX=true`, or `site.robotsPolicy: "staging-noindex"`.
-- Pages with `hero: "none"` (and no `template`) missing a Hero section or `<h1>` in body.
+- Pages with `hero: "none"` (and no `template`) missing a Hero section (`src/components/blocks/` or `CLIENT_HERO_BLOCKS`) or `<h1>` in body.
 - Unoptimized `public/uploads/*.png|jpg` images, broken `src/assets/...` paths, or images placed inside `src/content/` instead of `src/assets/`.
 - Placeholder slugs (`-fa`, `-en`), missing `description`, missing `imageAlt`, or `[TODO: ...]` untranslated strings.
 - Missing `client/messages/*.json` keys, mismatched `site.description` vs `site_description`, or stale `src/paraglide/` (`npm run messages:compile`).

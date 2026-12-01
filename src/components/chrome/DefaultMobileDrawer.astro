@@ -1,0 +1,275 @@
+---
+import { LOCALES, LOCALE_METADATA, type Locale } from '@/i18n/locales';
+import type { ContentImage } from '@/libs/content/media';
+import type { NavItem } from '@/libs/config/navigation';
+import * as m from '@/paraglide/messages';
+import BrandLogo from '@/components/core/BrandLogo.astro';
+import DrawerMenuNode from '@/components/core/DrawerMenuNode.astro';
+import DrawerSearch from '@/components/core/DrawerSearch.astro';
+import ThemeToggle from '@/components/core/ThemeToggle.astro';
+import Button from '@/components/ui/Button.astro';
+import Icon from '@/components/ui/Icon.astro';
+import IconButton from '@/components/ui/IconButton.astro';
+
+export interface Props {
+  locale: Locale;
+  url: string;
+  homeHref: string;
+  siteName: string;
+  locales?: readonly Locale[];
+  localeMetadata?: typeof LOCALE_METADATA;
+  drawerNav: NavItem[];
+  alternates: Partial<Record<Locale, string>>;
+  switcherAlternates?: Partial<Record<Locale, string>>;
+  ctaHref?: string | null;
+  ctaLabel?: string;
+  preserveCtaSlot?: boolean;
+  brandLogo: { width?: number; height?: number };
+  lightLogo?: ContentImage;
+  darkLogo?: ContentImage;
+  logoAlt: string;
+  showBrandText: boolean;
+  shouldSyncAlt: boolean;
+  showSearch: boolean;
+  showThemeToggle?: boolean;
+  showLanguageSwitcher?: boolean;
+  showCookies?: boolean;
+  menuLabel?: string;
+  closeLabel?: string;
+  navTabLabel?: string;
+  searchTabLabel?: string;
+  languageHeading?: string;
+  themeLabel?: string;
+  cookieTriggerLabel?: string;
+}
+
+const {
+  locale,
+  homeHref,
+  siteName,
+  locales = LOCALES,
+  localeMetadata = LOCALE_METADATA,
+  drawerNav,
+  alternates,
+  switcherAlternates,
+  ctaHref,
+  ctaLabel,
+  preserveCtaSlot = false,
+  brandLogo,
+  lightLogo,
+  darkLogo,
+  logoAlt,
+  showBrandText,
+  shouldSyncAlt,
+  showSearch,
+  showThemeToggle = true,
+  showLanguageSwitcher = false,
+  showCookies = false,
+  menuLabel,
+  closeLabel,
+  navTabLabel,
+  searchTabLabel,
+  languageHeading,
+  themeLabel,
+  cookieTriggerLabel,
+} = Astro.props;
+
+const resolvedMenuLabel = menuLabel ?? m.common_menu({}, { locale });
+const resolvedCloseLabel = closeLabel ?? m.common_close({}, { locale });
+const resolvedNavTabLabel = navTabLabel ?? m.drawer_tab_nav({}, { locale });
+const resolvedSearchTabLabel = searchTabLabel ?? m.drawer_tab_search({}, { locale });
+const resolvedLanguageHeading = languageHeading ?? m.common_change_language({}, { locale });
+const resolvedThemeLabel = themeLabel ?? m.common_theme_toggle({}, { locale });
+const resolvedCookieTriggerLabel = cookieTriggerLabel ?? m.cookie_settings_trigger({}, { locale });
+const resolvedCtaLabel = ctaLabel ?? m.common_get_started({}, { locale });
+---
+
+<aside
+  data-mobile-panel
+  data-lenis-prevent
+  inert
+  class="fixed inset-y-0 start-0 flex h-full w-84 max-w-[85vw] flex-col bg-surface text-fg shadow-2xl pointer-events-auto sm:w-96"
+>
+  <!-- Drawer Header -->
+  <div class="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-border px-4 bg-surface">
+    <a
+      href={homeHref}
+      data-brand-link
+      class="flex min-w-0 items-center gap-2 font-bold text-lg tracking-tight hover:text-primary transition-colors"
+    >
+      <BrandLogo
+        lightLogo={lightLogo}
+        darkLogo={darkLogo}
+        alt={logoAlt}
+        siteName={siteName}
+        showBrandText={showBrandText}
+        shouldSyncAlt={shouldSyncAlt}
+        width={brandLogo.width}
+        height={brandLogo.height}
+      />
+    </a>
+    <IconButton
+      icon="close"
+      size={18}
+      variant="ghost"
+      label={resolvedCloseLabel}
+      data-close-menu
+    />
+  </div>
+
+  <!-- Two Tabs: Navigation & Search (only rendered when search is enabled) -->
+  {
+    showSearch && (
+      <div class="flex border-b border-border bg-surface shrink-0" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          id="drawer-tab-btn-nav"
+          data-drawer-tab="nav"
+          aria-selected="true"
+          aria-controls="drawer-panel-nav"
+          class="flex flex-1 items-center justify-center gap-2 border-b-2 border-primary py-3 text-sm font-semibold text-primary transition-colors cursor-pointer"
+        >
+          <Icon name="menu" size={15} />
+          <span data-drawer-tab-label="nav">{resolvedNavTabLabel}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="drawer-tab-btn-search"
+          data-drawer-tab="search"
+          aria-selected="false"
+          aria-controls="drawer-panel-search"
+          class="flex flex-1 items-center justify-center gap-2 border-b-2 border-transparent py-3 text-sm font-medium text-muted hover:text-fg transition-colors cursor-pointer"
+        >
+          <Icon name="search" size={15} />
+          <span data-drawer-tab-label="search">{resolvedSearchTabLabel}</span>
+        </button>
+      </div>
+    )
+  }
+
+  <!-- Scrollable Content with its own scroll capability -->
+  <div class="flex-1 overflow-hidden flex flex-col min-h-0 bg-surface">
+    <!-- Panel 1: Navigation with inline nested list, dedicated language section, and controls -->
+    <div
+      id="drawer-panel-nav"
+      role={showSearch ? 'tabpanel' : undefined}
+      aria-labelledby={showSearch ? 'drawer-tab-btn-nav' : undefined}
+      data-drawer-panel="nav"
+      class="flex-1 overflow-y-auto overscroll-contain px-4 py-4 space-y-6 text-sm"
+    >
+      <nav class="space-y-1 font-medium" aria-label={resolvedMenuLabel}>
+        {drawerNav.map((item) => <DrawerMenuNode item={item} depth={0} />)}
+      </nav>
+
+      <!-- Dedicated Languages Section (NO popups!) -->
+      {
+        showLanguageSwitcher && (
+          <div class="pt-4 border-t border-border space-y-2.5">
+            <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
+              <Icon name="globe" size={14} />
+              <span data-drawer-lang-heading>{resolvedLanguageHeading}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2" data-drawer-language-section>
+              {
+                locales.map((loc) => {
+                  const meta = localeMetadata[loc];
+                  const targetUrl = (switcherAlternates ?? alternates)[loc];
+                  const isCurrent = loc === locale;
+                  if (!targetUrl) {
+                    return (
+                      <span class="flex items-center justify-between rounded-lg border border-border/50 px-3 py-2 text-xs text-muted opacity-40 cursor-not-allowed">
+                        <span>{meta.name}</span>
+                        <span lang="en" dir="ltr" class="text-[10px] uppercase">{loc}</span>
+                      </span>
+                    );
+                  }
+                  return (
+                    <a
+                      href={targetUrl}
+                      data-drawer-lang-link
+                      data-target={targetUrl}
+                      aria-current={isCurrent ? 'true' : undefined}
+                      class:list={[
+                        'flex items-center justify-between rounded-lg border px-3 py-2 text-xs transition-colors cursor-pointer',
+                        isCurrent
+                          ? 'border-primary bg-primary text-primary-fg font-semibold shadow-xs'
+                          : 'border-border bg-bg/50 hover:bg-surface-hover hover:border-primary/50 text-fg',
+                      ]}
+                    >
+                      <span class="truncate">{meta.name}</span>
+                      <div class="flex items-center gap-1">
+                        <span lang="en" dir="ltr" class:list={['text-[10px] uppercase', isCurrent ? 'opacity-90' : 'opacity-60']} data-drawer-lang-code>{loc}</span>
+                        <span data-drawer-lang-check class:list={['shrink-0', !isCurrent && 'hidden']}>
+                          <Icon name="check" size={12} class="shrink-0" />
+                        </span>
+                      </div>
+                    </a>
+                  );
+                })
+              }
+            </div>
+          </div>
+        )
+      }
+
+      <!-- Dedicated Theme Toggle Section -->
+      {
+        showThemeToggle && (
+          <div class="pt-4 border-t border-border flex items-center justify-between gap-3">
+            <span data-drawer-theme-label class="text-xs font-semibold uppercase tracking-wider text-muted">
+              {resolvedThemeLabel}
+            </span>
+            <ThemeToggle locale={locale} />
+          </div>
+        )
+      }
+
+      {
+        showCookies && (
+          <div class="pt-4 border-t border-border">
+            <button
+              type="button"
+              data-open-cookie-settings
+              aria-haspopup="dialog"
+              class="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs font-medium text-muted transition-colors hover:bg-surface-hover hover:text-fg cursor-pointer"
+            >
+              <span class="inline-flex items-center gap-2">
+                <Icon name="shield" size={14} />
+                <span data-cookie-trigger-label>{resolvedCookieTriggerLabel}</span>
+              </span>
+              <Icon name="chevron-right" size={13} class="rtl:rotate-180 opacity-60" />
+            </button>
+          </div>
+        )
+      }
+
+      <!-- Get Started CTA -->
+      {
+        (ctaHref || preserveCtaSlot) && (
+          <div class:list={['pt-2 pb-2', !ctaHref && 'hidden']} data-cta-wrapper="get-started">
+            <Button href={ctaHref ?? homeHref} block data-cta-link="get-started" class={ctaHref ? undefined : 'hidden'}>
+              <span data-cta-label>{resolvedCtaLabel}</span>
+            </Button>
+          </div>
+        )
+      }
+    </div>
+
+    <!-- Panel 2: Search Tab Panel with its own scrolling -->
+    {
+      showSearch && (
+        <div
+          id="drawer-panel-search"
+          role="tabpanel"
+          aria-labelledby="drawer-tab-btn-search"
+          data-drawer-panel="search"
+          class="hidden flex-1 overflow-hidden"
+        >
+          <DrawerSearch locale={locale} />
+        </div>
+      )
+    }
+  </div>
+</aside>

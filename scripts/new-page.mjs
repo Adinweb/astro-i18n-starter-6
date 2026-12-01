@@ -640,11 +640,11 @@ Update / Sync Options:
       const ctaHref = loc === defaultLocale ? '/' : `/${loc}/`;
 
       return [
-        `import LandingHeroSplit from '@/components/LandingHeroSplit.astro';`,
-        `import ProofStatsRow from '@/components/ProofStatsRow.astro';`,
-        `import BentoCapabilities from '@/components/BentoCapabilities.astro';`,
-        `import FaqAccordion from '@/components/FaqAccordion.astro';`,
-        `import CtaBanner from '@/components/CtaBanner.astro';`,
+        `import LandingHeroSplit from '@/components/blocks/LandingHeroSplit.astro';`,
+        `import ProofStatsRow from '@/components/blocks/ProofStatsRow.astro';`,
+        `import BentoCapabilities from '@/components/blocks/BentoCapabilities.astro';`,
+        `import FaqAccordion from '@/components/blocks/FaqAccordion.astro';`,
+        `import CtaBanner from '@/components/blocks/CtaBanner.astro';`,
         heroImport,
         `<LandingHeroSplit`,
         `  surface="hero"`,

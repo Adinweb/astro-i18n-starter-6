@@ -24,23 +24,17 @@ import { resolveLocalizedSiteName } from '@/libs/content/seo';
 import type { SocialCardContext } from '@/libs/content/social';
 import { TOP_BANNER_PREPAINT_INLINE_SCRIPT } from '@/libs/ui/top-banner-runtime';
 import * as m from '@/paraglide/messages';
-import BrandLogo from '@/components/BrandLogo.astro';
-import Seo from '@/components/Seo.astro';
-import SiteTopBanner from '@/components/SiteTopBanner.astro';
-import TopLoadingBar from '@/components/TopLoadingBar.astro';
-import LanguageSwitcher from '@/components/LanguageSwitcher.astro';
-import ThemeToggle from '@/components/ThemeToggle.astro';
-import SearchModal from '@/components/SearchModal.astro';
-import CookieConsent from '@/components/CookieConsent.astro';
-import AnalyticsScripts from '@/components/AnalyticsScripts.astro';
-import QuickContactWidget from '@/components/QuickContactWidget.astro';
-import IconButton from '@/components/ui/IconButton.astro';
-import Button from '@/components/ui/Button.astro';
+import Seo from '@/components/core/Seo.astro';
+import SiteTopBanner from '@/components/core/SiteTopBanner.astro';
+import TopLoadingBar from '@/components/core/TopLoadingBar.astro';
+import SearchModal from '@/components/core/SearchModal.astro';
+import CookieConsent from '@/components/core/CookieConsent.astro';
+import AnalyticsScripts from '@/components/core/AnalyticsScripts.astro';
+import QuickContactWidget from '@/components/core/QuickContactWidget.astro';
+import DefaultHeader from '@/components/chrome/DefaultHeader.astro';
+import DefaultMobileDrawer from '@/components/chrome/DefaultMobileDrawer.astro';
+import DefaultFooter from '@/components/chrome/DefaultFooter.astro';
 import Icon from '@/components/ui/Icon.astro';
-import DrawerMenuNode from '@/components/DrawerMenuNode.astro';
-import HorizontalNavItem from '@/components/HorizontalNavItem.astro';
-import FooterMenuNode from '@/components/FooterMenuNode.astro';
-import DrawerSearch from '@/components/DrawerSearch.astro';
 import LayoutHooks from '@client/LayoutHooks.astro';
 import * as clientTemplates from '@client/templates/index';
 import 'virtual:brand-fonts';
@@ -49,7 +43,7 @@ import '@/styles/prose.css';
 import '@client/styles.css';
 
 const DevThemePreview = import.meta.env.DEV
-  ? (await import('@/components/DevThemePreview.astro')).default
+  ? (await import('@/components/core/DevThemePreview.astro')).default
   : null;
 
 const clientLayoutTemplates = (
@@ -61,9 +55,9 @@ const clientLayoutTemplates = (
     };
   }
 ).CLIENT_LAYOUT_TEMPLATES;
-const CustomHeader = clientLayoutTemplates?.header;
-const CustomMobileDrawer = clientLayoutTemplates?.mobileDrawer;
-const CustomFooter = clientLayoutTemplates?.footer;
+const HeaderComponent = clientLayoutTemplates?.header ?? DefaultHeader;
+const MobileDrawerComponent = clientLayoutTemplates?.mobileDrawer ?? DefaultMobileDrawer;
+const FooterComponent = clientLayoutTemplates?.footer ?? DefaultFooter;
 
 interface Props {
   title: string;
@@ -424,130 +418,31 @@ const structuredData = schema ?? [
         data-header-stuck="false"
         class="site-header z-40"
       >
-      {
-        CustomHeader ? (
-          <CustomHeader
-            locale={locale}
-            url={url}
-            homeHref={homeHref}
-            siteName={siteName}
-            siteDescription={m.site_description({}, { locale })}
-            headerNav={headerNav}
-            ctaHref={ctaHref}
-            ctaLabel={m.common_get_started({}, { locale })}
-            preserveCtaSlot={preserveCtaSlot}
-            brandLogo={brandLogo}
-            lightLogo={resolvedLightLogo}
-            darkLogo={resolvedDarkLogo}
-            logoAlt={logoAlt}
-            showBrandText={showBrandText}
-            shouldSyncAlt={shouldSyncBrandLogoAlt}
-            showSearch={effectiveShowSearch}
-            searchLabel={m.common_search_placeholder({}, { locale })}
-            menuLabel={m.common_menu({}, { locale })}
-            showThemeToggle={siteConfig.ui.showThemeToggle}
-            showLanguageSwitcher={showLanguageSwitcher}
-            alternates={alternates}
-            switcherAlternates={switcherAlternates ?? alternates}
-            stickyHeader={stickyHeaderEnabled}
-          />
-        ) : (
-          <div class="layout-container">
-            <div
-              class="glass-surface flex h-14 items-center justify-between gap-3 px-3 sm:h-16 sm:px-4 rounded-full"
-            >
-              <a
-                href={homeHref}
-                data-brand-link
-                class="flex min-w-0 items-center gap-2 font-bold text-base tracking-tight transition-colors hover:text-primary sm:text-lg"
-              >
-                <BrandLogo
-                  lightLogo={resolvedLightLogo}
-                  darkLogo={resolvedDarkLogo}
-                  alt={logoAlt}
-                  siteName={siteName}
-                  showBrandText={showBrandText}
-                  shouldSyncAlt={shouldSyncBrandLogoAlt}
-                  width={brandLogo.width}
-                  height={brandLogo.height}
-                  imgClass="h-7 w-auto shrink-0 object-contain sm:h-8"
-                />
-                <LayoutHooks slot="brand-badge" locale={locale} url={url} />
-              </a>
-
-              <nav
-                class="hidden items-center gap-3 text-xs font-medium lg:flex xl:gap-5 xl:text-sm"
-                aria-label={m.common_menu({}, { locale })}
-              >
-                {headerNav.map((item) => <HorizontalNavItem item={item} activeUnderline />)}
-              </nav>
-
-              <div class="flex items-center gap-2">
-                {
-                  effectiveShowSearch && (
-                    <>
-                      <IconButton
-                        icon="search"
-                        size={16}
-                        label={m.common_search_placeholder({}, { locale })}
-                        data-open-search
-                        aria-haspopup="dialog"
-                        class="hidden lg:inline-flex"
-                      />
-                      <IconButton
-                        icon="search"
-                        size={16}
-                        label={m.common_search_placeholder({}, { locale })}
-                        data-mobile-search-btn
-                        aria-haspopup="dialog"
-                        class="lg:hidden"
-                      />
-                    </>
-                  )
-                }
-
-                <div class="hidden lg:flex items-center gap-2">
-                  {siteConfig.ui.showThemeToggle && <ThemeToggle locale={locale} />}
-
-                  {
-                    showLanguageSwitcher && (
-                      <LanguageSwitcher
-                        currentLocale={locale}
-                        alternates={switcherAlternates ?? alternates}
-                      />
-                    )
-                  }
-
-                  {
-                    (ctaHref || preserveCtaSlot) && (
-                      <Button
-                        href={ctaHref ?? homeHref}
-                        size="sm"
-                        data-cta-link="get-started"
-                        class={ctaHref ? undefined : 'hidden'}
-                      >
-                        <span data-cta-label>{m.common_get_started({}, { locale })}</span>
-                      </Button>
-                    )
-                  }
-                </div>
-
-                <LayoutHooks slot="header-actions" locale={locale} url={url} />
-
-                <IconButton
-                  icon="menu"
-                  size={18}
-                  label={m.common_menu({}, { locale })}
-                  class="lg:hidden"
-                  data-mobile-menu-btn
-                  aria-expanded="false"
-                  aria-controls="mobile-nav-menu"
-                />
-              </div>
-            </div>
-          </div>
-        )
-      }
+        <HeaderComponent
+          locale={locale}
+          url={url}
+          homeHref={homeHref}
+          siteName={siteName}
+          siteDescription={m.site_description({}, { locale })}
+          headerNav={headerNav}
+          ctaHref={ctaHref}
+          ctaLabel={m.common_get_started({}, { locale })}
+          preserveCtaSlot={preserveCtaSlot}
+          brandLogo={brandLogo}
+          lightLogo={resolvedLightLogo}
+          darkLogo={resolvedDarkLogo}
+          logoAlt={logoAlt}
+          showBrandText={showBrandText}
+          shouldSyncAlt={shouldSyncBrandLogoAlt}
+          showSearch={effectiveShowSearch}
+          searchLabel={m.common_search_placeholder({}, { locale })}
+          menuLabel={m.common_menu({}, { locale })}
+          showThemeToggle={siteConfig.ui.showThemeToggle}
+          showLanguageSwitcher={showLanguageSwitcher}
+          alternates={alternates}
+          switcherAlternates={switcherAlternates ?? alternates}
+          stickyHeader={stickyHeaderEnabled}
+        />
       </header>
     </div>
 
@@ -567,239 +462,37 @@ const structuredData = schema ?? [
         aria-hidden="true"
       ></div>
 
-      {
-        CustomMobileDrawer ? (
-          <CustomMobileDrawer
-            locale={locale}
-            url={url}
-            homeHref={homeHref}
-            siteName={siteName}
-            locales={LOCALES}
-            localeMetadata={LOCALE_METADATA}
-            drawerNav={drawerNav}
-            alternates={alternates}
-            switcherAlternates={switcherAlternates ?? alternates}
-            ctaHref={ctaHref}
-            ctaLabel={m.common_get_started({}, { locale })}
-            preserveCtaSlot={preserveCtaSlot}
-            brandLogo={brandLogo}
-            lightLogo={resolvedLightLogo}
-            darkLogo={resolvedDarkLogo}
-            logoAlt={logoAlt}
-            showBrandText={showBrandText}
-            shouldSyncAlt={shouldSyncBrandLogoAlt}
-            showSearch={effectiveShowSearch}
-            showThemeToggle={siteConfig.ui.showThemeToggle}
-            showLanguageSwitcher={showLanguageSwitcher}
-            showCookies={effectiveShowCookies}
-            menuLabel={m.common_menu({}, { locale })}
-            closeLabel={m.common_close({}, { locale })}
-            navTabLabel={m.drawer_tab_nav({}, { locale })}
-            searchTabLabel={m.drawer_tab_search({}, { locale })}
-            languageHeading={m.common_change_language({}, { locale })}
-            themeLabel={m.common_theme_toggle({}, { locale })}
-            cookieTriggerLabel={m.cookie_settings_trigger({}, { locale })}
-          />
-        ) : (
-          <aside
-            data-mobile-panel
-            data-lenis-prevent
-            inert
-            class="fixed inset-y-0 start-0 flex h-full w-84 max-w-[85vw] flex-col bg-surface text-fg shadow-2xl pointer-events-auto sm:w-96"
-          >
-        <!-- Drawer Header -->
-        <div class="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-border px-4 bg-surface">
-          <a
-            href={homeHref}
-            data-brand-link
-            class="flex min-w-0 items-center gap-2 font-bold text-lg tracking-tight hover:text-primary transition-colors"
-          >
-            <BrandLogo
-              lightLogo={resolvedLightLogo}
-              darkLogo={resolvedDarkLogo}
-              alt={logoAlt}
-              siteName={siteName}
-              showBrandText={showBrandText}
-              shouldSyncAlt={shouldSyncBrandLogoAlt}
-              width={brandLogo.width}
-              height={brandLogo.height}
-            />
-          </a>
-          <IconButton
-            icon="close"
-            size={18}
-            variant="ghost"
-            label={m.common_close({}, { locale })}
-            data-close-menu
-          />
-        </div>
-
-        <!-- Two Tabs: Navigation & Search (only rendered when search is enabled) -->
-        {
-          effectiveShowSearch && (
-            <div class="flex border-b border-border bg-surface shrink-0" role="tablist">
-              <button
-                type="button"
-                role="tab"
-                id="drawer-tab-btn-nav"
-                data-drawer-tab="nav"
-                aria-selected="true"
-                aria-controls="drawer-panel-nav"
-                class="flex flex-1 items-center justify-center gap-2 border-b-2 border-primary py-3 text-sm font-semibold text-primary transition-colors cursor-pointer"
-              >
-                <Icon name="menu" size={15} />
-                <span data-drawer-tab-label="nav">{m.drawer_tab_nav({}, { locale })}</span>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                id="drawer-tab-btn-search"
-                data-drawer-tab="search"
-                aria-selected="false"
-                aria-controls="drawer-panel-search"
-                class="flex flex-1 items-center justify-center gap-2 border-b-2 border-transparent py-3 text-sm font-medium text-muted hover:text-fg transition-colors cursor-pointer"
-              >
-                <Icon name="search" size={15} />
-                <span data-drawer-tab-label="search">{m.drawer_tab_search({}, { locale })}</span>
-              </button>
-            </div>
-          )
-        }
-
-        <!-- Scrollable Content with its own scroll capability -->
-        <div class="flex-1 overflow-hidden flex flex-col min-h-0 bg-surface">
-          <!-- Panel 1: Navigation with inline nested list, dedicated language section, and controls -->
-          <div
-            id="drawer-panel-nav"
-            role={effectiveShowSearch ? 'tabpanel' : undefined}
-            aria-labelledby={effectiveShowSearch ? 'drawer-tab-btn-nav' : undefined}
-            data-drawer-panel="nav"
-            class="flex-1 overflow-y-auto overscroll-contain px-4 py-4 space-y-6 text-sm"
-          >
-            <!--
-              Navigation Links: one continuous tree.
-
-              A branch is a normal row of the same family as a link (icon tile +
-              label), and its children hang below it on a guide rule that runs
-              from the parent tile's centre. No separate card, border or heading,
-              so the submenu does not read as an unrelated block inside the menu.
-            -->
-            <nav class="space-y-1 font-medium" aria-label={m.common_menu({}, { locale })}>
-              {drawerNav.map((item) => <DrawerMenuNode item={item} depth={0} />)}
-            </nav>
-
-            <!-- Dedicated Languages Section (NO popups!) -->
-            {
-              showLanguageSwitcher && (
-                <div class="pt-4 border-t border-border space-y-2.5">
-                  <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
-                    <Icon name="globe" size={14} />
-                    <span data-drawer-lang-heading>{m.common_change_language({}, { locale })}</span>
-                  </div>
-                  <div class="grid grid-cols-2 gap-2" data-drawer-language-section>
-                    {
-                      LOCALES.map((loc) => {
-                        const meta = LOCALE_METADATA[loc];
-                        const targetUrl = (switcherAlternates ?? alternates)[loc];
-                        const isCurrent = loc === locale;
-                        if (!targetUrl) {
-                          return (
-                            <span class="flex items-center justify-between rounded-lg border border-border/50 px-3 py-2 text-xs text-muted opacity-40 cursor-not-allowed">
-                              <span>{meta.name}</span>
-                              <span lang="en" dir="ltr" class="text-[10px] uppercase">{loc}</span>
-                            </span>
-                          );
-                        }
-                        return (
-                          <a
-                            href={targetUrl}
-                            data-drawer-lang-link
-                            data-target={targetUrl}
-                            aria-current={isCurrent ? 'true' : undefined}
-                            class:list={[
-                              'flex items-center justify-between rounded-lg border px-3 py-2 text-xs transition-colors cursor-pointer',
-                              isCurrent
-                                ? 'border-primary bg-primary text-primary-fg font-semibold shadow-xs'
-                                : 'border-border bg-bg/50 hover:bg-surface-hover hover:border-primary/50 text-fg',
-                            ]}
-                          >
-                            <span class="truncate">{meta.name}</span>
-                            <div class="flex items-center gap-1">
-                              <span lang="en" dir="ltr" class:list={['text-[10px] uppercase', isCurrent ? 'opacity-90' : 'opacity-60']} data-drawer-lang-code>{loc}</span>
-                              <span data-drawer-lang-check class:list={['shrink-0', !isCurrent && 'hidden']}>
-                                <Icon name="check" size={12} class="shrink-0" />
-                              </span>
-                            </div>
-                          </a>
-                        );
-                      })
-                    }
-                  </div>
-                </div>
-              )
-            }
-
-            <!-- Dedicated Theme Toggle Section -->
-            {
-              siteConfig.ui.showThemeToggle && (
-                <div class="pt-4 border-t border-border flex items-center justify-between gap-3">
-                  <span data-drawer-theme-label class="text-xs font-semibold uppercase tracking-wider text-muted">
-                    {m.common_theme_toggle({}, { locale })}
-                  </span>
-                  <ThemeToggle locale={locale} />
-                </div>
-              )
-            }
-
-            {
-              effectiveShowCookies && (
-                <div class="pt-4 border-t border-border">
-                  <button
-                    type="button"
-                    data-open-cookie-settings
-                    aria-haspopup="dialog"
-                    class="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs font-medium text-muted transition-colors hover:bg-surface-hover hover:text-fg cursor-pointer"
-                  >
-                    <span class="inline-flex items-center gap-2">
-                      <Icon name="shield" size={14} />
-                      <span data-cookie-trigger-label>{m.cookie_settings_trigger({}, { locale })}</span>
-                    </span>
-                    <Icon name="chevron-right" size={13} class="rtl:rotate-180 opacity-60" />
-                  </button>
-                </div>
-              )
-            }
-
-            <!-- Get Started CTA -->
-            {
-              (ctaHref || preserveCtaSlot) && (
-                <div class:list={['pt-2 pb-2', !ctaHref && 'hidden']} data-cta-wrapper="get-started">
-                  <Button href={ctaHref ?? homeHref} block data-cta-link="get-started" class={ctaHref ? undefined : 'hidden'}>
-                    <span data-cta-label>{m.common_get_started({}, { locale })}</span>
-                  </Button>
-                </div>
-              )
-            }
-          </div>
-
-          <!-- Panel 2: Search Tab Panel with its own scrolling -->
-          {
-            effectiveShowSearch && (
-              <div
-                id="drawer-panel-search"
-                role="tabpanel"
-                aria-labelledby="drawer-tab-btn-search"
-                data-drawer-panel="search"
-                class="hidden flex-1 overflow-hidden"
-              >
-                <DrawerSearch locale={locale} />
-              </div>
-            )
-          }
-        </div>
-          </aside>
-        )
-      }
+      <MobileDrawerComponent
+        locale={locale}
+        url={url}
+        homeHref={homeHref}
+        siteName={siteName}
+        locales={LOCALES}
+        localeMetadata={LOCALE_METADATA}
+        drawerNav={drawerNav}
+        alternates={alternates}
+        switcherAlternates={switcherAlternates ?? alternates}
+        ctaHref={ctaHref}
+        ctaLabel={m.common_get_started({}, { locale })}
+        preserveCtaSlot={preserveCtaSlot}
+        brandLogo={brandLogo}
+        lightLogo={resolvedLightLogo}
+        darkLogo={resolvedDarkLogo}
+        logoAlt={logoAlt}
+        showBrandText={showBrandText}
+        shouldSyncAlt={shouldSyncBrandLogoAlt}
+        showSearch={effectiveShowSearch}
+        showThemeToggle={siteConfig.ui.showThemeToggle}
+        showLanguageSwitcher={showLanguageSwitcher}
+        showCookies={effectiveShowCookies}
+        menuLabel={m.common_menu({}, { locale })}
+        closeLabel={m.common_close({}, { locale })}
+        navTabLabel={m.drawer_tab_nav({}, { locale })}
+        searchTabLabel={m.drawer_tab_search({}, { locale })}
+        languageHeading={m.common_change_language({}, { locale })}
+        themeLabel={m.common_theme_toggle({}, { locale })}
+        cookieTriggerLabel={m.cookie_settings_trigger({}, { locale })}
+      />
     </div>
 
     <main
@@ -831,119 +524,27 @@ const structuredData = schema ?? [
       }
     </main>
 
-    {
-      CustomFooter ? (
-        <CustomFooter
-          locale={locale}
-          url={url}
-          homeHref={homeHref}
-          siteName={siteName}
-          siteDescription={m.site_description({}, { locale })}
-          footerNav={footerNav}
-          legalNav={legalNav}
-          currentYear={currentYear}
-          formattedYear={formatYear(currentYear, locale)}
-          rightsLabel={m.common_all_rights_reserved({}, { locale })}
-          legalAriaLabel={m.footer_col_legal({}, { locale })}
-          showCookies={effectiveShowCookies}
-          cookieTriggerLabel={m.cookie_settings_trigger({}, { locale })}
-          brandLogo={brandLogo}
-          lightLogo={resolvedLightLogo}
-          darkLogo={resolvedDarkLogo}
-          logoAlt={logoAlt}
-          showBrandText={showBrandText}
-          shouldSyncAlt={shouldSyncBrandLogoAlt}
-        />
-      ) : (
-        <footer class="border-t border-border bg-surface mt-auto pt-12 pb-8">
-          <div class="layout-container">
-            <LayoutHooks slot="footer-top" locale={locale} url={url} />
-            <!-- Multi-Column Footer Navigation Grid -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8 pb-10 border-b border-border/80">
-              <!-- Column 1: Brand & Tagline -->
-              <div class="space-y-3 sm:col-span-2 md:col-span-1">
-                <a
-                  href={homeHref}
-                  data-brand-link
-                  class="inline-flex items-center gap-2 font-bold text-base tracking-tight hover:text-primary transition-colors"
-                >
-                  <BrandLogo
-                    lightLogo={resolvedLightLogo}
-                    darkLogo={resolvedDarkLogo}
-                    alt={logoAlt}
-                    siteName={siteName}
-                    showBrandText={showBrandText}
-                    shouldSyncAlt={shouldSyncBrandLogoAlt}
-                    width={brandLogo.width}
-                    height={brandLogo.height}
-                    truncateText={false}
-                  />
-                </a>
-                <p data-footer-tagline class="text-xs text-muted leading-relaxed max-w-xs">
-                  {m.site_description({}, { locale })}
-                </p>
-              </div>
-
-              <!-- Columns 2, 3, 4: Dynamic Navigation Columns -->
-              {
-                footerNav.map((col) => (
-                  <div class="space-y-3">
-                    <span
-                      data-footer-col={col.key}
-                      class="block text-xs font-semibold uppercase tracking-wider text-muted"
-                    >
-                      {col.title}
-                    </span>
-                    <ul class="space-y-2 text-xs">
-                      {col.items.map((item) => (
-                        <FooterMenuNode item={item} />
-                      ))}
-                    </ul>
-                  </div>
-                ))
-              }
-            </div>
-
-            <!-- Bottom Bar: Rights & Legal Links -->
-            <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted">
-              <div id="footer-rights">
-                © <span data-current-year data-locale={locale}>{formatYear(currentYear, locale)}</span> {siteName}.
-                <span data-footer-rights>{m.common_all_rights_reserved({}, { locale })}</span>
-              </div>
-
-              {
-                (legalNav.length > 0 || effectiveShowCookies) && (
-                  <nav class="flex flex-wrap items-center gap-4 text-xs" aria-label={m.footer_col_legal({}, { locale })}>
-                    {legalNav.map((item) => (
-                      <a
-                        href={item.href}
-                        data-nav-link={item.key}
-                        target={item.external ? '_blank' : undefined}
-                        rel={item.external ? 'noopener noreferrer' : undefined}
-                        class="hover:underline transition-colors hover:text-fg"
-                      >
-                        {item.label}
-                      </a>
-                    ))}
-                    {effectiveShowCookies && (
-                      <button
-                        type="button"
-                        data-open-cookie-settings
-                        aria-haspopup="dialog"
-                        class="hover:underline transition-colors hover:text-fg cursor-pointer"
-                      >
-                        <span data-cookie-trigger-label>{m.cookie_settings_trigger({}, { locale })}</span>
-                      </button>
-                    )}
-                  </nav>
-                )
-              }
-            </div>
-            <LayoutHooks slot="footer-bottom" locale={locale} url={url} />
-          </div>
-        </footer>
-      )
-    }
+    <FooterComponent
+      locale={locale}
+      url={url}
+      homeHref={homeHref}
+      siteName={siteName}
+      siteDescription={m.site_description({}, { locale })}
+      footerNav={footerNav}
+      legalNav={legalNav}
+      currentYear={currentYear}
+      formattedYear={formatYear(currentYear, locale)}
+      rightsLabel={m.common_all_rights_reserved({}, { locale })}
+      legalAriaLabel={m.footer_col_legal({}, { locale })}
+      showCookies={effectiveShowCookies}
+      cookieTriggerLabel={m.cookie_settings_trigger({}, { locale })}
+      brandLogo={brandLogo}
+      lightLogo={resolvedLightLogo}
+      darkLogo={resolvedDarkLogo}
+      logoAlt={logoAlt}
+      showBrandText={showBrandText}
+      shouldSyncAlt={shouldSyncBrandLogoAlt}
+    />
 
     {effectiveShowSearch && <SearchModal locale={locale} />}
     <QuickContactWidget locale={locale} />

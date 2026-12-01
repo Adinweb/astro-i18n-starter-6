@@ -12,18 +12,18 @@ import Accordion from '@/components/ui/Accordion.astro';
 import Breadcrumbs from '@/components/ui/Breadcrumbs.astro';
 import Button from '@/components/ui/Button.astro';
 import ChipGroup from '@/components/ui/ChipGroup.astro';
-import ComponentDoc from '@/components/ComponentDoc.astro';
-import CtaBanner from '@/components/CtaBanner.astro';
-import HeroCenteredEditorial from '@/components/HeroCenteredEditorial.astro';
-import HeroCommandCli from '@/components/HeroCommandCli.astro';
-import HeroDashboardShowcase from '@/components/HeroDashboardShowcase.astro';
-import HeroFloatingOrbSplit from '@/components/HeroFloatingOrbSplit.astro';
-import HeroInteractivePrompt from '@/components/HeroInteractivePrompt.astro';
-import HeroProofMarquee from '@/components/HeroProofMarquee.astro';
+import ComponentDoc from '@/components/core/ComponentDoc.astro';
+import CtaBanner from '@/components/blocks/CtaBanner.astro';
+import HeroCenteredEditorial from '@/components/blocks/HeroCenteredEditorial.astro';
+import HeroCommandCli from '@/components/blocks/HeroCommandCli.astro';
+import HeroDashboardShowcase from '@/components/blocks/HeroDashboardShowcase.astro';
+import HeroFloatingOrbSplit from '@/components/blocks/HeroFloatingOrbSplit.astro';
+import HeroInteractivePrompt from '@/components/blocks/HeroInteractivePrompt.astro';
+import HeroProofMarquee from '@/components/blocks/HeroProofMarquee.astro';
 import HeroShowcaseCard from '@/components/ui/HeroShowcaseCard.astro';
-import HomeHero from '@/components/HomeHero.astro';
-import LandingHeroSplit from '@/components/LandingHeroSplit.astro';
-import PageSection from '@/components/PageSection.astro';
+import HomeHero from '@/components/blocks/HomeHero.astro';
+import LandingHeroSplit from '@/components/blocks/LandingHeroSplit.astro';
+import PageSection from '@/components/core/PageSection.astro';
 import UiBadge from '@/components/ui/UiBadge.astro';
 import heroVisual from '@/assets/content/pages/components-herosections/herosections.jpg';
 import hero0Visual from '@/assets/hero/hero-0.jpg';
@@ -440,7 +440,7 @@ import trustVisual from '@/assets/germancert/trustmark.jpg';
       { name: "framedRails", type: "'none' | 'dashed' | 'solid'", defaultVal: "'none'", description: "خطوط عمودی منطقی (border-s و border-e) در طرفین کانتینر (#۰۷)." },
       { name: "partnerLogos / featureCards / bottomImage", type: "Array / ImageMetadata", description: "نوار لوگوی برندها (#۱۵، #۱۹)، ردیف ۳ کارتی (#۰۷) یا تصویر قوسی/مستطیلی پایین هیرو (#۰۸، #۱۸، #۲۱)." }
     ]}
-    usage={`import HeroCenteredEditorial from '@/components/HeroCenteredEditorial.astro';
+    usage={`import HeroCenteredEditorial from '@/components/blocks/HeroCenteredEditorial.astro';
 import heroPhoto from '@/assets/content/pages/components-herosections/herosections.jpg';
 
 <HeroCenteredEditorial
@@ -854,7 +854,7 @@ import heroPhoto from '@/assets/content/pages/components-herosections/herosectio
       { name: "showAvatarGroup / metricsStrip", type: "boolean / DashboardStatItem[]", description: "نشان امتیاز ۵ ستاره کاربران (#۲۳) یا کارت‌های ۳ ستونه آمار عملکرد (#۲۴، #۲۵)." },
       { name: "primaryCtaHoverSwap / topBanner", type: "boolean / HeroTopBanner", description: "افکت جابه‌جایی متن دکمه اصلی هنگام هاور (#۱۳، #۲۶) و بنر اطلاعیه بالا." }
     ]}
-    usage={`import HeroDashboardShowcase from '@/components/HeroDashboardShowcase.astro';
+    usage={`import HeroDashboardShowcase from '@/components/blocks/HeroDashboardShowcase.astro';
 import bgPhoto from '@/assets/germancert/hero-audit.jpg';
 
 <HeroDashboardShowcase
@@ -1219,7 +1219,7 @@ import bgPhoto from '@/assets/germancert/hero-audit.jpg';
       { name: "showInlineSubscribe", type: "boolean", defaultVal: "false", description: "نمایش فرم کپسولی ثبت ایمیل با اعتبارسنجی لحظه‌ای به جای دکمه‌های عادی (#۳۰، #۳۱)." },
       { name: "mediaStatsOverlay", type: "HeroSplitMediaStat[] | null", description: "قراردادن دو کارت شیشه‌ای آمار یا پروفایل روی لبه پایینی تصویر (#۲۸، #۳۲)." }
     ]}
-    usage={`import LandingHeroSplit from '@/components/LandingHeroSplit.astro';
+    usage={`import LandingHeroSplit from '@/components/blocks/LandingHeroSplit.astro';
 import showcaseImg from '@/assets/content/pages/components-herosections/herosections.jpg';
 
 <LandingHeroSplit
@@ -1579,9 +1579,9 @@ import showcaseImg from '@/assets/content/pages/components-herosections/herosect
       { name: "HeroCommandCli", type: "Component", description: "ترمینال تعاملی npm / pnpm / bun با جهت ثابت LTR، دکمه کپی و قابلیت پارالاکس (#۳۹)." },
       { name: "HeroProofMarquee", type: "Component", description: "کاروسل بی‌پایان Embla AutoScroll با کنترل دید صفحه و پشتیبانی کامل از راست‌چین (#۴۱، #۴۲)." }
     ]}
-    usage={`import HeroInteractivePrompt from '@/components/HeroInteractivePrompt.astro';
-import HeroCommandCli from '@/components/HeroCommandCli.astro';
-import HeroProofMarquee from '@/components/HeroProofMarquee.astro';
+    usage={`import HeroInteractivePrompt from '@/components/blocks/HeroInteractivePrompt.astro';
+import HeroCommandCli from '@/components/blocks/HeroCommandCli.astro';
+import HeroProofMarquee from '@/components/blocks/HeroProofMarquee.astro';
 
 <HeroInteractivePrompt mode="code" surface="hero" />
 <HeroInteractivePrompt mode="search" surface="subtle" backdrop="noise" />
@@ -1887,7 +1887,7 @@ import HeroProofMarquee from '@/components/HeroProofMarquee.astro';
       { name: "partnerLogos / partnerBarTone", type: "HeroMarqueePartner[] / 'accent' | 'primary' | 'surface'", defaultVal: "'accent'", description: "نوار تمام‌عرض نشان‌های همکاران تجاری دقیقاً زیر گرید دو‌ستونه هیرو." },
       { name: "parallaxImage / flipColumns", type: "ImageMetadata / boolean", defaultVal: "null / false", description: "پشتیبانی اختیاری از پس‌زمینه پارالاکس ChronoTrig و جابه‌جایی ستون‌ها." }
     ]}
-    usage={`import HeroFloatingOrbSplit from '@/components/HeroFloatingOrbSplit.astro';
+    usage={`import HeroFloatingOrbSplit from '@/components/blocks/HeroFloatingOrbSplit.astro';
 import showcaseImg from '@/assets/germancert/hero-audit.jpg';
 
 <HeroFloatingOrbSplit

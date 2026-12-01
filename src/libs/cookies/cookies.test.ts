@@ -734,11 +734,19 @@ describe('TDDDG § 25 & DSGVO Cookie Consent System', () => {
   describe('Architectural & RTL Discipline Assertions', () => {
     it('enforces RTL logical properties, Lenis isolation, print hiding, focus management, and inline head fallback', () => {
       const componentSrc = fs.readFileSync(
-        path.join(rootDir, 'src/components/CookieConsent.astro'),
+        path.join(rootDir, 'src/components/core/CookieConsent.astro'),
         'utf-8'
       );
       const layoutSrc = fs.readFileSync(
         path.join(rootDir, 'src/layouts/BaseLayout.astro'),
+        'utf-8'
+      );
+      const footerChromeSrc = fs.readFileSync(
+        path.join(rootDir, 'src/components/chrome/DefaultFooter.astro'),
+        'utf-8'
+      );
+      const drawerChromeSrc = fs.readFileSync(
+        path.join(rootDir, 'src/components/chrome/DefaultMobileDrawer.astro'),
         'utf-8'
       );
       const globalCss = fs.readFileSync(
@@ -762,9 +770,10 @@ describe('TDDDG § 25 & DSGVO Cookie Consent System', () => {
       expect(componentSrc).toContain('dataset.bound');
       expect(componentSrc).toContain('restoreAccessibleFocus');
 
-      // BaseLayout integrates CookieConsent, revisit triggers, and HTTP cookie fallback in inline head script
+      // BaseLayout integrates CookieConsent + HTTP cookie fallback, and chrome footer/drawer expose revisit triggers
       expect(layoutSrc).toContain('<CookieConsent');
-      expect(layoutSrc).toContain('data-open-cookie-settings');
+      expect(footerChromeSrc).toContain('data-open-cookie-settings');
+      expect(drawerChromeSrc).toContain('data-open-cookie-settings');
       expect(layoutSrc).toContain('document.cookie');
 
       // Global stylesheet defines floating elevation shadow and hides cookie overlays in print
@@ -774,7 +783,7 @@ describe('TDDDG § 25 & DSGVO Cookie Consent System', () => {
 
       // Consent-gated analytics loader stays inert in DOM under transition:persist and integrates into BaseLayout
       const analyticsSrc = fs.readFileSync(
-        path.join(rootDir, 'src/components/AnalyticsScripts.astro'),
+        path.join(rootDir, 'src/components/core/AnalyticsScripts.astro'),
         'utf-8'
       );
       expect(analyticsSrc).toContain('type="text/plain"');

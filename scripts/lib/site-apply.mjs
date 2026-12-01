@@ -19,6 +19,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { applyBlueprintToConfig, VALID_BLUEPRINTS } from './blueprints.mjs';
 import { ALL_SECTION_BLOCK_NAMES } from './blocks-catalog.mjs';
+import { inspectClientBlockRegistrations } from './client-templates.mjs';
 import { compileMessages } from './compile-messages.mjs';
 import {
   cmsConfigPathFor,
@@ -82,7 +83,7 @@ function loadThemePresets(rootDir) {
   return JSON.parse(fs.readFileSync(target, 'utf-8'));
 }
 
-function validateSectionArray(sections, location, errors) {
+function validateSectionArray(sections, location, errors, clientBlockKeys = new Set()) {
   if (!Array.isArray(sections)) {
     errors.push(`${location} must be an array of { block, props }.`);
     return;
@@ -92,7 +93,7 @@ function validateSectionArray(sections, location, errors) {
       errors.push(`${location}[${idx}] must be an object with a string "block".`);
       return;
     }
-    if (!VALID_SECTION_BLOCKS.has(item.block)) {
+    if (!VALID_SECTION_BLOCKS.has(item.block) && !clientBlockKeys.has(item.block)) {
       errors.push(
         `${location}[${idx}].block "${item.block}" is not a valid section block.`
       );
@@ -118,6 +119,7 @@ export function validateSiteSpec(spec, { rootDir = defaultRootDir } = {}) {
   }
 
   const localeConfig = readLocaleConfig(rootDir);
+  const { blockKeys: clientBlockKeys } = inspectClientBlockRegistrations(rootDir);
   const themePresets = loadThemePresets(rootDir);
   const validPresets = new Set(Object.keys(themePresets.palettes ?? {}));
   const validFonts = new Set(Object.keys(themePresets.latinFonts ?? {}));
@@ -548,7 +550,7 @@ export function validateSiteSpec(spec, { rootDir = defaultRootDir } = {}) {
         }
       }
       if (spec.ui.homeSections !== undefined) {
-        validateSectionArray(spec.ui.homeSections, 'spec.ui.homeSections', errors);
+        validateSectionArray(spec.ui.homeSections, 'spec.ui.homeSections', errors, clientBlockKeys);
       }
       if (spec.ui.navigation !== undefined) {
         if (!isPlainObject(spec.ui.navigation)) {
@@ -752,7 +754,7 @@ export function validateSiteSpec(spec, { rootDir = defaultRootDir } = {}) {
           errors.push(`Invalid spec.pages.${group}.container "${pageSpec.container}".`);
         }
         if (pageSpec.sections !== undefined) {
-          validateSectionArray(pageSpec.sections, `spec.pages.${group}.sections`, errors);
+          validateSectionArray(pageSpec.sections, `spec.pages.${group}.sections`, errors, clientBlockKeys);
         }
         if (typeof pageSpec.slug === 'string' && pageSpec.slug !== '' && (/^\/|\/$/.test(pageSpec.slug) || pageSpec.slug.includes('//'))) {
           errors.push(`Invalid spec.pages.${group}.slug "${pageSpec.slug}". Omit leading/trailing "/" (use "" for home).`);
@@ -777,7 +779,8 @@ export function validateSiteSpec(spec, { rootDir = defaultRootDir } = {}) {
                 validateSectionArray(
                   locData.sections,
                   `spec.pages.${group}.locales.${loc}.sections`,
-                  errors
+                  errors,
+                  clientBlockKeys
                 );
               }
             }

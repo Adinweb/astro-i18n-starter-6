@@ -495,21 +495,27 @@ Customer quotes grid with star ratings, company/role, and optional avatars.
 Embed any enabled collection (`blog`, `projects`, or `content.types.<id>`) in MDX or `client/templates/*.astro` with search, filters, and pagination:
 - **Props**: `collection: ContentTypeKey`, `locale?: Locale`, `page?: number = 1`, `totalPages?: number`, `perPage?: number`, `baseHref?: string`, `currentUrl?: string`, `columns?: 2|3|4`, `showSearch?: boolean`, `showFilters?: boolean = true`, `showPagination?: boolean = true`, `syncUrl?: boolean = true`, `contained?: boolean = false`, `showReadingTime?: boolean`, `initialFilters?: InitialCollectionFilters`, `lockedFilters?: LockedCollectionFilters`, `class?: string`
 ```mdx
-import CollectionBrowser from "@/components/CollectionBrowser.astro";
+import CollectionBrowser from "@/components/core/CollectionBrowser.astro";
 <CollectionBrowser collection="projects" columns={3} contained />
 ```
 
-## Interactive Showcases (4)
+## Interactive Showcases (5)
 
-For MDX or `client/templates/*.astro` (`@/components/<Name>.astro`):
+For MDX or `client/templates/*.astro` (`@/components/blocks/<Name>.astro`):
 - **`BentoGrid`**: `eyebrow?: string`, `heading?: string`, `subheading?: string`, `metricCard?: BentoGridMetricCard`, `securityCard?: BentoGridFeatureCard`, `speedCard?: BentoGridFeatureCard`, `analyticsCard?: BentoGridFeatureCard`, `collaborationCard?: BentoGridFeatureCard`, `layout?: 'classic'|'spotlight'|'mosaic'|'showcase'`, `variant?: 'default'|'elevated'|'tinted'`
+- **`HomeHero`**: `description?: string`, `primaryHref: string`, `secondaryHref?: string`, `highlights: { key: string; icon: string; title: string; description: string; }[]`, `backdrop?: BackdropVariant`, `headingTag?: 'h1'|'h2'`, `compact?: boolean`
 - **`LatestPostsCarousel`**: `eyebrow?: string`, `heading?: string`, `subheading?: string`, `limit?: number`, `category?: string`, `viewAllHref?: string`, `viewAllLabel?: string`
 - **`SwipeableTabs`**: `eyebrow?: string`, `heading?: string`, `subheading?: string`, `tabs?: SwipeableTabItem[]`, `variant?: 'pills'|'underline'`
 - **`TestimonialMarquee`**: `eyebrow?: string`, `heading?: string`, `subheading?: string`, `items?: MarqueeTestimonialItem[]`, `speed?: number`
 
+## Custom & Override Client Extensions (`client/`)
+
+- **Custom / Overridden Section Blocks (`client/blocks/index.ts`)**: Export components inside `CLIENT_BLOCKS` (and list hero names in `CLIENT_HERO_BLOCKS`) to use bespoke sections or override built-in blocks in `sections:`, `ui.homeSections`, and `site:apply`.
+- **Custom Chrome & Page Templates (`client/templates/index.ts`)**: Register `CLIENT_LAYOUT_TEMPLATES` (`header`, `mobileDrawer`, `footer`), `CLIENT_PAGE_TEMPLATES` (`"default"`, `"home"`, named templates), and `CLIENT_COLLECTION_TEMPLATES`.
+
 ## Public UI Helpers (8)
 
-For custom `client/templates/*.astro` & `client/*Hooks.astro` (`@/components/ui/<Name>.astro`; never raw `<svg>`):
+For custom `client/blocks/*.astro`, `client/templates/*.astro`, & `client/*Hooks.astro` (`@/components/ui/<Name>.astro`; never raw `<svg>`):
 - `Button`: href?:string, variant?:ButtonVariant='primary', size?:ButtonSize='md', block?:boolean=false, icon?:string, iconPosition?:'start'|'end'='end', +6
 - `Card`: as?:'div'|'article'…='div', href?:string, external?:boolean=false, variant?:CardVariant='surface', padding?:CardPadding='md', radius?:CardRadius='2xl', +2
 - `Icon`: name:string, size?:number|string=20, class?:string='', 'aria-hidden'?:boolean|'true'|…=true, 'aria-label'?:string

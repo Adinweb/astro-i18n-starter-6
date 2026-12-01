@@ -1,6 +1,6 @@
-# Page Composition, Custom Header/Footer & `client/` Templates
+# Page Composition, Custom Blocks, Header/Footer & Templates
 
-Pages default to `hero: "none"` and `container: "canvas"`, giving full control over full-bleed bands without touching core layouts or views.
+Core layers (`src/components/{ui,core,chrome,blocks}/`, `src/layouts/`, `src/views/`) stay untouched. Pages default to `hero: "none"` and `container: "canvas"`, letting you compose full-bleed bands via `sections:` or design bespoke blocks and templates cleanly inside `client/`.
 
 ## 1. Declarative Pages (`sections` / `ui.homeSections`)
 
@@ -68,10 +68,10 @@ Rendered inside `<header data-site-header class="site-header z-40">` (sticky scr
 ```astro
 ---
 // client/templates/SiteHeader.astro
-import BrandLogo from '@/components/BrandLogo.astro';
-import HorizontalNavItem from '@/components/HorizontalNavItem.astro';
-import LanguageSwitcher from '@/components/LanguageSwitcher.astro';
-import ThemeToggle from '@/components/ThemeToggle.astro';
+import BrandLogo from '@/components/core/BrandLogo.astro';
+import HorizontalNavItem from '@/components/core/HorizontalNavItem.astro';
+import LanguageSwitcher from '@/components/core/LanguageSwitcher.astro';
+import ThemeToggle from '@/components/core/ThemeToggle.astro';
 import Button from '@/components/ui/Button.astro';
 import IconButton from '@/components/ui/IconButton.astro';
 import LayoutHooks from '@client/LayoutHooks.astro';
@@ -117,12 +117,12 @@ const {
 ### Mobile Drawer Contract (`CLIENT_LAYOUT_TEMPLATES.mobileDrawer`)
 Rendered inside `<div id="mobile-nav-menu" data-mobile-menu ...>` alongside `<div data-mobile-backdrop>` (inert toggling, scroll locking, focus trapping, `Escape`/backdrop close, and `is-open` CSS work automatically).
 - **Pre-resolved Props**: `locale`, `url`, `homeHref`, `siteName`, `locales`, `localeMetadata`, `drawerNav`, `alternates`, `switcherAlternates`, `ctaHref`, `ctaLabel`, `preserveCtaSlot`, `brandLogo`, `lightLogo`, `darkLogo`, `logoAlt`, `showBrandText`, `shouldSyncAlt`, `showSearch`, `showThemeToggle`, `showLanguageSwitcher`, `showCookies`, `menuLabel`, `closeLabel`, `navTabLabel`, `searchTabLabel`, `languageHeading`, `themeLabel`, `cookieTriggerLabel`.
-- **Required DOM Hooks**: Root panel `<aside data-mobile-panel data-lenis-prevent inert ...>`; close button `[data-close-menu]`; optional drawer tabs `[data-drawer-tab="nav" | "search"]` + `[data-drawer-panel="nav" | "search"]` (rendering `<DrawerSearch locale={locale} />` inside search panel); locale links `<a href={...} data-drawer-lang-link data-target={...}>` inside `[data-drawer-language-section]`.
+- **Required DOM Hooks**: Root panel `<aside data-mobile-panel data-lenis-prevent inert ...>`; close button `[data-close-menu]`; optional drawer tabs `[data-drawer-tab="nav" | "search"]` + `[data-drawer-panel="nav" | "search"]` (rendering `<DrawerSearch locale={locale} />` from `@/components/core/DrawerSearch.astro`); locale links `<a href={...} data-drawer-lang-link data-target={...}>` inside `[data-drawer-language-section]`.
 
 ### Footer Contract (`CLIENT_LAYOUT_TEMPLATES.footer`)
 Replaces `<footer>` landmark directly.
 - **Pre-resolved Props**: `locale`, `url`, `homeHref`, `siteName`, `siteDescription`, `footerNav` (`{ key, title, items }[]`), `legalNav`, `currentYear`, `formattedYear`, `rightsLabel`, `legalAriaLabel`, `showCookies`, `cookieTriggerLabel`, `brandLogo`, `lightLogo`, `darkLogo`, `logoAlt`, `showBrandText`, `shouldSyncAlt`.
-- **Helpers & Hooks**: Render column items with `<FooterMenuNode item={item} />` (`@/components/FooterMenuNode.astro`), cookie settings button with `data-open-cookie-settings` + `<span data-cookie-trigger-label>{cookieTriggerLabel}</span>`, and `<LayoutHooks slot="footer-top" | "footer-bottom" locale={locale} url={url} />`.
+- **Helpers & Hooks**: Render column items with `<FooterMenuNode item={item} />` (`@/components/core/FooterMenuNode.astro`), cookie settings button with `data-open-cookie-settings` + `<span data-cookie-trigger-label>{cookieTriggerLabel}</span>`, and `<LayoutHooks slot="footer-top" | "footer-bottom" locale={locale} url={url} />`.
 
 ## 3. Custom Default & Named Page / Collection Templates
 
@@ -142,28 +142,49 @@ Register custom templates in `client/templates/index.ts`:
 - **Index**: `collection`, `view` (`"index"`), `contentType?`, `locale`, `alternates`, `switcherAlternates?`, `url`, `page`, `totalPages`, `perPage`, `indexHref`/`blogHref`, `previousHref`, `nextHref`, `feedHref?`, `feedTitle?`, `posts?`, `pagePosts?`, `schema`, `ogContext`, `breadcrumbs`.
 - **Entry**: `collection`, `view` (`"entry"`), `contentType?`, `entry`, `Content`, `headings?`, `locale`, `alternates`, `url`, `indexHref?`, `feedHref?`, `feedTitle?`, `schema`, `ogContext`, `breadcrumbs`, `relatedPosts?`, `newerPost?`, `olderPost?`.
 
-### Safe Core Wrapper & Helper Imports (Do Not Read Their Source)
+### Safe Core Helper & Block Imports (Do Not Read Their Source)
 ```ts
 import BaseLayout from '@/layouts/BaseLayout.astro';
 // Props: title, description?, locale, url, activeUrl?, alternates, switcherAlternates?,
 //        hero?, flushTop?, canvas?, image?, ogContext?, type?: 'website'|'article',
 //        publishedTime?, modifiedTime?, schema?, noindex?, noPagefind?, prevUrl?, nextUrl?
 // Named slot: <slot name="hero" /> (used when hero={true})
-import PageHero from '@/components/PageHero.astro';         // image?, persistKey?, compact?
-import PageHeader from '@/components/PageHeader.astro';     // title, description?, locale, breadcrumbs?, kicker?, align?: 'start'|'center'
-import SectionComposer from '@/components/SectionComposer.astro'; // sections, locale, entryDir?, contained?, hasPageH1?
-import CollectionBrowser from '@/components/CollectionBrowser.astro';
-import ContactForm from '@/components/ContactForm.astro';
+import PageHero from '@/components/core/PageHero.astro';               // image?, persistKey?, compact?
+import PageHeader from '@/components/core/PageHeader.astro';           // title, description?, locale, breadcrumbs?, kicker?, align?: 'start'|'center'
+import PageSection from '@/components/core/PageSection.astro';         // surface?, spacing?, borderTop?, borderBottom?, bleed?
+import SectionComposer from '@/components/core/SectionComposer.astro'; // sections, locale, entryDir?, contained?, hasPageH1?
+import CollectionBrowser from '@/components/core/CollectionBrowser.astro';
+import ContactForm from '@/components/core/ContactForm.astro';
+// Built-in section blocks & showcases (e.g. LandingHeroSplit, BentoGrid, TestimonialMarquee):
+// import LandingHeroSplit from '@/components/blocks/LandingHeroSplit.astro';
 import Button from '@/components/ui/Button.astro';
 import Icon from '@/components/ui/Icon.astro';
 import IconButton from '@/components/ui/IconButton.astro';
 ```
 Prefer `<ContactForm embedded formKey="..." showPhone showCompany showBudget />` for custom inquiry forms, or `submitConfiguredForm(formKey, { locale, fields, honeypot, turnstileToken })` from `@/libs/api/client`.
 
-## 4. Embedding `<CollectionBrowser />` & Hooks
+## 4. Custom & Overridden Section Blocks (`CLIENT_BLOCKS` in `client/blocks/`)
+
+Design bespoke section bands or replace any built-in section block without touching `src/components/blocks/`:
+1. Create your Astro component inside `client/blocks/<MyBlock>.astro`, wrapping bands in `<PageSection surface={surface} contained={contained}>` and reusing `@/components/ui/*` primitives (`SectionHeader`, `Button`, `Icon`, `ResponsiveImage`).
+2. Register it in `client/blocks/index.ts`:
+```ts
+import HeroBespoke from './HeroBespoke.astro';
+import LandingHeroSplitOverride from './LandingHeroSplitOverride.astro';
+
+export const CLIENT_BLOCKS = {
+  HeroBespoke,
+  LandingHeroSplit: LandingHeroSplitOverride, // overrides built-in LandingHeroSplit
+};
+
+export const CLIENT_HERO_BLOCKS = ['HeroBespoke'] as const; // auto assigns headingTag="h1" | "h2"
+```
+3. Use `{ block: "HeroBespoke", props: { ... } }` immediately in MDX `sections:`, `ui.homeSections` (`client/config.json`), and `site:apply` specs (`headingTag`, `contained`, and relative `./` image strings resolve automatically).
+
+## 5. Embedding `<CollectionBrowser />` & Hooks
 
 ```mdx
-import CollectionBrowser from "@/components/CollectionBrowser.astro";
+import CollectionBrowser from "@/components/core/CollectionBrowser.astro";
 
 <CollectionBrowser
   collection="projects"
@@ -179,7 +200,7 @@ import CollectionBrowser from "@/components/CollectionBrowser.astro";
 - `client/LayoutHooks.astro` slots: `"head"`, `"top-banner"`, `"brand-badge"`, `"header-actions"`, `"footer-top"`, `"footer-bottom"`.
 - `client/CollectionHooks.astro` slots: `"before-content"`, `"after-content"`, `"after-entry"`, `"sidebar"`, `"before-index"`, `"after-index"`.
 
-## 5. ChronoTrig Motion & Performance Rules in `client/`
+## 6. ChronoTrig Motion & Performance Rules in `client/`
 
 - Add `data-trig-once="true"` on custom `[data-trig]` and `[data-trig-stagger]` elements; use `.trig-delay-100`..`.trig-delay-1000` (never `data-trig-delay`).
 - Use logical horizontal directions: `data-trig-direction="start"` or `"end"`.

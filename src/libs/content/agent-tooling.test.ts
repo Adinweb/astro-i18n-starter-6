@@ -34,7 +34,9 @@ import { isPlaceholderSiteUrl, isPlaceholderSocialUrl } from '../../../scripts/l
 import { syncDictionaryKeys } from '../../../scripts/lib/i18n-sync.mjs';
 import { applySiteSpec, validateSiteSpec } from '../../../scripts/lib/site-apply.mjs';
 import {
+  CLEAN_CLIENT_BLOCKS,
   CLEAN_CLIENT_TEMPLATES,
+  inspectClientBlockRegistrations,
   inspectClientTemplateRegistrations,
 } from '../../../scripts/lib/client-templates.mjs';
 import { HERO_SECTION_NAMES, SECTION_BLOCK_NAMES } from '@/libs/ui/sections';
@@ -203,14 +205,20 @@ describe('Nested YAML Frontmatter & Agent DX Automation Tools', () => {
   describe('blocks:catalog (docs/BLOCKS-API.md)', () => {
     it('matches SectionComposer blocks, stays under 5 KB, and stays synchronized on disk', () => {
       const catalog = buildBlocksCatalog(repoRoot) as {
-        heroes: Array<{ name: string }>;
-        sections: Array<{ name: string }>;
+        heroes: Array<{ name: string; path: string }>;
+        sections: Array<{ name: string; path: string }>;
+        showcases: Array<{ name: string; path: string }>;
+        chrome: Array<{ name: string; path: string }>;
+        core: Array<{ name: string; path: string }>;
       };
       expect(catalog.heroes.map((h) => h.name)).toEqual([...HERO_SECTION_NAMES].sort());
       const sectionPlusComposer = [...SECTION_BLOCK_NAMES, 'SectionComposer'].filter(
         (n) => !HERO_SECTION_NAMES.includes(n as any)
       );
       expect(catalog.sections.map((s) => s.name)).toEqual(sectionPlusComposer.sort());
+      expect(catalog.chrome.map((c) => c.name)).toEqual(['DefaultFooter', 'DefaultHeader', 'DefaultMobileDrawer']);
+      expect(catalog.showcases.map((s) => s.name)).toContain('HomeHero');
+      expect(catalog.heroes.every((h) => h.path.startsWith('src/components/blocks/'))).toBe(true);
 
       const rendered = renderBlocksApiMarkdown(catalog);
       expect(Buffer.byteLength(rendered, 'utf-8')).toBeLessThan(MAX_BLOCKS_API_BYTES);
@@ -240,7 +248,7 @@ describe('Nested YAML Frontmatter & Agent DX Automation Tools', () => {
     });
 
     it('keeps ALL_SECTION_BLOCK_NAMES and AST arraySchemas in lockstep with Astro components', () => {
-      const composerSrc = fs.readFileSync(path.join(repoRoot, 'src/components/SectionComposer.astro'), 'utf-8');
+      const composerSrc = fs.readFileSync(path.join(repoRoot, 'src/components/core/SectionComposer.astro'), 'utf-8');
       const mapMatch = composerSrc.match(/const SECTION_COMPONENTS:\s*Record<SectionBlockName,\s*any>\s*=\s*\{([\s\S]*?)\};/);
       expect(mapMatch).toBeTruthy();
       const composerKeys = [...(mapMatch?.[1] || '').matchAll(/^\s*([A-Za-z0-9_]+),?\s*$/gm)].map((m) => m[1]);
@@ -286,7 +294,7 @@ describe('Nested YAML Frontmatter & Agent DX Automation Tools', () => {
         expect(data.sections).toHaveLength(1);
         expect(data.sections?.[0]?.block).toBe(blockName);
 
-        const compPath = path.join(repoRoot, 'src/components', `${blockName}.astro`);
+        const compPath = path.join(repoRoot, 'src/components/blocks', `${blockName}.astro`);
         const { props: astProps } = extractPropsFromAstro(compPath) as {
           props: Array<{ name: string }>;
         };
@@ -1127,6 +1135,66 @@ export const CLIENT_LAYOUT_TEMPLATES = {
         expect([...regs.collectionKeys].sort()).toEqual(['blog:entry', 'projects:index']);
         expect([...regs.layoutKeys].sort()).toEqual(['header', 'mobileDrawer']);
         expect(CLEAN_CLIENT_TEMPLATES).toContain('mobileDrawer?: AstroComponentFactory');
+      } finally {
+        fs.rmSync(tmpRoot, { recursive: true, force: true });
+      }
+    });
+
+    it('extracts CLIENT_BLOCKS and CLIENT_HERO_BLOCKS accurately while ignoring comments and allows them in site:apply', () => {
+      const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'astro-client-blk-'));
+      try {
+        createSandboxWorkspace(tmpRoot);
+        const blkDir = path.join(tmpRoot, 'client', 'blocks');
+        fs.mkdirSync(blkDir, { recursive: true });
+        fs.writeFileSync(
+          path.join(blkDir, 'index.ts'),
+          `import CustomHero from './CustomHero.astro';
+import FeatureShowcase from './FeatureShowcase.astro';
+
+/*
+export const CLIENT_BLOCKS = { CommentedOutBlock: CustomHero };
+export const CLIENT_HERO_BLOCKS = ['CommentedHero'];
+*/
+// CustomDisabled: CustomHero
+
+export const CLIENT_BLOCKS = {
+  CustomHero,
+  'showcase-band': FeatureShowcase,
+};
+CLIENT_BLOCKS.LateAttached = FeatureShowcase;
+
+export const CLIENT_HERO_BLOCKS = ['CustomHero'];
+`,
+          'utf-8'
+        );
+
+        const blkRegs = inspectClientBlockRegistrations(tmpRoot);
+        expect([...blkRegs.blockKeys].sort()).toEqual(['CustomHero', 'LateAttached', 'showcase-band']);
+        expect([...blkRegs.heroKeys]).toEqual(['CustomHero']);
+        expect(CLEAN_CLIENT_BLOCKS).toContain('export const CLIENT_BLOCKS');
+
+        const specErrors = validateSiteSpec(
+          {
+            ui: {
+              homeSections: [
+                { block: 'CustomHero', props: { title: 'Hello' } },
+                { block: 'showcase-band', props: {} },
+              ],
+            },
+          },
+          { rootDir: tmpRoot }
+        );
+        expect(specErrors).toEqual([]);
+
+        const badErrors = validateSiteSpec(
+          {
+            ui: {
+              homeSections: [{ block: 'NonExistentBlock', props: {} }],
+            },
+          },
+          { rootDir: tmpRoot }
+        );
+        expect(badErrors.some((e) => e.includes('NonExistentBlock'))).toBe(true);
       } finally {
         fs.rmSync(tmpRoot, { recursive: true, force: true });
       }

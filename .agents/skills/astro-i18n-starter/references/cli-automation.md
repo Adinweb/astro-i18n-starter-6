@@ -51,7 +51,7 @@ npm run site:init -- [--name="Acme Studio"] [--short-name="Acme"] [--desc="..."]
   npm run site:reset -- --yes [--clean-starter] [--clean-nav] [--keep-client-code] [--clean-aistudio] [--backup[=<dir>]]
   npm run site:restore -- [--list] [--dry-run] [--latest|--snapshot=<id>] [--yes]
   ```
-  Resets `client/config.json` and `client/cms.json` back to `{}` and cleans generated `deploy/` redirect snippets and `src/assets/brand/` (plus legacy `public/brand/`) logos (`--clean-starter` also invokes `starter:seed --clean` to return `src/content/` to clean minimal base; `--clean-nav` resets `client/navigation.ts`; `--keep-client-code` preserves `client/content.ts`, `client/icons.ts`, `ClientIcons.astro`, and `client/templates/index.ts`; `--clean-aistudio` also removes the dev-only `public/assets/aistudio/` reference folder; `--backup` saves a snapshot in `.backup/` before resetting, restorable with `npm run site:restore`).
+  Resets `client/config.json` and `client/cms.json` back to `{}` and cleans generated `deploy/` redirect snippets and `src/assets/brand/` (plus legacy `public/brand/`) logos (`--clean-starter` also invokes `starter:seed --clean` to return `src/content/` to clean minimal base; `--clean-nav` resets `client/navigation.ts`; `--keep-client-code` preserves `client/content.ts`, `client/icons.ts`, `ClientIcons.astro`, `client/blocks/index.ts`, and `client/templates/index.ts`; `--clean-aistudio` also removes the dev-only `public/assets/aistudio/` reference folder; `--backup` saves a snapshot in `.backup/` before resetting, restorable with `npm run site:restore`).
 
 * **One-Step Client Project Bootstrap (`client:bootstrap`)**:
   ```bash
@@ -187,7 +187,7 @@ npm run i18n:sync-keys [-- --dry-run] [--json] [--quiet]
 ```bash
 npm run blocks:catalog [-- --check] [--core-only] [--client-only] [--json] [--quiet]
 ```
-Parses TypeScript `interface Props` and defaults across `src/components/*.astro` and `src/components/ui/*.astro` to emit `< 5 KB` `docs/BLOCKS-API.md` (in `template-dev` mode) and full YAML-example `docs-client/BLOCKS-REFERENCE.md` (plus `docs/BLOCKS-REFERENCE.md` in `client` mode).
+Parses TypeScript `interface Props` and defaults across `src/components/{blocks,core,chrome,ui}/*.astro` to emit `< 5 KB` `docs/BLOCKS-API.md` (in `template-dev` mode) and full YAML-example `docs-client/BLOCKS-REFERENCE.md` (plus `docs/BLOCKS-REFERENCE.md` in `client` mode).
 
 ### 5.4 Regenerating Brand Artwork & Optimizing Raster Uploads (`assets:generate`, `media:optimize`)
 ```bash

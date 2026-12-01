@@ -17,7 +17,10 @@ import {
   inspectStarterDefaultAssets,
   inspectStarterTopBanner,
 } from './lib/client-readiness.mjs';
-import { inspectClientTemplateRegistrations } from './lib/client-templates.mjs';
+import {
+  inspectClientBlockRegistrations,
+  inspectClientTemplateRegistrations,
+} from './lib/client-templates.mjs';
 import {
   contentDirFor,
   getKnownTypes,
@@ -680,6 +683,7 @@ if (!fs.existsSync(compiledMessages)) {
 }
 
 // ------------------------------------------------------------------ content ---
+const clientBlockRegistrations = inspectClientBlockRegistrations(rootDir);
 const HERO_SECTION_SET = new Set([
   'LandingHeroSplit',
   'HeroCenteredEditorial',
@@ -688,6 +692,7 @@ const HERO_SECTION_SET = new Set([
   'HeroInteractivePrompt',
   'HeroProofMarquee',
   'HeroFloatingOrbSplit',
+  ...clientBlockRegistrations.heroKeys,
 ]);
 const BODY_H1_PATTERN =
   /(?:<h1[\s>]|<(?:PageHeader|HeroCopy|HomeHero|LandingHeroSplit|HeroCenteredEditorial|HeroDashboardShowcase|HeroCommandCli|HeroInteractivePrompt|HeroProofMarquee|HeroFloatingOrbSplit)\b|^\s*#\s+\S)/m;

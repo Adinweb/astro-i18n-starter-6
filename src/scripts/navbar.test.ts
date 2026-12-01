@@ -226,7 +226,7 @@ describe('Site Navbar Sticky & Top Banner Adaptation', () => {
 
   it('enforces RTL logical discipline and semantic tokens in SiteTopBanner.astro', () => {
     const src = fs.readFileSync(
-      path.join(rootDir, 'src/components/SiteTopBanner.astro'),
+      path.join(rootDir, 'src/components/core/SiteTopBanner.astro'),
       'utf-8'
     );
     const forbiddenPhysical =

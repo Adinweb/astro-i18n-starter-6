@@ -1,0 +1,474 @@
+---
+/**
+ * Split contact section pairing localized direct contact channels, optional
+ * quick-messaging buttons (Phone / WhatsApp / Telegram), and a privacy-first
+ * lazy-loaded map embed with the starter's Pure-SSG `<ContactForm embedded />`.
+ */
+import ContactForm from '@/components/core/ContactForm.astro';
+import PageSection from '@/components/core/PageSection.astro';
+import Button from '@/components/ui/Button.astro';
+import IconBox from '@/components/ui/IconBox.astro';
+import SectionHeader from '@/components/ui/SectionHeader.astro';
+import type { Locale } from '@/i18n/locales';
+import { BUSINESS_CONFIG, siteConfig } from '@/libs/config/app';
+import {
+  buildNativeMapLinks,
+  resolveSafeHttpUrl,
+  toTelHref,
+  toTelegramHref,
+  toWhatsappHref,
+} from '@/libs/ui/contact';
+import { resolveComponentLocale, resolveOptionalHeader } from '@/libs/ui/locale';
+import * as m from '@/paraglide/messages';
+
+export interface ContactChannel {
+  label: string;
+  value: string;
+  href?: string;
+  icon?: string;
+}
+
+interface Props {
+  id?: string;
+  locale?: Locale | string;
+  eyebrow?: string | null;
+  heading?: string | null;
+  subheading?: string | null;
+  channels?: readonly ContactChannel[];
+  phone?: string;
+  whatsapp?: string;
+  telegram?: string;
+  mapEmbedUrl?: string;
+  showQuickActions?: boolean;
+  showMap?: boolean;
+  formKey?: string;
+  source?: string;
+  endpoint?: string;
+  showTopic?: boolean;
+  showPhone?: boolean;
+  showCompany?: boolean;
+  showBudget?: boolean;
+  submitLabel?: string;
+  successTitle?: string;
+  successDescription?: string;
+  redirectTo?: string;
+  requirePrivacyConsent?: boolean;
+  privacyHref?: string;
+  contained?: boolean;
+  surface?: 'default' | 'surface' | 'subtle';
+  spacing?: 'sm' | 'md' | 'lg';
+}
+
+const {
+  id = 'contact-inquiry',
+  locale,
+  eyebrow,
+  heading,
+  subheading,
+  channels,
+  phone,
+  whatsapp,
+  telegram,
+  mapEmbedUrl,
+  showQuickActions = true,
+  showMap = true,
+  formKey,
+  source,
+  endpoint,
+  showTopic,
+  showPhone,
+  showCompany,
+  showBudget,
+  submitLabel,
+  successTitle,
+  successDescription,
+  redirectTo,
+  requirePrivacyConsent,
+  privacyHref,
+  contained = false,
+  surface = 'default',
+  spacing = 'md',
+} = Astro.props;
+
+const activeLocale = resolveComponentLocale(locale, Astro.url.pathname);
+const usingDefaults = channels === undefined;
+
+const resolvedEyebrow = resolveOptionalHeader(
+  eyebrow,
+  usingDefaults,
+  m.block_contact_eyebrow({}, { locale: activeLocale })
+);
+const resolvedHeading = resolveOptionalHeader(
+  heading,
+  usingDefaults,
+  m.block_contact_heading({}, { locale: activeLocale })
+);
+const resolvedSubheading = resolveOptionalHeader(
+  subheading,
+  usingDefaults,
+  m.block_contact_subheading({}, { locale: activeLocale })
+);
+
+const resolvedPhone = (phone ?? BUSINESS_CONFIG.phone ?? '').trim();
+const resolvedWhatsapp = (whatsapp ?? BUSINESS_CONFIG.whatsapp ?? '').trim();
+const resolvedTelegram = (telegram ?? BUSINESS_CONFIG.telegram ?? '').trim();
+
+const addressParts = [
+  BUSINESS_CONFIG.address?.trim(),
+  BUSINESS_CONFIG.city?.trim(),
+  BUSINESS_CONFIG.country?.trim(),
+].filter(Boolean);
+const resolvedLocation =
+  addressParts.length > 0
+    ? addressParts.join(' · ')
+    : m.block_contact_location_value({}, { locale: activeLocale });
+const resolvedHours =
+  BUSINESS_CONFIG.workingHours?.trim() ||
+  m.block_contact_hours_value({}, { locale: activeLocale });
+
+const geoEmbedUrl = BUSINESS_CONFIG.geo
+  ? `https://www.openstreetmap.org/export/embed.html?bbox=${BUSINESS_CONFIG.geo.lng - 0.01},${BUSINESS_CONFIG.geo.lat - 0.01},${BUSINESS_CONFIG.geo.lng + 0.01},${BUSINESS_CONFIG.geo.lat + 0.01}&layer=mapnik&marker=${BUSINESS_CONFIG.geo.lat},${BUSINESS_CONFIG.geo.lng}`
+  : '';
+const resolvedMapUrl = resolveSafeHttpUrl(
+  mapEmbedUrl?.trim() || BUSINESS_CONFIG.mapEmbedUrl?.trim() || geoEmbedUrl
+);
+const nativeMapLinks = BUSINESS_CONFIG.geo ? buildNativeMapLinks(BUSINESS_CONFIG.geo) : null;
+
+const defaultChannels: ContactChannel[] = [
+  ...(resolvedPhone
+    ? [
+        {
+          label: m.block_contact_phone_label({}, { locale: activeLocale }),
+          value: resolvedPhone,
+          href: toTelHref(resolvedPhone),
+          icon: 'phone',
+        },
+      ]
+    : []),
+  ...(siteConfig.contactEmail
+    ? [
+        {
+          label: m.block_contact_email_label({}, { locale: activeLocale }),
+          value: siteConfig.contactEmail,
+          href: `mailto:${siteConfig.contactEmail}`,
+          icon: 'mail',
+        },
+      ]
+    : []),
+  {
+    label: m.block_contact_hours_label({}, { locale: activeLocale }),
+    value: resolvedHours,
+    icon: 'clock',
+  },
+  {
+    label: m.block_contact_location_label({}, { locale: activeLocale }),
+    value: resolvedLocation,
+    icon: 'map-pin',
+  },
+  {
+    label: m.block_contact_response_label({}, { locale: activeLocale }),
+    value: m.block_contact_response_value({}, { locale: activeLocale }),
+    icon: 'circle-check',
+  },
+];
+
+const quickLinks = [
+  ...(resolvedPhone
+    ? [
+        {
+          label: m.block_contact_phone_label({}, { locale: activeLocale }),
+          href: toTelHref(resolvedPhone),
+          icon: 'phone',
+          external: false,
+        },
+      ]
+    : []),
+  ...(resolvedWhatsapp
+    ? [
+        {
+          label: m.block_contact_whatsapp_label({}, { locale: activeLocale }),
+          href: toWhatsappHref(resolvedWhatsapp),
+          icon: 'brand-whatsapp',
+          external: true,
+        },
+      ]
+    : []),
+  ...(resolvedTelegram
+    ? [
+        {
+          label: m.block_contact_telegram_label({}, { locale: activeLocale }),
+          href: toTelegramHref(resolvedTelegram),
+          icon: 'brand-telegram',
+          external: true,
+        },
+      ]
+    : []),
+];
+
+const resolvedChannels = channels ?? defaultChannels;
+const cardSurface = !contained && surface === 'surface' ? 'bg-bg' : 'bg-surface';
+---
+
+<PageSection
+  id={id}
+  surface={contained ? 'default' : surface}
+  spacing={contained ? 'none' : spacing}
+  bleed={contained}
+  class={contained ? 'not-prose my-10' : undefined}
+>
+  <div class="grid items-start gap-10 lg:grid-cols-12 lg:gap-12">
+    <div class="lg:col-span-5" data-trig data-trig-direction="start" data-trig-once="true">
+      <SectionHeader
+        eyebrow={resolvedEyebrow}
+        heading={resolvedHeading}
+        subheading={resolvedSubheading}
+      />
+
+      {
+        resolvedChannels.length > 0 && (
+          <ul class="mt-8 space-y-3">
+            {resolvedChannels.map((item) => {
+              const isLtrValue =
+                Boolean(item.href && /^(?:tel|mailto):/i.test(item.href)) ||
+                item.icon === 'phone' ||
+                item.icon === 'mail';
+              return (
+                <li
+                  class:list={[
+                    'flex items-start gap-3.5 rounded-2xl border border-border p-4 transition-colors hover:border-primary/40',
+                    cardSurface,
+                  ]}
+                >
+                  <IconBox
+                    icon={item.icon ?? 'mail'}
+                    size="md"
+                    radius="xl"
+                    tone="primary"
+                    iconSize={18}
+                  />
+                  <div class="min-w-0">
+                    <p class="text-xs font-semibold text-muted">{item.label}</p>
+                    {item.href ? (
+                      <a
+                        href={item.href}
+                        class="mt-0.5 block truncate text-sm font-bold text-fg transition-colors hover:text-primary"
+                      >
+                        {isLtrValue ? <bdi dir="ltr">{item.value}</bdi> : item.value}
+                      </a>
+                    ) : (
+                      <p class="mt-0.5 text-sm font-semibold text-fg">
+                        {isLtrValue ? <bdi dir="ltr">{item.value}</bdi> : item.value}
+                      </p>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )
+      }
+
+      {
+        showQuickActions && quickLinks.length > 0 && (
+          <div class="mt-6 rounded-2xl border border-border p-4" data-quick-contact>
+            <p class="text-xs font-semibold text-muted">
+              {m.block_contact_quick_title({}, { locale: activeLocale })}
+            </p>
+            <div class="mt-3 flex flex-wrap gap-2">
+              {quickLinks.map((action) => (
+                <Button
+                  href={action.href}
+                  variant="secondary"
+                  size="sm"
+                  icon={action.icon}
+                  iconPosition="start"
+                  target={action.external ? '_blank' : undefined}
+                  rel={action.external ? 'noopener noreferrer' : undefined}
+                >
+                  {action.label}
+                </Button>
+              ))}
+            </div>
+          </div>
+        )
+      }
+
+      {
+        showMap && (resolvedMapUrl || nativeMapLinks) && (
+          <div
+            class:list={[
+              'mt-6 overflow-hidden rounded-2xl border border-border',
+              cardSurface,
+            ]}
+          >
+            {resolvedMapUrl && (
+              <div
+                data-map-embed-root
+                data-map-src={resolvedMapUrl}
+                data-map-title={m.block_contact_map_title({}, { locale: activeLocale })}
+              >
+                <div
+                  data-map-placeholder
+                  class="flex flex-col items-center justify-center gap-3 px-6 py-8 text-center"
+                >
+                  <IconBox
+                    icon="map"
+                    size="lg"
+                    radius="xl"
+                    tone="primary"
+                    iconSize={20}
+                    class="size-11"
+                  />
+                  <div class="space-y-1">
+                    <p class="text-sm font-bold text-fg">
+                      {m.block_contact_map_title({}, { locale: activeLocale })}
+                    </p>
+                    <p class="max-w-xs text-xs leading-relaxed text-muted">
+                      {m.block_contact_map_desc({}, { locale: activeLocale })}
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    icon="map-pin"
+                    iconPosition="start"
+                    data-load-map
+                  >
+                    {m.block_contact_map_load({}, { locale: activeLocale })}
+                  </Button>
+                </div>
+                <div data-map-frame-slot class="hidden aspect-video w-full" />
+              </div>
+            )}
+
+            {nativeMapLinks && (
+              <div
+                data-native-map-links
+                class:list={[
+                  'flex flex-wrap items-center justify-between gap-2.5 px-4 py-3',
+                  resolvedMapUrl && 'border-t border-border',
+                ]}
+              >
+                <span class="text-xs font-semibold text-muted">
+                  {m.block_contact_directions_label({}, { locale: activeLocale })}
+                </span>
+                <div class="flex flex-wrap items-center gap-2">
+                  <Button
+                    href={nativeMapLinks.google}
+                    variant="secondary"
+                    size="sm"
+                    icon="external-link"
+                    iconPosition="end"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="whitespace-nowrap shrink-0"
+                  >
+                    {m.block_contact_map_google({}, { locale: activeLocale })}
+                  </Button>
+                  <Button
+                    href={nativeMapLinks.neshan}
+                    variant="secondary"
+                    size="sm"
+                    icon="external-link"
+                    iconPosition="end"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="whitespace-nowrap shrink-0"
+                  >
+                    {m.block_contact_map_neshan({}, { locale: activeLocale })}
+                  </Button>
+                  <Button
+                    href={nativeMapLinks.balad}
+                    variant="secondary"
+                    size="sm"
+                    icon="external-link"
+                    iconPosition="end"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="whitespace-nowrap shrink-0"
+                  >
+                    {m.block_contact_map_balad({}, { locale: activeLocale })}
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+        )
+      }
+    </div>
+
+    <div
+      data-trig
+      data-trig-direction="end"
+      data-trig-once="true"
+      class:list={[
+        'trig-delay-100 rounded-3xl border border-border p-6 shadow-xs sm:p-8 lg:col-span-7',
+        cardSurface,
+      ]}
+    >
+      <ContactForm
+        locale={activeLocale}
+        embedded
+        formKey={formKey}
+        source={source}
+        endpoint={endpoint}
+        showTopic={showTopic}
+        showPhone={showPhone}
+        showCompany={showCompany}
+        showBudget={showBudget}
+        submitLabel={submitLabel}
+        successTitle={successTitle}
+        successDescription={successDescription}
+        redirectTo={redirectTo}
+        requirePrivacyConsent={requirePrivacyConsent}
+        privacyHref={privacyHref}
+      />
+    </div>
+  </div>
+</PageSection>
+
+<script>
+  function bindLazyContactMaps() {
+    document.querySelectorAll<HTMLElement>('[data-map-embed-root]').forEach((root) => {
+      if (root.dataset.bound === 'true') return;
+      root.dataset.bound = 'true';
+
+      const loadBtn = root.querySelector<HTMLButtonElement>('[data-load-map]');
+      const placeholder = root.querySelector<HTMLElement>('[data-map-placeholder]');
+      const frameSlot = root.querySelector<HTMLElement>('[data-map-frame-slot]');
+      const mapSrc = root.dataset.mapSrc;
+      const mapTitle = root.dataset.mapTitle || 'Location map';
+
+      loadBtn?.addEventListener('click', () => {
+        if (!mapSrc || !frameSlot) return;
+        let safeUrl = '';
+        try {
+          const parsed = new URL(mapSrc, window.location.origin);
+          if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+            safeUrl = parsed.href;
+          }
+        } catch {
+          safeUrl = '';
+        }
+        if (!safeUrl) return;
+        const iframe = document.createElement('iframe');
+        iframe.src = safeUrl;
+        iframe.title = mapTitle;
+        iframe.loading = 'lazy';
+        iframe.referrerPolicy = 'no-referrer-when-downgrade';
+        iframe.className = 'h-full w-full border-0';
+        frameSlot.replaceChildren(iframe);
+        frameSlot.classList.remove('hidden');
+        placeholder?.classList.add('hidden');
+      });
+    });
+  }
+
+  const win = window as Window & { __contactMapBound?: boolean };
+  if (!win.__contactMapBound) {
+    win.__contactMapBound = true;
+    document.addEventListener('astro:page-load', bindLazyContactMaps);
+  }
+  bindLazyContactMaps();
+</script>

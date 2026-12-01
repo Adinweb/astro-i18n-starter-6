@@ -149,6 +149,7 @@ const requiredClientFiles = [
   'client/ClientIcons.astro',
   'client/LayoutHooks.astro',
   'client/CollectionHooks.astro',
+  'client/blocks/index.ts',
   'client/templates/index.ts',
   'client/navigation.ts',
   'client/content.ts',
@@ -185,6 +186,11 @@ const hookAssertions = [
     file: 'src/layouts/BaseLayout.astro',
     pattern: /CLIENT_LAYOUT_TEMPLATES/,
     label: 'CLIENT_LAYOUT_TEMPLATES header/footer override hook in src/layouts/BaseLayout.astro',
+  },
+  {
+    file: 'src/components/core/SectionComposer.astro',
+    pattern: /CLIENT_BLOCKS/,
+    label: 'CLIENT_BLOCKS custom/override section hook in src/components/core/SectionComposer.astro',
   },
   {
     file: 'src/views/PageView.astro',

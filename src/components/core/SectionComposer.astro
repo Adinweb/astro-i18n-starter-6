@@ -1,0 +1,178 @@
+---
+import type { Locale } from '@/i18n/locales';
+import { resolveAssetImage } from '@/libs/content/assets';
+import type { ContentImage } from '@/libs/content/media';
+import { HERO_SECTION_NAMES, type PageSectionConfig, type SectionBlockName } from '@/libs/ui/sections';
+import { SECTION_IMAGE_PROP_KEYS } from '../../../scripts/lib/image-reference.mjs';
+import * as clientBlocksModule from '@client/blocks/index';
+
+import LandingHeroSplit from '@/components/blocks/LandingHeroSplit.astro';
+import HeroCenteredEditorial from '@/components/blocks/HeroCenteredEditorial.astro';
+import HeroDashboardShowcase from '@/components/blocks/HeroDashboardShowcase.astro';
+import HeroCommandCli from '@/components/blocks/HeroCommandCli.astro';
+import HeroInteractivePrompt from '@/components/blocks/HeroInteractivePrompt.astro';
+import HeroProofMarquee from '@/components/blocks/HeroProofMarquee.astro';
+import HeroFloatingOrbSplit from '@/components/blocks/HeroFloatingOrbSplit.astro';
+import BentoCapabilities from '@/components/blocks/BentoCapabilities.astro';
+import ProofStatsRow from '@/components/blocks/ProofStatsRow.astro';
+import FaqAccordion from '@/components/blocks/FaqAccordion.astro';
+import CtaBanner from '@/components/blocks/CtaBanner.astro';
+import PricingSection from '@/components/blocks/PricingSection.astro';
+import TestimonialGrid from '@/components/blocks/TestimonialGrid.astro';
+import TeamSection from '@/components/blocks/TeamSection.astro';
+import PartnerLogos from '@/components/blocks/PartnerLogos.astro';
+import NewsletterBanner from '@/components/blocks/NewsletterBanner.astro';
+import PromoBanner from '@/components/blocks/PromoBanner.astro';
+import AboutSplitSection from '@/components/blocks/AboutSplitSection.astro';
+import ProcessSteps from '@/components/blocks/ProcessSteps.astro';
+import FeatureTabsSection from '@/components/blocks/FeatureTabsSection.astro';
+import ComparisonTable from '@/components/blocks/ComparisonTable.astro';
+import FeatureCardGrid from '@/components/blocks/FeatureCardGrid.astro';
+import ImageGallerySection from '@/components/blocks/ImageGallerySection.astro';
+import LatestPostsSection from '@/components/blocks/LatestPostsSection.astro';
+import ContactSplitSection from '@/components/blocks/ContactSplitSection.astro';
+import CarouselSection from '@/components/blocks/CarouselSection.astro';
+import ProductShowcaseGrid from '@/components/blocks/ProductShowcaseGrid.astro';
+import AuthFormCard from '@/components/blocks/AuthFormCard.astro';
+import ParallaxSection from '@/components/blocks/ParallaxSection.astro';
+
+interface Props {
+  sections: readonly PageSectionConfig[];
+  locale: Locale | string;
+  entryDir?: string;
+  contained?: boolean;
+  hasPageH1?: boolean;
+}
+
+const SECTION_COMPONENTS: Record<SectionBlockName, any> = {
+  LandingHeroSplit,
+  HeroCenteredEditorial,
+  HeroDashboardShowcase,
+  HeroCommandCli,
+  HeroInteractivePrompt,
+  HeroProofMarquee,
+  HeroFloatingOrbSplit,
+  BentoCapabilities,
+  ProofStatsRow,
+  FaqAccordion,
+  CtaBanner,
+  PricingSection,
+  TestimonialGrid,
+  TeamSection,
+  PartnerLogos,
+  NewsletterBanner,
+  PromoBanner,
+  AboutSplitSection,
+  ProcessSteps,
+  FeatureTabsSection,
+  ComparisonTable,
+  FeatureCardGrid,
+  ImageGallerySection,
+  LatestPostsSection,
+  ContactSplitSection,
+  CarouselSection,
+  ProductShowcaseGrid,
+  AuthFormCard,
+  ParallaxSection,
+};
+
+const CLIENT_BLOCKS =
+  (clientBlocksModule as { CLIENT_BLOCKS?: Record<string, any> }).CLIENT_BLOCKS ?? {};
+const CLIENT_HERO_BLOCKS =
+  (clientBlocksModule as { CLIENT_HERO_BLOCKS?: readonly string[] }).CLIENT_HERO_BLOCKS ?? [];
+
+const ALL_SECTION_COMPONENTS: Record<string, any> = {
+  ...SECTION_COMPONENTS,
+  ...CLIENT_BLOCKS,
+};
+
+const HERO_SET = new Set<string>([...HERO_SECTION_NAMES, ...CLIENT_HERO_BLOCKS]);
+
+async function resolveImagePath(
+  rawPath: string,
+  entryDir?: string
+): Promise<ContentImage | undefined> {
+  return await resolveAssetImage(rawPath, entryDir);
+}
+
+async function resolveSectionValue(
+  value: unknown,
+  propKey: string | undefined,
+  entryDir?: string
+): Promise<unknown> {
+  if (propKey && SECTION_IMAGE_PROP_KEYS.has(propKey)) {
+    if (typeof value === 'string') {
+      return await resolveImagePath(value, entryDir);
+    }
+    return value;
+  }
+
+  if (Array.isArray(value)) {
+    return Promise.all(value.map((item) => resolveSectionValue(item, undefined, entryDir)));
+  }
+
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      const resolved = await resolveSectionValue(v, k, entryDir);
+      if (resolved !== undefined) {
+        out[k] = resolved;
+      }
+    }
+    return out;
+  }
+
+  return value;
+}
+
+const { sections, locale, entryDir, contained = false, hasPageH1 = false } = Astro.props;
+
+const resolvedPropEntries = await Promise.all(
+  (sections ?? []).map(async (section) => {
+    const Component = Object.prototype.hasOwnProperty.call(ALL_SECTION_COMPONENTS, section.block)
+      ? ALL_SECTION_COMPONENTS[section.block]
+      : undefined;
+    if (!Component) return null;
+
+    const rawProps = (section.props ?? {}) as Record<string, unknown>;
+    const resolvedProps = (await resolveSectionValue(rawProps, undefined, entryDir)) as Record<
+      string,
+      unknown
+    >;
+
+    return { block: section.block, Component, resolvedProps };
+  })
+);
+
+let seenH1 = hasPageH1;
+const resolvedSections = resolvedPropEntries.map((entry) => {
+  if (!entry) return null;
+
+  const isHero = HERO_SET.has(entry.block);
+  const propsWithDefaults: Record<string, unknown> = {
+    ...entry.resolvedProps,
+    locale: entry.resolvedProps.locale ?? locale,
+  };
+
+  if (isHero) {
+    if (propsWithDefaults.headingTag === undefined) {
+      propsWithDefaults.headingTag = seenH1 ? 'h2' : 'h1';
+    }
+    if (propsWithDefaults.headingTag === 'h1') {
+      seenH1 = true;
+    }
+  } else if (contained && propsWithDefaults.contained === undefined) {
+    propsWithDefaults.contained = true;
+  }
+
+  return { Component: entry.Component, props: propsWithDefaults };
+});
+---
+
+{
+  resolvedSections.map((item) => {
+    if (!item) return null;
+    const SectionComponent = item.Component;
+    return <SectionComponent {...item.props} />;
+  })
+}

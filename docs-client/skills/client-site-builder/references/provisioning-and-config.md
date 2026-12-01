@@ -7,7 +7,7 @@ All configuration overrides live in `client/config.json` (developer/CLI) and `cl
 Reset starter demo content first:
 ```bash
 npm run site:reset -- --clean-starter --yes
-# Extra flags: --clean-nav --keep-client-code --clean-uploads --clean-messages --clean-aistudio --backup
+# Extra flags: --clean-nav --keep-client-code (keeps client/blocks & templates) --clean-uploads --clean-messages --clean-aistudio --backup
 ```
 
 Apply a complete JSON spec in one shot (pass `--skip-assets` while iterating, `--clear-cms` if `client/cms.json` shadows `client/config.json`, `--json` for machine output):
@@ -61,7 +61,7 @@ Valid fields & enums (no need to read core schema files):
 - `brand`: `preset` (`"indigo"|"cobalt"|"emerald"|"amber"|"slate"|"rose"`), `fontPreset` (`"system"|"jakarta"|"manrope"|"outfit"|"editorial"`), `rtlFontPreset` (`"vazirmatn"|"noto-arabic"|"iransans"|"yekan-bakh"|"peyda"`), `socialCardMode` (`"branded"|"artwork"|"default"`), `defaultTheme` (`"system"|"light"|"dark"`), `primaryColor`, `accentColor`, `themeColor`, `darkThemeColor`, `backgroundColor` (`#RRGGBB`), `ogFontPath`, `ogRtlFontPath`, `appleTouchIcon` (`"file.png"` or `{ file, size }`), `icons` (`[{ file, size, purpose? }]`), `logo` (`{ light, dark?, alt?, width?, height?, showText?, byLocale?: { [loc]: { light?, dark?, alt?, width?, height? } } }`). Run `npm run assets:generate -- --brand-only` after changing logo/colors to regenerate favicons, PWA icons & OG defaults.
 - `business`: `type` (`"Organization"|"LocalBusiness"|"ProfessionalService"|"MedicalBusiness"|"Store"`), `legalName`, `phone`, `whatsapp`, `telegram`, `address`, `city`, `country`, `workingHours`, `mapEmbedUrl`, `geo` (`{ lat, lng }`).
 - `social`: `github`, `twitter`, `linkedin`, `instagram`, `telegram`.
-- `ui`: `ctaPage`, `showSearch`, `showThemeToggle`, `showLanguageSwitcher`, `showTopLoadingBar`, `stickyHeader`, `topBanner`, `navbar`, `quickContact`, `motion`, `navigation`, `homeSections`.
+- `ui`: `ctaPage`, `showSearch`, `showThemeToggle`, `showLanguageSwitcher`, `showTopLoadingBar`, `stickyHeader`, `topBanner`, `navbar`, `quickContact`, `motion`, `navigation`, `homeSections` (accepts built-in block names + any custom keys exported in `CLIENT_BLOCKS` inside `client/blocks/index.ts`).
 - `blog`: `{ postsPerPage, showReadingTime, showTableOfContents, showRelatedPosts }`.
 - `analytics`: `ga4Id`, `gtmId`, `plausibleDomain`, `plausibleSrc`, `umamiWebsiteId`, `umamiSrc`, `clarityId`, `requireConsent`, `consentMode`, `allowCookielessWithoutBanner`.
 - `cookies`: `enabled`, `consentVersion` (int), `storageKey`, `expirationDays` (1–400).

@@ -1,11 +1,11 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { afterEach, describe, expect, it } from 'vitest';
-import AuthFormCard from './AuthFormCard.astro';
-import FaqAccordion from './FaqAccordion.astro';
-import HeroInteractivePrompt from './HeroInteractivePrompt.astro';
-import LandingHeroSplit from './LandingHeroSplit.astro';
-import ProductShowcaseGrid from './ProductShowcaseGrid.astro';
-import Seo from './Seo.astro';
+import AuthFormCard from './blocks/AuthFormCard.astro';
+import FaqAccordion from './blocks/FaqAccordion.astro';
+import HeroInteractivePrompt from './blocks/HeroInteractivePrompt.astro';
+import LandingHeroSplit from './blocks/LandingHeroSplit.astro';
+import ProductShowcaseGrid from './blocks/ProductShowcaseGrid.astro';
+import Seo from './core/Seo.astro';
 import Breadcrumbs from './ui/Breadcrumbs.astro';
 
 function extractJsonLd<T = Record<string, unknown>>(html: string): T[] {

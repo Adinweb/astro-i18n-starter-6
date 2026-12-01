@@ -551,10 +551,10 @@ describe('ChronoTrig v6.1.0 Integration & Lifecycle', () => {
     const css = fs.readFileSync(path.join(rootDir, 'src/styles/chronotrig.css'), 'utf-8');
     const globalCss = fs.readFileSync(path.join(rootDir, 'src/styles/global.css'), 'utf-8');
     const layout = fs.readFileSync(path.join(rootDir, 'src/layouts/BaseLayout.astro'), 'utf-8');
-    const homeHero = fs.readFileSync(path.join(rootDir, 'src/components/HomeHero.astro'), 'utf-8');
+    const homeHero = fs.readFileSync(path.join(rootDir, 'src/components/blocks/HomeHero.astro'), 'utf-8');
 
-    const doc = fs.readFileSync(path.join(rootDir, 'src/components/ComponentDoc.astro'), 'utf-8');
-    const pageHero = fs.readFileSync(path.join(rootDir, 'src/components/PageHero.astro'), 'utf-8');
+    const doc = fs.readFileSync(path.join(rootDir, 'src/components/core/ComponentDoc.astro'), 'utf-8');
+    const pageHero = fs.readFileSync(path.join(rootDir, 'src/components/core/PageHero.astro'), 'utf-8');
     const minJs = fs.readFileSync(path.join(rootDir, 'public/chronotrig.min.js'), 'utf-8');
 
     // Bottom entrance state: 56px reveal travel (parameterized via --trig-distance), 1.6s duration, and dynamic engine will-change management
@@ -621,7 +621,7 @@ describe('ChronoTrig v6.1.0 Integration & Lifecycle', () => {
     expect(minJs).toContain('getAnimations');
 
     // Hero and Bento decorative glows use radial gradients instead of costly blur-2xl/blur-3xl compositing layers
-    const bentoGrid = fs.readFileSync(path.join(rootDir, 'src/components/BentoGrid.astro'), 'utf-8');
+    const bentoGrid = fs.readFileSync(path.join(rootDir, 'src/components/blocks/BentoGrid.astro'), 'utf-8');
     const backdropLayer = fs.readFileSync(
       path.join(rootDir, 'src/components/ui/BackdropLayer.astro'),
       'utf-8'
@@ -651,16 +651,16 @@ describe('ChronoTrig v6.1.0 Integration & Lifecycle', () => {
       'utf-8'
     );
     const collectionBrowser = fs.readFileSync(
-      path.join(rootDir, 'src/components/CollectionBrowser.astro'),
+      path.join(rootDir, 'src/components/core/CollectionBrowser.astro'),
       'utf-8'
     );
     const collectionFilters = fs.readFileSync(
       path.join(rootDir, 'src/libs/content/collection-filters.ts'),
       'utf-8'
     );
-    const gallery = fs.readFileSync(path.join(rootDir, 'src/components/ImageGallerySection.astro'), 'utf-8');
-    const showcase = fs.readFileSync(path.join(rootDir, 'src/components/ProductShowcaseGrid.astro'), 'utf-8');
-    const postCard = fs.readFileSync(path.join(rootDir, 'src/components/PostCard.astro'), 'utf-8');
+    const gallery = fs.readFileSync(path.join(rootDir, 'src/components/blocks/ImageGallerySection.astro'), 'utf-8');
+    const showcase = fs.readFileSync(path.join(rootDir, 'src/components/blocks/ProductShowcaseGrid.astro'), 'utf-8');
+    const postCard = fs.readFileSync(path.join(rootDir, 'src/components/core/PostCard.astro'), 'utf-8');
     const globalCss = fs.readFileSync(path.join(rootDir, 'src/styles/global.css'), 'utf-8');
 
     expect(minJs).toContain('resetStagger(');
@@ -718,7 +718,7 @@ describe('ChronoTrig v6.1.0 Integration & Lifecycle', () => {
   it('integrates UiProgress bar, circular ring, and steps variants with pure IntersectionObserver + compositor animations', () => {
     const css = fs.readFileSync(path.join(rootDir, 'src/styles/chronotrig.css'), 'utf-8');
     const progress = fs.readFileSync(path.join(rootDir, 'src/components/ui/UiProgress.astro'), 'utf-8');
-    const doc = fs.readFileSync(path.join(rootDir, 'src/components/ComponentDoc.astro'), 'utf-8');
+    const doc = fs.readFileSync(path.join(rootDir, 'src/components/core/ComponentDoc.astro'), 'utf-8');
     const enMdx = fs.readFileSync(path.join(rootDir, 'src/content/pages/components/en.mdx'), 'utf-8');
     const faMdx = fs.readFileSync(path.join(rootDir, 'src/content/pages/components/fa.mdx'), 'utf-8');
 
@@ -759,7 +759,7 @@ describe('ChronoTrig v6.1.0 Integration & Lifecycle', () => {
 
   it('integrates ParallaxSection with viewport-gated --parallax-y scrubbing and reduced-motion flattening', () => {
     const css = fs.readFileSync(path.join(rootDir, 'src/styles/chronotrig.css'), 'utf-8');
-    const parallax = fs.readFileSync(path.join(rootDir, 'src/components/ParallaxSection.astro'), 'utf-8');
+    const parallax = fs.readFileSync(path.join(rootDir, 'src/components/blocks/ParallaxSection.astro'), 'utf-8');
     const enMdx = fs.readFileSync(path.join(rootDir, 'src/content/pages/components/en.mdx'), 'utf-8');
     const faMdx = fs.readFileSync(path.join(rootDir, 'src/content/pages/components/fa.mdx'), 'utf-8');
 
@@ -952,7 +952,7 @@ describe('ChronoTrig v6.1.0 Integration & Lifecycle', () => {
 
   it('keeps HeroParallaxLayer listeners active across astro:page-load re-inits and isolates from ParallaxSection', () => {
     const heroLayer = fs.readFileSync(path.join(rootDir, 'src/components/ui/HeroParallaxLayer.astro'), 'utf-8');
-    const parallaxSection = fs.readFileSync(path.join(rootDir, 'src/components/ParallaxSection.astro'), 'utf-8');
+    const parallaxSection = fs.readFileSync(path.join(rootDir, 'src/components/blocks/ParallaxSection.astro'), 'utf-8');
 
     expect(heroLayer).toContain('data-hero-parallax="true"');
     expect(heroLayer).not.toContain('stage.dataset.parallaxActive === undefined');
@@ -1076,7 +1076,10 @@ describe('ChronoTrig v6.1.0 Integration & Lifecycle', () => {
 
   it('syncs BentoGrid internal visual animations with ChronoTrig reveals, RTL mirroring, and reduced-motion/print flattening', () => {
     const css = fs.readFileSync(path.join(rootDir, 'src/styles/chronotrig.css'), 'utf-8');
-    const bentoGrid = fs.readFileSync(path.join(rootDir, 'src/components/BentoGrid.astro'), 'utf-8');
+    const bentoGrid = fs.readFileSync(
+      path.join(rootDir, 'src/components/blocks/BentoGrid.astro'),
+      'utf-8'
+    );
 
     // Card hook & internal animated visual targets
     expect(bentoGrid).toContain('data-bento-card');

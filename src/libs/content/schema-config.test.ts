@@ -141,7 +141,7 @@ describe('src/libs/content/schema-config.ts & collection browser integration', (
 
   it('keeps CollectionBrowser.astro RTL-safe, ChronoTrig-compliant, and zero raw-SVG', () => {
     const source = fs.readFileSync(
-      path.join(rootDir, 'src/components/CollectionBrowser.astro'),
+      path.join(rootDir, 'src/components/core/CollectionBrowser.astro'),
       'utf-8'
     );
     expect(source).not.toMatch(/<svg[\s>]/i);
@@ -269,7 +269,7 @@ describe('src/libs/content/schema-config.ts & collection browser integration', (
 
   it('unifies BlogIndexView onto CollectionBrowser engine with full catalog totals and deterministic sorting', () => {
     const blogIndexSrc = fs.readFileSync(path.join(rootDir, 'src/views/BlogIndexView.astro'), 'utf-8');
-    const browserSrc = fs.readFileSync(path.join(rootDir, 'src/components/CollectionBrowser.astro'), 'utf-8');
+    const browserSrc = fs.readFileSync(path.join(rootDir, 'src/components/core/CollectionBrowser.astro'), 'utf-8');
     expect(blogIndexSrc).toContain('<CollectionBrowser');
     expect(blogIndexSrc).toContain('collection="blog"');
     expect(browserSrc).toContain('data-total={String(published.length)}');

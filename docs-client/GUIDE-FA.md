@@ -25,14 +25,15 @@ npm run mode:client -- --reset --yes
 
 ---
 
-## ۲. نردبان سفارشی‌سازی (بدون دست‌کاری هسته)
+## ۲. نردبان سفارشی‌سازی (طراحی در `client/` بدون دست‌کاری UI و هسته)
 
 | هدف | کجا را ویرایش کنیم؟ | فرمان مرتبط |
 | :--- | :--- | :--- |
 | **هویت برند، رنگ OKLCH، فونت، لوگو (`byLocale`)، SEO، فرم و آنالیتیکس** | `client/config.json` (یا `client/cms.json`) | `npm run site:apply` یا `site:init` |
 | **منوی هدر، دراور موبایل، فوتر و دکمه CTA** | بخش `ui.navigation` و `ui.ctaPage` در `client/config.json` یا `client/navigation.ts` | — |
-| **طراحی کاملاً سفارشی هدر پیش‌فرض یا فوتر پیش‌فرض** | `CLIENT_LAYOUT_TEMPLATES` (`header`، `footer`) در `client/templates/index.ts` | رجوع به `page-composition.md` |
+| **بازطراحی هدر پیش‌فرض، دراور موبایل یا فوتر** | `CLIENT_LAYOUT_TEMPLATES` (`header`، `mobileDrawer`، `footer`) در `client/templates/index.ts` | رجوع به `page-composition.md` |
 | **صفحهٔ اصلی و صفحات ایستا با بلوک‌های آماده** | `ui.homeSections` در `client/config.json` یا `sections` در `.mdx` صفحات | رجوع به `docs/BLOCKS-REFERENCE.md` |
+| **ساخت بلوک سکشن اختصاصی یا جایگزینی بلوک‌های آماده** | فایل `.astro` در `client/blocks/` و ثبت `CLIENT_BLOCKS` / `CLIENT_HERO_BLOCKS` در `client/blocks/index.ts` | رجوع به `page-composition.md` |
 | **تغییر قالب پیش‌فرض همهٔ صفحات یا قالب اختصاصی صفحه/مجموعه** | `CLIENT_PAGE_TEMPLATES` (`default`، `home`، `<name>`) و `CLIENT_COLLECTION_TEMPLATES` در `client/templates/index.ts` | — |
 | **انواع محتوای جدید (محصولات، خدمات، گالری و…)** | بخش `content.types` در `client/config.json` | `npm run content:sync` و `content:new` |
 | **تزریق المان به نقاط مشخص هدر/فوتر/پست** | `client/LayoutHooks.astro` و `client/CollectionHooks.astro` | — |
@@ -56,23 +57,21 @@ npm run site:apply -- --spec=site-spec.json
 
 ---
 
-## ۴. تغییر هدر پیش‌فرض و قالب صفحات در `client/templates/`
+## ۴. تفکیک لایه‌های UI/هسته از لایهٔ طراحی مشتری در `client/`
 
-حتی در حالت `client` بدون دسترسی به فایل‌های هسته، می‌توانید ظاهر **هدر پیش‌فرض**، **فوتر پیش‌فرض** و **قالب پیش‌فرض صفحات** را بازطراحی کنید:
-1. کامپوننت Astro دلخواه خود را در `client/templates/` بسازید (مثلاً `SiteHeader.astro` و `DefaultPage.astro`).
-2. در `client/templates/index.ts` ثبت کنید:
-   - `CLIENT_LAYOUT_TEMPLATES.header` و `CLIENT_LAYOUT_TEMPLATES.footer` برای جایگزینی هدر/فوتر سراسری.
-   - `CLIENT_PAGE_TEMPLATES.default` برای جایگزینی قالب پیش‌فرض همهٔ صفحات عادی (و `home` برای صفحهٔ اصلی یا نام دلخواه برای `template: "<name>"`).
-   - `CLIENT_COLLECTION_TEMPLATES` برای ایندکس و جزئیات وبلاگ یا مجموعه‌های سفارشی (`"blog:index"`، `"projects:entry"` و…).
-3. تمام Props آماده و کلاس‌های استاندارد (`BaseLayout`، `BrandLogo`، `HorizontalNavItem`، `ThemeToggle`، `LanguageSwitcher`، `PageHero`، `SectionComposer`، `CollectionBrowser`) بدون نیاز به خواندن کد هسته در مرجع `.agents/skills/client-site-builder/references/page-composition.md` مستند شده است.
+در این ساختار، کامپوننت‌های پایه و زیرساختی (`ui/`، `core/`، `chrome/` و `blocks/` در `src/components/`) کاملاً ایزوله و قفل هستند و نیازی به ویرایش ندارند؛ تمام طراحی بصری اختصاصی مشتری در `client/blocks/` و `client/templates/` انجام می‌شود:
+1. **بلوک‌های سکشن اختصاصی یا بازطراحی‌شده (`client/blocks/`)**: کامپوننت `.astro` را در `client/blocks/` بسازید و در `client/blocks/index.ts` داخل `CLIENT_BLOCKS` ثبت کنید (اگر نام یک بلوک آماده مثل `"LandingHeroSplit"` را بدهید، همان بلوک جایگزین می‌شود؛ برای بلوک‌های هیرو نام را در `CLIENT_HERO_BLOCKS` هم قرار دهید تا `<h1>`/`<h2>` خودکار مدیریت شود). بلافاصله در `sections:` و `ui.homeSections` قابل استفاده است.
+2. **هدر، دراور موبایل و فوتر پیش‌فرض (`client/templates/`)**: کامپوننت‌ها را بسازید و در `CLIENT_LAYOUT_TEMPLATES` (`header`، `mobileDrawer`، `footer`) در `client/templates/index.ts` ثبت کنید.
+3. **قالب صفحات و مجموعه‌ها (`client/templates/`)**: با `CLIENT_PAGE_TEMPLATES` (`default`، `home`، `<name>`) قالب پیش‌فرض همهٔ صفحات یا صفحهٔ مشخص را تغییر دهید و با `CLIENT_COLLECTION_TEMPLATES` ایندکس و جزئیات وبلاگ یا مجموعه‌های سفارشی (`"blog:index"`، `"projects:entry"` و…) را سفارشی کنید.
+4. **هلپرهای آماده**: تمام Props و مسیرهای استاندارد (`@/layouts/BaseLayout.astro`، `@/components/core/{BrandLogo,HorizontalNavItem,ThemeToggle,LanguageSwitcher,PageHero,PageHeader,PageSection,SectionComposer,CollectionBrowser,ContactForm}.astro` و `@/components/ui/{Button,Icon,IconButton}.astro`) بدون نیاز به خواندن کد هسته در مرجع `.agents/skills/client-site-builder/references/page-composition.md` مستند شده است.
 
 ---
 
 ## ۵. کار با بلوک‌ها و چیدمان YAML (`BLOCKS-REFERENCE.md`)
 
-فایل `docs/BLOCKS-REFERENCE.md` شامل **تمام ۲۹ بلوک سکشن (۷ هیرو + ۲۲ سکشن ساختاری)، شوکیس‌های تعاملی، `<CollectionBrowser />` و هلپرهای عمومی UI** با نمونهٔ آمادهٔ YAML است.
+فایل `docs/BLOCKS-REFERENCE.md` شامل **تمام ۲۹ بلوک سکشن (۷ هیرو + ۲۲ سکشن ساختاری)، ۵ شوکیس تعاملی (از جمله `HomeHero`)، `<CollectionBrowser />` و ۳۸ هلپر پایهٔ UI** با نمونهٔ آمادهٔ YAML است.
 - پس‌زمینهٔ سکشن‌های پشت‌سرهم را بین `surface: "default"` و `"surface"` یا `"subtle"` متناوب کنید.
-- هر صفحه باید **فقط یک `<h1>`** داشته باشد (اولین هیرو در `sections:` خودکار `<h1>` می‌شود).
+- هر صفحه باید **فقط یک `<h1>`** داشته باشد (اولین هیرو در `sections:` یا عضو `CLIENT_HERO_BLOCKS` خودکار `<h1>` می‌شود).
 - تمام تصاویر را داخل `src/assets/` قرار دهید و با مسیر `"src/assets/..."` ارجاع دهید تا در بیلد به WebP بهینه‌سازی شوند.
 - در `<CollectionBrowser />` می‌توانید با `initialFilters` و `lockedFilters` فهرست‌های ازپیش‌فیلترشده برای صفحات لندینگ بسازید.
 

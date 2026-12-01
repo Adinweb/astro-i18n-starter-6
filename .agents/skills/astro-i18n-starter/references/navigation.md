@@ -78,13 +78,13 @@ All four slots are resolved concurrently via `Promise.all` to maintain maximum b
 * **Same list as the header**: `getDrawerNavigation` returns the shared primary navigation.
 * **Two-Tab Interface**:
   1. **Navigation Tab (`drawer_tab_nav`)**:
-     - Every row is `DrawerNavLink.astro`: `NavItem.icon` (`file` as fallback) plus the label. Top-level rows are 36px tiles in 52px rows and are the only place with a tile box; submenu rows keep the same rhythm with a bare glyph, filled with the accent colour for the current page and turning accent on hover.
+     - Every row is `src/components/core/DrawerNavLink.astro`: `NavItem.icon` (`file` as fallback) plus the label. Top-level rows are 36px tiles in 52px rows and are the only place with a tile box; submenu rows keep the same rhythm with a bare glyph, filled with the accent colour for the current page and turning accent on hover.
      - One continuous tree, never a separate card: a branch renders as a normal row (icon + `font-semibold` label, not a control), and its children hang below it on a guide rule that starts under the parent tile's centre (`ms-6.5 border-s ps-2`, then `ms-6` for the next level). Never uses popups in mobile drawers.
      - Dedicated **2-column language grid** (`data-drawer-language-section`) showing native language names and status checkmarks — hidden automatically alongside `<LanguageSwitcher>` whenever `ui.showLanguageSwitcher: false` (ideal for single-language sites).
      - Dedicated **theme toggle** row.
      - Mobile CTA button.
   2. **Search Tab (`drawer_tab_search`)**:
-     - Directly embeds `DrawerSearch.astro`.
+     - Directly embeds `src/components/core/DrawerSearch.astro`.
      - Automatically focuses the input when the tab is switched.
      - Shares search logic with `executeSearch` in `src/libs/search/client.ts`.
 * **Accessibility**: Panel uses `inert` when closed, supports `Escape` key, backdrop click, and `app:close-drawer` custom event.
@@ -148,9 +148,9 @@ You can declare navigation items either via config (`client/config.json` → `ui
    { group: 'contact', icon: 'mail', label: (locale: Locale) => m.nav_contact({}, { locale }) },
    ```
    `icon` names an entry of `src/libs/ui/icons.ts` or `client/icons.ts`; the mobile drawer shows it in the row's tile, and a missing entry simply falls back to `file`.
-3. **Reusable tree menus & slots (`menus`, `slots`, `<NavMenu />`)**: Define named multi-level menus in `ui.navigation.menus` (`id`, `title`/`titles`, `displayMode: 'dropdown' | 'list'`, recursive `items[]` with `group`/`contentType`/`href`/`childrenDisplay`) and bind them via `ui.navigation.slots` (`header`, `headerDisplayMode`, `drawer`, `drawerDisplayMode`, `footer`, `footerMode: 'append' | 'replace'`, `footerDisplayMode`, `legal`), or embed any named menu directly in Astro/MDX via `<NavMenu menuId="..." displayMode="..." orientation="horizontal|vertical" />` (`src/components/NavMenu.astro` using `getMenuById()`).
+3. **Reusable tree menus & slots (`menus`, `slots`, `<NavMenu />`)**: Define named multi-level menus in `ui.navigation.menus` (`id`, `title`/`titles`, `displayMode: 'dropdown' | 'list'`, recursive `items[]` with `group`/`contentType`/`href`/`childrenDisplay`) and bind them via `ui.navigation.slots` (`header`, `headerDisplayMode`, `drawer`, `drawerDisplayMode`, `footer`, `footerMode: 'append' | 'replace'`, `footerDisplayMode`, `legal`), or embed any named menu directly in Astro/MDX via `<NavMenu menuId="..." displayMode="..." orientation="horizontal|vertical" />` (`src/components/core/NavMenu.astro` using `getMenuById()`).
 4. For programmatic extras, custom footer columns, or legal links, edit `getClientPrimaryExtras`, `getClientFooterColumns`, and `getClientLegalNavigation` in `client/navigation.ts`.
-5. For custom header/footer chrome or `<head>` injections without editing `BaseLayout.astro`, use `client/LayoutHooks.astro` (`slot`: `'head' | 'top-banner' | 'brand-badge' | 'header-actions' | 'footer-top' | 'footer-bottom'`).
+5. For custom header/footer chrome or `<head>` injections without editing `BaseLayout.astro`, use `client/LayoutHooks.astro` (`slot`: `'head' | 'top-banner' | 'brand-badge' | 'header-actions' | 'footer-top' | 'footer-bottom'`) or override `DefaultHeader`/`DefaultMobileDrawer`/`DefaultFooter` (`src/components/chrome/`) via `CLIENT_LAYOUT_TEMPLATES` in `client/templates/index.ts`.
 6. Use compiled Paraglide message functions (`m.nav_<key>({}, { locale })`) or inline `labels` maps.
 7. Run `npm run check:quick` to verify active state and TypeScript types.
 
@@ -158,7 +158,7 @@ You can declare navigation items either via config (`client/config.json` → `ui
 
 ## 6. Site-Wide Top Banner (`ui.topBanner`) & Adaptive Sticky Navbar (`ui.navbar`)
 
-### 6.1 Site-Wide Top Banner (`src/components/SiteTopBanner.astro`)
+### 6.1 Site-Wide Top Banner (`src/components/core/SiteTopBanner.astro`)
 * Rendered inside `[data-site-top-banner-region]` at the top of `<body>` in `BaseLayout.astro` (above the navbar, in normal document flow so page content is pushed down cleanly with zero CLS, hidden automatically on print).
 * Custom client strips may also be injected immediately below it via `<LayoutHooks slot="top-banner" locale={locale} url={url} />` (`client/LayoutHooks.astro`), alongside `head`, `brand-badge`, `header-actions`, `footer-top`, and `footer-bottom` hooks.
 * Configured via `ui.topBanner` in `app.config.json` / `client/config.json`:
@@ -176,7 +176,7 @@ You can declare navigation items either via config (`client/config.json` → `ui
   - `manualBannerOffset` (default `0`): manual clearance in `px` used only when `autoBannerOffset: false` (CSS uses `max(0px, var(--navbar-manual-banner-offset) - var(--actual-banner-height))` in `.main-header-clearance` to prevent double padding).
 * Synchronizes `--navbar-initial-top`, `--navbar-sticky-top`, `--navbar-manual-banner-offset`, `--actual-banner-height`, `--top-banner-height`, and `--navbar-height` on `document.documentElement`, feeding `.site-header`, `.main-header-clearance`, `scroll-padding-top`, and Lenis dynamic `#hash` anchor offsets (`getHeaderOffset()`).
 
-### 6.3 Floating Quick-Contact Widget (`src/components/QuickContactWidget.astro`)
+### 6.3 Floating Quick-Contact Widget (`src/components/core/QuickContactWidget.astro`)
 * Configured via `ui.quickContact` (`enabled`, `mobileOnly`, `channels: ['phone', 'whatsapp', 'telegram']`) and reads direct links from `BUSINESS_CONFIG`.
 * Renders a collapsible corner action button (`bottom-4 end-4`) hidden cleanly whenever an undecided `CookieConsent` banner, open mobile drawer (`.is-open`), or `<dialog open>` is present.
 

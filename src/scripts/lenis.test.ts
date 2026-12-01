@@ -40,7 +40,11 @@ describe('Lenis Smooth Scroll Architecture', () => {
     expect(layout).toContain("import '@/scripts/lenis';");
 
     // Nested scroll prevention on mobile drawer
-    expect(layout).toContain('data-lenis-prevent');
+    const drawer = fs.readFileSync(
+      path.join(rootDir, 'src/components/chrome/DefaultMobileDrawer.astro'),
+      'utf-8'
+    );
+    expect(drawer).toContain('data-lenis-prevent');
   });
 
   it('scrollToElement safely no-ops for null and falls back to window.scrollTo honoring data-motion="reduced"', () => {

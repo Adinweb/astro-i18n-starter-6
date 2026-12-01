@@ -8,43 +8,43 @@ container: "canvas"
 flushTop: true
 draft: false
 ---
-import AboutSplitSection from '@/components/AboutSplitSection.astro';
-import AuthFormCard from '@/components/AuthFormCard.astro';
+import AboutSplitSection from '@/components/blocks/AboutSplitSection.astro';
+import AuthFormCard from '@/components/blocks/AuthFormCard.astro';
 import AvatarGroup from '@/components/ui/AvatarGroup.astro';
-import BentoCapabilities from '@/components/BentoCapabilities.astro';
-import BlogPostHeroContent from '@/components/BlogPostHeroContent.astro';
+import BentoCapabilities from '@/components/blocks/BentoCapabilities.astro';
+import BlogPostHeroContent from '@/components/core/BlogPostHeroContent.astro';
 import Breadcrumbs from '@/components/ui/Breadcrumbs.astro';
 import Button from '@/components/ui/Button.astro';
-import CarouselSection from '@/components/CarouselSection.astro';
-import ComparisonTable from '@/components/ComparisonTable.astro';
-import ComponentDoc from '@/components/ComponentDoc.astro';
-import ContactForm from '@/components/ContactForm.astro';
-import ContactSplitSection from '@/components/ContactSplitSection.astro';
-import CtaBanner from '@/components/CtaBanner.astro';
-import FaqAccordion from '@/components/FaqAccordion.astro';
-import FeatureCardGrid from '@/components/FeatureCardGrid.astro';
-import FeatureTabsSection from '@/components/FeatureTabsSection.astro';
-import HeroCopy from '@/components/HeroCopy.astro';
-import HomeHero from '@/components/HomeHero.astro';
+import CarouselSection from '@/components/blocks/CarouselSection.astro';
+import ComparisonTable from '@/components/blocks/ComparisonTable.astro';
+import ComponentDoc from '@/components/core/ComponentDoc.astro';
+import ContactForm from '@/components/core/ContactForm.astro';
+import ContactSplitSection from '@/components/blocks/ContactSplitSection.astro';
+import CtaBanner from '@/components/blocks/CtaBanner.astro';
+import FaqAccordion from '@/components/blocks/FaqAccordion.astro';
+import FeatureCardGrid from '@/components/blocks/FeatureCardGrid.astro';
+import FeatureTabsSection from '@/components/blocks/FeatureTabsSection.astro';
+import HeroCopy from '@/components/core/HeroCopy.astro';
+import HomeHero from '@/components/blocks/HomeHero.astro';
 import Icon from '@/components/ui/Icon.astro';
 import IconButton from '@/components/ui/IconButton.astro';
-import ImageGallerySection from '@/components/ImageGallerySection.astro';
-import LandingHeroSplit from '@/components/LandingHeroSplit.astro';
-import LatestPostsSection from '@/components/LatestPostsSection.astro';
-import NewsletterBanner from '@/components/NewsletterBanner.astro';
-import PageHeader from '@/components/PageHeader.astro';
-import PageHero from '@/components/PageHero.astro';
-import PageSection from '@/components/PageSection.astro';
-import PartnerLogos from '@/components/PartnerLogos.astro';
-import PricingSection from '@/components/PricingSection.astro';
-import ProcessSteps from '@/components/ProcessSteps.astro';
-import ProductShowcaseGrid from '@/components/ProductShowcaseGrid.astro';
-import PromoBanner from '@/components/PromoBanner.astro';
-import ProofStatsRow from '@/components/ProofStatsRow.astro';
+import ImageGallerySection from '@/components/blocks/ImageGallerySection.astro';
+import LandingHeroSplit from '@/components/blocks/LandingHeroSplit.astro';
+import LatestPostsSection from '@/components/blocks/LatestPostsSection.astro';
+import NewsletterBanner from '@/components/blocks/NewsletterBanner.astro';
+import PageHeader from '@/components/core/PageHeader.astro';
+import PageHero from '@/components/core/PageHero.astro';
+import PageSection from '@/components/core/PageSection.astro';
+import PartnerLogos from '@/components/blocks/PartnerLogos.astro';
+import PricingSection from '@/components/blocks/PricingSection.astro';
+import ProcessSteps from '@/components/blocks/ProcessSteps.astro';
+import ProductShowcaseGrid from '@/components/blocks/ProductShowcaseGrid.astro';
+import PromoBanner from '@/components/blocks/PromoBanner.astro';
+import ProofStatsRow from '@/components/blocks/ProofStatsRow.astro';
 import SectionHeader from '@/components/ui/SectionHeader.astro';
 import SocialLinks from '@/components/ui/SocialLinks.astro';
-import TeamSection from '@/components/TeamSection.astro';
-import TestimonialGrid from '@/components/TestimonialGrid.astro';
+import TeamSection from '@/components/blocks/TeamSection.astro';
+import TestimonialGrid from '@/components/blocks/TestimonialGrid.astro';
 import UiAlert from '@/components/ui/UiAlert.astro';
 import UiBadge from '@/components/ui/UiBadge.astro';
 import UiCheckbox from '@/components/ui/UiCheckbox.astro';
@@ -690,7 +690,7 @@ import IconButton from '@/components/ui/IconButton.astro';
       { name: "eyebrow / heading / subheading", type: "string", description: "SectionHeader editorial copy slots." },
       { name: "align", type: "'start' | 'center'", defaultVal: "'start'", description: "SectionHeader horizontal alignment." }
     ]}
-    usage={`import PageSection from '@/components/PageSection.astro';
+    usage={`import PageSection from '@/components/core/PageSection.astro';
 import SectionHeader from '@/components/ui/SectionHeader.astro';
 
 <PageSection surface="subtle" spacing="md" borderTop>
@@ -734,7 +734,7 @@ import SectionHeader from '@/components/ui/SectionHeader.astro';
       { name: "kicker / align", type: "string / 'start' | 'center'", defaultVal: "'start'", description: "Section kicker text and horizontal alignment." },
       { name: "headingTag", type: "'h1' | 'h2'", defaultVal: "'h1'", description: "Use 'h2' when embedding previews on a page that already has an <h1>." }
     ]}
-    usage={`import PageHeader from '@/components/PageHeader.astro';
+    usage={`import PageHeader from '@/components/core/PageHeader.astro';
 
 <PageHeader
   title="System Architecture"
@@ -779,8 +779,8 @@ import SectionHeader from '@/components/ui/SectionHeader.astro';
       { name: "size (HeroCopy)", type: "'page' | 'post'", defaultVal: "'page'", description: "Typographic scale for static pages vs. blog/project articles." },
       { name: "compact / headingId", type: "boolean / string | null", defaultVal: "false / HERO_TITLE_ID", description: "Reduces vertical height and disables aria-labelledby when previewed inline." }
     ]}
-    usage={`import PageHero from '@/components/PageHero.astro';
-import HeroCopy from '@/components/HeroCopy.astro';
+    usage={`import PageHero from '@/components/core/PageHero.astro';
+import HeroCopy from '@/components/core/HeroCopy.astro';
 
 <PageHero image={heroImg}>
   <HeroCopy title="Features" description="Built for speed." />
@@ -841,8 +841,8 @@ import HeroCopy from '@/components/HeroCopy.astro';
       { name: "primaryCta / secondaryCta", type: "HeroCtaAction | null", description: "Action buttons rendered via <Button>." },
       { name: "highlights (HomeHero)", type: "readonly HighlightItem[]", description: "Three bottom proof columns rendered with staggered ChronoTrig reveals." }
     ]}
-    usage={`import HomeHero from '@/components/HomeHero.astro';
-import LandingHeroSplit from '@/components/LandingHeroSplit.astro';
+    usage={`import HomeHero from '@/components/blocks/HomeHero.astro';
+import LandingHeroSplit from '@/components/blocks/LandingHeroSplit.astro';
 
 <LandingHeroSplit surface="subtle" headingTag="h2" compact />
 <HomeHero locale="en" primaryHref="/features/" highlights={[...]} />`}
@@ -917,7 +917,7 @@ import LandingHeroSplit from '@/components/LandingHeroSplit.astro';
       { name: "cta", type: "PromoBannerCta | null", defaultVal: "Features link", description: "Optional compact <Button>." },
       { name: "dismissible", type: "boolean", defaultVal: "false", description: "Adds session-persisted close IconButton." }
     ]}
-    usage={`import PromoBanner from '@/components/PromoBanner.astro';
+    usage={`import PromoBanner from '@/components/blocks/PromoBanner.astro';
 
 <PromoBanner
   id="release-bar"
@@ -943,7 +943,7 @@ import LandingHeroSplit from '@/components/LandingHeroSplit.astro';
       { name: "columns", type: "4 | 5 | 6", defaultVal: "5", description: "Grid columns on desktop viewports." },
       { name: "contained", type: "boolean", defaultVal: "false", description: "Avoids nested horizontal gutters inside other containers." }
     ]}
-    usage={`import PartnerLogos from '@/components/PartnerLogos.astro';
+    usage={`import PartnerLogos from '@/components/blocks/PartnerLogos.astro';
 
 <PartnerLogos columns={5} surface="subtle" />`}
   >
@@ -966,7 +966,7 @@ import LandingHeroSplit from '@/components/LandingHeroSplit.astro';
       { name: "image", type: "ImageMetadata | null", defaultVal: "DEFAULT_HERO_IMAGE", description: "Image asset or pass slot='media' for custom visuals." },
       { name: "primaryCta / secondaryCta", type: "AboutCtaAction | null", description: "Primary and secondary action buttons." }
     ]}
-    usage={`import AboutSplitSection from '@/components/AboutSplitSection.astro';
+    usage={`import AboutSplitSection from '@/components/blocks/AboutSplitSection.astro';
 
 <AboutSplitSection
   mediaPosition="start"
@@ -1025,7 +1025,7 @@ import LandingHeroSplit from '@/components/LandingHeroSplit.astro';
       { name: "numbered", type: "boolean", defaultVal: "true", description: "Renders localized 01, 02 indices in the top corner." },
       { name: "contained", type: "boolean", defaultVal: "false", description: "Skips redundant .layout-container padding." }
     ]}
-    usage={`import BentoCapabilities from '@/components/BentoCapabilities.astro';
+    usage={`import BentoCapabilities from '@/components/blocks/BentoCapabilities.astro';
 
 <BentoCapabilities
   items={[
@@ -1080,7 +1080,7 @@ import LandingHeroSplit from '@/components/LandingHeroSplit.astro';
       { name: "variant", type: "'pills' | 'underline'", defaultVal: "'pills'", description: "Visual tab bar style." },
       { name: "contained", type: "boolean", defaultVal: "false", description: "Sets bleed={contained} on wrapper PageSection." }
     ]}
-    usage={`import FeatureTabsSection from '@/components/FeatureTabsSection.astro';
+    usage={`import FeatureTabsSection from '@/components/blocks/FeatureTabsSection.astro';
 
 <FeatureTabsSection variant="pills" />
 <FeatureTabsSection variant="underline" tabs={[...]} />`}
@@ -1135,7 +1135,7 @@ import LandingHeroSplit from '@/components/LandingHeroSplit.astro';
       { name: "variant", type: "'cards' | 'timeline'", defaultVal: "'cards'", description: "Switches between bordered cards and connected timeline track." },
       { name: "cta", type: "ProcessCta", description: "Optional button placed below the steps grid." }
     ]}
-    usage={`import ProcessSteps from '@/components/ProcessSteps.astro';
+    usage={`import ProcessSteps from '@/components/blocks/ProcessSteps.astro';
 
 <ProcessSteps variant="timeline" />
 <ProcessSteps variant="cards" cta={{ label: "Start now", href: "/pricing/" }} />`}
@@ -1173,7 +1173,7 @@ import LandingHeroSplit from '@/components/LandingHeroSplit.astro';
       { name: "columns", type: "2 | 3 | 4", defaultVal: "3", description: "Desktop grid column count." },
       { name: "aspect", type: "'16/9' | '4/3'", defaultVal: "'16/9'", description: "Media container aspect ratio." }
     ]}
-    usage={`import FeatureCardGrid from '@/components/FeatureCardGrid.astro';
+    usage={`import FeatureCardGrid from '@/components/blocks/FeatureCardGrid.astro';
 
 <FeatureCardGrid columns={3} aspect="16/9" />`}
   >
@@ -1225,7 +1225,7 @@ import LandingHeroSplit from '@/components/LandingHeroSplit.astro';
       { name: "eyebrow / heading", type: "string | null", description: "Optional header above the metric grid." },
       { name: "contained", type: "boolean", defaultVal: "false", description: "Controls outer PageSection alignment." }
     ]}
-    usage={`import ProofStatsRow from '@/components/ProofStatsRow.astro';
+    usage={`import ProofStatsRow from '@/components/blocks/ProofStatsRow.astro';
 
 <ProofStatsRow
   items={[
@@ -1248,7 +1248,7 @@ import LandingHeroSplit from '@/components/LandingHeroSplit.astro';
       { name: "rows", type: "ComparisonRow[]", description: "Rows with { feature, note?, values: Record<string, boolean | string> }." },
       { name: "featureColumnLabel", type: "string", defaultVal: "m.block_compare_feature_col", description: "Header text for the first capability column." }
     ]}
-    usage={`import ComparisonTable from '@/components/ComparisonTable.astro';
+    usage={`import ComparisonTable from '@/components/blocks/ComparisonTable.astro';
 
 <ComparisonTable surface="subtle" />`}
   >
@@ -1269,7 +1269,7 @@ import LandingHeroSplit from '@/components/LandingHeroSplit.astro';
       { name: "defaultBilling", type: "'monthly' | 'annual'", defaultVal: "'monthly'", description: "Initial billing interval when toggle is active." },
       { name: "annualSaveBadge", type: "string", defaultVal: "m.block_pricing_save_badge", description: "Discount badge beside Annual toggle." }
     ]}
-    usage={`import PricingSection from '@/components/PricingSection.astro';
+    usage={`import PricingSection from '@/components/blocks/PricingSection.astro';
 
 <PricingSection billingToggle defaultBilling="monthly" />`}
   >
@@ -1288,7 +1288,7 @@ import LandingHeroSplit from '@/components/LandingHeroSplit.astro';
       { name: "eyebrow / heading / subheading", type: "string | null", description: "Section header copy; defaults to localized messages." },
       { name: "contained", type: "boolean", defaultVal: "false", description: "Embeds cleanly inside custom containers." }
     ]}
-    usage={`import TestimonialGrid from '@/components/TestimonialGrid.astro';
+    usage={`import TestimonialGrid from '@/components/blocks/TestimonialGrid.astro';
 
 <TestimonialGrid surface="subtle" />`}
   >
@@ -1335,7 +1335,7 @@ import LandingHeroSplit from '@/components/LandingHeroSplit.astro';
       { name: "enableFilter", type: "boolean", defaultVal: "true", description: "Displays category filter pills when 2+ categories exist." },
       { name: "enableLightbox", type: "boolean", defaultVal: "true", description: "Enables the preview dialog modal on image cards." }
     ]}
-    usage={`import ImageGallerySection from '@/components/ImageGallerySection.astro';
+    usage={`import ImageGallerySection from '@/components/blocks/ImageGallerySection.astro';
 
 <ImageGallerySection columns={3} enableFilter enableLightbox />`}
   >
@@ -1354,7 +1354,7 @@ import LandingHeroSplit from '@/components/LandingHeroSplit.astro';
       { name: "autoplay", type: "boolean", defaultVal: "false", description: "Rotates slides automatically unless html[data-motion='reduced'] is set." },
       { name: "intervalMs", type: "number", defaultVal: "6000", description: "Autoplay interval in milliseconds." }
     ]}
-    usage={`import CarouselSection from '@/components/CarouselSection.astro';
+    usage={`import CarouselSection from '@/components/blocks/CarouselSection.astro';
 
 <CarouselSection autoplay={false} surface="default" />`}
   >
@@ -1372,7 +1372,7 @@ import LandingHeroSplit from '@/components/LandingHeroSplit.astro';
       { name: "columns", type: "2 | 3 | 4", defaultVal: "3", description: "Desktop grid column count." },
       { name: "enableFilter", type: "boolean", defaultVal: "true", description: "Displays category chips when 2+ categories exist." }
     ]}
-    usage={`import ProductShowcaseGrid from '@/components/ProductShowcaseGrid.astro';
+    usage={`import ProductShowcaseGrid from '@/components/blocks/ProductShowcaseGrid.astro';
 
 <ProductShowcaseGrid columns={3} enableFilter />`}
   >
@@ -1392,7 +1392,7 @@ import LandingHeroSplit from '@/components/LandingHeroSplit.astro';
       { name: "items", type: "BlogPreviewItem[]", description: "Optional custom card array bypassing the content collection query." },
       { name: "viewAllHref / viewAllLabel", type: "string | null", defaultVal: "Blog index", description: "Top-right CTA button target; pass null to hide." }
     ]}
-    usage={`import LatestPostsSection from '@/components/LatestPostsSection.astro';
+    usage={`import LatestPostsSection from '@/components/blocks/LatestPostsSection.astro';
 
 <LatestPostsSection limit={3} surface="default" />`}
   >
@@ -1409,7 +1409,7 @@ import LandingHeroSplit from '@/components/LandingHeroSplit.astro';
       { name: "members", type: "TeamMember[]", defaultVal: "4 team profiles", description: "Array of { name, role, bio?, avatar?, links?: [{ label, href, icon?, external? }] }." },
       { name: "contained", type: "boolean", defaultVal: "false", description: "Controls PageSection outer container." }
     ]}
-    usage={`import TeamSection from '@/components/TeamSection.astro';
+    usage={`import TeamSection from '@/components/blocks/TeamSection.astro';
 
 <TeamSection members={[{ name: "Aria Parsa", role: "Architect", links: [{ label: "Features", href: "/features/", icon: "globe" }] }]} />`}
   >
@@ -1462,7 +1462,7 @@ import LandingHeroSplit from '@/components/LandingHeroSplit.astro';
       { name: "openFirst", type: "boolean", defaultVal: "true", description: "Expands the first item on initial render." },
       { name: "emitSchema", type: "boolean", defaultVal: "true", description: "Injects Schema.org FAQPage structured data when true." }
     ]}
-    usage={`import FaqAccordion from '@/components/FaqAccordion.astro';
+    usage={`import FaqAccordion from '@/components/blocks/FaqAccordion.astro';
 
 <FaqAccordion openFirst emitSchema={true} />`}
   >
@@ -1482,8 +1482,8 @@ import LandingHeroSplit from '@/components/LandingHeroSplit.astro';
       { name: "embedded (ContactForm)", type: "boolean", defaultVal: "false", description: "Omits the outer card frame and intro column when placed inside ContactSplitSection." },
       { name: "id", type: "string", description: "Optional anchor ID (defaults to 'contact-inquiry' on standalone forms)." }
     ]}
-    usage={`import ContactForm from '@/components/ContactForm.astro';
-import ContactSplitSection from '@/components/ContactSplitSection.astro';
+    usage={`import ContactForm from '@/components/core/ContactForm.astro';
+import ContactSplitSection from '@/components/blocks/ContactSplitSection.astro';
 
 <ContactSplitSection id="contact" surface="default" />
 <ContactForm id="contact-inquiry" locale="en" />`}
@@ -1512,7 +1512,7 @@ import ContactSplitSection from '@/components/ContactSplitSection.astro';
       { name: "preview", type: "boolean", defaultVal: "false", description: "Enables interactive client-side UI validation for component showcase pages." },
       { name: "showSocialButtons", type: "boolean", defaultVal: "true", description: "Renders OAuth/SSO provider buttons." }
     ]}
-    usage={`import AuthFormCard from '@/components/AuthFormCard.astro';
+    usage={`import AuthFormCard from '@/components/blocks/AuthFormCard.astro';
 
 <AuthFormCard endpoint="https://api.example.com/auth" mode="login" />
 <AuthFormCard preview mode="signup" showSocialButtons={false} />`}
@@ -1534,7 +1534,7 @@ import ContactSplitSection from '@/components/ContactSplitSection.astro';
       { name: "endpoint / baseUrl", type: "string", defaultVal: "app.config.json", description: "Optional API endpoint override for subscription requests." },
       { name: "source", type: "string", defaultVal: "'newsletter-banner'", description: "Identifier sent with submission payloads." }
     ]}
-    usage={`import NewsletterBanner from '@/components/NewsletterBanner.astro';
+    usage={`import NewsletterBanner from '@/components/blocks/NewsletterBanner.astro';
 
 <NewsletterBanner source="footer-signup" />`}
   >
@@ -1553,7 +1553,7 @@ import ContactSplitSection from '@/components/ContactSplitSection.astro';
       { name: "title / description / eyebrow", type: "string | null", defaultVal: "Localized home_cta_*", description: "Closing banner copy." },
       { name: "primaryCta / secondaryCta", type: "CtaAction | null", description: "Action links rendered via <Button>." }
     ]}
-    usage={`import CtaBanner from '@/components/CtaBanner.astro';
+    usage={`import CtaBanner from '@/components/blocks/CtaBanner.astro';
 
 <CtaBanner surface="hero" title="Ready to launch?" primaryCta={{ label: "Get started", href: "/pricing/" }} />
 <CtaBanner surface="surface" title="Prefer a lighter editorial tone?" />`}

@@ -61,6 +61,7 @@ const SECTION_NAMES = new Set([
 ]);
 
 const SHOWCASE_NAMES = new Set([
+  'HomeHero',
   'BentoGrid',
   'LatestPostsCarousel',
   'SwipeableTabs',
@@ -167,29 +168,42 @@ function listAstroFiles(dir) {
 
 export function buildBlocksCatalog(rootDir = defaultRootDir) {
   const componentsDir = path.join(rootDir, 'src', 'components');
+  const blocksDir = path.join(componentsDir, 'blocks');
+  const coreDir = path.join(componentsDir, 'core');
+  const chromeDir = path.join(componentsDir, 'chrome');
   const uiDir = path.join(componentsDir, 'ui');
 
-  const topFiles = listAstroFiles(componentsDir);
+  const sourceBuckets = [
+    { dir: blocksDir, relPrefix: 'src/components/blocks' },
+    { dir: coreDir, relPrefix: 'src/components/core' },
+    { dir: chromeDir, relPrefix: 'src/components/chrome' },
+    { dir: componentsDir, relPrefix: 'src/components' },
+  ];
+
   const uiFiles = listAstroFiles(uiDir);
 
   const catalog = {
     heroes: [],
     sections: [],
     showcases: [],
+    chrome: [],
     core: [],
     ui: [],
   };
 
-  for (const file of topFiles) {
-    const name = file.replace(/\.astro$/, '');
-    const relPath = `src/components/${file}`;
-    const { props } = extractPropsFromAstro(path.join(componentsDir, file));
-    const entry = { name, path: relPath, props };
+  for (const { dir, relPrefix } of sourceBuckets) {
+    for (const file of listAstroFiles(dir)) {
+      const name = file.replace(/\.astro$/, '');
+      const relPath = `${relPrefix}/${file}`;
+      const { props } = extractPropsFromAstro(path.join(dir, file));
+      const entry = { name, path: relPath, props };
 
-    if (HERO_NAMES.has(name)) catalog.heroes.push(entry);
-    else if (SECTION_NAMES.has(name)) catalog.sections.push(entry);
-    else if (SHOWCASE_NAMES.has(name)) catalog.showcases.push(entry);
-    else catalog.core.push(entry);
+      if (relPrefix === 'src/components/chrome') catalog.chrome.push(entry);
+      else if (HERO_NAMES.has(name)) catalog.heroes.push(entry);
+      else if (SECTION_NAMES.has(name)) catalog.sections.push(entry);
+      else if (SHOWCASE_NAMES.has(name)) catalog.showcases.push(entry);
+      else catalog.core.push(entry);
+    }
   }
 
   for (const file of uiFiles) {
@@ -198,6 +212,14 @@ export function buildBlocksCatalog(rootDir = defaultRootDir) {
     const { props } = extractPropsFromAstro(path.join(uiDir, file));
     catalog.ui.push({ name, path: relPath, props });
   }
+
+  const byName = (a, b) => a.name.localeCompare(b.name);
+  catalog.heroes.sort(byName);
+  catalog.sections.sort(byName);
+  catalog.showcases.sort(byName);
+  catalog.chrome.sort(byName);
+  catalog.core.sort(byName);
+  catalog.ui.sort(byName);
 
   return catalog;
 }
@@ -286,6 +308,9 @@ export function renderBlocksApiMarkdown(catalog) {
       `## Showcases (${catalog.showcases.length})`,
       renderPackedList(catalog.showcases, { stripShared: true, maxProps: packedMax, compact }),
       '',
+      `## Chrome (${(catalog.chrome ?? []).length})`,
+      renderPackedList(catalog.chrome ?? [], { stripShared: true, maxProps: packedMax, compact }),
+      '',
       `## Core (${catalog.core.length})`,
       renderPackedList(catalog.core, { stripShared: true, maxProps: packedMax, compact }),
       '',
@@ -338,6 +363,7 @@ export function generateBlocksApi({ rootDir = defaultRootDir, check = false } = 
       heroes: catalog.heroes.length,
       sections: catalog.sections.length,
       showcases: catalog.showcases.length,
+      chrome: catalog.chrome.length,
       core: catalog.core.length,
       ui: catalog.ui.length,
     },
@@ -531,6 +557,21 @@ function buildFieldsFromInterface(node, mod, getMod, rootDir, depth = 0) {
   return fields;
 }
 
+function findComponentAstroPath(blockName, rootDir) {
+  const subdirs = ['blocks', 'core', 'chrome', 'ui', ''];
+  for (const baseRoot of [rootDir, defaultRootDir]) {
+    for (const sub of subdirs) {
+      const candidate = sub
+        ? path.join(baseRoot, 'src', 'components', sub, `${blockName}.astro`)
+        : path.join(baseRoot, 'src', 'components', `${blockName}.astro`);
+      if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+        return candidate;
+      }
+    }
+  }
+  return null;
+}
+
 export function extractSectionArraySchemas(rootDir = defaultRootDir) {
   const modCache = new Map();
   const getMod = (filePath) => {
@@ -542,9 +583,7 @@ export function extractSectionArraySchemas(rootDir = defaultRootDir) {
 
   const schemas = {};
   for (const blockName of ALL_SECTION_BLOCK_NAMES) {
-    const localComp = path.join(rootDir, 'src', 'components', `${blockName}.astro`);
-    const fallbackComp = path.join(defaultRootDir, 'src', 'components', `${blockName}.astro`);
-    const compPath = fs.existsSync(localComp) ? localComp : fs.existsSync(fallbackComp) ? fallbackComp : null;
+    const compPath = findComponentAstroPath(blockName, rootDir);
     if (!compPath) continue;
 
     const mod = getMod(compPath);
@@ -608,9 +647,7 @@ export function extractSectionDetailedSchemas(rootDir = defaultRootDir) {
   const details = {};
 
   for (const blockName of targetNames) {
-    const localComp = path.join(rootDir, 'src', 'components', `${blockName}.astro`);
-    const fallbackComp = path.join(defaultRootDir, 'src', 'components', `${blockName}.astro`);
-    const compPath = fs.existsSync(localComp) ? localComp : fs.existsSync(fallbackComp) ? fallbackComp : null;
+    const compPath = findComponentAstroPath(blockName, rootDir);
     if (!compPath) continue;
 
     const mod = getMod(compPath);
@@ -1117,7 +1154,7 @@ export function renderClientBlocksReferenceMarkdown(catalog, detailedSchemas) {
       .join(', ');
     lines.push(`- **Props**: ${cbProps}`);
     lines.push('```mdx');
-    lines.push('import CollectionBrowser from "@/components/CollectionBrowser.astro";');
+    lines.push('import CollectionBrowser from "@/components/core/CollectionBrowser.astro";');
     lines.push('<CollectionBrowser collection="projects" columns={3} contained />');
     lines.push('```');
     lines.push('');
@@ -1125,7 +1162,7 @@ export function renderClientBlocksReferenceMarkdown(catalog, detailedSchemas) {
 
   lines.push(`## Interactive Showcases (${catalog.showcases.length})`);
   lines.push('');
-  lines.push('For MDX or `client/templates/*.astro` (`@/components/<Name>.astro`):');
+  lines.push('For MDX or `client/templates/*.astro` (`@/components/blocks/<Name>.astro`):');
   for (const sc of catalog.showcases) {
     const scProps = sc.props
       .filter((p) => !SHARED_SECTION_PROPS.has(p.name))
@@ -1135,10 +1172,16 @@ export function renderClientBlocksReferenceMarkdown(catalog, detailedSchemas) {
   }
   lines.push('');
 
+  lines.push('## Custom & Override Client Extensions (`client/`)');
+  lines.push('');
+  lines.push('- **Custom / Overridden Section Blocks (`client/blocks/index.ts`)**: Export components inside `CLIENT_BLOCKS` (and list hero names in `CLIENT_HERO_BLOCKS`) to use bespoke sections or override built-in blocks in `sections:`, `ui.homeSections`, and `site:apply`.');
+  lines.push('- **Custom Chrome & Page Templates (`client/templates/index.ts`)**: Register `CLIENT_LAYOUT_TEMPLATES` (`header`, `mobileDrawer`, `footer`), `CLIENT_PAGE_TEMPLATES` (`"default"`, `"home"`, named templates), and `CLIENT_COLLECTION_TEMPLATES`.');
+  lines.push('');
+
   const publicUi = catalog.ui.filter((u) => CLIENT_PUBLIC_UI_PRIMITIVES.has(u.name));
   lines.push(`## Public UI Helpers (${publicUi.length})`);
   lines.push('');
-  lines.push('For custom `client/templates/*.astro` & `client/*Hooks.astro` (`@/components/ui/<Name>.astro`; never raw `<svg>`):');
+  lines.push('For custom `client/blocks/*.astro`, `client/templates/*.astro`, & `client/*Hooks.astro` (`@/components/ui/<Name>.astro`; never raw `<svg>`):');
   for (const ui of publicUi) {
     const shown = ui.props.slice(0, 6).map((p) => formatCompactProp(p)).join(', ');
     const more = ui.props.length > 6 ? `, +${ui.props.length - 6}` : '';

@@ -1,0 +1,148 @@
+---
+import type { Locale } from '@/i18n/locales';
+import { formatYear } from '@/i18n/format';
+import type { ContentImage } from '@/libs/content/media';
+import type { FooterColumn, NavItem } from '@/libs/config/navigation';
+import * as m from '@/paraglide/messages';
+import BrandLogo from '@/components/core/BrandLogo.astro';
+import FooterMenuNode from '@/components/core/FooterMenuNode.astro';
+import LayoutHooks from '@client/LayoutHooks.astro';
+
+export interface Props {
+  locale: Locale;
+  url: string;
+  homeHref: string;
+  siteName: string;
+  siteDescription?: string;
+  footerNav: FooterColumn[];
+  legalNav: NavItem[];
+  currentYear: number;
+  formattedYear?: string;
+  rightsLabel?: string;
+  legalAriaLabel?: string;
+  showCookies?: boolean;
+  cookieTriggerLabel?: string;
+  brandLogo: { width?: number; height?: number };
+  lightLogo?: ContentImage;
+  darkLogo?: ContentImage;
+  logoAlt: string;
+  showBrandText: boolean;
+  shouldSyncAlt: boolean;
+}
+
+const {
+  locale,
+  url,
+  homeHref,
+  siteName,
+  siteDescription,
+  footerNav,
+  legalNav,
+  currentYear,
+  formattedYear,
+  rightsLabel,
+  legalAriaLabel,
+  showCookies = false,
+  cookieTriggerLabel,
+  brandLogo,
+  lightLogo,
+  darkLogo,
+  logoAlt,
+  showBrandText,
+  shouldSyncAlt,
+} = Astro.props;
+
+const resolvedDescription = siteDescription ?? m.site_description({}, { locale });
+const resolvedYear = formattedYear ?? formatYear(currentYear, locale);
+const resolvedRightsLabel = rightsLabel ?? m.common_all_rights_reserved({}, { locale });
+const resolvedLegalLabel = legalAriaLabel ?? m.footer_col_legal({}, { locale });
+const resolvedCookieLabel = cookieTriggerLabel ?? m.cookie_settings_trigger({}, { locale });
+---
+
+<footer class="border-t border-border bg-surface mt-auto pt-12 pb-8">
+  <div class="layout-container">
+    <LayoutHooks slot="footer-top" locale={locale} url={url} />
+    <!-- Multi-Column Footer Navigation Grid -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8 pb-10 border-b border-border/80">
+      <!-- Column 1: Brand & Tagline -->
+      <div class="space-y-3 sm:col-span-2 md:col-span-1">
+        <a
+          href={homeHref}
+          data-brand-link
+          class="inline-flex items-center gap-2 font-bold text-base tracking-tight hover:text-primary transition-colors"
+        >
+          <BrandLogo
+            lightLogo={lightLogo}
+            darkLogo={darkLogo}
+            alt={logoAlt}
+            siteName={siteName}
+            showBrandText={showBrandText}
+            shouldSyncAlt={shouldSyncAlt}
+            width={brandLogo.width}
+            height={brandLogo.height}
+            truncateText={false}
+          />
+        </a>
+        <p data-footer-tagline class="text-xs text-muted leading-relaxed max-w-xs">
+          {resolvedDescription}
+        </p>
+      </div>
+
+      <!-- Columns 2, 3, 4: Dynamic Navigation Columns -->
+      {
+        footerNav.map((col) => (
+          <div class="space-y-3">
+            <span
+              data-footer-col={col.key}
+              class="block text-xs font-semibold uppercase tracking-wider text-muted"
+            >
+              {col.title}
+            </span>
+            <ul class="space-y-2 text-xs">
+              {col.items.map((item) => (
+                <FooterMenuNode item={item} />
+              ))}
+            </ul>
+          </div>
+        ))
+      }
+    </div>
+
+    <!-- Bottom Bar: Rights & Legal Links -->
+    <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted">
+      <div id="footer-rights">
+        © <span data-current-year data-locale={locale}>{resolvedYear}</span> {siteName}.
+        <span data-footer-rights>{resolvedRightsLabel}</span>
+      </div>
+
+      {
+        (legalNav.length > 0 || showCookies) && (
+          <nav class="flex flex-wrap items-center gap-4 text-xs" aria-label={resolvedLegalLabel}>
+            {legalNav.map((item) => (
+              <a
+                href={item.href}
+                data-nav-link={item.key}
+                target={item.external ? '_blank' : undefined}
+                rel={item.external ? 'noopener noreferrer' : undefined}
+                class="hover:underline transition-colors hover:text-fg"
+              >
+                {item.label}
+              </a>
+            ))}
+            {showCookies && (
+              <button
+                type="button"
+                data-open-cookie-settings
+                aria-haspopup="dialog"
+                class="hover:underline transition-colors hover:text-fg cursor-pointer"
+              >
+                <span data-cookie-trigger-label>{resolvedCookieLabel}</span>
+              </button>
+            )}
+          </nav>
+        )
+      }
+    </div>
+    <LayoutHooks slot="footer-bottom" locale={locale} url={url} />
+  </div>
+</footer>

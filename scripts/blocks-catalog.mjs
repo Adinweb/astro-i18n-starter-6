@@ -89,7 +89,7 @@ if (json) {
 }
 
 if (!quiet && counts) {
-  const total = counts.heroes + counts.sections + counts.showcases + counts.core + counts.ui;
+  const total = counts.heroes + counts.sections + counts.showcases + (counts.chrome ?? 0) + counts.core + counts.ui;
   for (const out of outputs) {
     const verb = check ? 'verified' : out.changed ? 'updated' : 'up to date';
     console.log(`✅ ${out.file} ${verb} (${total} components, ${out.bytes} bytes).`);

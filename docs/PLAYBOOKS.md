@@ -22,7 +22,8 @@ This document holds the full directory layout and step-by-step verified playbook
 │   ├── LayoutHooks.astro      # Custom `top-banner`, `<head>`, and `<body>`-end slots inside BaseLayout
 │   ├── CollectionHooks.astro  # Custom `before-content`, `after-content`, `after-entry`, `sidebar`, `before-index`, `after-index` hooks for collections & pages
 │   ├── styles.css             # Client CSS tokens & @font-face commercial Persian font slots (@source "../../client")
-│   └── templates/index.ts     # `CLIENT_PAGE_TEMPLATES` & `CLIENT_COLLECTION_TEMPLATES` merged into views/
+│   ├── blocks/index.ts        # `CLIENT_BLOCKS` & `CLIENT_HERO_BLOCKS` custom/overridden SectionComposer blocks
+│   └── templates/index.ts     # `CLIENT_LAYOUT_TEMPLATES`, `CLIENT_PAGE_TEMPLATES`, & `CLIENT_COLLECTION_TEMPLATES`
 ├── deploy/                    # Build-generated server redirect configs (`nginx-redirects.conf`, `.htaccess-redirects`; outside `dist/`)
 ├── docs/
 │   ├── BLOCKS-API.md          # Auto-generated < 5 KB component & Props catalog (`npm run blocks:catalog`)
@@ -42,8 +43,11 @@ This document holds the full directory layout and step-by-step verified playbook
 │   └── lib/                   # Shared modules (config, blueprints, blocks-catalog, docs-mode, site-apply, i18n-sync, frontmatter, redirects, ...)
 ├── src/
 │   ├── assets/hero/hero-0.jpg # Shared hero photograph fallback
-│   ├── components/            # Core chrome (`HomeHero`, `SiteTopBanner`, `QuickContactWidget`, `AnalyticsScripts`, `ThemeToggle`, `DevThemePreview`, `LanguageSwitcher`, `DrawerNavLink`, `PageHeader`, `PageHero`, `PageSection`, `SectionComposer`, `HeroCopy`, `BlogPostHeroContent`, `PostCard`, `CollectionBrowser`, `SearchModal`, `DrawerSearch`, `CookieConsent`, `ContactForm`, `Seo`, `TopLoadingBar`)
-│   │                          # + 29 section blocks (7 hero + 22 structural) & 4 interactive/motion showcases (`BentoGrid`, `LatestPostsCarousel`, `SwipeableTabs`, `TestimonialMarquee`) + `ui/` (38 guarded UI primitives)
+│   ├── components/
+│   │   ├── ui/                # 38 guarded UI primitives (`Button`, `Icon`, `IconButton`, `UiInput`, `SectionHeader`, ...)
+│   │   ├── core/              # 28 core system & layout components (`SectionComposer`, `CollectionBrowser`, `AnalyticsScripts`, `SiteTopBanner`, `QuickContactWidget`, `PageSection`, `PageHero`, `PageHeader`, `Seo`, `TopLoadingBar`, ...)
+│   │   ├── chrome/            # 3 default BaseLayout chrome panels (`DefaultHeader`, `DefaultMobileDrawer`, `DefaultFooter`)
+│   │   └── blocks/            # 34 designable blocks: 7 heroes + 22 structural sections + 5 showcases (`HomeHero`, `BentoGrid`, `LatestPostsCarousel`, `SwipeableTabs`, `TestimonialMarquee`)
 │   ├── content/               # Symmetrical content collections:
 │   │   ├── pages/<group>/     # Static pages (<locale>.mdx per active locale + hero artwork; optional `sections: [{ block, props }]`)
 │   │   ├── blog/<group>/      # Blog posts with localized slugs (+ cover artwork)
@@ -126,7 +130,7 @@ npm run check:quick && npm run upstream:check && npm run doctor && npm run build
 ## Playbook 3: Composable Blocks, Blueprints & Declarative Composition
 
 1. **Inspect `docs/BLOCKS-API.md` First (`npm run blocks:catalog`)**:
-   Before reading source `.astro` files, check `docs/BLOCKS-API.md` (< 5 KB) for exact Props & defaults across all **7 heroes**, **22 structural sections + `SectionComposer`**, **4 interactive showcases**, core components, and **38 UI primitives**.
+   Before reading source `.astro` files, check `docs/BLOCKS-API.md` (< 5 KB) for exact Props & defaults across all **7 heroes**, **22 structural sections + `SectionComposer`**, **5 interactive showcases (`HomeHero`, ...)**, **3 chrome**, **28 core**, and **38 UI primitives**.
 2. **Industry Blueprints (`corporate`, `agency`, `portfolio`, `medical`, `catalog`, `legal`)**:
    Every blueprint in `scripts/lib/blueprints.mjs` configures palette, font pairing, enabled built-ins (`blog`/`projects`), and **domain `content.types`**, automatically invoking `content:sync` without seeding dummy entries.
 3. **Declarative Page Composition via `SectionComposer.astro` (`sections` / `ui.homeSections`)**:
@@ -149,7 +153,7 @@ npm run check:quick && npm run upstream:check && npm run doctor && npm run build
      - block: CtaBanner
    ---
    ```
-   `SectionComposer.astro` supports all **29 section blocks** (7 heroes + 22 structural sections), resolves relative `image` / `parallaxImage` / `bottomImage` / `avatar` paths cleanly, assigns `h1` vs `h2` based on `hasPageH1`, and applies `contained` automatically.
+   `src/components/core/SectionComposer.astro` supports all **29 built-in section blocks** (7 heroes + 22 structural sections under `src/components/blocks/`) plus any custom or overridden blocks exported in `client/blocks/index.ts` (`CLIENT_BLOCKS` / `CLIENT_HERO_BLOCKS`), resolves relative `image` / `parallaxImage` / `bottomImage` / `avatar` paths cleanly, assigns `h1` vs `h2` based on `hasPageH1`, and applies `contained` automatically.
 4. **One-Shot Provisioning (`npm run site:apply`)**:
    Apply brand, config, blueprint, `ui.navigation`, `ui.homeSections`, pages (`sections`), collection entries, localized messages, locale modes, `i18n:sync-keys`, and brand assets in one declarative JSON pass (validated against `scripts/schemas/site-spec.schema.json`):
    ```bash
@@ -238,4 +242,4 @@ Always use `--from`, `--title:<locale>`, `--slug:<locale>`, `npm run new:page`, 
 * **Playbook E (Blog Pagination)**: Set `blog.postsPerPage` in `client/config.json`; use `getBlogPageHref` + `paginate()`.
 * **Playbook F (ChronoTrig & Lenis)**: See Playbook 7 & `references/scroll-and-motion.md`.
 * **Playbook G (Content Types)**: Declare `content.types.<key>` -> `npm run content:sync` -> `npm run i18n:sync-keys` -> `npm run content:new` -> `<CollectionBrowser collection="<key>" />`.
-* **Playbook H (67 Guarded Blocks + 4 Showcases)**: Consult `docs/BLOCKS-API.md` (`npm run blocks:catalog`) before building custom markup; compose declaratively via `SectionComposer` (`sections` / `ui.homeSections`).
+* **Playbook H (UI/Core/Chrome/Blocks Architecture — 103 Components)**: Consult `docs/BLOCKS-API.md` (`npm run blocks:catalog`); compose via `SectionComposer` (`sections` / `ui.homeSections`), and customize client blocks or chrome cleanly via `client/blocks/index.ts` (`CLIENT_BLOCKS`) and `client/templates/index.ts` (`CLIENT_LAYOUT_TEMPLATES`).

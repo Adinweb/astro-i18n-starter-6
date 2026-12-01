@@ -37,7 +37,7 @@ Options:
   --backup[=<dir>]    Save a timestamped backup under .backup/site-reset-<timestamp>/ (or custom relative dir) before resetting
   --clean-starter     Also run "npm run starter:seed -- --clean --yes" to strip demo pages/posts/projects
   --clean-nav         Also reset client/navigation.ts back to the minimal Home navigation
-  --keep-client-code  Keep client/content.ts, client/icons.ts, client/ClientIcons.astro, and client/templates/index.ts
+  --keep-client-code  Keep client/content.ts, icons.ts, ClientIcons.astro, blocks/index.ts, and templates/index.ts
   --clean-uploads     Also clear src/assets/uploads/ and public/uploads/
   --clean-messages    Also reset client/messages/<locale>.json dictionaries back to {}
   --clean-aistudio    Also remove dev-only public/assets/aistudio/ reference folder
@@ -204,7 +204,7 @@ if (fs.existsSync(coreConfigPathFor(rootDir)) && fs.existsSync(path.join(rootDir
 console.log('✅ Reset client/config.json and client/cms.json to `{}`.');
 console.log('✅ Restored clean client/styles.css, LayoutHooks.astro, and CollectionHooks.astro templates.');
 if (!keepClientCode) {
-  console.log('✅ Restored clean client/content.ts, icons.ts, ClientIcons.astro, and templates/index.ts.');
+  console.log('✅ Restored clean client/content.ts, icons.ts, ClientIcons.astro, blocks/index.ts, and templates/index.ts.');
 }
 if (cleanNav) {
   console.log('✅ Restored minimal client/navigation.ts.');

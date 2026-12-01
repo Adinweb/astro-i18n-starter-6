@@ -2,10 +2,10 @@
 import { render, type CollectionEntry } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Breadcrumbs from '@/components/ui/Breadcrumbs.astro';
-import PageHero from '@/components/PageHero.astro';
-import HeroCopy from '@/components/HeroCopy.astro';
-import PageHeader from '@/components/PageHeader.astro';
-import SectionComposer from '@/components/SectionComposer.astro';
+import PageHero from '@/components/core/PageHero.astro';
+import HeroCopy from '@/components/core/HeroCopy.astro';
+import PageHeader from '@/components/core/PageHeader.astro';
+import SectionComposer from '@/components/core/SectionComposer.astro';
 import { getLocaleMeta, type Locale } from '@/i18n/locales';
 import { absoluteUrl, siteConfig } from '@/libs/config/app';
 import { parseContentEntryId } from '@/libs/content/entries';

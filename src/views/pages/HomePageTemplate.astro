@@ -9,12 +9,12 @@
  */
 import { render, type CollectionEntry } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import BentoGrid from '@/components/BentoGrid.astro';
-import CtaBanner from '@/components/CtaBanner.astro';
-import HomeHero from '@/components/HomeHero.astro';
-import LatestPostsSection from '@/components/LatestPostsSection.astro';
-import ProofStatsRow from '@/components/ProofStatsRow.astro';
-import SectionComposer from '@/components/SectionComposer.astro';
+import BentoGrid from '@/components/blocks/BentoGrid.astro';
+import CtaBanner from '@/components/blocks/CtaBanner.astro';
+import HomeHero from '@/components/blocks/HomeHero.astro';
+import LatestPostsSection from '@/components/blocks/LatestPostsSection.astro';
+import ProofStatsRow from '@/components/blocks/ProofStatsRow.astro';
+import SectionComposer from '@/components/core/SectionComposer.astro';
 import type { Locale } from '@/i18n/locales';
 import { siteConfig } from '@/libs/config/app';
 import { parseContentEntryId } from '@/libs/content/entries';

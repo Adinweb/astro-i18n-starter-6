@@ -29,7 +29,7 @@ describe('Template Audit Fixes & Agency CLI Guards', () => {
 
   it('HeaderMenuBranch.astro avoids invalid focus-within/sub variant tokens', () => {
     const src = fs.readFileSync(
-      path.join(rootDir, 'src/components/HeaderMenuBranch.astro'),
+      path.join(rootDir, 'src/components/core/HeaderMenuBranch.astro'),
       'utf-8'
     );
     expect(src).toContain('group-focus-within/sub:block');
@@ -38,14 +38,14 @@ describe('Template Audit Fixes & Agency CLI Guards', () => {
 
   it('HorizontalNavItem.astro binds chevron rotation to aria-expanded instead of stale focus-within', () => {
     const src = fs.readFileSync(
-      path.join(rootDir, 'src/components/HorizontalNavItem.astro'),
+      path.join(rootDir, 'src/components/core/HorizontalNavItem.astro'),
       'utf-8'
     );
     expect(src).toContain('group-has-[[data-dropdown-trigger][aria-expanded=true]]:rotate-180');
   });
 
   it('ContactForm.astro generates per-instance unique IDs instead of hardcoded locale-only IDs', () => {
-    const src = fs.readFileSync(path.join(rootDir, 'src/components/ContactForm.astro'), 'utf-8');
+    const src = fs.readFileSync(path.join(rootDir, 'src/components/core/ContactForm.astro'), 'utf-8');
     expect(src).toContain('const instancePrefix = id ?? `contact-${crypto.randomUUID().slice(0, 6)}`;');
     expect(src).toContain('id={`${instancePrefix}-name-${locale}`}');
     expect(src).toContain('errorId={`${instancePrefix}-email-error-${locale}`}');
@@ -53,7 +53,7 @@ describe('Template Audit Fixes & Agency CLI Guards', () => {
 
   it('CollectionBrowser.astro keeps search visibility consistent and debounces text/range inputs', () => {
     const src = fs.readFileSync(
-      path.join(rootDir, 'src/components/CollectionBrowser.astro'),
+      path.join(rootDir, 'src/components/core/CollectionBrowser.astro'),
       'utf-8'
     );
     expect(src).toMatch(/const showSearchInput\s*=\s*searchEnabled && published\.length > 1/);
@@ -64,7 +64,7 @@ describe('Template Audit Fixes & Agency CLI Guards', () => {
 
   it('CarouselSection.astro cleans up autoplay timers and AbortController listeners on astro:before-swap', () => {
     const src = fs.readFileSync(
-      path.join(rootDir, 'src/components/CarouselSection.astro'),
+      path.join(rootDir, 'src/components/blocks/CarouselSection.astro'),
       'utf-8'
     );
     expect(src).toContain('activeCarouselCleanups');
@@ -73,7 +73,7 @@ describe('Template Audit Fixes & Agency CLI Guards', () => {
   });
 
   it('SearchModal.astro closes mobile drawer before opening modal dialog', () => {
-    const src = fs.readFileSync(path.join(rootDir, 'src/components/SearchModal.astro'), 'utf-8');
+    const src = fs.readFileSync(path.join(rootDir, 'src/components/core/SearchModal.astro'), 'utf-8');
     expect(src).toContain("document.dispatchEvent(new CustomEvent('app:close-drawer'))");
   });
 
@@ -139,7 +139,7 @@ describe('Template Audit Fixes & Agency CLI Guards', () => {
 
   it('ContactSplitSection avoids empty-string shadowing of business.geo embed URL, isolates LTR phone/email values, and guards map iframe URLs', () => {
     const src = fs.readFileSync(
-      path.join(rootDir, 'src/components/ContactSplitSection.astro'),
+      path.join(rootDir, 'src/components/blocks/ContactSplitSection.astro'),
       'utf-8'
     );
     expect(src).toContain(
@@ -151,7 +151,7 @@ describe('Template Audit Fixes & Agency CLI Guards', () => {
 
   it('CollectionBrowser guards chip divider with showSearchInput instead of searchEnabled', () => {
     const src = fs.readFileSync(
-      path.join(rootDir, 'src/components/CollectionBrowser.astro'),
+      path.join(rootDir, 'src/components/core/CollectionBrowser.astro'),
       'utf-8'
     );
     expect(src).toContain('{(showSearchInput || compactControls.length > 0 || idx > 0) && (');
@@ -159,7 +159,7 @@ describe('Template Audit Fixes & Agency CLI Guards', () => {
   });
 
   it('ContactForm wires optional requirePrivacyConsent and UiCheckbox resets cleanly with parent forms', () => {
-    const formSrc = fs.readFileSync(path.join(rootDir, 'src/components/ContactForm.astro'), 'utf-8');
+    const formSrc = fs.readFileSync(path.join(rootDir, 'src/components/core/ContactForm.astro'), 'utf-8');
     const checkboxSrc = fs.readFileSync(
       path.join(rootDir, 'src/components/ui/UiCheckbox.astro'),
       'utf-8'
@@ -276,7 +276,7 @@ describe('Template Audit Fixes & Agency CLI Guards', () => {
 
   it('CollectionBrowser refreshes ChronoTrig on initial filtered load and renders retryable catalog error alert', () => {
     const src = fs.readFileSync(
-      path.join(rootDir, 'src/components/CollectionBrowser.astro'),
+      path.join(rootDir, 'src/components/core/CollectionBrowser.astro'),
       'utf-8'
     );
     expect(src).toContain('refreshChronoTrig');
@@ -288,7 +288,7 @@ describe('Template Audit Fixes & Agency CLI Guards', () => {
 
   it('LatestPostsCarousel and SwipeableTabs abort listeners and reset dataset.bound on astro:before-swap', () => {
     for (const file of ['LatestPostsCarousel.astro', 'SwipeableTabs.astro']) {
-      const src = fs.readFileSync(path.join(rootDir, 'src/components', file), 'utf-8');
+      const src = fs.readFileSync(path.join(rootDir, 'src/components/blocks', file), 'utf-8');
       expect(src).toContain('new AbortController()');
       expect(src).toContain('abortController.abort()');
       expect(src).toContain('delete root.dataset.bound');
@@ -297,13 +297,13 @@ describe('Template Audit Fixes & Agency CLI Guards', () => {
 
   it('QuickContactWidget observes nested dialog mounts, SearchModal avoids dialog stacking, and SPA guards live on window', () => {
     const quickContact = fs.readFileSync(
-      path.join(rootDir, 'src/components/QuickContactWidget.astro'),
+      path.join(rootDir, 'src/components/core/QuickContactWidget.astro'),
       'utf-8'
     );
     expect(quickContact).toContain('{ childList: true, subtree: true }');
 
     const searchModal = fs.readFileSync(
-      path.join(rootDir, 'src/components/SearchModal.astro'),
+      path.join(rootDir, 'src/components/core/SearchModal.astro'),
       'utf-8'
     );
     expect(searchModal).toContain("document.querySelector('dialog[open]')");
@@ -313,21 +313,23 @@ describe('Template Audit Fixes & Agency CLI Guards', () => {
     expect(notFoundSrc).toContain("el.querySelector('[data-cta-label]') ?? el");
     expect(notFoundSrc).toContain('__notFoundBound');
 
-    const layoutSrc = fs.readFileSync(path.join(rootDir, 'src/layouts/BaseLayout.astro'), 'utf-8');
-    expect(layoutSrc).toContain('<span data-cta-label>');
+    const headerChromeSrc = fs.readFileSync(path.join(rootDir, 'src/components/chrome/DefaultHeader.astro'), 'utf-8');
+    const drawerChromeSrc = fs.readFileSync(path.join(rootDir, 'src/components/chrome/DefaultMobileDrawer.astro'), 'utf-8');
+    expect(headerChromeSrc).toContain('<span data-cta-label>');
+    expect(drawerChromeSrc).toContain('<span data-cta-label>');
 
     const guardedFiles = [
       'src/layouts/BaseLayout.astro',
-      'src/components/LanguageSwitcher.astro',
-      'src/components/ThemeToggle.astro',
-      'src/components/SiteTopBanner.astro',
-      'src/components/SearchModal.astro',
-      'src/components/CollectionBrowser.astro',
-      'src/components/AnalyticsScripts.astro',
-      'src/components/CookieConsent.astro',
-      'src/components/TopLoadingBar.astro',
-      'src/components/ContactSplitSection.astro',
-      'src/components/DevThemePreview.astro',
+      'src/components/core/LanguageSwitcher.astro',
+      'src/components/core/ThemeToggle.astro',
+      'src/components/core/SiteTopBanner.astro',
+      'src/components/core/SearchModal.astro',
+      'src/components/core/CollectionBrowser.astro',
+      'src/components/core/AnalyticsScripts.astro',
+      'src/components/core/CookieConsent.astro',
+      'src/components/core/TopLoadingBar.astro',
+      'src/components/blocks/ContactSplitSection.astro',
+      'src/components/core/DevThemePreview.astro',
       'src/components/ui/HeroPreviewNav.astro',
       'src/components/ui/UiDropdown.astro',
       'src/views/BlogPostView.astro',
