@@ -1,9 +1,10 @@
 ---
 /**
- * Clean typographic page header (`hero: "minimal"`) without a blurred background
- * photograph band. Composable via `PageView.astro` frontmatter (`hero: "minimal"`)
- * or imported directly inside custom MDX / Astro pages.
+ * Clean typographic page header (`hero: "minimal"`) with optional reusable
+ * `<BackdropLayer>` pattern and semantic surface band (`default` | `surface` | `subtle` | `hero`).
+ * Composable via `PageView.astro` / collection views or imported inside MDX / Astro pages.
  */
+import BackdropLayer, { type BackdropVariant } from '@/components/ui/BackdropLayer.astro';
 import Breadcrumbs from '@/components/ui/Breadcrumbs.astro';
 import type { Locale } from '@/i18n/locales';
 import { HERO_TITLE_ID } from '@/libs/config/app';
@@ -17,6 +18,9 @@ interface Props {
   kicker?: string;
   align?: 'start' | 'center';
   headingTag?: 'h1' | 'h2';
+  surface?: 'default' | 'surface' | 'subtle' | 'hero';
+  backdrop?: BackdropVariant;
+  bleed?: boolean;
   class?: string;
 }
 
@@ -28,11 +32,24 @@ const {
   kicker,
   align = 'start',
   headingTag = 'h1',
+  surface = 'default',
+  backdrop = 'none',
+  bleed = false,
   class: className,
 } = Astro.props;
 
 const isCentered = align === 'center';
+const isHeroSurface = surface === 'hero';
+const hasBackdrop = backdrop !== 'none';
+const hasStyledBand = bleed || isHeroSurface || surface !== 'default' || hasBackdrop;
 const titleId = headingTag === 'h1' ? HERO_TITLE_ID : undefined;
+
+const SURFACES = {
+  default: 'bg-bg text-fg',
+  surface: 'bg-surface text-fg',
+  subtle: 'bg-surface/60 text-fg',
+  hero: 'bg-hero-base text-hero-fg print:bg-bg print:text-fg',
+} as const;
 ---
 
 <header
@@ -43,54 +60,92 @@ const titleId = headingTag === 'h1' ? HERO_TITLE_ID : undefined;
   data-trig-stagger-delay="0.1"
   data-trig-once="true"
   class:list={[
-    'border-b border-border pb-8 sm:pb-10',
+    'relative isolate border-b border-border',
+    hasBackdrop || isHeroSurface ? 'overflow-hidden' : '',
+    bleed
+      ? 'w-full py-8 sm:py-10'
+      : hasStyledBand
+        ? 'rounded-2xl border px-6 py-8 sm:px-8 sm:py-10'
+        : 'pb-8 sm:pb-10',
+    hasStyledBand && SURFACES[surface],
     isCentered && 'text-center',
     className,
   ]}
 >
-  {
-    breadcrumbs.length > 1 && (
-      <Breadcrumbs
-        items={breadcrumbs}
-        locale={locale}
-        separator="chevron"
-        showHomeIcon={true}
-        size="sm"
-        align={align}
-        class="mb-4 print:hidden"
-      />
-    )
-  }
+  {hasBackdrop && (
+    <BackdropLayer
+      backdrop={backdrop}
+      surface={isHeroSurface ? 'hero' : 'default'}
+      orbitalScale={bleed ? 'wide' : 'compact'}
+    />
+  )}
 
-  {kicker && <p class="section-kicker mb-3">{kicker}</p>}
+  <div class:list={[bleed && 'layout-container']}>
+    {
+      breadcrumbs.length > 1 && (
+        <Breadcrumbs
+          items={breadcrumbs}
+          locale={locale}
+          separator="chevron"
+          showHomeIcon={true}
+          surface={isHeroSurface ? 'hero' : 'default'}
+          size="sm"
+          align={align}
+          class="mb-4 print:hidden"
+        />
+      )
+    }
 
-  {
-    headingTag === 'h2' ? (
-      <h2 class="text-balance text-3xl font-extrabold leading-[1.12] tracking-tight text-fg sm:text-4xl lg:text-5xl">
-        {title}
-      </h2>
-    ) : (
-      <h1
-        id={titleId}
-        class="text-balance text-3xl font-extrabold leading-[1.12] tracking-tight text-fg sm:text-4xl lg:text-5xl"
-      >
-        {title}
-      </h1>
-    )
-  }
+    {
+      kicker && (
+        <p
+          class:list={[
+            'section-kicker mb-3',
+            isHeroSurface && 'text-accent print:text-primary',
+          ]}
+        >
+          {kicker}
+        </p>
+      )
+    }
 
-  {
-    description && (
-      <p
-        class:list={[
-          'mt-4 max-w-4xl text-pretty text-base leading-relaxed text-muted sm:text-lg',
-          isCentered && 'mx-auto',
-        ]}
-      >
-        {description}
-      </p>
-    )
-  }
+    {
+      headingTag === 'h2' ? (
+        <h2
+          class:list={[
+            'text-balance text-3xl font-extrabold leading-[1.12] tracking-tight sm:text-4xl lg:text-5xl',
+            isHeroSurface ? 'text-hero-fg print:text-fg' : 'text-fg',
+          ]}
+        >
+          {title}
+        </h2>
+      ) : (
+        <h1
+          id={titleId}
+          class:list={[
+            'text-balance text-3xl font-extrabold leading-[1.12] tracking-tight sm:text-4xl lg:text-5xl',
+            isHeroSurface ? 'text-hero-fg print:text-fg' : 'text-fg',
+          ]}
+        >
+          {title}
+        </h1>
+      )
+    }
 
-  <slot />
+    {
+      description && (
+        <p
+          class:list={[
+            'mt-4 max-w-4xl text-pretty text-base leading-relaxed sm:text-lg',
+            isHeroSurface ? 'text-hero-fg/85 print:text-muted' : 'text-muted',
+            isCentered && 'mx-auto',
+          ]}
+        >
+          {description}
+        </p>
+      )
+    }
+
+    <slot />
+  </div>
 </header>

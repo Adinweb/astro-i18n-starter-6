@@ -1,7 +1,11 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumbs from '@/components/ui/Breadcrumbs.astro';
 import CollectionBrowser from '@/components/core/CollectionBrowser.astro';
+import HeroCopy from '@/components/core/HeroCopy.astro';
 import PageHeader from '@/components/core/PageHeader.astro';
+import PageHero from '@/components/core/PageHero.astro';
+import { resolveAssetImage } from '@/libs/content/assets';
 import {
   buildBreadcrumbSchema,
   getBreadcrumbs,
@@ -17,6 +21,7 @@ import {
   getContentTypeLabel,
   type ContentTypeKey,
 } from '@/libs/content/types';
+import { resolveViewHeroConfig } from '@/libs/ui/hero';
 import { absoluteUrl, siteConfig } from '@/libs/config/app';
 import { resolveLocalizedSiteName } from '@/libs/content/seo';
 import { buildOgRouteKey, type SocialCardContext } from '@/libs/content/social';
@@ -108,6 +113,12 @@ const ogContext: SocialCardContext = {
   kicker: localizedSiteName,
   locale,
 };
+
+const heroConfig = resolveViewHeroConfig({
+  role: 'collection-index',
+  typeHero: type.hero?.index,
+});
+const heroImage = heroConfig.configImage ? await resolveAssetImage(heroConfig.configImage) : undefined;
 ---
 
 {
@@ -131,6 +142,7 @@ const ogContext: SocialCardContext = {
       schema={indexSchema}
       ogContext={ogContext}
       breadcrumbs={breadcrumbs}
+      heroConfig={heroConfig}
     />
   ) : (
 <BaseLayout
@@ -146,8 +158,45 @@ const ogContext: SocialCardContext = {
   nextUrl={nextHref}
   feedHref={collectionFeedHref ?? null}
   feedTitle={collectionFeedTitle}
+  hero={heroConfig.isFullHero}
 >
-  <PageHeader title={baseTitle} description={description} locale={locale} breadcrumbs={breadcrumbs} />
+  {heroConfig.isFullHero && (
+    <PageHero
+      slot="hero"
+      image={heroImage}
+      imageAlt={baseTitle}
+      background={heroConfig.background}
+      backdrop={heroConfig.backdrop}
+      surface={heroConfig.surface}
+      layout={heroConfig.layout}
+      overlay={heroConfig.overlay}
+      persistKey={heroImage ? `${contentType}:index` : 'default'}
+    >
+      <HeroCopy title={baseTitle} description={description} surface={heroConfig.effectiveSurface}>
+        <Breadcrumbs
+          slot="prelude"
+          items={breadcrumbs}
+          locale={locale}
+          separator="chevron"
+          showHomeIcon={true}
+          surface={heroConfig.effectiveSurface === 'hero' ? 'hero' : 'default'}
+          size="xs"
+          truncateLast
+        />
+      </HeroCopy>
+    </PageHero>
+  )}
+
+  {heroConfig.isMinimalHero && (
+    <PageHeader
+      title={baseTitle}
+      description={description}
+      locale={locale}
+      breadcrumbs={breadcrumbs}
+      surface={heroConfig.surface}
+      backdrop={heroConfig.backdrop}
+    />
+  )}
 
   <CollectionHooks hook="before-index" collection={contentType} view="index" locale={locale} url={url} />
 

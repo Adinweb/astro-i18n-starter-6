@@ -6,6 +6,7 @@
  */
 import ResponsiveImage from '@/components/ui/ResponsiveImage.astro';
 import PageSection from '@/components/core/PageSection.astro';
+import type { BackdropVariant } from '@/components/ui/BackdropLayer.astro';
 import Icon from '@/components/ui/Icon.astro';
 import IconBox from '@/components/ui/IconBox.astro';
 import SectionHeader from '@/components/ui/SectionHeader.astro';
@@ -39,6 +40,7 @@ interface Props {
   aspect?: '16/9' | '4/3';
   contained?: boolean;
   surface?: 'default' | 'surface' | 'subtle';
+  backdrop?: BackdropVariant;
   spacing?: 'sm' | 'md' | 'lg';
 }
 
@@ -53,6 +55,7 @@ const {
   aspect = '16/9',
   contained = false,
   surface = 'default',
+  backdrop = 'none',
   spacing = 'md',
 } = Astro.props;
 
@@ -128,6 +131,7 @@ const aspectClass = aspect === '4/3' ? 'aspect-[4/3]' : 'aspect-[16/9]';
 <PageSection
   id={id}
   surface={contained ? 'default' : surface}
+  backdrop={contained ? 'none' : backdrop}
   spacing={contained ? 'none' : spacing}
   bleed={contained}
   class={contained ? 'not-prose my-10' : undefined}

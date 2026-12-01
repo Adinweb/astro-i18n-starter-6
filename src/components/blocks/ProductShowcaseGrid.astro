@@ -8,6 +8,7 @@
 import { getImage } from 'astro:assets';
 import ResponsiveImage from '@/components/ui/ResponsiveImage.astro';
 import PageSection from '@/components/core/PageSection.astro';
+import type { BackdropVariant } from '@/components/ui/BackdropLayer.astro';
 import Button from '@/components/ui/Button.astro';
 import Icon from '@/components/ui/Icon.astro';
 import IconButton from '@/components/ui/IconButton.astro';
@@ -61,6 +62,7 @@ interface Props {
   emitSchema?: boolean;
   contained?: boolean;
   surface?: 'default' | 'surface' | 'subtle';
+  backdrop?: BackdropVariant;
   spacing?: 'sm' | 'md' | 'lg';
 }
 
@@ -77,6 +79,7 @@ const {
   emitSchema = true,
   contained = false,
   surface = 'default',
+  backdrop = 'none',
   spacing = 'md',
 } = Astro.props;
 
@@ -216,6 +219,7 @@ const productListSchema = emitSchema
 <PageSection
   id={id}
   surface={contained ? 'default' : surface}
+  backdrop={contained ? 'none' : backdrop}
   spacing={contained ? 'none' : spacing}
   bleed={contained}
   class={contained ? 'not-prose my-10' : undefined}

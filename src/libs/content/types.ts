@@ -10,9 +10,12 @@ import {
   type CollectionFieldConfig,
   type CollectionSearchConfig,
 } from '@/libs/content/schema-config';
+import type { CollectionHeroConfig, HeroViewConfig } from '@/libs/ui/hero';
 import { CLIENT_CONTENT_TYPES, clientCollections } from '@client/content';
 import * as m from '@/paraglide/messages';
 import { CORE_RESERVED_ROUTE_BASES } from '../../../scripts/lib/content-constants.mjs';
+
+export type { CollectionHeroConfig, HeroViewConfig };
 
 /**
  * The content-type registry: the single source of truth for which collections
@@ -58,6 +61,7 @@ export interface ContentTypeConfig {
   icon?: string;
   labels?: Record<string, string>;
   descriptions?: Record<string, string>;
+  hero?: CollectionHeroConfig;
   fields: CollectionFieldConfig[];
   search: CollectionSearchConfig;
   card: CollectionCardConfig;
@@ -138,6 +142,7 @@ function readConfig(): ContentTypeConfig[] {
       icon: settings?.icon ?? CLIENT_CONTENT_TYPES[key]?.icon,
       labels: settings?.labels,
       descriptions: settings?.descriptions,
+      hero: settings?.hero,
       fields: schema.fields,
       search: schema.search,
       card: schema.card,

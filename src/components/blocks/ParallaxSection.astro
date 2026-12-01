@@ -7,6 +7,7 @@
  */
 import ResponsiveImage from '@/components/ui/ResponsiveImage.astro';
 import PageSection from '@/components/core/PageSection.astro';
+import type { BackdropVariant } from '@/components/ui/BackdropLayer.astro';
 import Button from '@/components/ui/Button.astro';
 import type { Locale } from '@/i18n/locales';
 import { DEFAULT_HERO_IMAGE } from '@/libs/config/app';
@@ -41,6 +42,7 @@ interface Props {
   priority?: boolean;
   contained?: boolean;
   surface?: 'default' | 'surface' | 'subtle';
+  backdrop?: BackdropVariant;
   spacing?: 'none' | 'sm' | 'md' | 'lg';
 }
 
@@ -63,6 +65,7 @@ const {
   priority = false,
   contained = false,
   surface = 'default',
+  backdrop = 'none',
   spacing = 'md',
 } = Astro.props;
 
@@ -128,6 +131,7 @@ const HEIGHT_CLASSES = {
 <PageSection
   id={id}
   surface={surface}
+  backdrop={contained || variant === 'full' ? 'none' : backdrop}
   spacing={contained || variant === 'full' ? 'none' : spacing}
   bleed={contained || variant === 'full'}
   class={contained ? 'not-prose my-10' : undefined}

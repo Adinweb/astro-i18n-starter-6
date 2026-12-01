@@ -5,6 +5,7 @@
  * and render with `tabular-nums` alignment.
  */
 import PageSection from '@/components/core/PageSection.astro';
+import type { BackdropVariant } from '@/components/ui/BackdropLayer.astro';
 import SectionHeader from '@/components/ui/SectionHeader.astro';
 import StatTile from '@/components/ui/StatTile.astro';
 import type { Locale } from '@/i18n/locales';
@@ -28,6 +29,7 @@ interface Props {
   locale?: Locale | string;
   contained?: boolean;
   surface?: 'default' | 'surface' | 'subtle';
+  backdrop?: BackdropVariant;
   spacing?: 'sm' | 'md' | 'lg';
 }
 
@@ -39,6 +41,7 @@ const {
   locale,
   contained = false,
   surface = 'surface',
+  backdrop = 'none',
   spacing = 'md',
 } = Astro.props;
 
@@ -92,6 +95,7 @@ const gridColsClass =
 <PageSection
   id={id}
   surface={contained ? 'default' : surface}
+  backdrop={contained ? 'none' : backdrop}
   spacing={contained ? 'sm' : spacing}
   bleed={contained}
   borderTop

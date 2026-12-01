@@ -68,7 +68,15 @@ const SHOWCASE_NAMES = new Set([
   'TestimonialMarquee',
 ]);
 
-const SHARED_SECTION_PROPS = new Set(['id', 'locale', 'surface', 'spacing', 'contained', 'class']);
+const SHARED_SECTION_PROPS = new Set([
+  'id',
+  'locale',
+  'surface',
+  'backdrop',
+  'spacing',
+  'contained',
+  'class',
+]);
 const HERO_WRAPPER_PROPS = new Set([
   'backdrop',
   'framedRails',
@@ -296,7 +304,7 @@ export function renderBlocksApiMarkdown(catalog) {
     [
       '# BLOCKS-API',
       '',
-      '> `npm run blocks:catalog`. Shared section props: `id?`,`locale?`,`surface?`(default|hero|surface|subtle),`spacing?`(sm|md|lg),`contained?`,`class?`.',
+      '> `npm run blocks:catalog`. Shared section props: `id?`,`locale?`,`surface?`(default|hero|surface|subtle),`backdrop?`,`spacing?`(sm|md|lg),`contained?`,`class?`.',
       '> Shared hero props: `backdrop?`,`parallaxImage?`,`showPreviewNav?`,`topBanner?`,`headingTag?`(h1|h2),`compact?`. Compose: `sections: [{block,props}]`.',
       '',
       `## Heroes (${catalog.heroes.length})`,
@@ -1118,8 +1126,9 @@ export function renderClientBlocksReferenceMarkdown(catalog, detailedSchemas) {
   lines.push('');
   lines.push('## Shared Conventions');
   lines.push('');
-  lines.push('- **Section Props (all 29 blocks)**: `id?: string`, `locale?: Locale`, `surface?: "default" | "hero" | "surface" | "subtle"`, `spacing?: "sm" | "md" | "lg"`, `contained?: boolean`, `class?: string`. Alternate `"default"` with `"surface"`/`"subtle"` across adjacent sections. Optional copy/CTA props also accept `null` to suppress fallback text.');
-  lines.push('- **Hero Props (all 7 Heroes)**: `backdrop?: "glow" | "grid" | "dots" | "orbital" | "wash" | "noise" | "net" | "none"`, `framedRails?: "none" | "dashed" | "solid"`, `parallaxImage?: Image`, `parallaxAlt?: string`, `parallaxSpeed?: "subtle" | "medium" | "deep"`, `parallaxOverlay?: "hero" | "gradient" | "dark" | "subtle"`, `topBanner?: { badge?, label, href?, ctaLabel? }`, `showPreviewNav?: boolean`, `previewNavVariant?: "minimal" | "pill"`, `previewBrand?: string`, `previewLinks?: { label, href }[]`, `previewCta?: HeroCtaAction`, `compact?: boolean`. First Hero emits `<h1>` automatically; subsequent Heroes emit `<h2>`.');
+  lines.push('- **Section Props (all 29 blocks)**: `id?: string`, `locale?: Locale`, `surface?: "default" | "hero" | "surface" | "subtle"`, `backdrop?: "glow" | "grid" | "dots" | "orbital" | "wash" | "noise" | "net" | "aurora" | "stripes" | "spotlight" | "none"`, `spacing?: "sm" | "md" | "lg"`, `contained?: boolean`, `class?: string`. Alternate `"default"` with `"surface"`/`"subtle"` across adjacent sections. Optional copy/CTA props also accept `null` to suppress fallback text.');
+  lines.push('- **Hero Props (all 7 Heroes)**: `backdrop?: "glow" | "grid" | "dots" | "orbital" | "wash" | "noise" | "net" | "aurora" | "stripes" | "spotlight" | "none"`, `framedRails?: "none" | "dashed" | "solid"`, `parallaxImage?: Image`, `parallaxAlt?: string`, `parallaxSpeed?: "subtle" | "medium" | "deep"`, `parallaxOverlay?: "hero" | "gradient" | "dark" | "subtle"`, `topBanner?: { badge?, label, href?, ctaLabel? }`, `showPreviewNav?: boolean`, `previewNavVariant?: "minimal" | "pill"`, `previewBrand?: string`, `previewLinks?: { label, href }[]`, `previewCta?: HeroCtaAction`, `compact?: boolean`. First Hero emits `<h1>` automatically; subsequent Heroes emit `<h2>`.');
+  lines.push('- **Collection & Page Top Heroes**: Configure per-collection index/entry heroes in `client/config.json` -> `content.types.<key>.hero.{index,entry}` (`mode`: `"default"|"minimal"|"split"|"none"`, `background`: `"image-blur"|"image"|"backdrop"|"none"`, `backdrop`, `surface`, `overlay`, `image`) or override per page/entry via frontmatter (`hero`, `heroBackground`, `heroBackdrop`, `heroSurface`, `heroOverlay`).');
   lines.push('- **Object Shapes**: `HeroCtaAction` (`{ label, href, icon?, variant?: "primary"|"secondary"|"outline"|"ghost", external? }`), `ActionLink` / `CtaAction` / `AboutCtaAction` / `ParallaxAction` / `ProcessCta` / `PromoBannerCta` (`{ label, href, icon?, external? }`), `HeroAnnouncement` (`{ badge?, badgeVariant?: "primary"|"accent"|"success"|"neutral", label, href?, ctaLabel?, pulse? }`), `AvatarItem` (`{ name, image?, alt? }`), `HeroPartnerPill` (`{ icon?, name, tag? }`).');
   lines.push('- **Images**: Store assets in `src/assets/` (`"src/assets/uploads/..."`, `"src/assets/content/..."`) or beside the `.mdx` file (`"./photo.jpg"`) for automatic WebP optimization.');
   lines.push('');

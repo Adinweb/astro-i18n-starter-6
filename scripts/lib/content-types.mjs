@@ -137,6 +137,7 @@ export function readContentTypes(config = readAppConfig(), targetRootDir = rootD
       fields: Array.isArray(settings.fields) ? settings.fields : undefined,
       labels: settings.labels,
       descriptions: settings.descriptions,
+      hero: settings.hero,
     };
   });
 }

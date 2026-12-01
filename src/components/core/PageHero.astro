@@ -1,102 +1,231 @@
 ---
 /**
- * Full-width hero band rendered at the top of page views, underneath the fixed
- * header.
+ * Full-width hero band rendered at the top of page and collection views,
+ * underneath the fixed header.
  *
- * The band *is* the page's image: a single, full-bleed copy of the featured
- * image (or the shared photograph) is the background of the section. It is
- * defocused — a soft blur with a slight scale-up, so the picture reads as
- * atmosphere instead of competing with the copy — and it is never duplicated,
- * cropped into a card or shown beside the text.
+ * Supports four configurable background strategies:
+ *  - `'image-blur'` (classic default): defocused full-bleed featured/default photograph + scrims
+ *  - `'image'`: sharp/unblurred featured/default photograph + contrast scrim
+ *  - `'backdrop'`: reusable OKLCH `<BackdropLayer>` pattern without blurred photo
+ *  - `'none'`: clean solid semantic surface (`hero` | `default` | `surface` | `subtle`)
  *
- * Three overlays shape the light, and all of them are vertical or flat, so the
- * band reads identically in LTR and RTL:
- *
- *  - a tonal wash that pulls the picture towards the theme's dark base;
- *  - a scrim that deepens towards the bottom, where the copy sits;
- *  - a wash under the fixed header, so the navigation keeps its contrast.
- *
- * The picture is rendered through Astro's image pipeline, so the browser is
- * offered a WebP rendition at the width it actually needs instead of the
- * full-size original.
- *
- * The image element is carried across navigations with `transition:persist`.
- * The persist key is derived from the image path, so the layer is only reused
- * when the background is actually the same — a different artwork always
- * replaces it.
+ * Also supports `layout="split"` to display copy on start alongside the sharp,
+ * unblurred featured image framed on end over the chosen backdrop/surface.
  */
+import BackdropLayer, { type BackdropVariant } from '@/components/ui/BackdropLayer.astro';
 import ResponsiveImage from '@/components/ui/ResponsiveImage.astro';
 import { DEFAULT_HERO_IMAGE, HERO_TITLE_ID } from '@/libs/config/app';
 import { isImageMetadata, type ContentImage } from '@/libs/content/media';
 
+import type {
+  PageHeroBackground,
+  PageHeroLayout,
+  PageHeroOverlay,
+  PageHeroSurface,
+} from '@/libs/ui/hero';
+
+export type { PageHeroBackground, PageHeroLayout, PageHeroOverlay, PageHeroSurface };
+
 interface Props {
   /**
-   * Image of the page. Used as the background of the band. Defaults to the
-   * shared photograph when the page has no image of its own.
+   * Image of the page or entry. Used as the hero background (when `background`
+   * is `'image-blur'` or `'image'`) or as the sharp framed showcase image in
+   * `layout="split"`.
    */
   image?: ContentImage;
+  /** Accessible alt text for the framed image in `layout="split"`. */
+  imageAlt?: string;
+  /**
+   * Background mode of the hero band:
+   * - `'image-blur'`: blurred photo + scrim (default when no `backdrop` override or `split` layout is set)
+   * - `'image'`: crisp unblurred photo + contrast scrim
+   * - `'backdrop'`: reusable OKLCH `<BackdropLayer>` pattern without photo
+   * - `'none'`: solid semantic surface without photo or pattern
+   */
+  background?: PageHeroBackground;
+  /** Reusable OKLCH backdrop pattern (`glow` | `grid` | `dots` | `orbital` | `wash` | `noise` | `net` | `aurora` | `stripes` | `spotlight` | `none`). */
+  backdrop?: BackdropVariant;
+  /** Visual surface tone (`hero` dark band or `default` | `surface` | `subtle` theme-adaptive band). */
+  surface?: PageHeroSurface;
+  /** `'band'` (classic full-width copy band) or `'split'` (copy + sharp framed image). */
+  layout?: PageHeroLayout;
+  /** Scrim preset when rendering a background photograph (`'image'` or `'image-blur'`). */
+  overlay?: PageHeroOverlay;
   headingId?: string | null;
   compact?: boolean;
   /** Non-asset identifier used for `transition:persist` without referencing `background.src`. */
   persistKey?: string;
+  class?: string;
 }
 
-const { image, headingId = HERO_TITLE_ID, compact = false, persistKey } = Astro.props;
-const background: ContentImage = image ?? DEFAULT_HERO_IMAGE;
+const {
+  image,
+  imageAlt = '',
+  background,
+  backdrop,
+  surface = 'hero',
+  layout = 'band',
+  overlay = 'hero',
+  headingId = HERO_TITLE_ID,
+  compact = false,
+  persistKey,
+  class: className,
+} = Astro.props;
+
+const isSplit = layout === 'split';
+const resolvedBackground: PageHeroBackground =
+  background ??
+  (isSplit
+    ? 'backdrop'
+    : backdrop && backdrop !== 'none'
+      ? 'backdrop'
+      : 'image-blur');
+
+const hasPhotoBackdrop =
+  resolvedBackground === 'image-blur' || resolvedBackground === 'image';
+
+const resolvedBackdrop: BackdropVariant =
+  backdrop ?? (resolvedBackground === 'backdrop' ? 'glow' : 'none');
+
+// Photo scrims always require the dark hero foreground palette for WCAG AA contrast.
+const effectiveSurface: PageHeroSurface = hasPhotoBackdrop ? 'hero' : surface;
+const isHeroSurface = effectiveSurface === 'hero';
+
+const backgroundPhoto: ContentImage = image ?? DEFAULT_HERO_IMAGE;
 const resolvedPersistKey =
   persistKey ??
   (image
-    ? isImageMetadata(background)
-      ? `${background.width}x${background.height}:${background.format}`
-      : background
+    ? isImageMetadata(backgroundPhoto)
+      ? `${backgroundPhoto.width}x${backgroundPhoto.height}:${backgroundPhoto.format}`
+      : backgroundPhoto
     : 'default');
 const backdropKey = compact ? undefined : `hero-backdrop:${resolvedPersistKey}`;
 const widths = [480, 768, 1024, 1280, 1920, 2560];
+const showSplitMedia = isSplit && Boolean(image);
+
+const SURFACE_CLASSES: Record<PageHeroSurface, string> = {
+  hero: 'bg-hero-base text-hero-fg print:bg-bg print:text-fg',
+  default: 'border-b border-border bg-bg text-fg',
+  surface: 'border-b border-border bg-surface text-fg',
+  subtle: 'border-b border-border bg-surface/60 text-fg',
+};
 ---
 
 <section
   aria-labelledby={headingId ?? undefined}
   data-page-hero
+  data-hero-surface={isHeroSurface ? 'hero' : 'standard'}
+  data-hero-background-mode={resolvedBackground}
   class:list={[
-    'relative isolate w-full overflow-hidden bg-hero-base',
+    'relative isolate w-full overflow-hidden',
+    SURFACE_CLASSES[effectiveSurface],
     compact && 'rounded-3xl',
+    compact && !isHeroSurface && 'border',
+    className,
   ]}
 >
-  <!-- The page image *is* the background of this section. -->
-  <div class="absolute inset-0" data-hero-background aria-hidden="true">
-    <ResponsiveImage
-      src={background}
-      alt=""
-      widths={widths}
-      sizes="100vw"
-      format="webp"
-      quality={70}
-      layout="full-width"
-      loading={compact ? 'lazy' : 'eager'}
-      decoding="async"
-      fetchpriority={compact ? undefined : 'high'}
-      persist={backdropKey}
-      class="absolute inset-0 h-full w-full scale-105 object-cover blur-md"
-    />
-    <!-- Tonal wash: ties the picture to the theme's dark base. -->
-    <div class="absolute inset-0 bg-hero-base/35"></div>
-    <!-- Scrim: keeps the copy legible and deepens towards the bottom. -->
-    <div
-      class="absolute inset-0 bg-linear-to-t from-hero-base/95 from-8% via-hero-base/70 via-48% to-transparent to-90%"
-    >
-    </div>
-    <!-- Wash under the fixed header, so the navigation keeps its contrast. -->
-    <div class="absolute inset-x-0 top-0 h-36 bg-linear-to-b from-hero-base/75 to-transparent"></div>
-  </div>
+  {
+    hasPhotoBackdrop && (
+      <div class="absolute inset-0" data-hero-background aria-hidden="true">
+        <ResponsiveImage
+          src={backgroundPhoto}
+          alt=""
+          widths={widths}
+          sizes="100vw"
+          format="webp"
+          quality={70}
+          layout="full-width"
+          loading={compact ? 'lazy' : 'eager'}
+          decoding="async"
+          fetchpriority={compact ? undefined : 'high'}
+          persist={backdropKey}
+          class:list={[
+            'absolute inset-0 h-full w-full object-cover',
+            resolvedBackground === 'image-blur' && 'scale-105 blur-md',
+          ]}
+        />
+        {overlay === 'dark' ? (
+          <>
+            <div class="absolute inset-0 bg-hero-base/55"></div>
+            <div class="absolute inset-0 bg-linear-to-t from-hero-base/95 via-hero-base/55 to-hero-base/40"></div>
+          </>
+        ) : overlay === 'subtle' ? (
+          <>
+            <div class="absolute inset-0 bg-hero-base/25"></div>
+            <div class="absolute inset-0 bg-linear-to-t from-hero-base/85 via-hero-base/35 to-hero-base/20"></div>
+          </>
+        ) : overlay === 'gradient' ? (
+          <>
+            <div class="absolute inset-0 bg-hero-base/30"></div>
+            <div class="absolute inset-0 bg-linear-to-t from-hero-base/90 from-8% via-hero-base/50 via-50% to-transparent to-90%"></div>
+            <div class="absolute inset-0 bg-linear-to-r from-hero-base/80 from-10% via-hero-base/35 via-55% to-transparent rtl:bg-linear-l"></div>
+          </>
+        ) : (
+          <>
+            <div class="absolute inset-0 bg-hero-base/35"></div>
+            <div class="absolute inset-0 bg-linear-to-t from-hero-base/95 from-8% via-hero-base/70 via-48% to-transparent to-90%"></div>
+          </>
+        )}
+        <div class="absolute inset-x-0 top-0 h-36 bg-linear-to-b from-hero-base/75 to-transparent"></div>
+      </div>
+    )
+  }
+
+  {
+    !hasPhotoBackdrop && resolvedBackdrop !== 'none' && (
+      <BackdropLayer
+        backdrop={resolvedBackdrop}
+        surface={isHeroSurface ? 'hero' : 'default'}
+        orbitalScale={compact ? 'compact' : 'wide'}
+      />
+    )
+  }
 
   <div
     class:list={[
       'layout-container relative flex flex-col justify-end',
       compact
         ? 'min-h-[16rem] py-10 sm:py-12'
-        : 'min-h-[24rem] pb-12 pt-28 sm:min-h-[28rem] sm:pb-16 sm:pt-32 lg:min-h-[32rem]',
+        : showSplitMedia
+          ? 'pb-12 pt-28 sm:pb-16 sm:pt-32 lg:pb-20 lg:pt-36'
+          : 'min-h-[24rem] pb-12 pt-28 sm:min-h-[28rem] sm:pb-16 sm:pt-32 lg:min-h-[32rem]',
     ]}
   >
-    <slot />
+    {
+      showSplitMedia && image ? (
+        <div class="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
+          <div class="min-w-0 lg:col-span-7">
+            <slot />
+          </div>
+          <div class="lg:col-span-5" data-trig data-trig-once="true" data-trig-direction="end">
+            <div
+              class:list={[
+                'overflow-hidden rounded-3xl border p-2 shadow-floating',
+                isHeroSurface
+                  ? 'border-hero-fg/15 bg-hero-fg/5'
+                  : effectiveSurface === 'surface'
+                    ? 'border-border bg-bg'
+                    : 'border-border bg-surface',
+              ]}
+            >
+              <ResponsiveImage
+                src={image}
+                alt={imageAlt}
+                widths={[480, 768, 1024, 1280]}
+                sizes="(min-width: 1024px) 38vw, 94vw"
+                format="webp"
+                quality={80}
+                loading={compact ? 'lazy' : 'eager'}
+                decoding="async"
+                fetchpriority={compact ? undefined : 'high'}
+                class="aspect-[4/3] w-full rounded-2xl object-cover"
+              />
+            </div>
+          </div>
+        </div>
+      ) : (
+        <slot />
+      )
+    }
   </div>
 </section>

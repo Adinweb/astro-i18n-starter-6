@@ -6,6 +6,7 @@
  * and full Paraglide defaults.
  */
 import PageSection from '@/components/core/PageSection.astro';
+import type { BackdropVariant } from '@/components/ui/BackdropLayer.astro';
 import Icon from '@/components/ui/Icon.astro';
 import SectionHeader from '@/components/ui/SectionHeader.astro';
 import { formatNumber } from '@/i18n/format';
@@ -36,6 +37,7 @@ interface Props {
   rows?: readonly ComparisonRow[];
   contained?: boolean;
   surface?: 'default' | 'surface' | 'subtle';
+  backdrop?: BackdropVariant;
   spacing?: 'sm' | 'md' | 'lg';
 }
 
@@ -50,6 +52,7 @@ const {
   rows,
   contained = false,
   surface = 'default',
+  backdrop = 'none',
   spacing = 'md',
 } = Astro.props;
 
@@ -109,6 +112,7 @@ const tableSurface = !contained && surface === 'surface' ? 'bg-bg' : 'bg-surface
 <PageSection
   id={id}
   surface={contained ? 'default' : surface}
+  backdrop={contained ? 'none' : backdrop}
   spacing={contained ? 'none' : spacing}
   bleed={contained}
   class={contained ? 'not-prose my-10' : undefined}

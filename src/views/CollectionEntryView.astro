@@ -2,6 +2,7 @@
 import { render, type CollectionEntry } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Breadcrumbs from '@/components/ui/Breadcrumbs.astro';
+import PageHeader from '@/components/core/PageHeader.astro';
 import PageHero from '@/components/core/PageHero.astro';
 import HeroCopy from '@/components/core/HeroCopy.astro';
 import Icon from '@/components/ui/Icon.astro';
@@ -22,11 +23,13 @@ import {
   getContentTypeOptionLabel,
   type ContentTypeKey,
 } from '@/libs/content/types';
+import { resolveAssetImage } from '@/libs/content/assets';
 import { formatEntryFieldForDisplay } from '@/libs/content/collection-catalog';
 import { parseContentEntryId } from '@/libs/content/entries';
 import { getCollectionCategoryLabel, getCollectionTagLabel } from '@/libs/content/taxonomy';
 import { resolveLocalizedSiteName } from '@/libs/content/seo';
 import { buildOgRouteKey, getSocialCard, type SocialCardContext } from '@/libs/content/social';
+import { resolveViewHeroConfig, type HeroFrontmatterOverrides } from '@/libs/ui/hero';
 import { lookupCatalog } from '@/i18n/catalog';
 import { absoluteUrl, siteConfig } from '@/libs/config/app';
 import { formatYear } from '@/i18n/format';
@@ -192,6 +195,21 @@ for (const field of typeConfig.fields) {
     metaItems.push({ label, value: formatted });
   }
 }
+const entryDir = `src/content/${contentType}/${group}`;
+const heroConfig = resolveViewHeroConfig({
+  role: 'collection-entry',
+  typeHero: typeConfig.hero?.entry,
+  frontmatter: {
+    hero: rawData.hero as HeroFrontmatterOverrides['hero'],
+    heroBackground: rawData.heroBackground as HeroFrontmatterOverrides['heroBackground'],
+    heroBackdrop: rawData.heroBackdrop as HeroFrontmatterOverrides['heroBackdrop'],
+    heroSurface: rawData.heroSurface as HeroFrontmatterOverrides['heroSurface'],
+    heroOverlay: rawData.heroOverlay as HeroFrontmatterOverrides['heroOverlay'],
+  },
+});
+const heroImage =
+  image ??
+  (heroConfig.configImage ? await resolveAssetImage(heroConfig.configImage, entryDir) : undefined);
 ---
 
 {
@@ -211,6 +229,7 @@ for (const field of typeConfig.fields) {
       schema={schema}
       ogContext={ogContext}
       breadcrumbs={breadcrumbs}
+      heroConfig={heroConfig}
     />
   ) : (
 <BaseLayout
@@ -223,27 +242,56 @@ for (const field of typeConfig.fields) {
   locale={locale}
   url={url}
   alternates={alternates}
-  hero
+  hero={heroConfig.isFullHero}
   noindex={Boolean(entry.data.noindex)}
   noPagefind={Boolean(entry.data.noindex)}
   feedHref={collectionFeedHref ?? null}
   feedTitle={collectionFeedTitle}
 >
-  <PageHero slot="hero" image={image} persistKey={image ? `${contentType}:${group}` : 'default'}>
-    <HeroCopy title={title} description={description} size="post">
-      <Fragment slot="prelude">
-        <Breadcrumbs
-          items={breadcrumbs}
-          locale={locale}
-          separator="chevron"
-          showHomeIcon={true}
-          surface="hero"
-          size="xs"
-          truncateLast
-        />
-      </Fragment>
-    </HeroCopy>
-  </PageHero>
+  {heroConfig.isFullHero && (
+    <PageHero
+      slot="hero"
+      image={heroImage}
+      imageAlt={title}
+      background={heroConfig.background}
+      backdrop={heroConfig.backdrop}
+      surface={heroConfig.surface}
+      layout={heroConfig.layout}
+      overlay={heroConfig.overlay}
+      persistKey={heroImage ? `${contentType}:${group}` : 'default'}
+    >
+      <HeroCopy
+        title={title}
+        description={description}
+        size="post"
+        surface={heroConfig.effectiveSurface}
+      >
+        <Fragment slot="prelude">
+          <Breadcrumbs
+            items={breadcrumbs}
+            locale={locale}
+            separator="chevron"
+            showHomeIcon={true}
+            surface={heroConfig.effectiveSurface === 'hero' ? 'hero' : 'default'}
+            size="xs"
+            truncateLast
+          />
+        </Fragment>
+      </HeroCopy>
+    </PageHero>
+  )}
+
+  {heroConfig.isMinimalHero && (
+    <PageHeader
+      title={title}
+      description={description}
+      locale={locale}
+      breadcrumbs={breadcrumbs}
+      surface={heroConfig.surface}
+      backdrop={heroConfig.backdrop}
+      class="mb-8"
+    />
+  )}
 
   <article class="w-full max-w-5xl">
     {

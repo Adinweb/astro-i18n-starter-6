@@ -31,7 +31,11 @@ import { syncDictionaryKeys } from '../i18n-sync.mjs';
 import { readLocaleConfig } from '../locales.mjs';
 import {
   TAXONOMY_KEY_RE,
+  VALID_BACKDROP_VARIANTS,
   VALID_CONTAINER_VALUES,
+  VALID_HERO_BACKGROUNDS,
+  VALID_HERO_OVERLAYS,
+  VALID_HERO_SURFACES,
   VALID_HERO_VALUES,
   assertSafeGroupKey,
   assertSafeKey,
@@ -175,6 +179,7 @@ export function enrichContentTypes(mergedConfig, rootDir) {
       sortOrder: raw.sortOrder,
       card: raw.card,
       search: raw.search,
+      hero: raw.hero,
     };
   });
 }
@@ -381,6 +386,11 @@ export function readContentEntry(rootDir, collectionRaw, groupRaw, localeRaw) {
     description: sourceData.description ? `[TODO: ${locale}] ${sourceData.description}` : '',
     draft: true,
     ...(sourceData.image ? { image: sourceData.image } : {}),
+    ...(collection !== 'pages' && sourceData.hero !== undefined ? { hero: sourceData.hero } : {}),
+    ...(sourceData.heroBackground ? { heroBackground: sourceData.heroBackground } : {}),
+    ...(sourceData.heroBackdrop ? { heroBackdrop: sourceData.heroBackdrop } : {}),
+    ...(sourceData.heroSurface ? { heroSurface: sourceData.heroSurface } : {}),
+    ...(sourceData.heroOverlay ? { heroOverlay: sourceData.heroOverlay } : {}),
     ...(collection === 'pages'
       ? {
           hero: sourceData.hero ?? 'none',
@@ -456,10 +466,23 @@ export function saveContentEntry(rootDir, payload) {
   }
   fm.slug = slug;
 
+  if (fm.hero !== undefined && fm.hero !== '' && !VALID_HERO_VALUES.has(fm.hero)) {
+    throw new Error(`Invalid hero "${String(fm.hero)}".`);
+  }
+  if (fm.heroBackground !== undefined && fm.heroBackground !== '' && !VALID_HERO_BACKGROUNDS.has(fm.heroBackground)) {
+    throw new Error(`Invalid heroBackground "${String(fm.heroBackground)}".`);
+  }
+  if (fm.heroBackdrop !== undefined && fm.heroBackdrop !== '' && !VALID_BACKDROP_VARIANTS.has(fm.heroBackdrop)) {
+    throw new Error(`Invalid heroBackdrop "${String(fm.heroBackdrop)}".`);
+  }
+  if (fm.heroSurface !== undefined && fm.heroSurface !== '' && !VALID_HERO_SURFACES.has(fm.heroSurface)) {
+    throw new Error(`Invalid heroSurface "${String(fm.heroSurface)}".`);
+  }
+  if (fm.heroOverlay !== undefined && fm.heroOverlay !== '' && !VALID_HERO_OVERLAYS.has(fm.heroOverlay)) {
+    throw new Error(`Invalid heroOverlay "${String(fm.heroOverlay)}".`);
+  }
+
   if (collection === 'pages') {
-    if (fm.hero !== undefined && !VALID_HERO_VALUES.has(fm.hero)) {
-      throw new Error(`Invalid page hero "${String(fm.hero)}".`);
-    }
     if (fm.container !== undefined && !VALID_CONTAINER_VALUES.has(fm.container)) {
       throw new Error(`Invalid page container "${String(fm.container)}".`);
     }
@@ -534,6 +557,11 @@ export function saveContentEntry(rootDir, payload) {
     'draft',
     'noindex',
     'template',
+    'hero',
+    'heroBackground',
+    'heroBackdrop',
+    'heroSurface',
+    'heroOverlay',
     ...(collection === 'projects' ? ['client', 'year', 'link', 'stack'] : []),
   ]);
 

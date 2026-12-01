@@ -1,25 +1,21 @@
 ---
 /**
- * Consolidated backdrop pattern & radial ambient glow layer for Hero bands and
- * decorative atmospheric containers (`glow` | `grid` | `dots` | `orbital` | `wash` | `noise` | `net` | `none`).
+ * Consolidated backdrop pattern & radial ambient glow layer for Hero bands,
+ * PageSection containers, and decorative atmospheric surfaces
+ * (`glow` | `grid` | `dots` | `orbital` | `wash` | `noise` | `net` | `aurora` | `stripes` | `spotlight` | `none`).
  *
- * Centralizes all OKLCH pattern masks and hero radial glows in a single scoped stylesheet
- * instead of duplicating CSS across every Hero component.
+ * Centralizes all OKLCH pattern masks and radial glows in a single scoped stylesheet
+ * instead of duplicating CSS across components.
  */
-export type BackdropVariant =
-  | 'glow'
-  | 'grid'
-  | 'dots'
-  | 'orbital'
-  | 'wash'
-  | 'noise'
-  | 'net'
-  | 'none';
+import type { BackdropVariant } from '@/libs/ui/hero';
+
+export type { BackdropVariant };
 
 interface Props {
   backdrop?: BackdropVariant;
   surface?: 'default' | 'hero';
   orbitalScale?: 'compact' | 'wide';
+  glow?: boolean;
   class?: string;
 }
 
@@ -27,12 +23,17 @@ const {
   backdrop = 'glow',
   surface = 'default',
   orbitalScale = 'compact',
+  glow = true,
   class: className,
 } = Astro.props;
 
 const isHero = surface === 'hero';
 const isPattern =
-  backdrop === 'grid' || backdrop === 'dots' || backdrop === 'noise' || backdrop === 'net';
+  backdrop === 'grid' ||
+  backdrop === 'dots' ||
+  backdrop === 'noise' ||
+  backdrop === 'net' ||
+  backdrop === 'stripes';
 ---
 
 {
@@ -55,12 +56,16 @@ const isPattern =
                 ? 'is-noise'
                 : backdrop === 'net'
                   ? 'is-net'
-                  : 'is-grid',
+                  : backdrop === 'stripes'
+                    ? 'is-stripes'
+                    : 'is-grid',
           ]}
         />
       )}
 
       {backdrop === 'wash' && <div class="ui-backdrop-wash absolute inset-0" />}
+      {backdrop === 'aurora' && <div class="ui-backdrop-aurora absolute inset-0" />}
+      {backdrop === 'spotlight' && <div class="ui-backdrop-spotlight absolute inset-0" />}
 
       {backdrop === 'orbital' && (
         <div class="absolute inset-0 flex items-center justify-center">
@@ -85,18 +90,22 @@ const isPattern =
         </div>
       )}
 
-      <div
-        class:list={[
-          'hero-glow-primary absolute -top-36 end-[-6rem] size-[28rem] rounded-full',
-          !isHero && 'opacity-50',
-        ]}
-      />
-      <div
-        class:list={[
-          'hero-glow-accent absolute -bottom-44 start-[-8rem] size-[25rem] rounded-full',
-          !isHero && 'opacity-45',
-        ]}
-      />
+      {glow && (
+        <>
+          <div
+            class:list={[
+              'hero-glow-primary absolute -top-36 end-[-6rem] size-[28rem] rounded-full',
+              !isHero && 'opacity-50',
+            ]}
+          />
+          <div
+            class:list={[
+              'hero-glow-accent absolute -bottom-44 start-[-8rem] size-[25rem] rounded-full',
+              !isHero && 'opacity-45',
+            ]}
+          />
+        </>
+      )}
     </div>
   )
 }
@@ -177,12 +186,61 @@ const isPattern =
       );
   }
 
+  .ui-backdrop-pattern.is-stripes {
+    background-image: repeating-linear-gradient(
+      135deg,
+      color-mix(in oklch, var(--color-border) 52%, transparent) 0 1px,
+      transparent 1px 22px
+    );
+    mask-image: radial-gradient(ellipse 84% 76% at 50% 45%, black 24%, transparent 100%);
+  }
+
+  .ui-backdrop-layer[data-hero-surface='hero'] .ui-backdrop-pattern.is-stripes {
+    background-image: repeating-linear-gradient(
+      135deg,
+      color-mix(in oklch, var(--color-hero-fg) 11%, transparent) 0 1px,
+      transparent 1px 22px
+    );
+  }
+
   .ui-backdrop-wash {
     background: linear-gradient(
       140deg,
       color-mix(in oklch, var(--color-primary) 11%, transparent),
       color-mix(in oklch, var(--color-accent) 13%, transparent) 50%,
       color-mix(in oklch, var(--color-secondary) 9%, transparent)
+    );
+  }
+
+  .ui-backdrop-aurora {
+    background:
+      radial-gradient(ellipse 68% 58% at 18% 18%, color-mix(in oklch, var(--color-primary) 18%, transparent), transparent 72%),
+      radial-gradient(ellipse 62% 54% at 84% 26%, color-mix(in oklch, var(--color-accent) 18%, transparent), transparent 72%),
+      radial-gradient(ellipse 70% 56% at 52% 90%, color-mix(in oklch, var(--color-secondary) 14%, transparent), transparent 74%);
+  }
+
+  .ui-backdrop-layer[data-hero-surface='hero'] .ui-backdrop-aurora {
+    background:
+      radial-gradient(ellipse 68% 58% at 18% 18%, color-mix(in oklch, var(--color-primary) 34%, transparent), transparent 72%),
+      radial-gradient(ellipse 62% 54% at 84% 26%, color-mix(in oklch, var(--color-accent) 28%, transparent), transparent 72%),
+      radial-gradient(ellipse 70% 56% at 52% 90%, color-mix(in oklch, var(--color-secondary) 22%, transparent), transparent 74%);
+  }
+
+  .ui-backdrop-spotlight {
+    background: radial-gradient(
+      ellipse 78% 62% at 50% -6%,
+      color-mix(in oklch, var(--color-primary) 20%, transparent),
+      color-mix(in oklch, var(--color-accent) 10%, transparent) 44%,
+      transparent 76%
+    );
+  }
+
+  .ui-backdrop-layer[data-hero-surface='hero'] .ui-backdrop-spotlight {
+    background: radial-gradient(
+      ellipse 78% 62% at 50% -6%,
+      color-mix(in oklch, var(--color-primary) 38%, transparent),
+      color-mix(in oklch, var(--color-accent) 22%, transparent) 44%,
+      transparent 76%
     );
   }
 </style>

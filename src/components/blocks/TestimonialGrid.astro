@@ -7,6 +7,7 @@
  */
 import ResponsiveImage from '@/components/ui/ResponsiveImage.astro';
 import PageSection from '@/components/core/PageSection.astro';
+import type { BackdropVariant } from '@/components/ui/BackdropLayer.astro';
 import Card from '@/components/ui/Card.astro';
 import IconBox from '@/components/ui/IconBox.astro';
 import RatingStars from '@/components/ui/RatingStars.astro';
@@ -36,6 +37,7 @@ interface Props {
   locale?: Locale | string;
   contained?: boolean;
   surface?: 'default' | 'surface' | 'subtle';
+  backdrop?: BackdropVariant;
   spacing?: 'sm' | 'md' | 'lg';
 }
 
@@ -48,6 +50,7 @@ const {
   locale,
   contained = false,
   surface = 'surface',
+  backdrop = 'none',
   spacing = 'md',
 } = Astro.props;
 
@@ -100,6 +103,7 @@ const gridColsClass =
 <PageSection
   id={id}
   surface={contained ? 'default' : surface}
+  backdrop={contained ? 'none' : backdrop}
   spacing={contained ? 'none' : spacing}
   bleed={contained}
   class={contained ? 'not-prose my-10' : undefined}

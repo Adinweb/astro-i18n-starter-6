@@ -1,6 +1,6 @@
 # BLOCKS-API
 
-> `npm run blocks:catalog`. Shared section props: `id?`,`locale?`,`surface?`(default|hero|surface|subtle),`spacing?`(sm|md|lg),`contained?`,`class?`.
+> `npm run blocks:catalog`. Shared section props: `id?`,`locale?`,`surface?`(default|hero|surface|subtle),`backdrop?`,`spacing?`(sm|md|lg),`contained?`,`class?`.
 > Shared hero props: `backdrop?`,`parallaxImage?`,`showPreviewNav?`,`topBanner?`,`headingTag?`(h1|h2),`compact?`. Compose: `sections: [{block,props}]`.
 
 ## Heroes (7)
@@ -38,13 +38,13 @@ TeamSection: eyebrow?,heading?,subheading?,members?
 TestimonialGrid: eyebrow?,heading?,subheading?,items?
 
 ## Showcases (5)
-BentoGrid(eyebrow?,+9),HomeHero(description?,+6),LatestPostsCarousel(eyebrow?,+6),SwipeableTabs(eyebrow?,+4),TestimonialMarquee(eyebrow?,+4)
+BentoGrid(eyebrow?,+9),HomeHero(description?,+5),LatestPostsCarousel(eyebrow?,+6),SwipeableTabs(eyebrow?,+4),TestimonialMarquee(eyebrow?,+4)
 
 ## Chrome (3)
 DefaultFooter(url,+17),DefaultHeader(url,+21),DefaultMobileDrawer(url,+27)
 
 ## Core (27)
-AnalyticsScripts,BlogPostHeroContent(title,+8),BrandLogo(lightLogo?,+9),CollectionBrowser(collection,+13),ComponentDoc(name,+7),ContactForm(embedded?,+16),CookieConsent(privacyHref?,+1),DevThemePreview,DrawerMenuNode(item,+1),DrawerNavLink(item,+1),DrawerSearch,FooterMenuNode(item,+1),HeaderMenuBranch(item,+1),HeroCopy(title,+3),HorizontalNavItem(item,+1),LanguageSwitcher(currentLocale,+5),NavMenu(menuId,+4),PageHeader(title,+5),PageHero(image?,+3),PageSection(bleed?,+3),PostCard(post,+6),QuickContactWidget,SearchModal,Seo(title,+15),SiteTopBanner(url?),ThemeToggle(variant?,+1),TopLoadingBar
+AnalyticsScripts,BlogPostHeroContent(title,+8),BrandLogo(lightLogo?,+9),CollectionBrowser(collection,+13),ComponentDoc(name,+7),ContactForm(embedded?,+16),CookieConsent(privacyHref?,+1),DevThemePreview,DrawerMenuNode(item,+1),DrawerNavLink(item,+1),DrawerSearch,FooterMenuNode(item,+1),HeaderMenuBranch(item,+1),HeroCopy(title,+3),HorizontalNavItem(item,+1),LanguageSwitcher(currentLocale,+5),NavMenu(menuId,+4),PageHeader(title,+6),PageHero(image?,+7),PageSection(backdropScale?,+4),PostCard(post,+6),QuickContactWidget,SearchModal,Seo(title,+15),SiteTopBanner(url?),ThemeToggle(variant?,+1),TopLoadingBar
 
 ## UI (38)
-Accordion(items?,+9),AnnouncementPill(badge?,+9),AvatarGroup(locale?,+6),BackdropLayer(backdrop?,+3),Breadcrumbs(items?,+10),Button(href?,+11),Card(as?,+7),ChipGroup(items,+9),CodeBlock(title?,+9),Divider(orientation?,+6),FormFallbackCard(emailHref,+6),FormFeedbackBox(kind,+1),HeroHeadline(headingTag?,+9),HeroParallaxLayer(locale?,+5),HeroPreviewNav(locale?,+10),HeroShowcaseCard(id,+8),Icon(name,+4),IconBox(icon,+6),IconButton(icon?,+4),Kbd(as?,+4),PartnerStrip(items,+4),RatingStars(rating?,+7),ResponsiveImage(src,+12),SectionHeader(eyebrow?,+4),Skeleton(variant?,+5),SocialLinks(locale?,+5),StatTile(label?,+11),TopBanner(badge?,+6),UiAlert(id?,+8),UiBadge(label?,+7),UiCheckbox(id?,+11),UiDropdown(id?,+7),UiInput(id?,+19),UiModal(id?,+10),UiPagination(locale?,+9),UiProgress(locale?,+11),UiSwitch(id?,+8),UiTooltip(id?,+7)
+Accordion(items?,+9),AnnouncementPill(badge?,+9),AvatarGroup(locale?,+6),BackdropLayer(backdrop?,+4),Breadcrumbs(items?,+10),Button(href?,+11),Card(as?,+7),ChipGroup(items,+9),CodeBlock(title?,+9),Divider(orientation?,+6),FormFallbackCard(emailHref,+6),FormFeedbackBox(kind,+1),HeroHeadline(headingTag?,+9),HeroParallaxLayer(locale?,+5),HeroPreviewNav(locale?,+10),HeroShowcaseCard(id,+8),Icon(name,+4),IconBox(icon,+6),IconButton(icon?,+4),Kbd(as?,+4),PartnerStrip(items,+4),RatingStars(rating?,+7),ResponsiveImage(src,+12),SectionHeader(eyebrow?,+4),Skeleton(variant?,+5),SocialLinks(locale?,+5),StatTile(label?,+11),TopBanner(badge?,+6),UiAlert(id?,+8),UiBadge(label?,+7),UiCheckbox(id?,+11),UiDropdown(id?,+7),UiInput(id?,+19),UiModal(id?,+10),UiPagination(locale?,+9),UiProgress(locale?,+11),UiSwitch(id?,+8),UiTooltip(id?,+7)

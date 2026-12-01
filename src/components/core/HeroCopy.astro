@@ -18,10 +18,17 @@ interface Props {
    * blog index, `post` for the tighter band of a single article.
    */
   size?: 'page' | 'post';
+  surface?: 'hero' | 'default' | 'surface' | 'subtle';
   headingTag?: 'h1' | 'h2';
 }
 
-const { title, description, size = 'page', headingTag = 'h1' } = Astro.props;
+const {
+  title,
+  description,
+  size = 'page',
+  surface = 'hero',
+  headingTag = 'h1',
+} = Astro.props;
 
 const SCALES = {
   page: {
@@ -35,6 +42,7 @@ const SCALES = {
 } as const;
 
 const scale = SCALES[size];
+const isHeroSurface = surface === 'hero';
 // A prelude (breadcrumbs, category pills) sits between the accent rule and
 // the heading, so the heading needs a little air above it.
 const hasPrelude = Astro.slots.has('prelude');
@@ -55,7 +63,8 @@ const titleId = headingTag === 'h1' ? HERO_TITLE_ID : undefined;
     headingTag === 'h2' ? (
       <h2
         class:list={[
-          'text-balance font-extrabold leading-[1.1] tracking-tight text-hero-fg',
+          'text-balance font-extrabold leading-[1.1] tracking-tight',
+          isHeroSurface ? 'text-hero-fg' : 'text-fg',
           scale.title,
           hasPrelude && 'mt-5',
         ]}
@@ -66,7 +75,8 @@ const titleId = headingTag === 'h1' ? HERO_TITLE_ID : undefined;
       <h1
         id={titleId}
         class:list={[
-          'text-balance font-extrabold leading-[1.1] tracking-tight text-hero-fg',
+          'text-balance font-extrabold leading-[1.1] tracking-tight',
+          isHeroSurface ? 'text-hero-fg' : 'text-fg',
           scale.title,
           hasPrelude && 'mt-5',
         ]}
@@ -80,7 +90,8 @@ const titleId = headingTag === 'h1' ? HERO_TITLE_ID : undefined;
     description && (
       <p
         class:list={[
-          'mt-5 text-pretty text-base leading-relaxed text-hero-fg/90 sm:text-lg',
+          'mt-5 text-pretty text-base leading-relaxed sm:text-lg',
+          isHeroSurface ? 'text-hero-fg/90' : 'text-muted',
           scale.description,
         ]}
       >

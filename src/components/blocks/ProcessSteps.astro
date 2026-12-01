@@ -6,6 +6,7 @@
  * full Paraglide defaults.
  */
 import PageSection from '@/components/core/PageSection.astro';
+import type { BackdropVariant } from '@/components/ui/BackdropLayer.astro';
 import Button from '@/components/ui/Button.astro';
 import IconBox from '@/components/ui/IconBox.astro';
 import SectionHeader from '@/components/ui/SectionHeader.astro';
@@ -39,6 +40,7 @@ interface Props {
   cta?: ProcessCta;
   contained?: boolean;
   surface?: 'default' | 'surface' | 'subtle';
+  backdrop?: BackdropVariant;
   spacing?: 'sm' | 'md' | 'lg';
 }
 
@@ -53,6 +55,7 @@ const {
   cta,
   contained = false,
   surface = 'surface',
+  backdrop = 'none',
   spacing = 'md',
 } = Astro.props;
 
@@ -111,6 +114,7 @@ const gridColsClass =
 <PageSection
   id={id}
   surface={contained ? 'default' : surface}
+  backdrop={contained ? 'none' : backdrop}
   spacing={contained ? 'none' : spacing}
   bleed={contained}
   class={contained ? 'not-prose my-10' : undefined}

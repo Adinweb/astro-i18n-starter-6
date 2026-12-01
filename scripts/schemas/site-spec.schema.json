@@ -549,6 +549,14 @@
                   "badgeLimit": { "type": "integer", "minimum": 0 },
                   "metaFields": { "type": "array", "items": { "type": "string" } }
                 }
+              },
+              "hero": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "index": { "$ref": "#/definitions/heroViewConfig" },
+                  "entry": { "$ref": "#/definitions/heroViewConfig" }
+                }
               }
             }
           }
@@ -585,7 +593,11 @@
           "descriptions": { "type": "object", "additionalProperties": { "type": "string" } },
           "body": { "type": "string" },
           "bodies": { "type": "object", "additionalProperties": { "type": "string" } },
-          "hero": { "type": ["string", "boolean"], "enum": ["none", "minimal", "default", true, false] },
+          "hero": { "type": ["string", "boolean"], "enum": ["none", "minimal", "default", "split", true, false] },
+          "heroBackground": { "type": "string", "enum": ["image-blur", "image", "backdrop", "none"] },
+          "heroBackdrop": { "type": "string", "enum": ["glow", "grid", "dots", "orbital", "wash", "noise", "net", "aurora", "stripes", "spotlight", "none"] },
+          "heroSurface": { "type": "string", "enum": ["hero", "default", "surface", "subtle"] },
+          "heroOverlay": { "type": "string", "enum": ["hero", "gradient", "dark", "subtle"] },
           "container": { "type": "string", "enum": ["canvas", "contained", "prose"] },
           "flushTop": { "type": "boolean" },
           "template": { "type": "string" },
@@ -615,7 +627,11 @@
                 "slug": { "type": "string" },
                 "description": { "type": "string" },
                 "body": { "type": "string" },
-                "hero": { "type": ["string", "boolean"], "enum": ["none", "minimal", "default", true, false] },
+                "hero": { "type": ["string", "boolean"], "enum": ["none", "minimal", "default", "split", true, false] },
+                "heroBackground": { "type": "string", "enum": ["image-blur", "image", "backdrop", "none"] },
+                "heroBackdrop": { "type": "string", "enum": ["glow", "grid", "dots", "orbital", "wash", "noise", "net", "aurora", "stripes", "spotlight", "none"] },
+                "heroSurface": { "type": "string", "enum": ["hero", "default", "surface", "subtle"] },
+                "heroOverlay": { "type": "string", "enum": ["hero", "gradient", "dark", "subtle"] },
                 "container": { "type": "string", "enum": ["canvas", "contained", "prose"] },
                 "flushTop": { "type": "boolean" },
                 "template": { "type": "string" },
@@ -645,6 +661,11 @@
             "body": { "type": "string" },
             "bodies": { "type": "object", "additionalProperties": { "type": "string" } },
             "image": { "type": "string" },
+            "hero": { "type": ["string", "boolean"], "enum": ["none", "minimal", "default", "split", true, false] },
+            "heroBackground": { "type": "string", "enum": ["image-blur", "image", "backdrop", "none"] },
+            "heroBackdrop": { "type": "string", "enum": ["glow", "grid", "dots", "orbital", "wash", "noise", "net", "aurora", "stripes", "spotlight", "none"] },
+            "heroSurface": { "type": "string", "enum": ["hero", "default", "surface", "subtle"] },
+            "heroOverlay": { "type": "string", "enum": ["hero", "gradient", "dark", "subtle"] },
             "draft": { "type": "boolean" },
             "publish": { "type": "boolean" },
             "noindex": { "type": "boolean" },
@@ -663,6 +684,18 @@
     }
   },
   "definitions": {
+    "heroViewConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": { "type": "string", "enum": ["default", "minimal", "split", "none"] },
+        "background": { "type": "string", "enum": ["image-blur", "image", "backdrop", "none"] },
+        "backdrop": { "type": "string", "enum": ["glow", "grid", "dots", "orbital", "wash", "noise", "net", "aurora", "stripes", "spotlight", "none"] },
+        "surface": { "type": "string", "enum": ["hero", "default", "surface", "subtle"] },
+        "overlay": { "type": "string", "enum": ["hero", "gradient", "dark", "subtle"] },
+        "image": { "type": "string", "minLength": 1 }
+      }
+    },
     "sectionBlock": {
       "type": "object",
       "required": ["block"],

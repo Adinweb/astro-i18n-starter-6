@@ -27,14 +27,19 @@ import {
   UUID_RE,
   VALID_API_PROVIDERS,
   VALID_ASPECT_RATIOS,
+  VALID_BACKDROP_VARIANTS,
   VALID_BANNER_DISMISS_MODES,
   VALID_BANNER_VARIANTS,
   VALID_BUSINESS_TYPES,
   VALID_CARD_LAYOUTS,
+  VALID_COLLECTION_HERO_MODES,
   VALID_FIELD_TYPES,
   VALID_FILTER_MODES,
   VALID_FILTER_SORTS,
   VALID_FOOTER_SLOT_MODES,
+  VALID_HERO_BACKGROUNDS,
+  VALID_HERO_OVERLAYS,
+  VALID_HERO_SURFACES,
   VALID_ITEM_CHILDREN_DISPLAY,
   VALID_MENU_DISPLAY_MODES,
   VALID_MOBILE_BEHAVIORS,
@@ -48,6 +53,7 @@ import {
   collectNumericBoundError,
   isPlainObject,
   isUnsafeProtocolHref,
+  isValidSocialImagePath,
 } from '../schema-rules.mjs';
 import { validateCustomOgFontPath } from '../validate.mjs';
 
@@ -1301,6 +1307,54 @@ export function validateAndNormalizeContentType(payload, existingMergedConfig, r
       if (Object.keys(ph).length > 0) search.placeholder = ph;
     }
     next.search = search;
+  }
+
+  if (isPlainObject(payload.hero)) {
+    const heroCfg = {};
+    for (const viewKey of ['index', 'entry']) {
+      const rawView = payload.hero[viewKey];
+      if (!isPlainObject(rawView)) continue;
+      const viewObj = {};
+      if (rawView.mode !== undefined && rawView.mode !== '') {
+        if (!VALID_COLLECTION_HERO_MODES.has(rawView.mode)) {
+          throw new Error(`Invalid hero.${viewKey}.mode "${rawView.mode}".`);
+        }
+        viewObj.mode = rawView.mode;
+      }
+      if (rawView.background !== undefined && rawView.background !== '') {
+        if (!VALID_HERO_BACKGROUNDS.has(rawView.background)) {
+          throw new Error(`Invalid hero.${viewKey}.background "${rawView.background}".`);
+        }
+        viewObj.background = rawView.background;
+      }
+      if (rawView.backdrop !== undefined && rawView.backdrop !== '') {
+        if (!VALID_BACKDROP_VARIANTS.has(rawView.backdrop)) {
+          throw new Error(`Invalid hero.${viewKey}.backdrop "${rawView.backdrop}".`);
+        }
+        viewObj.backdrop = rawView.backdrop;
+      }
+      if (rawView.surface !== undefined && rawView.surface !== '') {
+        if (!VALID_HERO_SURFACES.has(rawView.surface)) {
+          throw new Error(`Invalid hero.${viewKey}.surface "${rawView.surface}".`);
+        }
+        viewObj.surface = rawView.surface;
+      }
+      if (rawView.overlay !== undefined && rawView.overlay !== '') {
+        if (!VALID_HERO_OVERLAYS.has(rawView.overlay)) {
+          throw new Error(`Invalid hero.${viewKey}.overlay "${rawView.overlay}".`);
+        }
+        viewObj.overlay = rawView.overlay;
+      }
+      if (rawView.image !== undefined && String(rawView.image).trim() !== '') {
+        const img = String(rawView.image).trim();
+        if (!isValidSocialImagePath(img) && !/^https?:\/\//i.test(img)) {
+          throw new Error(`hero.${viewKey}.image "${img}" must start with "src/assets/", "/", or "http(s)://".`);
+        }
+        viewObj.image = img;
+      }
+      if (Object.keys(viewObj).length > 0) heroCfg[viewKey] = viewObj;
+    }
+    if (Object.keys(heroCfg).length > 0) next.hero = heroCfg;
   }
 
   const sanitizeLocalizedMap = (rawMap) => {

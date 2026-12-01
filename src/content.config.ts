@@ -20,6 +20,7 @@ import {
   BASE_FRONTMATTER_KEYS,
   PROJECT_ONLY_FRONTMATTER_KEYS,
 } from '../scripts/lib/content-constants.mjs';
+import { COLLECTION_HERO_MODES } from '../scripts/lib/schema-rules.mjs';
 
 const mergedAppConfig = mergeLayeredConfig(
   rawConfig as Record<string, unknown>,
@@ -55,7 +56,7 @@ export const collections = {
     schema: ({ image }) =>
       baseCollectionSchema({ image }).extend({
         slug: pageSlugSchema,
-        hero: z.union([z.boolean(), z.enum(['none', 'minimal', 'default'])]).default('none'),
+        hero: z.union([z.boolean(), z.enum(COLLECTION_HERO_MODES)]).default('none'),
         container: z.enum(['canvas', 'contained', 'prose']).default('canvas'),
         flushTop: z.boolean().default(false),
         template: z.string().min(1).optional(),

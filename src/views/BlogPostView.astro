@@ -1,6 +1,7 @@
 ---
 import { getCollection, render, type CollectionEntry } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHeader from '@/components/core/PageHeader.astro';
 import PageHero from '@/components/core/PageHero.astro';
 import BlogPostHeroContent from '@/components/core/BlogPostHeroContent.astro';
 import PostCard from '@/components/core/PostCard.astro';
@@ -16,14 +17,19 @@ import {
   buildBlogFilterQuery,
   filterTocHeadings,
   getAdjacentPosts,
+  getReadingTime,
   getRelatedPosts,
 } from '@/libs/content/blog';
+import { resolveAssetImage } from '@/libs/content/assets';
 import { getSortedLocaleEntries, parseContentEntryId } from '@/libs/content/entries';
 import { buildOgRouteKey, getSocialCard, type SocialCardContext } from '@/libs/content/social';
 import { resolveAuthorSchema } from '@/libs/content/schema';
 import { resolveLocalizedSiteName } from '@/libs/content/seo';
 import { getCategoryLabel, getTagLabel } from '@/libs/content/taxonomy';
+import { getContentType } from '@/libs/content/types';
+import { resolveViewHeroConfig } from '@/libs/ui/hero';
 import { absoluteUrl, siteConfig } from '@/libs/config/app';
+import { formatDate, formatNumber } from '@/i18n/format';
 import { getLocaleMeta, type Locale } from '@/i18n/locales';
 import CollectionHooks from '@client/CollectionHooks.astro';
 import { CLIENT_COLLECTION_TEMPLATES } from '@client/templates/index';
@@ -73,6 +79,31 @@ const canonicalUrl = absoluteUrl(url);
 const socialImage = await getSocialCard(image, ogContext);
 const imageUrl = socialImage.url;
 
+const blogType = getContentType('blog');
+const entryDir = `src/content/blog/${group}`;
+const heroConfig = resolveViewHeroConfig({
+  role: 'blog-entry',
+  typeHero: blogType.hero?.entry,
+  frontmatter: {
+    hero: entry.data.hero,
+    heroBackground: entry.data.heroBackground,
+    heroBackdrop: entry.data.heroBackdrop,
+    heroSurface: entry.data.heroSurface,
+    heroOverlay: entry.data.heroOverlay,
+  },
+});
+const heroImage =
+  image ??
+  (heroConfig.configImage ? await resolveAssetImage(heroConfig.configImage, entryDir) : undefined);
+
+const categoryHref = (category: string) =>
+  `${blogIndexHref}${buildBlogFilterQuery({ category, tags: [] })}`;
+const formattedDate = formatDate(publishedAt, locale, 'long');
+const hasUpdate = Boolean(updatedAt && updatedAt.getTime() > publishedAt.getTime());
+const formattedUpdatedDate = hasUpdate && updatedAt ? formatDate(updatedAt, locale, 'long') : null;
+const readingTime = getReadingTime(entry.body);
+const isMinimalHeroSurface = heroConfig.surface === 'hero';
+
 const meta = getLocaleMeta(locale);
 const localizedSiteName = resolveLocalizedSiteName(siteConfig, locale, m.site_name({}, { locale }));
 const modifiedIso = (updatedAt ?? publishedAt).toISOString();
@@ -117,6 +148,7 @@ const schema = [
       relatedPosts={relatedPosts}
       newerPost={newerPost}
       olderPost={olderPost}
+      heroConfig={heroConfig}
     />
   ) : (
 <BaseLayout
@@ -131,23 +163,95 @@ const schema = [
   locale={locale}
   url={url}
   alternates={alternates}
-  hero
+  hero={heroConfig.isFullHero}
   noindex={Boolean(entry.data.noindex)}
   noPagefind={Boolean(entry.data.noindex)}
 >
-  <PageHero slot="hero" image={image} persistKey={image ? `blog:${group}` : 'default'}>
-    <BlogPostHeroContent
+  {heroConfig.isFullHero && (
+    <PageHero
+      slot="hero"
+      image={heroImage}
+      imageAlt={title}
+      background={heroConfig.background}
+      backdrop={heroConfig.backdrop}
+      surface={heroConfig.surface}
+      layout={heroConfig.layout}
+      overlay={heroConfig.overlay}
+      persistKey={heroImage ? `blog:${group}` : 'default'}
+    >
+      <BlogPostHeroContent
+        title={title}
+        description={description}
+        locale={locale}
+        categories={categories}
+        author={author}
+        body={entry.body}
+        publishedAt={publishedAt}
+        updatedAt={updatedAt}
+        breadcrumbs={breadcrumbs}
+        surface={heroConfig.effectiveSurface}
+      />
+    </PageHero>
+  )}
+
+  {heroConfig.isMinimalHero && (
+    <PageHeader
       title={title}
       description={description}
       locale={locale}
-      categories={categories}
-      author={author}
-      body={entry.body}
-      publishedAt={publishedAt}
-      updatedAt={updatedAt}
       breadcrumbs={breadcrumbs}
-    />
-  </PageHero>
+      surface={heroConfig.surface}
+      backdrop={heroConfig.backdrop}
+      class="mb-8"
+    >
+      {categories.length > 0 && (
+        <ul class="mt-4 flex flex-wrap items-center gap-2">
+          {categories.map((category) => (
+            <li>
+              <a
+                href={categoryHref(category)}
+                class:list={[
+                  isMinimalHeroSurface
+                    ? 'hero-badge transition-colors hover:bg-hero-fg/20'
+                    : 'chip px-2.5 py-1 text-[11px] font-semibold',
+                ]}
+              >
+                {getCategoryLabel(category, locale)}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div
+        class:list={[
+          'mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs',
+          isMinimalHeroSurface ? 'text-hero-fg/90 print:text-muted' : 'text-muted',
+        ]}
+      >
+        <span>{m.common_published_on({}, { locale })}</span>
+        <time datetime={publishedAt.toISOString()}>{formattedDate}</time>
+        {formattedUpdatedDate && updatedAt && (
+          <>
+            <span aria-hidden="true">·</span>
+            <span>{m.common_updated_on({}, { locale })}</span>
+            <time datetime={updatedAt.toISOString()}>{formattedUpdatedDate}</time>
+          </>
+        )}
+        {siteConfig.blog.showReadingTime && (
+          <>
+            <span aria-hidden="true">·</span>
+            <span>{m.blog_read_time({ count: formatNumber(readingTime, locale) }, { locale })}</span>
+          </>
+        )}
+        {author && (
+          <>
+            <span aria-hidden="true">·</span>
+            <span>{author}</span>
+          </>
+        )}
+      </div>
+    </PageHeader>
+  )}
 
   <div
     class:list={[

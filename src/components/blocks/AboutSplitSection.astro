@@ -7,6 +7,7 @@
  */
 import ResponsiveImage from '@/components/ui/ResponsiveImage.astro';
 import PageSection from '@/components/core/PageSection.astro';
+import type { BackdropVariant } from '@/components/ui/BackdropLayer.astro';
 import Button from '@/components/ui/Button.astro';
 import IconBox from '@/components/ui/IconBox.astro';
 import StatTile from '@/components/ui/StatTile.astro';
@@ -46,6 +47,7 @@ interface Props {
   mediaPosition?: 'start' | 'end';
   contained?: boolean;
   surface?: 'default' | 'surface' | 'subtle';
+  backdrop?: BackdropVariant;
   spacing?: 'sm' | 'md' | 'lg';
 }
 
@@ -64,6 +66,7 @@ const {
   mediaPosition = 'end',
   contained = false,
   surface = 'default',
+  backdrop = 'none',
   spacing = 'md',
 } = Astro.props;
 
@@ -118,6 +121,7 @@ const cardSurface = !contained && surface === 'surface' ? 'bg-bg' : 'bg-surface'
 <PageSection
   id={id}
   surface={contained ? 'default' : surface}
+  backdrop={contained ? 'none' : backdrop}
   spacing={contained ? 'none' : spacing}
   bleed={contained}
   class={contained ? 'not-prose my-10' : undefined}

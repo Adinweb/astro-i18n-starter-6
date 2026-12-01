@@ -29,14 +29,19 @@ import { isValidScheduleString, parseScheduleBound } from './schedule';
 import { pageSectionItemSchema } from '../ui/sections';
 import {
   API_PROVIDERS,
+  BACKDROP_VARIANTS,
   BUSINESS_TYPES,
   CLARITY_ID_RE,
+  COLLECTION_HERO_MODES,
   CONFIG_NUMERIC_BOUNDS,
   COOKIE_KEY_RE,
   CSS_TIMING_FN_RE,
   FILTER_PARAM_RE,
   GA4_ID_RE,
   GTM_ID_RE,
+  HERO_BACKGROUNDS,
+  HERO_OVERLAYS,
+  HERO_SURFACES,
   HEX_COLOR_RE,
   HOSTNAME_RE,
   isValidSocialImagePath,
@@ -604,6 +609,29 @@ const collectionCardSchema = z.object({
   metaFields: z.array(z.string().min(1)).optional(),
 });
 
+const heroImagePathSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .refine(
+    (val) => isValidSocialImagePath(val) || /^https?:\/\//i.test(val),
+    'Hero image must start with "src/assets/", "/", or "http(s)://".'
+  );
+
+export const heroViewConfigSchema = z.object({
+  mode: z.enum(COLLECTION_HERO_MODES).optional(),
+  background: z.enum(HERO_BACKGROUNDS).optional(),
+  backdrop: z.enum(BACKDROP_VARIANTS).optional(),
+  surface: z.enum(HERO_SURFACES).optional(),
+  overlay: z.enum(HERO_OVERLAYS).optional(),
+  image: heroImagePathSchema.optional(),
+});
+
+export const collectionHeroConfigSchema = z.object({
+  index: heroViewConfigSchema.optional(),
+  entry: heroViewConfigSchema.optional(),
+});
+
 /**
  * One content type (a content collection plus the routes it owns).
  *
@@ -623,6 +651,7 @@ export const contentTypeSchema = z
     icon: z.string().min(1).optional(),
     labels: localizedStringMapSchema.optional(),
     descriptions: localizedStringMapSchema.optional(),
+    hero: collectionHeroConfigSchema.optional(),
     sortBy: z.string().min(1).optional(),
     sortOrder: z.enum(['asc', 'desc']).optional(),
     perPage: z.number().int().positive().optional(),

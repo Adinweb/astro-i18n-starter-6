@@ -5,6 +5,13 @@ import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 import type { CollectionFieldConfig } from './schema-config';
 import { BASE_FRONTMATTER_KEYS } from '../../../scripts/lib/content-constants.mjs';
+import {
+  BACKDROP_VARIANTS,
+  COLLECTION_HERO_MODES,
+  HERO_BACKGROUNDS,
+  HERO_OVERLAYS,
+  HERO_SURFACES,
+} from '../../../scripts/lib/schema-rules.mjs';
 
 /**
  * Slugs may contain Unicode letters, digits, combining marks, and the
@@ -73,6 +80,11 @@ export const baseCollectionSchema = ({ image }: { image: ImageFunction }) =>
     slug: slugSchema,
     description: z.string().optional(),
     image: flexibleImageSchema(image).optional(),
+    hero: z.union([z.boolean(), z.enum(COLLECTION_HERO_MODES)]).optional(),
+    heroBackground: z.enum(HERO_BACKGROUNDS).optional(),
+    heroBackdrop: z.enum(BACKDROP_VARIANTS).optional(),
+    heroSurface: z.enum(HERO_SURFACES).optional(),
+    heroOverlay: z.enum(HERO_OVERLAYS).optional(),
     author: z.string().min(1).optional(),
     publishedAt: z.coerce.date().optional(),
     updatedAt: z.coerce.date().optional(),

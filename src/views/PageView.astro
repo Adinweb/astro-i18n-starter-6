@@ -8,6 +8,7 @@ import PageHeader from '@/components/core/PageHeader.astro';
 import SectionComposer from '@/components/core/SectionComposer.astro';
 import { getLocaleMeta, type Locale } from '@/i18n/locales';
 import { absoluteUrl, siteConfig } from '@/libs/config/app';
+import { resolveAssetImage } from '@/libs/content/assets';
 import { parseContentEntryId } from '@/libs/content/entries';
 import {
   buildBreadcrumbSchema,
@@ -17,6 +18,8 @@ import {
 } from '@/libs/content/service';
 import { resolveLocalizedSiteName } from '@/libs/content/seo';
 import { buildOgRouteKey, type SocialCardContext } from '@/libs/content/social';
+import { getContentType } from '@/libs/content/types';
+import { resolveViewHeroConfig } from '@/libs/ui/hero';
 import HomePageTemplate from '@/views/pages/HomePageTemplate.astro';
 import CollectionHooks from '@client/CollectionHooks.astro';
 import { CLIENT_PAGE_TEMPLATES } from '@client/templates/index';
@@ -88,15 +91,34 @@ const ogContext: SocialCardContext = {
   locale,
 };
 
-const rawHero = entry.data.hero;
-const heroMode = rawHero === true ? 'default' : rawHero === false ? 'none' : rawHero;
+const pageTypeConfig = getContentType('pages');
+const entryDir = `src/content/pages/${group}`;
+const heroConfig = resolveViewHeroConfig({
+  role: 'page',
+  typeHero: pageTypeConfig.hero?.entry,
+  frontmatter: {
+    hero: entry.data.hero,
+    heroBackground: entry.data.heroBackground,
+    heroBackdrop: entry.data.heroBackdrop,
+    heroSurface: entry.data.heroSurface,
+    heroOverlay: entry.data.heroOverlay,
+  },
+});
+
+const heroImage =
+  entry.data.image ??
+  (heroConfig.configImage ? await resolveAssetImage(heroConfig.configImage, entryDir) : undefined);
+
+const heroMode = heroConfig.mode;
 const containerMode = entry.data.container;
-const isDefaultHero = heroMode === 'default';
-const isMinimalHero = heroMode === 'minimal';
+const isDefaultHero = heroConfig.isFullHero;
+const isMinimalHero = heroConfig.isMinimalHero;
+const isSplitHero = heroConfig.isSplitHero;
 const isCanvas = containerMode === 'canvas';
+const hasStyledMinimalHeader =
+  isMinimalHero && (heroConfig.backdrop !== 'none' || heroConfig.surface !== 'default');
 const sections = entry.data.sections ?? [];
 const hasSections = sections.length > 0;
-const entryDir = `src/content/pages/${group}`;
 ---
 
 {
@@ -114,9 +136,11 @@ const entryDir = `src/content/pages/${group}`;
       sections={sections}
       entryDir={entryDir}
       heroMode={heroMode}
+      heroConfig={heroConfig}
       containerMode={containerMode}
       isDefaultHero={isDefaultHero}
       isMinimalHero={isMinimalHero}
+      isSplitHero={isSplitHero}
       isCanvas={isCanvas}
     />
   ) : (
@@ -129,19 +153,29 @@ const entryDir = `src/content/pages/${group}`;
       locale={locale}
       url={url}
       alternates={alternates}
-      hero={isDefaultHero}
-      flushTop={!isDefaultHero && entry.data.flushTop}
+      hero={heroConfig.isFullHero}
+      flushTop={!heroConfig.isFullHero && entry.data.flushTop}
       canvas={isCanvas}
       noindex={Boolean(entry.data.noindex)}
       noPagefind={Boolean(entry.data.noindex)}
     >
-      {isDefaultHero && (
+      {heroConfig.isFullHero && (
         <PageHero
           slot="hero"
-          image={entry.data.image}
-          persistKey={entry.data.image ? `page:${group}` : 'default'}
+          image={heroImage}
+          imageAlt={entry.data.title}
+          background={heroConfig.background}
+          backdrop={heroConfig.backdrop}
+          surface={heroConfig.surface}
+          layout={heroConfig.layout}
+          overlay={heroConfig.overlay}
+          persistKey={heroImage ? `page:${group}` : 'default'}
         >
-          <HeroCopy title={entry.data.title} description={entry.data.description}>
+          <HeroCopy
+            title={entry.data.title}
+            description={entry.data.description}
+            surface={heroConfig.effectiveSurface}
+          >
             {breadcrumbs.length > 1 && (
               <Breadcrumbs
                 slot="prelude"
@@ -149,7 +183,7 @@ const entryDir = `src/content/pages/${group}`;
                 locale={locale}
                 separator="chevron"
                 showHomeIcon={true}
-                surface="hero"
+                surface={heroConfig.effectiveSurface === 'hero' ? 'hero' : 'default'}
                 size="xs"
                 truncateLast
               />
@@ -160,23 +194,36 @@ const entryDir = `src/content/pages/${group}`;
 
       {isCanvas ? (
         <>
-          {isMinimalHero && (
-            <div class="layout-container pt-2">
+          {isMinimalHero &&
+            (hasStyledMinimalHeader ? (
               <PageHeader
+                bleed
                 title={entry.data.title}
                 description={entry.data.description}
                 locale={locale}
                 breadcrumbs={breadcrumbs}
+                surface={heroConfig.surface}
+                backdrop={heroConfig.backdrop}
               />
-            </div>
-          )}
+            ) : (
+              <div class="layout-container pt-2">
+                <PageHeader
+                  title={entry.data.title}
+                  description={entry.data.description}
+                  locale={locale}
+                  breadcrumbs={breadcrumbs}
+                  surface={heroConfig.surface}
+                  backdrop={heroConfig.backdrop}
+                />
+              </div>
+            ))}
           <CollectionHooks hook="before-content" collection="pages" view="page" locale={locale} url={url} entry={entry} />
           {hasSections && (
             <SectionComposer
               sections={sections}
               locale={locale}
               entryDir={entryDir}
-              hasPageH1={isDefaultHero || isMinimalHero}
+              hasPageH1={heroConfig.isFullHero || isMinimalHero}
             />
           )}
           {Content && <Content />}
@@ -190,6 +237,8 @@ const entryDir = `src/content/pages/${group}`;
               description={entry.data.description}
               locale={locale}
               breadcrumbs={breadcrumbs}
+              surface={heroConfig.surface}
+              backdrop={heroConfig.backdrop}
             />
           )}
           {containerMode === 'contained' ? (
@@ -201,7 +250,7 @@ const entryDir = `src/content/pages/${group}`;
                   locale={locale}
                   entryDir={entryDir}
                   contained
-                  hasPageH1={isDefaultHero || isMinimalHero}
+                  hasPageH1={heroConfig.isFullHero || isMinimalHero}
                 />
               )}
               {Content && <Content />}
@@ -216,7 +265,7 @@ const entryDir = `src/content/pages/${group}`;
                   locale={locale}
                   entryDir={entryDir}
                   contained
-                  hasPageH1={isDefaultHero || isMinimalHero}
+                  hasPageH1={heroConfig.isFullHero || isMinimalHero}
                 />
               )}
               {Content && <Content />}

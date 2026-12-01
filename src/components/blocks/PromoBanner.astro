@@ -6,6 +6,7 @@
  * Paraglide-localized defaults.
  */
 import PageSection from '@/components/core/PageSection.astro';
+import BackdropLayer, { type BackdropVariant } from '@/components/ui/BackdropLayer.astro';
 import Button from '@/components/ui/Button.astro';
 import IconBox from '@/components/ui/IconBox.astro';
 import IconButton from '@/components/ui/IconButton.astro';
@@ -29,6 +30,7 @@ interface Props {
   icon?: string;
   cta?: PromoBannerCta | null;
   variant?: 'primary' | 'hero' | 'surface' | 'accent';
+  backdrop?: BackdropVariant;
   dismissible?: boolean;
   contained?: boolean;
   spacing?: 'none' | 'sm' | 'md';
@@ -42,6 +44,7 @@ const {
   icon = 'sparkles',
   cta,
   variant = 'hero',
+  backdrop = 'none',
   dismissible = false,
   contained = false,
   spacing = 'sm',
@@ -96,10 +99,13 @@ const isDarkSurface = variant === 'primary' || variant === 'hero';
     role="region"
     aria-label={resolvedBadge ?? resolvedMessage}
     class:list={[
-      'fadeInUpSm relative overflow-hidden rounded-2xl border px-4 py-3.5 shadow-xs sm:px-6',
+      'fadeInUpSm relative isolate overflow-hidden rounded-2xl border px-4 py-3.5 shadow-xs sm:px-6',
       VARIANTS[variant],
     ]}
   >
+    {backdrop !== 'none' && (
+      <BackdropLayer backdrop={backdrop} surface={isDarkSurface ? 'hero' : 'default'} />
+    )}
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex min-w-0 flex-1 flex-wrap items-center gap-2.5 sm:gap-3">
         {icon && (

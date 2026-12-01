@@ -143,7 +143,7 @@ const CORE_COLLECTION_BLOCKS = {
         label: Hero Variant
         type: select
         options:
-          values: ["none", "minimal", "default"]
+          values: ["none", "minimal", "default", "split"]
         default: "none"
       - name: container
         label: Page Container

@@ -2,13 +2,17 @@
 /**
  * Composable full-bleed page band for `container: "canvas"` pages.
  *
- * Applies semantic surface backgrounds and vertical rhythm across the full
- * viewport while aligning inner content to `.layout-container` (`1280px`)
- * unless `bleed={true}` is set.
+ * Applies semantic surface backgrounds, optional reusable `<BackdropLayer>`
+ * patterns, and vertical rhythm across the full viewport while aligning inner
+ * content to `.layout-container` (`1280px`) unless `bleed={true}` is set.
  */
+import BackdropLayer, { type BackdropVariant } from '@/components/ui/BackdropLayer.astro';
+
 interface Props {
   id?: string;
-  surface?: 'default' | 'surface' | 'subtle';
+  surface?: 'default' | 'surface' | 'subtle' | 'hero';
+  backdrop?: BackdropVariant;
+  backdropScale?: 'compact' | 'wide';
   spacing?: 'none' | 'sm' | 'md' | 'lg';
   bleed?: boolean;
   borderTop?: boolean;
@@ -20,6 +24,8 @@ interface Props {
 const {
   id,
   surface = 'default',
+  backdrop = 'none',
+  backdropScale = 'wide',
   spacing = 'md',
   bleed = false,
   borderTop = false,
@@ -29,9 +35,10 @@ const {
 } = Astro.props;
 
 const SURFACES = {
-  default: 'bg-bg',
-  surface: 'bg-surface',
-  subtle: 'bg-surface/60',
+  default: 'bg-bg text-fg',
+  surface: 'bg-surface text-fg',
+  subtle: 'bg-surface/60 text-fg',
+  hero: 'bg-hero-base text-hero-fg print:bg-bg print:text-fg',
 } as const;
 
 const SPACINGS = {
@@ -40,12 +47,15 @@ const SPACINGS = {
   md: 'py-12 sm:py-16',
   lg: 'py-16 sm:py-24',
 } as const;
+
+const hasBackdrop = backdrop !== 'none';
+const isHeroSurface = surface === 'hero';
 ---
 
 <section
   id={id}
   class:list={[
-    'w-full overflow-x-clip',
+    'relative isolate w-full overflow-x-clip',
     id && 'scroll-mt-28',
     SURFACES[surface],
     SPACINGS[spacing],
@@ -54,6 +64,13 @@ const SPACINGS = {
     className,
   ]}
 >
+  {hasBackdrop && (
+    <BackdropLayer
+      backdrop={backdrop}
+      surface={isHeroSurface ? 'hero' : 'default'}
+      orbitalScale={backdropScale}
+    />
+  )}
   {
     bleed ? (
       <slot />

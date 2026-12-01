@@ -149,7 +149,37 @@ export const VALID_MENU_DISPLAY_MODES = new Set(MENU_DISPLAY_MODES);
 export const VALID_ITEM_CHILDREN_DISPLAY = new Set(ITEM_CHILDREN_DISPLAY_MODES);
 export const VALID_FOOTER_SLOT_MODES = new Set(FOOTER_SLOT_MODES);
 export const VALID_LOCALE_CALENDARS = new Set(LOCALE_CALENDARS);
-export const VALID_HERO_VALUES = new Set(['none', 'minimal', 'default', true, false]);
+export const BACKDROP_VARIANTS = /** @type {const} */ ([
+  'glow',
+  'grid',
+  'dots',
+  'orbital',
+  'wash',
+  'noise',
+  'net',
+  'aurora',
+  'stripes',
+  'spotlight',
+  'none',
+]);
+export const HERO_BACKGROUNDS = /** @type {const} */ ([
+  'image-blur',
+  'image',
+  'backdrop',
+  'none',
+]);
+export const HERO_SURFACES = /** @type {const} */ (['hero', 'default', 'surface', 'subtle']);
+export const HERO_LAYOUTS = /** @type {const} */ (['band', 'split']);
+export const HERO_OVERLAYS = /** @type {const} */ (['hero', 'gradient', 'dark', 'subtle']);
+export const COLLECTION_HERO_MODES = /** @type {const} */ (['default', 'minimal', 'split', 'none']);
+
+export const VALID_BACKDROP_VARIANTS = new Set(BACKDROP_VARIANTS);
+export const VALID_HERO_BACKGROUNDS = new Set(HERO_BACKGROUNDS);
+export const VALID_HERO_SURFACES = new Set(HERO_SURFACES);
+export const VALID_HERO_LAYOUTS = new Set(HERO_LAYOUTS);
+export const VALID_HERO_OVERLAYS = new Set(HERO_OVERLAYS);
+export const VALID_COLLECTION_HERO_MODES = new Set(COLLECTION_HERO_MODES);
+export const VALID_HERO_VALUES = new Set(['none', 'minimal', 'default', 'split', true, false]);
 export const VALID_CONTAINER_VALUES = new Set(['canvas', 'contained', 'prose']);
 export const VALID_LOGO_EXTS = new Set(['.svg', '.png', '.webp', '.jpg', '.jpeg']);
 export const CUSTOM_OG_FONT_EXTS = new Set(['.ttf', '.otf', '.woff2']);

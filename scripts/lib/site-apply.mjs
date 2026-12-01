@@ -56,10 +56,15 @@ import {
   isUnsafeProtocolHref,
   SAFE_MENU_ID_RE,
   VALID_API_PROVIDERS,
+  VALID_BACKDROP_VARIANTS,
   VALID_BANNER_DISMISS_MODES,
   VALID_BANNER_VARIANTS,
   VALID_BUSINESS_TYPES,
+  VALID_COLLECTION_HERO_MODES,
   VALID_CONTAINER_VALUES,
+  VALID_HERO_BACKGROUNDS,
+  VALID_HERO_OVERLAYS,
+  VALID_HERO_SURFACES,
   VALID_HERO_VALUES,
   VALID_ITEM_CHILDREN_DISPLAY,
   VALID_LOGO_EXTS,
@@ -68,6 +73,7 @@ import {
   VALID_QUICK_CONTACT_CHANNELS,
   VALID_SOCIAL_CARD_MODES,
   VALID_THEME_MODES,
+  isValidSocialImagePath,
 } from './schema-rules.mjs';
 import { isValidScheduleString, parseScheduleBound } from './schedule.mjs';
 import { entryKeyError, VALID_ROBOTS_POLICIES, validateCustomOgFontPath } from './validate.mjs';
@@ -110,6 +116,57 @@ function resolveLocalLogoSource(rawPath, rootDir) {
   if (!trimmed || trimmed.startsWith('/')) return null;
   const resolved = path.resolve(rootDir, trimmed);
   return { trimmed, resolved, ext: path.extname(resolved).toLowerCase() };
+}
+
+function validateHeroFrontmatterFields(node, prefix, errors) {
+  if (node.heroBackground !== undefined && !VALID_HERO_BACKGROUNDS.has(node.heroBackground)) {
+    errors.push(`Invalid ${prefix}.heroBackground "${node.heroBackground}".`);
+  }
+  if (node.heroBackdrop !== undefined && !VALID_BACKDROP_VARIANTS.has(node.heroBackdrop)) {
+    errors.push(`Invalid ${prefix}.heroBackdrop "${node.heroBackdrop}".`);
+  }
+  if (node.heroSurface !== undefined && !VALID_HERO_SURFACES.has(node.heroSurface)) {
+    errors.push(`Invalid ${prefix}.heroSurface "${node.heroSurface}".`);
+  }
+  if (node.heroOverlay !== undefined && !VALID_HERO_OVERLAYS.has(node.heroOverlay)) {
+    errors.push(`Invalid ${prefix}.heroOverlay "${node.heroOverlay}".`);
+  }
+}
+
+function validateCollectionHeroNode(heroCfg, prefix, errors) {
+  if (!isPlainObject(heroCfg)) {
+    errors.push(`${prefix} must be an object with "index" and/or "entry" hero settings.`);
+    return;
+  }
+  for (const viewKey of ['index', 'entry']) {
+    const view = heroCfg[viewKey];
+    if (view === undefined) continue;
+    if (!isPlainObject(view)) {
+      errors.push(`${prefix}.${viewKey} must be an object.`);
+      continue;
+    }
+    if (view.mode !== undefined && !VALID_COLLECTION_HERO_MODES.has(view.mode)) {
+      errors.push(`Invalid ${prefix}.${viewKey}.mode "${view.mode}".`);
+    }
+    if (view.background !== undefined && !VALID_HERO_BACKGROUNDS.has(view.background)) {
+      errors.push(`Invalid ${prefix}.${viewKey}.background "${view.background}".`);
+    }
+    if (view.backdrop !== undefined && !VALID_BACKDROP_VARIANTS.has(view.backdrop)) {
+      errors.push(`Invalid ${prefix}.${viewKey}.backdrop "${view.backdrop}".`);
+    }
+    if (view.surface !== undefined && !VALID_HERO_SURFACES.has(view.surface)) {
+      errors.push(`Invalid ${prefix}.${viewKey}.surface "${view.surface}".`);
+    }
+    if (view.overlay !== undefined && !VALID_HERO_OVERLAYS.has(view.overlay)) {
+      errors.push(`Invalid ${prefix}.${viewKey}.overlay "${view.overlay}".`);
+    }
+    if (view.image !== undefined) {
+      const img = String(view.image).trim();
+      if (!img || (!isValidSocialImagePath(img) && !/^https?:\/\//i.test(img))) {
+        errors.push(`${prefix}.${viewKey}.image "${img}" must start with "src/assets/", "/", or "http(s)://".`);
+      }
+    }
+  }
 }
 
 export function validateSiteSpec(spec, { rootDir = defaultRootDir } = {}) {
@@ -750,6 +807,7 @@ export function validateSiteSpec(spec, { rootDir = defaultRootDir } = {}) {
         if (pageSpec.hero !== undefined && !VALID_HERO_VALUES.has(pageSpec.hero)) {
           errors.push(`Invalid spec.pages.${group}.hero "${pageSpec.hero}".`);
         }
+        validateHeroFrontmatterFields(pageSpec, `spec.pages.${group}`, errors);
         if (pageSpec.container !== undefined && !VALID_CONTAINER_VALUES.has(pageSpec.container)) {
           errors.push(`Invalid spec.pages.${group}.container "${pageSpec.container}".`);
         }
@@ -769,6 +827,7 @@ export function validateSiteSpec(spec, { rootDir = defaultRootDir } = {}) {
               if (locData.hero !== undefined && !VALID_HERO_VALUES.has(locData.hero)) {
                 errors.push(`Invalid spec.pages.${group}.locales.${loc}.hero "${locData.hero}".`);
               }
+              validateHeroFrontmatterFields(locData, `spec.pages.${group}.locales.${loc}`, errors);
               if (locData.container !== undefined && !VALID_CONTAINER_VALUES.has(locData.container)) {
                 errors.push(`Invalid spec.pages.${group}.locales.${loc}.container "${locData.container}".`);
               }
@@ -786,6 +845,14 @@ export function validateSiteSpec(spec, { rootDir = defaultRootDir } = {}) {
             }
           }
         }
+      }
+    }
+  }
+
+  if (isPlainObject(spec.content?.types)) {
+    for (const [typeKey, typeCfg] of Object.entries(spec.content.types)) {
+      if (isPlainObject(typeCfg) && typeCfg.hero !== undefined) {
+        validateCollectionHeroNode(typeCfg.hero, `spec.content.types.${typeKey}.hero`, errors);
       }
     }
   }
@@ -828,16 +895,33 @@ export function validateSiteSpec(spec, { rootDir = defaultRootDir } = {}) {
             errors.push(`Invalid entry group key "${group}" in spec.entries.${collection}.`);
           } else if (!isPlainObject(entrySpec)) {
             errors.push(`spec.entries.${collection}.${group} must be an object.`);
-          } else if (isPlainObject(entrySpec.locales)) {
-            for (const [loc, locData] of Object.entries(entrySpec.locales)) {
-              if (!localeConfig.locales.includes(loc)) {
-                errors.push(
-                  `spec.entries.${collection}.${group}.locales.${loc} refers to an unregistered locale.`
-                );
-              } else if (!isPlainObject(locData)) {
-                errors.push(
-                  `spec.entries.${collection}.${group}.locales.${loc} must be an object.`
-                );
+          } else {
+            if (entrySpec.hero !== undefined && !VALID_HERO_VALUES.has(entrySpec.hero)) {
+              errors.push(`Invalid spec.entries.${collection}.${group}.hero "${entrySpec.hero}".`);
+            }
+            validateHeroFrontmatterFields(entrySpec, `spec.entries.${collection}.${group}`, errors);
+            if (isPlainObject(entrySpec.locales)) {
+              for (const [loc, locData] of Object.entries(entrySpec.locales)) {
+                if (!localeConfig.locales.includes(loc)) {
+                  errors.push(
+                    `spec.entries.${collection}.${group}.locales.${loc} refers to an unregistered locale.`
+                  );
+                } else if (!isPlainObject(locData)) {
+                  errors.push(
+                    `spec.entries.${collection}.${group}.locales.${loc} must be an object.`
+                  );
+                } else {
+                  if (locData.hero !== undefined && !VALID_HERO_VALUES.has(locData.hero)) {
+                    errors.push(
+                      `Invalid spec.entries.${collection}.${group}.locales.${loc}.hero "${locData.hero}".`
+                    );
+                  }
+                  validateHeroFrontmatterFields(
+                    locData,
+                    `spec.entries.${collection}.${group}.locales.${loc}`,
+                    errors
+                  );
+                }
               }
             }
           }
@@ -1134,6 +1218,10 @@ function resolvePageLocalePayload(pageSpec, locale, defaultLocale) {
     draft,
     noindex,
     hero: locOverride.hero ?? pageSpec.hero,
+    heroBackground: locOverride.heroBackground ?? pageSpec.heroBackground,
+    heroBackdrop: locOverride.heroBackdrop ?? pageSpec.heroBackdrop,
+    heroSurface: locOverride.heroSurface ?? pageSpec.heroSurface,
+    heroOverlay: locOverride.heroOverlay ?? pageSpec.heroOverlay,
     container: locOverride.container ?? pageSpec.container,
     flushTop: locOverride.flushTop ?? pageSpec.flushTop,
     template: locOverride.template ?? pageSpec.template,
@@ -1277,6 +1365,10 @@ export function applySiteSpec(
         // Skip touching locales that were not mentioned when the file already exists and no shared structural keys exist
         const hasSharedUpdate =
           payload.hero !== undefined ||
+          payload.heroBackground !== undefined ||
+          payload.heroBackdrop !== undefined ||
+          payload.heroSurface !== undefined ||
+          payload.heroOverlay !== undefined ||
           payload.container !== undefined ||
           payload.flushTop !== undefined ||
           payload.template !== undefined ||
@@ -1315,6 +1407,10 @@ export function applySiteSpec(
         if (payload.template !== undefined) data.template = payload.template;
         if (payload.hero !== undefined) data.hero = payload.hero;
         else if (data.hero === undefined) data.hero = payload.sections ? 'none' : 'default';
+        if (payload.heroBackground !== undefined) data.heroBackground = payload.heroBackground;
+        if (payload.heroBackdrop !== undefined) data.heroBackdrop = payload.heroBackdrop;
+        if (payload.heroSurface !== undefined) data.heroSurface = payload.heroSurface;
+        if (payload.heroOverlay !== undefined) data.heroOverlay = payload.heroOverlay;
 
         if (payload.container !== undefined) data.container = payload.container;
         else if (data.container === undefined) data.container = payload.sections ? 'canvas' : 'contained';

@@ -3,6 +3,7 @@ import { getCollection } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Breadcrumbs from '@/components/ui/Breadcrumbs.astro';
 import CollectionBrowser from '@/components/core/CollectionBrowser.astro';
+import PageHeader from '@/components/core/PageHeader.astro';
 import PageHero from '@/components/core/PageHero.astro';
 import HeroCopy from '@/components/core/HeroCopy.astro';
 import {
@@ -12,10 +13,13 @@ import {
   getBlogPageHref,
   getHomeHref,
 } from '@/libs/content/service';
+import { resolveAssetImage } from '@/libs/content/assets';
 import { getSortedLocaleEntries } from '@/libs/content/entries';
 import { paginate } from '@/libs/content/pagination';
 import { resolveLocalizedSiteName } from '@/libs/content/seo';
 import { buildOgRouteKey, type SocialCardContext } from '@/libs/content/social';
+import { getContentType } from '@/libs/content/types';
+import { resolveViewHeroConfig } from '@/libs/ui/hero';
 import { absoluteUrl, siteConfig } from '@/libs/config/app';
 import { getLocaleMeta, type Locale } from '@/i18n/locales';
 import { formatNumber } from '@/i18n/format';
@@ -51,12 +55,13 @@ const pageStatus = m.blog_pagination_status(
   { page: formatNumber(page, locale), totalPages: formatNumber(totalPages, locale) },
   { locale }
 );
-const pageTitle = page > 1 ? `${m.nav_blog({}, { locale })} — ${pageStatus}` : m.nav_blog({}, { locale });
+const headingTitle = m.nav_blog({}, { locale });
+const pageTitle = page > 1 ? `${headingTitle} — ${pageStatus}` : headingTitle;
 const indexDescription = m.blog_index_description({}, { locale });
 const breadcrumbs = getBreadcrumbs(url, locale, {
   home: m.nav_home({}, { locale }),
   homeHref: await getHomeHref(locale),
-  blog: m.nav_blog({}, { locale }),
+  blog: headingTitle,
   current: page > 1 ? pageStatus : undefined,
 });
 const meta = getLocaleMeta(locale);
@@ -84,6 +89,13 @@ const ogContext: SocialCardContext = {
   kicker: localizedSiteName,
   locale,
 };
+
+const blogType = getContentType('blog');
+const heroConfig = resolveViewHeroConfig({
+  role: 'blog-index',
+  typeHero: blogType.hero?.index,
+});
+const heroImage = heroConfig.configImage ? await resolveAssetImage(heroConfig.configImage) : undefined;
 ---
 
 {
@@ -106,6 +118,7 @@ const ogContext: SocialCardContext = {
       schema={indexSchema}
       ogContext={ogContext}
       breadcrumbs={breadcrumbs}
+      heroConfig={heroConfig}
     />
   ) : (
     <BaseLayout
@@ -119,24 +132,50 @@ const ogContext: SocialCardContext = {
       switcherAlternates={switcherAlternates}
       prevUrl={previousHref}
       nextUrl={nextHref}
-      hero
+      hero={heroConfig.isFullHero}
     >
-      <PageHero slot="hero" persistKey="default">
-        <HeroCopy title={m.nav_blog({}, { locale })} description={m.blog_index_description({}, { locale })}>
-          <Breadcrumbs
-            slot="prelude"
-            items={breadcrumbs}
-            locale={locale}
-            separator="chevron"
-            showHomeIcon={true}
-            surface="hero"
-            size="xs"
-            truncateLast
-          />
-        </HeroCopy>
-      </PageHero>
+      {heroConfig.isFullHero && (
+        <PageHero
+          slot="hero"
+          image={heroImage}
+          imageAlt={headingTitle}
+          background={heroConfig.background}
+          backdrop={heroConfig.backdrop}
+          surface={heroConfig.surface}
+          layout={heroConfig.layout}
+          overlay={heroConfig.overlay}
+          persistKey={heroImage ? 'blog:index' : 'default'}
+        >
+          <HeroCopy
+            title={headingTitle}
+            description={indexDescription}
+            surface={heroConfig.effectiveSurface}
+          >
+            <Breadcrumbs
+              slot="prelude"
+              items={breadcrumbs}
+              locale={locale}
+              separator="chevron"
+              showHomeIcon={true}
+              surface={heroConfig.effectiveSurface === 'hero' ? 'hero' : 'default'}
+              size="xs"
+              truncateLast
+            />
+          </HeroCopy>
+        </PageHero>
+      )}
 
       <div class="space-y-8">
+        {heroConfig.isMinimalHero && (
+          <PageHeader
+            title={headingTitle}
+            description={indexDescription}
+            locale={locale}
+            breadcrumbs={breadcrumbs}
+            surface={heroConfig.surface}
+            backdrop={heroConfig.backdrop}
+          />
+        )}
         <CollectionHooks hook="before-index" collection="blog" view="index" locale={locale} url={url} />
         <CollectionBrowser
           collection="blog"

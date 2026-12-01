@@ -5,7 +5,7 @@
  *
  * The heading and description come from the shared `HeroCopy`, so a post and a
  * page never drift apart typographically. Rendered inside `PageHero`'s default
- * slot, on top of the section's background image.
+ * slot, on top of the section's background.
  */
 import Breadcrumbs from '@/components/ui/Breadcrumbs.astro';
 import HeroCopy from '@/components/core/HeroCopy.astro';
@@ -29,6 +29,7 @@ interface Props {
   publishedAt: Date;
   updatedAt?: Date;
   breadcrumbs: BreadcrumbItem[];
+  surface?: 'hero' | 'default' | 'surface' | 'subtle';
   headingTag?: 'h1' | 'h2';
 }
 
@@ -42,9 +43,11 @@ const {
   publishedAt,
   updatedAt,
   breadcrumbs,
+  surface = 'hero',
   headingTag = 'h1',
 } = Astro.props;
 
+const isHeroSurface = surface === 'hero';
 const blogIndexHref = getBlogIndexHref(locale);
 const categoryHref = (category: string) =>
   `${blogIndexHref}${buildBlogFilterQuery({ category, tags: [] })}`;
@@ -55,14 +58,14 @@ const formattedUpdatedDate = hasUpdate && updatedAt ? formatDate(updatedAt, loca
 const readingTime = getReadingTime(body);
 ---
 
-<HeroCopy title={title} description={description} size="post" headingTag={headingTag}>
+<HeroCopy title={title} description={description} size="post" surface={surface} headingTag={headingTag}>
   <Fragment slot="prelude">
     <Breadcrumbs
       items={breadcrumbs}
       locale={locale}
       separator="chevron"
       showHomeIcon={true}
-      surface="hero"
+      surface={isHeroSurface ? 'hero' : 'default'}
       size="xs"
       truncateLast
     />
@@ -74,7 +77,11 @@ const readingTime = getReadingTime(body);
             <li>
               <a
                 href={categoryHref(category)}
-                class="hero-badge transition-colors hover:bg-hero-fg/20"
+                class:list={[
+                  isHeroSurface
+                    ? 'hero-badge transition-colors hover:bg-hero-fg/20'
+                    : 'chip px-2.5 py-1 text-[11px] font-semibold',
+                ]}
               >
                 {getCategoryLabel(category, locale)}
               </a>
@@ -85,7 +92,13 @@ const readingTime = getReadingTime(body);
     }
   </Fragment>
 
-  <div slot="default" class="mt-6 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-hero-fg/90">
+  <div
+    slot="default"
+    class:list={[
+      'mt-6 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs',
+      isHeroSurface ? 'text-hero-fg/90' : 'text-muted',
+    ]}
+  >
     <span>{m.common_published_on({}, { locale })}</span>
     <time datetime={publishedAt.toISOString()}>{formattedDate}</time>
     {

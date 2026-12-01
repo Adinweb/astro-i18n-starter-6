@@ -6,6 +6,10 @@ import HeroInteractivePrompt from './blocks/HeroInteractivePrompt.astro';
 import LandingHeroSplit from './blocks/LandingHeroSplit.astro';
 import ProductShowcaseGrid from './blocks/ProductShowcaseGrid.astro';
 import Seo from './core/Seo.astro';
+import PageHeader from './core/PageHeader.astro';
+import PageHero from './core/PageHero.astro';
+import PageSection from './core/PageSection.astro';
+import BackdropLayer from './ui/BackdropLayer.astro';
 import Breadcrumbs from './ui/Breadcrumbs.astro';
 
 function extractJsonLd<T = Record<string, unknown>>(html: string): T[] {
@@ -262,5 +266,88 @@ describe('.astro component rendering (AstroContainer)', () => {
     expect(configured).toContain('data-provider=');
     expect(configured).toContain('name="company_website"');
     expect(configured).toContain('m-0!');
+  });
+
+  it('renders BackdropLayer, PageSection backdrop, PageHeader, and PageHero modes without forced blurred image', async () => {
+    const container = await AstroContainer.create();
+
+    const auroraLayer = await container.renderToString(BackdropLayer, {
+      props: { backdrop: 'aurora', surface: 'hero' },
+      request: new Request('http://localhost:3000/'),
+    });
+    expect(auroraLayer).toContain('ui-backdrop-aurora');
+    expect(auroraLayer).toContain('data-hero-surface="hero"');
+
+    const stripesLayer = await container.renderToString(BackdropLayer, {
+      props: { backdrop: 'stripes', surface: 'default' },
+      request: new Request('http://localhost:3000/'),
+    });
+    expect(stripesLayer).toContain('is-stripes');
+    expect(stripesLayer).toContain('data-hero-surface="standard"');
+
+    const spotlightSection = await container.renderToString(PageSection, {
+      props: { surface: 'surface', backdrop: 'spotlight' },
+      slots: { default: '<p>Section Body</p>' },
+      request: new Request('http://localhost:3000/'),
+    });
+    expect(spotlightSection).toContain('ui-backdrop-spotlight');
+    expect(spotlightSection).toContain('Section Body');
+
+    const styledHeader = await container.renderToString(PageHeader, {
+      props: {
+        title: 'Services Catalog',
+        description: 'Configurable header band',
+        locale: 'en',
+        surface: 'hero',
+        backdrop: 'grid',
+        bleed: true,
+      },
+      request: new Request('http://localhost:3000/services/'),
+    });
+    expect(styledHeader).toContain('bg-hero-base');
+    expect(styledHeader).toContain('is-grid');
+    expect(styledHeader).toContain('Services Catalog');
+
+    const backdropHero = await container.renderToString(PageHero, {
+      props: {
+        background: 'backdrop',
+        backdrop: 'aurora',
+        surface: 'surface',
+      },
+      slots: { default: '<h1>Clean Backdrop Hero</h1>' },
+      request: new Request('http://localhost:3000/blog/'),
+    });
+    expect(backdropHero).toContain('data-hero-background-mode="backdrop"');
+    expect(backdropHero).toContain('ui-backdrop-aurora');
+    expect(backdropHero).not.toContain('blur-md');
+    expect(backdropHero).not.toContain('<img');
+
+    const sharpImageHero = await container.renderToString(PageHero, {
+      props: {
+        background: 'image',
+        overlay: 'gradient',
+      },
+      slots: { default: '<h1>Sharp Photo Hero</h1>' },
+      request: new Request('http://localhost:3000/blog/'),
+    });
+    expect(sharpImageHero).toContain('data-hero-background-mode="image"');
+    expect(sharpImageHero).toContain('<img');
+    expect(sharpImageHero).not.toContain('blur-md');
+
+    const splitHero = await container.renderToString(PageHero, {
+      props: {
+        layout: 'split',
+        background: 'backdrop',
+        backdrop: 'dots',
+        image: '/assets/placeholder-hero.jpg',
+        imageAlt: 'Showcase preview',
+      },
+      slots: { default: '<h1>Split Hero Title</h1>' },
+      request: new Request('http://localhost:3000/projects/'),
+    });
+    expect(splitHero).toContain('is-dots');
+    expect(splitHero).toContain('lg:grid-cols-12');
+    expect(splitHero).toContain('alt="Showcase preview"');
+    expect(splitHero).not.toContain('blur-md');
   });
 });

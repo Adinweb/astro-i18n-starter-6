@@ -9,6 +9,7 @@
  * - Semantic OKLCH tokens, logical CSS properties, and Paraglide localized defaults.
  */
 import PageSection from '@/components/core/PageSection.astro';
+import type { BackdropVariant } from '@/components/ui/BackdropLayer.astro';
 import Card from '@/components/ui/Card.astro';
 import Icon from '@/components/ui/Icon.astro';
 import RatingStars from '@/components/ui/RatingStars.astro';
@@ -36,6 +37,7 @@ interface Props {
   speed?: number;
   contained?: boolean;
   surface?: 'default' | 'surface' | 'subtle';
+  backdrop?: BackdropVariant;
   spacing?: 'sm' | 'md' | 'lg';
 }
 
@@ -49,6 +51,7 @@ const {
   speed = 0.9,
   contained = false,
   surface = 'default',
+  backdrop = 'none',
   spacing = 'md',
 } = Astro.props;
 
@@ -103,6 +106,7 @@ const cardVariant = !contained && surface === 'surface' ? 'default' : 'surface';
 <PageSection
   id={id}
   surface={contained ? 'default' : surface}
+  backdrop={contained ? 'none' : backdrop}
   spacing={contained ? 'none' : spacing}
   bleed={contained}
   class={contained ? 'not-prose my-10' : undefined}

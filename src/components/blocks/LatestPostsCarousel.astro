@@ -10,6 +10,7 @@
  */
 import { getCollection } from 'astro:content';
 import PageSection from '@/components/core/PageSection.astro';
+import type { BackdropVariant } from '@/components/ui/BackdropLayer.astro';
 import PostCard from '@/components/core/PostCard.astro';
 import Button from '@/components/ui/Button.astro';
 import Icon from '@/components/ui/Icon.astro';
@@ -35,6 +36,7 @@ interface Props {
   viewAllLabel?: string;
   contained?: boolean;
   surface?: 'default' | 'surface' | 'subtle';
+  backdrop?: BackdropVariant;
   spacing?: 'sm' | 'md' | 'lg';
 }
 
@@ -50,6 +52,7 @@ const {
   viewAllLabel,
   contained = false,
   surface = 'default',
+  backdrop = 'none',
   spacing = 'md',
 } = Astro.props;
 
@@ -94,6 +97,7 @@ const nextLabel = m.block_carousel_next({}, { locale: activeLocale });
     <PageSection
       id={id}
       surface={contained ? 'default' : surface}
+      backdrop={contained ? 'none' : backdrop}
       spacing={contained ? 'none' : spacing}
       bleed={contained}
       class={contained ? 'not-prose my-10' : undefined}
