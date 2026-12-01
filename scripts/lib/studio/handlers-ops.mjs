@@ -43,6 +43,7 @@ import {
 } from '../merge-messages.mjs';
 import {
   SAFE_I18N_KEY_RE,
+  STUDIO_ENUMS,
   VALID_LOCALE_CALENDARS,
   assertSafeGroupKey,
   assertSafeKey,
@@ -190,6 +191,7 @@ export function getStudioState(rootDir = defaultRootDir) {
     pages,
     collections,
     sectionBlocks: buildSectionSchemaCatalog(rootDir),
+    enums: STUDIO_ENUMS,
     registeredTemplates: readClientTemplateKeys(rootDir, 'CLIENT_PAGE_TEMPLATES'),
     registeredCollectionTemplates: readClientTemplateKeys(rootDir, 'CLIENT_COLLECTION_TEMPLATES'),
     availableIcons: readAvailableIcons(rootDir),

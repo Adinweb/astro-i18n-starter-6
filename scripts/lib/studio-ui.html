@@ -725,20 +725,22 @@
       },
     };
 
-    const FIELD_TYPES = ['string', 'text', 'number', 'boolean', 'date', 'url', 'image', 'enum', 'string[]', 'taxonomy[]'];
-    const FILTER_MODES = ['single', 'multi', 'select', 'toggle', 'range'];
-    const CARD_LAYOUTS = ['grid', 'gallery', 'compact'];
-    const CARD_RATIOS = ['video', 'square', 'portrait', 'auto'];
-    const BACKDROP_VARIANTS = ['glow', 'grid', 'dots', 'orbital', 'wash', 'noise', 'net', 'aurora', 'stripes', 'spotlight', 'none'];
-    const HERO_MODES = ['none', 'minimal', 'default', 'split'];
-    const COLLECTION_HERO_MODES = ['default', 'minimal', 'split', 'none'];
-    const HERO_BACKGROUNDS = ['image-blur', 'image', 'backdrop', 'none'];
-    const HERO_SURFACES = ['hero', 'default', 'surface', 'subtle'];
-    const HERO_OVERLAYS = ['hero', 'gradient', 'dark', 'subtle'];
-    const BANNER_VARIANTS = ['primary', 'hero', 'surface', 'accent', 'info', 'warning'];
-    const BUSINESS_TYPES = ['Organization', 'LocalBusiness', 'ProfessionalService', 'MedicalBusiness', 'Store'];
-    const API_PROVIDERS = ['custom', 'web3forms', 'formspree', 'basin', 'webhook'];
-    const LOCALE_CALENDARS = ['persian', 'gregorian', 'islamic', 'islamic-umalqura'];
+    const {
+      FIELD_TYPES = [],
+      FILTER_MODES = [],
+      CARD_LAYOUTS = [],
+      CARD_RATIOS = [],
+      BACKDROP_VARIANTS = [],
+      HERO_MODES = [],
+      COLLECTION_HERO_MODES = [],
+      HERO_BACKGROUNDS = [],
+      HERO_SURFACES = [],
+      HERO_OVERLAYS = [],
+      BANNER_VARIANTS = [],
+      BUSINESS_TYPES = [],
+      API_PROVIDERS = [],
+      LOCALE_CALENDARS = [],
+    } = BOOT.enums || {};
 
     let uiLang = localStorage.getItem('studio_lang') || 'fa';
     let activeTab = localStorage.getItem('studio_tab') || 'wizard';

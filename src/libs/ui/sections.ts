@@ -1,49 +1,17 @@
 import { z } from 'astro/zod';
 import * as clientBlocksModule from '@client/blocks/index';
+import {
+  ALL_SECTION_BLOCK_NAMES,
+  HERO_SECTION_NAMES,
+} from '../../../scripts/lib/schema-rules.mjs';
+
+export { HERO_SECTION_NAMES };
 
 /**
  * Single source of truth for built-in composable section block names supported by
  * `<SectionComposer />`, `pages` frontmatter (`sections`), and `ui.homeSections`.
  */
-export const HERO_SECTION_NAMES = [
-  'LandingHeroSplit',
-  'HeroCenteredEditorial',
-  'HeroDashboardShowcase',
-  'HeroCommandCli',
-  'HeroInteractivePrompt',
-  'HeroProofMarquee',
-  'HeroFloatingOrbSplit',
-] as const;
-
-const STRUCTURAL_SECTION_NAMES = [
-  'BentoCapabilities',
-  'ProofStatsRow',
-  'FaqAccordion',
-  'CtaBanner',
-  'PricingSection',
-  'TestimonialGrid',
-  'TeamSection',
-  'PartnerLogos',
-  'NewsletterBanner',
-  'PromoBanner',
-  'AboutSplitSection',
-  'ProcessSteps',
-  'FeatureTabsSection',
-  'ComparisonTable',
-  'FeatureCardGrid',
-  'ImageGallerySection',
-  'LatestPostsSection',
-  'ContactSplitSection',
-  'CarouselSection',
-  'ProductShowcaseGrid',
-  'AuthFormCard',
-  'ParallaxSection',
-] as const;
-
-export const SECTION_BLOCK_NAMES = [
-  ...HERO_SECTION_NAMES,
-  ...STRUCTURAL_SECTION_NAMES,
-] as const;
+export const SECTION_BLOCK_NAMES = ALL_SECTION_BLOCK_NAMES;
 
 export type SectionBlockName = (typeof SECTION_BLOCK_NAMES)[number];
 

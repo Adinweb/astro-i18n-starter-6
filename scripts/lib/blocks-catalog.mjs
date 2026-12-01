@@ -8,50 +8,18 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { SECTION_IMAGE_PROP_KEYS } from './image-reference.mjs';
+import {
+  ALL_SECTION_BLOCK_NAMES,
+  HERO_SECTION_NAMES,
+  STRUCTURAL_SECTION_NAMES,
+} from './schema-rules.mjs';
 
 const defaultRootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 export const MAX_BLOCKS_API_BYTES = 5120;
 
-export const HERO_BLOCK_NAMES = [
-  'LandingHeroSplit',
-  'HeroCenteredEditorial',
-  'HeroDashboardShowcase',
-  'HeroCommandCli',
-  'HeroInteractivePrompt',
-  'HeroProofMarquee',
-  'HeroFloatingOrbSplit',
-];
-
-export const STRUCTURAL_SECTION_NAMES = [
-  'BentoCapabilities',
-  'ProofStatsRow',
-  'FaqAccordion',
-  'CtaBanner',
-  'PricingSection',
-  'TestimonialGrid',
-  'TeamSection',
-  'PartnerLogos',
-  'NewsletterBanner',
-  'PromoBanner',
-  'AboutSplitSection',
-  'ProcessSteps',
-  'FeatureTabsSection',
-  'ComparisonTable',
-  'FeatureCardGrid',
-  'ImageGallerySection',
-  'LatestPostsSection',
-  'ContactSplitSection',
-  'CarouselSection',
-  'ProductShowcaseGrid',
-  'AuthFormCard',
-  'ParallaxSection',
-];
-
-export const ALL_SECTION_BLOCK_NAMES = [
-  ...HERO_BLOCK_NAMES,
-  ...STRUCTURAL_SECTION_NAMES,
-];
+export const HERO_BLOCK_NAMES = HERO_SECTION_NAMES;
+export { ALL_SECTION_BLOCK_NAMES, STRUCTURAL_SECTION_NAMES };
 
 const HERO_NAMES = new Set(HERO_BLOCK_NAMES);
 
