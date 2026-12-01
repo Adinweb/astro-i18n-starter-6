@@ -16,7 +16,7 @@
  * but this project uses the `-fg` suffix where DaisyUI writes `-content`.
  * Every `-fg` pair is chosen to clear WCAG AA (4.5:1) on its own role.
  */
-:root {
+:where(:root) {
   color-scheme: light;
 
   /* Base roles: page, card/panel, raised state, copy, and hairlines. */
@@ -72,7 +72,7 @@
   --font-ar: 'Noto Sans Arabic Variable', 'Noto Sans Arabic', 'Geeza Pro', 'Al Bayan', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, sans-serif;
 }
 
-:root[data-theme='dark'] {
+:where(:root[data-theme='dark']) {
   color-scheme: dark;
 
   --theme-bg: oklch(14.5% 0.015 250);
@@ -276,7 +276,7 @@ input[type='search']::-webkit-search-results-decoration {
     padding-block-start: calc(
       var(--navbar-initial-top, 16px) +
         max(0px, calc(var(--navbar-manual-banner-offset, 0px) - var(--actual-banner-height, 0px))) +
-        var(--navbar-clearance-height, 5rem)
+        max(var(--navbar-clearance-height, 5rem), calc(var(--navbar-height, 4rem) + 1rem))
     );
   }
 
@@ -285,7 +285,7 @@ input[type='search']::-webkit-search-results-decoration {
       padding-block-start: calc(
         var(--navbar-initial-top, 16px) +
           max(0px, calc(var(--navbar-manual-banner-offset, 0px) - var(--actual-banner-height, 0px))) +
-          var(--navbar-clearance-height-sm, 5.75rem)
+          max(var(--navbar-clearance-height-sm, 5.75rem), calc(var(--navbar-height, 4rem) + 1.5rem))
       );
     }
   }

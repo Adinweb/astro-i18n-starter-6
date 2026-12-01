@@ -29,7 +29,7 @@ npm run mode:client -- --reset --yes
 
 | هدف | کجا را ویرایش کنیم؟ | فرمان مرتبط |
 | :--- | :--- | :--- |
-| **هویت برند، رنگ OKLCH، فونت، لوگو (`byLocale`)، SEO، فرم و آنالیتیکس** | `client/config.json` (یا `client/cms.json`) | `npm run site:apply` یا `site:init` |
+| **هویت برند، تم رنگی OKLCH، فونت، لوگو (`byLocale`)، SEO، فرم و آنالیتیکس** | `client/config.json` (`brand.*`) و `client/styles.css` (`:root` / `[data-theme='dark']`) | `npm run site:apply` یا `site:init` |
 | **منوی هدر، دراور موبایل، فوتر و دکمه CTA** | بخش `ui.navigation` و `ui.ctaPage` در `client/config.json` یا `client/navigation.ts` | — |
 | **بازطراحی هدر پیش‌فرض، دراور موبایل یا فوتر** | `CLIENT_LAYOUT_TEMPLATES` (`header`، `mobileDrawer`، `footer`) در `client/templates/index.ts` | رجوع به `page-composition.md` |
 | **صفحهٔ اصلی و صفحات ایستا با بلوک‌های آماده** | `ui.homeSections` در `client/config.json` یا `sections` در `.mdx` صفحات | رجوع به `docs/BLOCKS-REFERENCE.md` |
@@ -38,7 +38,7 @@ npm run mode:client -- --reset --yes
 | **انواع محتوای جدید (محصولات، خدمات، گالری و…)** | بخش `content.types` در `client/config.json` | `npm run content:sync` و `content:new` |
 | **تزریق المان به نقاط مشخص هدر/فوتر/پست** | `client/LayoutHooks.astro` و `client/CollectionHooks.astro` | — |
 | **ترجمه‌ها، تقویم زبان (`calendar`) و زبان پیش‌فرض** | `client/messages/<locale>.json` و `client/locales.json` | `npm run i18n:sync-keys` و `i18n:add-batch` |
-| **استایل سفارشی، فونت تجاری فارسی و آیکون جدید** | `client/styles.css`، `client/icons.ts`، `client/ClientIcons.astro` | — |
+| **تغییر کامل سطوح تم روشن/تیره، فونت تجاری فارسی و آیکون جدید** | `client/styles.css`، `client/icons.ts`، `client/ClientIcons.astro` | — |
 
 ---
 
@@ -84,7 +84,7 @@ npm run site:apply -- --spec=site-spec.json
 - **فرمت‌بندی بومی تاریخ و اعداد (`@/i18n/format`)**: در بلوک‌ها و قالب‌های اختصاصی `client/` به‌جای نصب کتابخانهٔ خارجی، از `formatDate`، `formatDateTime`، `formatNumber` و `formatYear` استفاده کنید تا تقویم و ارقام هر زبان خودکار اعمال شوند.
 - **سایت تک‌زبانه**: `"ui": { "showLanguageSwitcher": false }` در `client/config.json` (یا `npm run i18n:solo fa`).
 - **فونت‌های تجاری فارسی (IRANSansX / Yekan Bakh / Peyda)**: فایل‌های `.woff2` دارای لایسنس را در `public/fonts/` بگذارید، `@font-face` متناظر را در `client/styles.css` فعال کنید و `brand.rtlFontPreset` را تنظیم کنید.
-- **طراحی و رنگ‌های OKLCH**: ابتدا `brand.preset` یا `brand.primaryColor`/`accentColor` را در `client/config.json` بگذارید تا توکن‌های کنتراست‌سنجی‌شدهٔ روشن/تیره خودکار تولید شوند. هنگام تبدیل کد آماده به بلوک `client/blocks/` از `npm run block:adapt -- --file=...` استفاده کنید.
+- **طراحی، تم و رنگ‌های OKLCH**: ابتدا `brand.preset` یا `brand.primaryColor`/`accentColor` و `brand.defaultTheme` را در `client/config.json` بگذارید تا توکن‌های کنتراست‌سنجی‌شدهٔ روشن/تیره خودکار تولید شوند. برای تغییر کامل پس‌زمینه و سطوح تم روشن/تیره (`--theme-bg`, `--theme-surface`, `--theme-fg`, `--theme-glass` و…) مقادیر `:root` و `:root[data-theme='dark']` را در `client/styles.css` بازنویسی کنید (اولویت بالاتر از پیش‌فرض‌ها تضمین شده است). همچنین در هدر/دراور/فوتر اختصاصی می‌توانید از `<ThemeToggle variant="ghost" />` یا دکمهٔ سفارشی با `data-theme-toggle` استفاده کنید. هنگام تبدیل کد آماده به بلوک `client/blocks/` از `npm run block:adapt -- --file=...` استفاده کنید.
 - **انیمیشن و اسکرول نرم (`ui.motion` + ChronoTrig v6.2.0)**: تنظیمات سرعت، فاصله، موبایل و Lenis را از `ui.motion` در `client/config.json` تغییر دهید و برای انیمیشن‌های ظاهرشدن و استگر بدون کتابخانهٔ خارجی از ویژگی‌های `data-trig`، `data-trig-stagger`، `data-trig-once="true"` و `data-trig-direction="start|end"` استفاده کنید.
 - **لوگوی اختصاصی هر زبان**: در `brand.logo.byLocale` برای هر زبان لوگوی روشن/تیره مجزا تعریف کنید.
 - **فرم‌های استاتیک و چندمنظوره (`api`)**: تنظیمات از `api` در `client/config.json` و `.env` خوانده می‌شود؛ برای فرم‌های تخصصی کلید `api.endpoints.<formKey>` را تعریف کرده و به `ContactSplitSection` یا `ContactForm` بدهید.

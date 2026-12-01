@@ -322,6 +322,7 @@ describe('Template Audit Fixes & Agency CLI Guards', () => {
       'src/layouts/BaseLayout.astro',
       'src/components/core/LanguageSwitcher.astro',
       'src/components/core/ThemeToggle.astro',
+      'src/scripts/theme.ts',
       'src/components/core/SiteTopBanner.astro',
       'src/components/core/SearchModal.astro',
       'src/components/core/CollectionBrowser.astro',
@@ -340,4 +341,40 @@ describe('Template Audit Fixes & Agency CLI Guards', () => {
       expect(fileSrc).not.toMatch(/document\.documentElement\.dataset\.[a-zA-Z0-9_]*(?:Bound|Global)/);
     }
   });
+
+  it('supports client-mode Theme, Header, Drawer, and Footer customization cleanly', () => {
+    const globalCss = fs.readFileSync(path.join(rootDir, 'src/styles/global.css'), 'utf-8');
+    expect(globalCss).toContain(':where(:root) {');
+    expect(globalCss).toContain(":where(:root[data-theme='dark']) {");
+    expect(globalCss).toContain('max(var(--navbar-clearance-height, 5rem), calc(var(--navbar-height, 4rem) + 1rem))');
+
+    const layoutSrc = fs.readFileSync(path.join(rootDir, 'src/layouts/BaseLayout.astro'), 'utf-8');
+    expect(layoutSrc).toContain("import { setupThemeToggle } from '@/scripts/theme'");
+    expect(layoutSrc).toContain('setupThemeToggle()');
+    expect(layoutSrc).toContain('class="site-header group/header z-40"');
+
+    const themeScript = fs.readFileSync(path.join(rootDir, 'src/scripts/theme.ts'), 'utf-8');
+    expect(themeScript).toContain('btn.dataset.themeValue');
+    expect(themeScript).toContain("explicit === 'system'");
+    expect(themeScript).toContain('__themeToggleBound');
+
+    const themeToggle = fs.readFileSync(path.join(rootDir, 'src/components/core/ThemeToggle.astro'), 'utf-8');
+    expect(themeToggle).toContain("variant?: 'glass' | 'ghost'");
+    expect(themeToggle).toContain('Astro.slots.has(\'default\')');
+
+    const langSwitcher = fs.readFileSync(path.join(rootDir, 'src/components/core/LanguageSwitcher.astro'), 'utf-8');
+    expect(langSwitcher).toContain("menuAlign?: 'start' | 'end'");
+    expect(langSwitcher).toContain("menuPlacement?: 'bottom' | 'top'");
+    expect(langSwitcher).toContain('variant?: ButtonVariant');
+
+    const smokeSrc = fs.readFileSync(path.join(rootDir, 'scripts/smoke.mjs'), 'utf-8');
+    expect(smokeSrc).toContain('hasCustomHeaderOrDrawerTemplate');
+    expect(smokeSrc).toContain("clientTemplateRegs.layoutKeys.has('header')");
+    expect(smokeSrc).toContain("clientTemplateRegs.layoutKeys.has('mobileDrawer')");
+
+    const docsModeSrc = fs.readFileSync(path.join(rootDir, 'scripts/lib/docs-mode.mjs'), 'utf-8');
+    expect(docsModeSrc).not.toContain("'client/'");
+    expect(docsModeSrc).not.toContain("'client/styles.css'");
+  });
 });
+

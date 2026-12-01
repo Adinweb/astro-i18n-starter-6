@@ -671,7 +671,8 @@ if (rootHtml) {
   const expectsSwitcher = LOCALES.length > 1 && appConfig.ui?.showLanguageSwitcher !== false;
   const hasSwitcher =
     rootHtml.includes('data-language-switcher') ||
-    rootHtml.includes('data-drawer-language-section');
+    rootHtml.includes('data-drawer-language-section') ||
+    rootHtml.includes('data-drawer-lang-link');
   assert(
     hasSwitcher === expectsSwitcher,
     `Language switcher is ${expectsSwitcher ? 'rendered' : 'hidden'} for ${LOCALES.length} active locale(s)`
@@ -685,7 +686,10 @@ assert(
   homeHtml !== null && count(homeHtml, /class="tabler-icon tabler-icon-/g) > 0,
   'Icons render inline as Tabler components'
 );
-if (showThemeToggle) {
+const hasCustomHeaderOrDrawerTemplate =
+  clientTemplateRegs.layoutKeys.has('header') ||
+  clientTemplateRegs.layoutKeys.has('mobileDrawer');
+if (showThemeToggle && !hasCustomHeaderOrDrawerTemplate) {
   assert(
     homeHtml !== null &&
       homeHtml.includes('tabler-icon-moon') &&

@@ -2,13 +2,9 @@
 /**
  * Accessible light/dark theme toggle.
  *
- * Composes `IconButton` so it shares the exact glass geometry of the header
- * controls (`AGENTS.md` Rule 9). Initial paint state is set synchronously in
- * `BaseLayout.astro` before first paint to prevent FOUC; this script syncs the
- * ARIA attributes, `localStorage`, and OS `prefers-color-scheme` changes.
- *
- * Both glyphs are rendered once and `global.css` picks one from
- * `:root[data-theme]`, so switching the theme never has to rewrite icon markup.
+ * Composes `IconButton` by default so it shares the glass geometry of the
+ * header controls (`AGENTS.md` Rule 9). Custom client headers/footers can also
+ * pass `variant="ghost"`, `class`, `size`, or custom inner markup via `<slot />`.
  */
 import Icon from '@/components/ui/Icon.astro';
 import IconButton from '@/components/ui/IconButton.astro';
@@ -17,100 +13,57 @@ import * as m from '@/paraglide/messages';
 
 interface Props {
   locale: Locale;
+  variant?: 'glass' | 'ghost';
+  size?: number;
+  class?: string;
 }
 
-const { locale } = Astro.props;
+const {
+  locale,
+  variant = 'glass',
+  size = 16,
+  class: className = '',
+} = Astro.props;
+
+const hasSlot = Astro.slots.has('default');
+const initialLabel = m.common_theme_toggle({}, { locale });
+const lightLabel = m.common_theme_light({}, { locale });
+const darkLabel = m.common_theme_dark({}, { locale });
+const controlClass = variant === 'glass' ? 'glass-control' : 'ghost-control';
 ---
 
-<IconButton
-  label={m.common_theme_toggle({}, { locale })}
-  data-theme-toggle
-  data-label-light={m.common_theme_light({}, { locale })}
-  data-label-dark={m.common_theme_dark({}, { locale })}
-  aria-pressed="false"
->
-  <Icon name="moon" size={16} class="theme-icon-moon" />
-  <Icon name="sun" size={16} class="theme-icon-sun" />
-</IconButton>
+{
+  hasSlot ? (
+    <button
+      type="button"
+      class:list={[controlClass, 'h-9 px-3 shrink-0 cursor-pointer', className]}
+      data-theme-toggle
+      data-label-light={lightLabel}
+      data-label-dark={darkLabel}
+      aria-label={initialLabel}
+      title={initialLabel}
+      aria-pressed="false"
+    >
+      <slot />
+    </button>
+  ) : (
+    <IconButton
+      label={initialLabel}
+      variant={variant}
+      class={className}
+      data-theme-toggle
+      data-label-light={lightLabel}
+      data-label-dark={darkLabel}
+      aria-pressed="false"
+    >
+      <Icon name="moon" size={size} class="theme-icon-moon" />
+      <Icon name="sun" size={size} class="theme-icon-sun" />
+    </IconButton>
+  )
+}
 
 <script>
-  type Theme = 'light' | 'dark';
-
-  function getActiveTheme(): Theme {
-    return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
-  }
-
-  function hasStoredPreference(): boolean {
-    try {
-      const value = window.localStorage.getItem('theme');
-      return value === 'light' || value === 'dark';
-    } catch {
-      return false;
-    }
-  }
-
-  function syncThemeColorMeta(theme: Theme) {
-    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-    if (!meta) return;
-    const nextColor =
-      theme === 'dark' ? meta.dataset.darkColor : meta.dataset.lightColor;
-    if (nextColor) meta.setAttribute('content', nextColor);
-  }
-
-  function syncToggleButtons(theme: Theme) {
-    const isDark = theme === 'dark';
-    document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((btn) => {
-      btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
-      const label = isDark ? btn.dataset.labelLight : btn.dataset.labelDark;
-      if (label) {
-        btn.setAttribute('aria-label', label);
-        btn.setAttribute('title', label);
-      }
-    });
-  }
-
-  function applyTheme(theme: Theme, persist: boolean) {
-    document.documentElement.dataset.theme = theme;
-    if (persist) {
-      try {
-        window.localStorage.setItem('theme', theme);
-      } catch {
-        // Ignore storage write errors in private or sandboxed contexts.
-      }
-    }
-    syncThemeColorMeta(theme);
-    syncToggleButtons(theme);
-  }
-
-  function setupThemeToggle() {
-    syncToggleButtons(getActiveTheme());
-    syncThemeColorMeta(getActiveTheme());
-
-    const win = window as Window & { __themeToggleBound?: boolean };
-    if (win.__themeToggleBound) return;
-    win.__themeToggleBound = true;
-
-    document.addEventListener('click', (event) => {
-      const target = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>(
-        '[data-theme-toggle]'
-      );
-      if (!target) return;
-      const next: Theme = getActiveTheme() === 'dark' ? 'light' : 'dark';
-      applyTheme(next, true);
-    });
-
-    const media = window.matchMedia('(prefers-color-scheme: dark)');
-    media.addEventListener('change', (event) => {
-      if (!hasStoredPreference()) {
-        applyTheme(event.matches ? 'dark' : 'light', false);
-      }
-    });
-
-    document.addEventListener('astro:page-load', () => {
-      syncToggleButtons(getActiveTheme());
-      syncThemeColorMeta(getActiveTheme());
-    });
-  }
+  import { setupThemeToggle } from '@/scripts/theme';
 
   setupThemeToggle();
 </script>

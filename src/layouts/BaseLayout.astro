@@ -416,7 +416,7 @@ const structuredData = schema ?? [
         data-auto-banner-offset={navbarConfig.autoBannerOffset ? 'true' : 'false'}
         data-manual-banner-offset={String(navbarConfig.manualBannerOffset)}
         data-header-stuck="false"
-        class="site-header z-40"
+        class="site-header group/header z-40"
       >
         <HeaderComponent
           locale={locale}
@@ -575,9 +575,12 @@ const structuredData = schema ?? [
 
     <script>
       import { formatYear } from '@/i18n/format';
+      import { setupThemeToggle } from '@/scripts/theme';
       import '@/scripts/lenis';
       import '@/scripts/navbar';
       import '@/scripts/chronotrig';
+
+      setupThemeToggle();
 
       function updateYear() {
         const year = new Date().getFullYear();

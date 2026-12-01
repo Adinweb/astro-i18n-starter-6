@@ -52,17 +52,19 @@ Consult `docs/BLOCKS-REFERENCE.md` for all **7 Hero blocks**, **22 Structural Se
 Replace the default floating pill header, mobile drawer panel, and/or footer globally without editing `BaseLayout.astro`:
 1. Create `client/templates/SiteHeader.astro`, `client/templates/MobileDrawer.astro`, and/or `client/templates/SiteFooter.astro`.
 2. Export `CLIENT_LAYOUT_TEMPLATES = { header, mobileDrawer, footer }` in `client/templates/index.ts`.
-3. Pair full-width non-floating headers with `ui.navbar: { initialTopOffset: 0, stickyTopOffset: 0 }` in `client/config.json`. For taller custom headers, override `--navbar-clearance-height` (and `@media (min-width: 640px) { :root { --navbar-clearance-height-sm: ... } }`) in `client/styles.css`.
+3. Pair full-width non-floating headers with `ui.navbar: { initialTopOffset: 0, stickyTopOffset: 0 }` in `client/config.json`. `.main-header-clearance` automatically adapts via measured `--navbar-height` (or explicitly override `--navbar-clearance-height` / `--navbar-clearance-height-sm` in `client/styles.css`).
 
 ### Header Contract (`CLIENT_LAYOUT_TEMPLATES.header`)
-Rendered inside `<header data-site-header class="site-header z-40">` (sticky scroll, top-banner offset, and mobile drawer inertness work automatically).
+Rendered inside `<header data-site-header class="site-header group/header z-40">` (sticky scroll, top-banner offset, and mobile drawer inertness work automatically; style scrolled sticky state directly with `group-data-[header-stuck=true]/header:...`, e.g. `group-data-[header-stuck=true]/header:shadow-md`).
 - **Pre-resolved Props**: `locale`, `url`, `homeHref`, `siteName`, `siteDescription`, `headerNav`, `ctaHref`, `ctaLabel`, `preserveCtaSlot`, `brandLogo` (`{ width, height }`), `lightLogo`, `darkLogo`, `logoAlt`, `showBrandText`, `shouldSyncAlt`, `showSearch`, `searchLabel`, `menuLabel`, `showThemeToggle`, `showLanguageSwitcher`, `alternates`, `switcherAlternates`, `stickyHeader`.
 - **Required DOM Hooks**:
   - Brand link: `<a href={homeHref} data-brand-link>...</a>`
   - Mobile menu button: `<IconButton icon="menu" size={18} label={menuLabel} class="lg:hidden" data-mobile-menu-btn aria-expanded="false" aria-controls="mobile-nav-menu" />`
   - Search triggers (if `showSearch`): `[data-open-search]` (desktop) and `[data-mobile-search-btn]` (mobile, `class="lg:hidden"`)
   - Desktop nav: render `{headerNav.map((item) => <HorizontalNavItem item={item} activeUnderline />)}` (or keep `[data-dropdown-item]` / `[data-dropdown-trigger]` / `[data-dropdown-menu]` for custom dropdowns)
-  - Theme & Locale toggles: `{showThemeToggle && <ThemeToggle locale={locale} />}` and `{showLanguageSwitcher && <LanguageSwitcher currentLocale={locale} alternates={switcherAlternates} />}`
+  - Theme & Locale controls:
+    - `<ThemeToggle locale={locale} variant="glass|ghost" size={16} class="..." />` (supports custom `<slot />` inside `<ThemeToggle>`, OR any custom `<button data-theme-toggle>` — optionally with `data-theme-value="light|dark|system"` for segmented switches)
+    - `<LanguageSwitcher currentLocale={locale} alternates={switcherAlternates} variant="glass|ghost|secondary|primary|hero" size="sm|md" class="..." menuAlign="end|start" menuPlacement="bottom|top" />`
   - CTA slot (optional): `data-cta-link="get-started"` wrapping `<span data-cta-label>{ctaLabel}</span>`
 
 ```astro
@@ -82,7 +84,7 @@ const {
   showSearch, searchLabel, menuLabel, showThemeToggle, showLanguageSwitcher, switcherAlternates,
 } = Astro.props;
 ---
-<div class="w-full border-b border-border bg-surface/90 backdrop-blur-md">
+<div class="w-full border-b border-border bg-surface/90 backdrop-blur-md transition-shadow group-data-[header-stuck=true]/header:bg-surface/95 group-data-[header-stuck=true]/header:shadow-md">
   <div class="layout-container flex h-16 items-center justify-between gap-4">
     <a href={homeHref} data-brand-link class="flex min-w-0 items-center gap-2 font-bold text-lg text-fg hover:text-primary">
       <BrandLogo lightLogo={lightLogo} darkLogo={darkLogo} alt={logoAlt} siteName={siteName} showBrandText={showBrandText} shouldSyncAlt={shouldSyncAlt} width={brandLogo.width} height={brandLogo.height} />
@@ -94,13 +96,13 @@ const {
     <div class="flex items-center gap-2">
       {showSearch && (
         <>
-          <IconButton icon="search" size={16} label={searchLabel} data-open-search aria-haspopup="dialog" class="hidden lg:inline-flex" />
-          <IconButton icon="search" size={16} label={searchLabel} data-mobile-search-btn aria-haspopup="dialog" class="lg:hidden" />
+          <IconButton icon="search" variant="ghost" size={16} label={searchLabel} data-open-search aria-haspopup="dialog" class="hidden lg:inline-flex" />
+          <IconButton icon="search" variant="ghost" size={16} label={searchLabel} data-mobile-search-btn aria-haspopup="dialog" class="lg:hidden" />
         </>
       )}
       <div class="hidden lg:flex items-center gap-2">
-        {showThemeToggle && <ThemeToggle locale={locale} />}
-        {showLanguageSwitcher && <LanguageSwitcher currentLocale={locale} alternates={switcherAlternates} />}
+        {showThemeToggle && <ThemeToggle locale={locale} variant="ghost" />}
+        {showLanguageSwitcher && <LanguageSwitcher currentLocale={locale} alternates={switcherAlternates} variant="ghost" />}
         {(ctaHref || preserveCtaSlot) && (
           <Button href={ctaHref ?? homeHref} size="sm" data-cta-link="get-started" class={ctaHref ? undefined : 'hidden'}>
             <span data-cta-label>{ctaLabel}</span>
@@ -108,7 +110,7 @@ const {
         )}
       </div>
       <LayoutHooks slot="header-actions" locale={locale} url={url} />
-      <IconButton icon="menu" size={18} label={menuLabel} class="lg:hidden" data-mobile-menu-btn aria-expanded="false" aria-controls="mobile-nav-menu" />
+      <IconButton icon="menu" variant="ghost" size={18} label={menuLabel} class="lg:hidden" data-mobile-menu-btn aria-expanded="false" aria-controls="mobile-nav-menu" />
     </div>
   </div>
 </div>
@@ -122,7 +124,55 @@ Rendered inside `<div id="mobile-nav-menu" data-mobile-menu ...>` alongside `<di
 ### Footer Contract (`CLIENT_LAYOUT_TEMPLATES.footer`)
 Replaces `<footer>` landmark directly.
 - **Pre-resolved Props**: `locale`, `url`, `homeHref`, `siteName`, `siteDescription`, `footerNav` (`{ key, title, items }[]`), `legalNav`, `currentYear`, `formattedYear`, `rightsLabel`, `legalAriaLabel`, `showCookies`, `cookieTriggerLabel`, `brandLogo`, `lightLogo`, `darkLogo`, `logoAlt`, `showBrandText`, `shouldSyncAlt`.
-- **Helpers & Hooks**: Render column items with `<FooterMenuNode item={item} />` (`@/components/core/FooterMenuNode.astro`), cookie settings button with `data-open-cookie-settings` + `<span data-cookie-trigger-label>{cookieTriggerLabel}</span>`, and `<LayoutHooks slot="footer-top" | "footer-bottom" locale={locale} url={url} />`.
+- **Helpers & Hooks**: Render column items with `<FooterMenuNode item={item} />` (`@/components/core/FooterMenuNode.astro`), cookie settings button with `data-open-cookie-settings` + `<span data-cookie-trigger-label>{cookieTriggerLabel}</span>`, `<LayoutHooks slot="footer-top" | "footer-bottom" locale={locale} url={url} />`, and optional `<ThemeToggle locale={locale} variant="ghost" />` or `<LanguageSwitcher ... menuPlacement="top" />`.
+
+```astro
+---
+// client/templates/SiteFooter.astro
+import BrandLogo from '@/components/core/BrandLogo.astro';
+import FooterMenuNode from '@/components/core/FooterMenuNode.astro';
+import LayoutHooks from '@client/LayoutHooks.astro';
+
+const {
+  locale, url, homeHref, siteName, siteDescription, footerNav, legalNav,
+  formattedYear, rightsLabel, legalAriaLabel, showCookies, cookieTriggerLabel,
+  brandLogo, lightLogo, darkLogo, logoAlt, showBrandText, shouldSyncAlt,
+} = Astro.props;
+---
+<footer class="mt-auto border-t border-border bg-neutral text-neutral-fg pt-14 pb-8">
+  <div class="layout-container space-y-10">
+    <LayoutHooks slot="footer-top" locale={locale} url={url} />
+    <div class="grid grid-cols-1 gap-8 md:grid-cols-12 border-b border-neutral-fg/15 pb-10">
+      <div class="md:col-span-5 space-y-3">
+        <a href={homeHref} data-brand-link class="inline-flex items-center gap-2 font-bold text-lg">
+          <BrandLogo lightLogo={lightLogo} darkLogo={darkLogo} alt={logoAlt} siteName={siteName} showBrandText={showBrandText} shouldSyncAlt={shouldSyncAlt} width={brandLogo.width} height={brandLogo.height} />
+        </a>
+        <p data-footer-tagline class="max-w-sm text-sm opacity-80">{siteDescription}</p>
+      </div>
+      <div class="md:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-6">
+        {footerNav.map((col: any) => (
+          <div class="space-y-3">
+            <span data-footer-col={col.key} class="block text-xs font-semibold uppercase tracking-wider opacity-70">{col.title}</span>
+            <ul class="space-y-2 text-sm">
+              {col.items.map((item: any) => <FooterMenuNode item={item} />)}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </div>
+    <div class="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs opacity-75">
+      <div id="footer-rights">© <span data-current-year data-locale={locale}>{formattedYear}</span> {siteName}. <span data-footer-rights>{rightsLabel}</span></div>
+      {(legalNav.length > 0 || showCookies) && (
+        <nav class="flex flex-wrap items-center gap-4" aria-label={legalAriaLabel}>
+          {legalNav.map((item: any) => <a href={item.href} data-nav-link={item.key} class="hover:underline">{item.label}</a>)}
+          {showCookies && <button type="button" data-open-cookie-settings aria-haspopup="dialog" class="hover:underline cursor-pointer"><span data-cookie-trigger-label>{cookieTriggerLabel}</span></button>}
+        </nav>
+      )}
+    </div>
+    <LayoutHooks slot="footer-bottom" locale={locale} url={url} />
+  </div>
+</footer>
+```
 
 ## 3. Custom Default & Named Page / Collection Templates
 

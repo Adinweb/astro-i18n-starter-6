@@ -2,27 +2,48 @@
 import { LOCALES, LOCALE_METADATA, type Locale } from '@/i18n/locales';
 import Icon from '@/components/ui/Icon.astro';
 import Button from '@/components/ui/Button.astro';
+import type { ButtonSize, ButtonVariant } from '@/libs/ui/button';
 import * as m from '@/paraglide/messages';
 
 interface Props {
   currentLocale: Locale;
   alternates: Partial<Record<Locale, string>>;
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  class?: string;
+  menuAlign?: 'start' | 'end';
+  menuPlacement?: 'bottom' | 'top';
 }
 
-const { currentLocale, alternates } = Astro.props;
+const {
+  currentLocale,
+  alternates,
+  variant = 'glass',
+  size = 'sm',
+  class: className = '',
+  menuAlign = 'end',
+  menuPlacement = 'bottom',
+} = Astro.props;
+
+const defaultToneClass =
+  variant === 'glass' || variant === 'ghost' || variant === 'secondary' ? 'text-fg' : undefined;
+const buttonClass = [defaultToneClass, className].filter(Boolean).join(' ') || undefined;
+const menuAlignClass = menuAlign === 'start' ? 'start-0' : 'end-0';
+const menuPlacementClass =
+  menuPlacement === 'top' ? 'bottom-[calc(100%+6px)]' : 'top-[calc(100%+6px)]';
 ---
 
 <div class="relative inline-block text-start" data-language-switcher>
   <Button
     type="button"
-    variant="glass"
-    size="sm"
+    variant={variant}
+    size={size}
     icon="globe"
     iconPosition="start"
     data-switcher-button
     aria-expanded="false"
     title={m.common_change_language({}, { locale: currentLocale })}
-    class="text-fg"
+    class={buttonClass}
   >
     <span data-switcher-active lang="en" dir="ltr" class="text-xs font-semibold tracking-wide uppercase">{currentLocale}</span>
     <span class="sr-only">— {m.common_change_language({}, { locale: currentLocale })}</span>
@@ -30,7 +51,11 @@ const { currentLocale, alternates } = Astro.props;
 
   <div
     data-switcher-menu
-    class="absolute end-0 top-[calc(100%+6px)] z-50 hidden min-w-36 rounded-lg border border-border bg-surface p-1 shadow-lg"
+    class:list={[
+      'absolute z-50 hidden min-w-36 rounded-lg border border-border bg-surface p-1 shadow-lg',
+      menuAlignClass,
+      menuPlacementClass,
+    ]}
   >
     {
       LOCALES.map((loc) => {
