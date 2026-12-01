@@ -28,10 +28,14 @@ export function resetSearchClientForTests(): void {
 /** Pagefind excerpts contain markup; keep only the text for safe DOM rendering. */
 export function plainText(html: string): string {
   const cleanHtml = html.replace(/\u200A/g, '');
+  if (typeof DOMParser !== 'undefined') {
+    const parsed = new DOMParser().parseFromString(cleanHtml, 'text/html');
+    return (parsed.body?.textContent ?? '').replace(/\u200A/g, '');
+  }
   if (typeof document === 'undefined') return cleanHtml;
   const container = document.createElement('div');
-  container.innerHTML = cleanHtml;
-  return (container.textContent ?? '').replace(/\u200A/g, '');
+  container.textContent = '';
+  return cleanHtml.replace(/<[^>]*>/g, '').replace(/\u200A/g, '');
 }
 
 /** Formats the screen-reader result count announcement using locale-native digits. */

@@ -35,10 +35,11 @@ interface Props {
   entry: CollectionEntry<'pages'>;
   locale: Locale;
   alternates: Partial<Record<Locale, string>>;
+  switcherAlternates?: Partial<Record<Locale, string>>;
   url: string;
 }
 
-const { entry, locale, alternates, url } = Astro.props;
+const { entry, locale, alternates, switcherAlternates, url } = Astro.props;
 const CustomTemplate = entry.data.template
   ? PAGE_TEMPLATES[entry.data.template]
   : CLIENT_PAGE_TEMPLATES.default;
@@ -120,6 +121,7 @@ const hasSections = sections.length > 0;
       headings={headings}
       locale={locale}
       alternates={alternates}
+      switcherAlternates={switcherAlternates}
       url={url}
       schema={pageSchema}
       ogContext={ogContext}
@@ -144,6 +146,7 @@ const hasSections = sections.length > 0;
       locale={locale}
       url={url}
       alternates={alternates}
+      switcherAlternates={switcherAlternates}
       hero={heroConfig.isFullHero}
       flushTop={!heroConfig.isFullHero && entry.data.flushTop}
       canvas={isCanvas}

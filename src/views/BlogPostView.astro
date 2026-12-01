@@ -39,10 +39,11 @@ interface Props {
   entry: CollectionEntry<'blog'>;
   locale: Locale;
   alternates: Partial<Record<Locale, string>>;
+  switcherAlternates?: Partial<Record<Locale, string>>;
   url: string;
 }
 
-const { entry, locale, alternates, url } = Astro.props;
+const { entry, locale, alternates, switcherAlternates, url } = Astro.props;
 const CustomTemplate =
   (entry.data.template ? CLIENT_COLLECTION_TEMPLATES[entry.data.template] : undefined) ??
   CLIENT_COLLECTION_TEMPLATES['blog:entry'] ??
@@ -135,6 +136,7 @@ const schema = [
       headings={headings}
       locale={locale}
       alternates={alternates}
+      switcherAlternates={switcherAlternates}
       url={url}
       schema={schema}
       ogContext={ogContext}
@@ -157,6 +159,7 @@ const schema = [
   locale={locale}
   url={url}
   alternates={alternates}
+  switcherAlternates={switcherAlternates}
   hero={heroConfig.isFullHero}
   noindex={Boolean(entry.data.noindex)}
   noPagefind={Boolean(entry.data.noindex)}

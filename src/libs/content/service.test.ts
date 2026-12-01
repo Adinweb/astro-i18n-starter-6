@@ -26,7 +26,7 @@ const testLocale = (nonDefaultLocales[0] ?? 'de') as Locale;
 
 function pageEntry(
   id: string,
-  data: Partial<{ title: string; slug: string; draft: boolean }> = {}
+  data: Partial<{ title: string; slug: string; draft: boolean; noindex: boolean }> = {}
 ) {
   return {
     id,
@@ -34,6 +34,7 @@ function pageEntry(
       title: data.title ?? id,
       slug: data.slug ?? id.split('/')[0],
       draft: data.draft ?? false,
+      noindex: data.noindex ?? false,
     },
   } as any;
 }
@@ -312,6 +313,33 @@ describe('src/libs/content/service.ts', () => {
           [postEntry(`bad-post/${DEFAULT_LOCALE}`, { slug: 'page' })]
         )
       ).toThrow(/reserved pagination slug "page"/);
+    });
+
+    it('excludes noindex entries from SEO alternates while keeping switcherAlternates for UI', () => {
+      const routes = buildSiteRoutes(
+        [
+          pageEntry(`home/${DEFAULT_LOCALE}`, { slug: '' }),
+          pageEntry(`about/${DEFAULT_LOCALE}`, { slug: 'about' }),
+          pageEntry(`about/${testLocale}`, { slug: `about-${testLocale}`, noindex: true }),
+        ],
+        []
+      );
+
+      const indexedAbout = routes.find((route) => route.props.url === '/about/');
+      const noindexAbout = routes.find(
+        (route) => route.props.url === `/${testLocale}/about-${testLocale}/`
+      );
+
+      expect(indexedAbout?.props.alternates).toEqual({ [DEFAULT_LOCALE]: '/about/' });
+      expect(indexedAbout?.props.switcherAlternates).toEqual({
+        [DEFAULT_LOCALE]: '/about/',
+        [testLocale]: `/${testLocale}/about-${testLocale}/`,
+      });
+      expect(noindexAbout?.props.alternates).toEqual({});
+      expect(noindexAbout?.props.switcherAlternates).toEqual({
+        [DEFAULT_LOCALE]: '/about/',
+        [testLocale]: `/${testLocale}/about-${testLocale}/`,
+      });
     });
   });
 

@@ -33,6 +33,7 @@ interface GenericCollectionEntryData {
   stack?: string[];
   categories?: string[];
   tags?: string[];
+  noindex?: boolean;
   [key: string]: unknown;
 }
 
@@ -265,26 +266,35 @@ export function buildSiteRoutes(
   }
 
   for (const [group, localeMap] of pagesByGroup.entries()) {
-    const alternates: Partial<Record<Locale, string>> = {};
+    const allPublishedAlternates: Partial<Record<Locale, string>> = {};
+    const seoAlternates: Partial<Record<Locale, string>> = {};
+    let hasNoindexEntry = false;
 
     for (const locale of LOCALES) {
       const entry = localeMap.get(locale);
       if (!entry) continue;
       const slug = pageSlug(group, entry);
-      alternates[locale] = localizeHref(slug ? `/${slug}` : '/', locale);
+      const href = localizeHref(slug ? `/${slug}` : '/', locale);
+      allPublishedAlternates[locale] = href;
+      if (entry.data.noindex) {
+        hasNoindexEntry = true;
+      } else {
+        seoAlternates[locale] = href;
+      }
     }
 
     for (const locale of LOCALES) {
       const entry = localeMap.get(locale);
       if (!entry) continue;
-      const url = alternates[locale];
+      const url = allPublishedAlternates[locale];
       if (!url) continue;
 
       registerRoute(url, {
         routeType: 'page',
         locale,
         entry: entry as unknown as CollectionEntry<'pages'>,
-        alternates,
+        alternates: entry.data.noindex ? {} : seoAlternates,
+        ...(hasNoindexEntry ? { switcherAlternates: allPublishedAlternates } : {}),
         url,
       });
     }
@@ -364,7 +374,9 @@ export function buildSiteRoutes(
   }
 
   for (const [, localeMap] of postsByGroup.entries()) {
-    const alternates: Partial<Record<Locale, string>> = {};
+    const allPublishedAlternates: Partial<Record<Locale, string>> = {};
+    const seoAlternates: Partial<Record<Locale, string>> = {};
+    let hasNoindexEntry = false;
 
     for (const locale of LOCALES) {
       const entry = localeMap.get(locale);
@@ -377,20 +389,27 @@ export function buildSiteRoutes(
           `[ContentService] Blog entry "${entry.id}" uses reserved pagination slug "page".`
         );
       }
-      alternates[locale] = getBlogPostHref(entry.data.slug, locale);
+      const href = getBlogPostHref(entry.data.slug, locale);
+      allPublishedAlternates[locale] = href;
+      if (entry.data.noindex) {
+        hasNoindexEntry = true;
+      } else {
+        seoAlternates[locale] = href;
+      }
     }
 
     for (const locale of LOCALES) {
       const entry = localeMap.get(locale);
       if (!entry) continue;
-      const url = alternates[locale];
+      const url = allPublishedAlternates[locale];
       if (!url) continue;
 
       registerRoute(url, {
         routeType: 'blog-entry',
         locale,
         entry: entry as unknown as CollectionEntry<'blog'>,
-        alternates,
+        alternates: entry.data.noindex ? {} : seoAlternates,
+        ...(hasNoindexEntry ? { switcherAlternates: allPublishedAlternates } : {}),
         url,
       });
     }
@@ -404,7 +423,9 @@ export function buildSiteRoutes(
     const entriesByGroup = groupPublishedEntries(entries, type.key);
 
     for (const [, localeMap] of entriesByGroup) {
-      const alternates: Partial<Record<Locale, string>> = {};
+      const allPublishedAlternates: Partial<Record<Locale, string>> = {};
+      const seoAlternates: Partial<Record<Locale, string>> = {};
+      let hasNoindexEntry = false;
 
       for (const locale of LOCALES) {
         const entry = localeMap.get(locale);
@@ -417,12 +438,18 @@ export function buildSiteRoutes(
             `[ContentService] ${type.key} entry "${entry.id}" uses reserved pagination slug "page".`
           );
         }
-        alternates[locale] = getContentTypeEntryHref(type.key, entry.data.slug, locale);
+        const href = getContentTypeEntryHref(type.key, entry.data.slug, locale);
+        allPublishedAlternates[locale] = href;
+        if (entry.data.noindex) {
+          hasNoindexEntry = true;
+        } else {
+          seoAlternates[locale] = href;
+        }
       }
 
       for (const locale of LOCALES) {
         const entry = localeMap.get(locale);
-        const url = alternates[locale];
+        const url = allPublishedAlternates[locale];
         if (!entry || !url) continue;
 
         registerRoute(url, {
@@ -430,7 +457,8 @@ export function buildSiteRoutes(
           contentType: type.key,
           locale,
           entry: entry as unknown as CollectionEntry<'projects'>,
-          alternates,
+          alternates: entry.data.noindex ? {} : seoAlternates,
+          ...(hasNoindexEntry ? { switcherAlternates: allPublishedAlternates } : {}),
           url,
         });
       }

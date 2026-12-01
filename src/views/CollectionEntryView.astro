@@ -49,10 +49,11 @@ interface Props {
   entry: GenericCollectionEntry;
   locale: Locale;
   alternates: Partial<Record<Locale, string>>;
+  switcherAlternates?: Partial<Record<Locale, string>>;
   url: string;
 }
 
-const { contentType, entry, locale, alternates, url } = Astro.props;
+const { contentType, entry, locale, alternates, switcherAlternates, url } = Astro.props;
 const rawData = entry.data as Record<string, unknown>;
 const templateName = typeof rawData.template === 'string' ? rawData.template : undefined;
 const CustomTemplate =
@@ -216,6 +217,7 @@ const heroImage =
       Content={Content}
       locale={locale}
       alternates={alternates}
+      switcherAlternates={switcherAlternates}
       url={url}
       indexHref={indexHref}
       feedHref={collectionFeedHref ?? null}
@@ -236,6 +238,7 @@ const heroImage =
   locale={locale}
   url={url}
   alternates={alternates}
+  switcherAlternates={switcherAlternates}
   hero={heroConfig.isFullHero}
   noindex={Boolean(entry.data.noindex)}
   noPagefind={Boolean(entry.data.noindex)}

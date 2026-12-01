@@ -16,7 +16,7 @@ export const DEPLOY_SECURITY_HEADERS = [
 ];
 
 export const OPTIONAL_CSP_HEADER =
-  "default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://www.googletagmanager.com https://plausible.io https://www.clarity.ms; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https://www.google-analytics.com https://region1.google-analytics.com https://plausible.io https://api.web3forms.com https://formspree.io; frame-src https://challenges.cloudflare.com; base-uri 'self'; form-action 'self' https://api.web3forms.com https://formspree.io; object-src 'none'";
+  "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://challenges.cloudflare.com https://www.googletagmanager.com https://plausible.io https://cloud.umami.is https://www.clarity.ms; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https://www.google-analytics.com https://region1.google-analytics.com https://plausible.io https://cloud.umami.is https://*.clarity.ms https://api.web3forms.com https://formspree.io https://usebasin.com; frame-src https://challenges.cloudflare.com; base-uri 'self'; form-action 'self' https://api.web3forms.com https://formspree.io https://usebasin.com; object-src 'none'";
 
 export const DEPLOY_CACHE_RULES = [
   {
