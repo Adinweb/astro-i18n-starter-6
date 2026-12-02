@@ -35,10 +35,15 @@ interface Props {
   items?: readonly MarqueeTestimonialItem[];
   /** Auto-scroll speed in pixels per animation frame (default: `0.9`). */
   speed?: number;
+  /** Logical stream direction (`'start'` moves forward toward start edge; `'end'` reverses). */
+  direction?: 'start' | 'end';
+  /** Pauses continuous scrolling while hovered (default: `true`). */
+  pauseOnHover?: boolean;
   contained?: boolean;
   surface?: 'default' | 'surface' | 'subtle';
   backdrop?: BackdropVariant;
   spacing?: 'sm' | 'md' | 'lg';
+  class?: string;
 }
 
 const {
@@ -49,10 +54,13 @@ const {
   subheading,
   items,
   speed = 0.9,
+  direction = 'start',
+  pauseOnHover = true,
   contained = false,
   surface = 'default',
   backdrop = 'none',
   spacing = 'md',
+  class: className,
 } = Astro.props;
 
 const activeLocale = resolveComponentLocale(locale, Astro.url.pathname);
@@ -109,7 +117,7 @@ const cardVariant = !contained && surface === 'surface' ? 'default' : 'surface';
   backdrop={contained ? 'none' : backdrop}
   spacing={contained ? 'none' : spacing}
   bleed={contained}
-  class={contained ? 'not-prose my-10' : undefined}
+  class:list={[contained ? 'not-prose my-10' : undefined, className]}
 >
   <SectionHeader
     eyebrow={resolvedEyebrow}
@@ -120,6 +128,8 @@ const cardVariant = !contained && surface === 'surface' ? 'default' : 'surface';
   <div
     data-embla-marquee
     data-speed={String(speed)}
+    data-direction={direction}
+    data-pause-on-hover={pauseOnHover ? 'true' : 'false'}
     role="region"
     aria-roledescription="carousel"
     aria-label={resolvedHeading ?? resolvedEyebrow ?? m.block_testimonials_eyebrow({}, { locale: activeLocale })}

@@ -2,8 +2,12 @@ import type { ImageMetadata } from 'astro';
 import type { ContentImage } from './media';
 
 const ASSET_IMAGE_LOADERS = import.meta.glob<{ default: ImageMetadata }>(
-  '/src/assets/**/*.{png,jpg,jpeg,webp,avif,svg}'
+  '/src/assets/**/*.{png,jpg,jpeg,webp,avif}'
 );
+const ASSET_SVG_LOADERS = import.meta.glob<string>('/src/assets/**/*.svg', {
+  query: '?url',
+  import: 'default',
+});
 
 export function normalizePosixAssetPath(input: string): string {
   const parts = input.split('/');
@@ -22,8 +26,8 @@ export function normalizePosixAssetPath(input: string): string {
 /**
  * Resolves a content image value (`ImageMetadata`, `"src/assets/..."`,
  * `"/src/assets/..."`, relative `"./..."` inside `entryDir`, or public/external
- * URL) into an Astro `ImageMetadata` asset when backed by `src/assets/`,
- * enabling automatic build-time optimization & WebP conversion.
+ * URL) into an Astro `ImageMetadata` asset (or URL string for `.svg` / public
+ * assets), enabling automatic build-time optimization & WebP conversion.
  */
 export async function resolveAssetImage(
   value: ContentImage | null | undefined,
@@ -59,10 +63,22 @@ export async function resolveAssetImage(
   }
 
   for (const key of candidates) {
+    const svgLoader = ASSET_SVG_LOADERS[key];
+    if (svgLoader) {
+      const svgUrl = await svgLoader();
+      if (typeof svgUrl === 'string' && svgUrl.trim()) {
+        return svgUrl;
+      }
+      if (svgUrl && typeof svgUrl === 'object' && 'src' in svgUrl && typeof (svgUrl as { src?: unknown }).src === 'string') {
+        return svgUrl as unknown as ContentImage;
+      }
+    }
     const loader = ASSET_IMAGE_LOADERS[key];
     if (loader) {
       const mod = await loader();
-      return mod.default;
+      if (mod?.default && typeof mod.default === 'object') {
+        return mod.default;
+      }
     }
   }
 

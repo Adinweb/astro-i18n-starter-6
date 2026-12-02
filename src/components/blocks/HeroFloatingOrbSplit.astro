@@ -79,6 +79,7 @@ interface Props {
   flipColumns?: boolean;
   headingTag?: 'h1' | 'h2';
   compact?: boolean;
+  class?: string;
 }
 
 const {
@@ -116,6 +117,7 @@ const {
   flipColumns = false,
   headingTag = 'h1',
   compact = false,
+  class: className,
 } = Astro.props;
 
 const activeLocale = resolveComponentLocale(locale, Astro.url.pathname);
@@ -258,6 +260,7 @@ const ratingAria = m.block_hero_orb_rating_aria({}, { locale: activeLocale });
         : 'pt-28 pb-14 sm:pt-36 sm:pb-20 lg:pt-40 lg:pb-24',
     id && 'scroll-mt-24',
     getHeroBandSurfaceClasses(isHeroSurface ? 'hero' : surface, 'box'),
+    className,
   ]}
   data-hero-surface={isHeroSurface ? 'hero' : 'standard'}
 >

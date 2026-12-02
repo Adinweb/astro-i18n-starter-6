@@ -410,6 +410,7 @@
                       "type": "object",
                       "properties": {
                         "group": { "type": "string" },
+                        "contentType": { "type": "string" },
                         "href": { "type": "string" },
                         "external": { "type": "boolean" },
                         "icon": { "type": "string" },

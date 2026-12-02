@@ -48,5 +48,5 @@ Always resolve client requirements in strict order: **1) Config First (`client/c
 
 - **Provision**: `site:reset -- --clean-starter --yes` · `site:apply -- --spec=site-spec.json [--dry-run]` · `client:bootstrap` · `site:init` · `studio` (`/__studio/` in `dev`)
 - **Content, Design & i18n**: `new:page` · `new:post` · `content:new` · `content:sync` · `content:enable|disable` · `block:adapt` · `i18n:extract` · `i18n:sync-keys` · `i18n:add-batch` · `i18n:set-default` · `i18n:add-lang|remove-lang|solo`
-- **Verify & Ship**: `check:quick` · `upstream:check` · `content:sync -- --check` · `audit:i18n -- --quiet` · `doctor:handoff` · `handoff:report` · `build` · `smoke -- --quiet` · `link:check -- --quiet`
+- **Verify & Ship**: `check:client` · `check:quick` · `upstream:check` · `content:sync -- --check` · `audit:i18n -- --quiet` · `doctor:handoff` · `handoff:report` · `build` · `smoke -- --quiet` · `link:check -- --quiet`
 - **References**: `docs/BLOCKS-REFERENCE.md` (blocks & props) · `.agents/skills/client-site-builder/SKILL.md` (workflow & references) · `docs/GUIDE-FA.md` (human Persian guide)

@@ -36,11 +36,24 @@ const {
 const hasLightLogo = Boolean(lightLogo);
 const hasDarkLogo = Boolean(darkLogo);
 const resolvedAlt = showBrandText ? '' : alt;
+const LightSvgComponent = typeof lightLogo === 'function' ? (lightLogo as any) : null;
+const DarkSvgComponent = typeof darkLogo === 'function' ? (darkLogo as any) : null;
 ---
 
 {
   hasLightLogo && lightLogo && (
-    isImageMetadata(lightLogo) && !isSvgMetadata(lightLogo) ? (
+    LightSvgComponent ? (
+      <LightSvgComponent
+        width={width}
+        height={height}
+        class:list={['brand-logo-light', imgClass]}
+        data-brand-logo={shouldSyncAlt ? 'true' : undefined}
+        data-has-dark={hasDarkLogo ? 'true' : undefined}
+        role={resolvedAlt ? 'img' : undefined}
+        aria-label={resolvedAlt || undefined}
+        aria-hidden={resolvedAlt ? undefined : 'true'}
+      />
+    ) : isImageMetadata(lightLogo) && !isSvgMetadata(lightLogo) ? (
       <Image
         src={lightLogo}
         alt={resolvedAlt}
@@ -57,7 +70,7 @@ const resolvedAlt = showBrandText ? '' : alt;
       />
     ) : (
       <img
-        src={isImageMetadata(lightLogo) ? lightLogo.src : lightLogo}
+        src={isImageMetadata(lightLogo) ? lightLogo.src : String(lightLogo)}
         alt={resolvedAlt}
         width={width ?? (isImageMetadata(lightLogo) ? lightLogo.width : undefined)}
         height={height ?? (isImageMetadata(lightLogo) ? lightLogo.height : undefined)}
@@ -71,7 +84,17 @@ const resolvedAlt = showBrandText ? '' : alt;
 }
 {
   hasDarkLogo && darkLogo && (
-    isImageMetadata(darkLogo) && !isSvgMetadata(darkLogo) ? (
+    DarkSvgComponent ? (
+      <DarkSvgComponent
+        width={width}
+        height={height}
+        class:list={['brand-logo-dark', imgClass]}
+        data-brand-logo={shouldSyncAlt ? 'true' : undefined}
+        role={resolvedAlt ? 'img' : undefined}
+        aria-label={resolvedAlt || undefined}
+        aria-hidden={resolvedAlt ? undefined : 'true'}
+      />
+    ) : isImageMetadata(darkLogo) && !isSvgMetadata(darkLogo) ? (
       <Image
         src={darkLogo}
         alt={resolvedAlt}
@@ -87,7 +110,7 @@ const resolvedAlt = showBrandText ? '' : alt;
       />
     ) : (
       <img
-        src={isImageMetadata(darkLogo) ? darkLogo.src : darkLogo}
+        src={isImageMetadata(darkLogo) ? darkLogo.src : String(darkLogo)}
         alt={resolvedAlt}
         width={width ?? (isImageMetadata(darkLogo) ? darkLogo.width : undefined)}
         height={height ?? (isImageMetadata(darkLogo) ? darkLogo.height : undefined)}

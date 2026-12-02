@@ -33,6 +33,14 @@ export interface BentoGridFeatureCard {
   href?: string;
 }
 
+export interface BentoGridWorkflowRow {
+  icon?: string;
+  tone?: 'success' | 'primary' | 'accent';
+  title?: string;
+  subtitle?: string;
+  badge?: string;
+}
+
 interface Props {
   id?: string;
   eyebrow?: string | null;
@@ -44,12 +52,16 @@ interface Props {
   speedCard?: BentoGridFeatureCard;
   analyticsCard?: BentoGridFeatureCard;
   collaborationCard?: BentoGridFeatureCard;
+  workflowRows?: readonly BentoGridWorkflowRow[];
+  sparklineBars?: readonly number[];
+  chartBars?: readonly number[];
   layout?: 'classic' | 'spotlight' | 'mosaic' | 'showcase';
   variant?: 'default' | 'elevated' | 'tinted';
   contained?: boolean;
   surface?: 'default' | 'surface' | 'subtle';
   backdrop?: BackdropVariant;
   spacing?: 'sm' | 'md' | 'lg';
+  class?: string;
 }
 
 const {
@@ -63,12 +75,16 @@ const {
   speedCard,
   analyticsCard,
   collaborationCard,
+  workflowRows,
+  sparklineBars,
+  chartBars,
   layout = 'classic',
   variant = 'default',
   contained = false,
   surface = 'default',
   backdrop = 'none',
   spacing = 'md',
+  class: className,
 } = Astro.props;
 
 const activeLocale = resolveComponentLocale(locale, Astro.url.pathname);
@@ -176,13 +192,51 @@ const LAYOUT_CLASSES = {
 
 const span = LAYOUT_CLASSES[layout];
 
-const SPARKLINE_BARS = [32, 48, 40, 66, 54, 78, 68, 92, 84, 100] as const;
-const CHART_BARS = [34, 52, 44, 68, 60, 82, 74, 96, 88] as const;
-const WORKFLOW_ROWS = [
+const DEFAULT_SPARKLINE_BARS = [32, 48, 40, 66, 54, 78, 68, 92, 84, 100] as const;
+const DEFAULT_CHART_BARS = [34, 52, 44, 68, 60, 82, 74, 96, 88] as const;
+const clampBarPercent = (val: number) =>
+  Math.min(100, Math.max(8, Number.isFinite(val) ? Math.round(val) : 50));
+
+const resolvedSparklineBars = (sparklineBars?.length ? sparklineBars : DEFAULT_SPARKLINE_BARS).map(
+  clampBarPercent
+);
+const resolvedChartBars = (chartBars?.length ? chartBars : DEFAULT_CHART_BARS).map(clampBarPercent);
+
+const DEFAULT_WORKFLOW_ROWS = [
   { icon: 'layers', dot: 'bg-success', barA: 'w-24', barB: 'w-14', hoverDelay: 'group-hover:delay-0' },
   { icon: 'code', dot: 'bg-primary', barA: 'w-20', barB: 'w-16', hoverDelay: 'group-hover:delay-75' },
   { icon: 'rocket', dot: 'bg-accent', barA: 'w-28', barB: 'w-12', hoverDelay: 'group-hover:delay-150' },
 ] as const;
+
+const hasCustomWorkflowText = Boolean(workflowRows?.some((r) => r.title || r.subtitle || r.badge));
+const WORKFLOW_TONE_DOT = {
+  success: 'bg-success',
+  primary: 'bg-primary',
+  accent: 'bg-accent',
+} as const;
+const WORKFLOW_HOVER_DELAYS = ['group-hover:delay-0', 'group-hover:delay-75', 'group-hover:delay-150'] as const;
+const WORKFLOW_BAR_WIDTHS = [
+  ['w-24', 'w-14'],
+  ['w-20', 'w-16'],
+  ['w-28', 'w-12'],
+] as const;
+
+const resolvedWorkflowRows = (workflowRows?.length ? workflowRows : DEFAULT_WORKFLOW_ROWS).map(
+  (row, idx) => {
+    const tone = 'tone' in row && row.tone ? WORKFLOW_TONE_DOT[row.tone] : undefined;
+    const defaultWidths = WORKFLOW_BAR_WIDTHS[idx % WORKFLOW_BAR_WIDTHS.length];
+    return {
+      icon: row.icon ?? DEFAULT_WORKFLOW_ROWS[idx % DEFAULT_WORKFLOW_ROWS.length].icon,
+      dot: tone ?? ('dot' in row ? row.dot : 'bg-primary'),
+      barA: 'barA' in row ? row.barA : defaultWidths[0],
+      barB: 'barB' in row ? row.barB : defaultWidths[1],
+      hoverDelay: 'hoverDelay' in row ? row.hoverDelay : WORKFLOW_HOVER_DELAYS[idx % WORKFLOW_HOVER_DELAYS.length],
+      title: 'title' in row ? row.title : undefined,
+      subtitle: 'subtitle' in row ? row.subtitle : undefined,
+      badge: 'badge' in row ? row.badge : undefined,
+    };
+  }
+);
 ---
 
 <PageSection
@@ -191,7 +245,7 @@ const WORKFLOW_ROWS = [
   backdrop={contained ? 'none' : backdrop}
   spacing={contained ? 'none' : spacing}
   bleed={contained}
-  class={contained ? 'not-prose my-10' : undefined}
+  class:list={[contained ? 'not-prose my-10' : undefined, className]}
 >
   <SectionHeader
     eyebrow={resolvedEyebrow}
@@ -415,14 +469,14 @@ const WORKFLOW_ROWS = [
 
         <div class="mt-4 flex h-16 items-end gap-1.5">
           {
-            SPARKLINE_BARS.map((height, idx) => (
+            resolvedSparklineBars.map((height, idx) => (
               <span
                 data-bento-bar
                 class:list={[
                   'flex-1 rounded-t-sm transition-transform duration-300 group-hover:scale-y-105',
-                  idx >= SPARKLINE_BARS.length - 2
+                  idx >= resolvedSparklineBars.length - 2
                     ? 'bg-primary'
-                    : idx >= SPARKLINE_BARS.length - 4
+                    : idx >= resolvedSparklineBars.length - 4
                       ? 'bg-primary/55'
                       : 'bg-primary/25',
                 ]}
@@ -559,14 +613,14 @@ const WORKFLOW_ROWS = [
 
           <div class="flex h-32 items-end gap-2">
             {
-              CHART_BARS.map((height, idx) => (
+              resolvedChartBars.map((height, idx) => (
                 <span
                   data-bento-bar
                   class:list={[
                     'flex-1 rounded-t-md transition-transform duration-300 group-hover:scale-y-105',
-                    idx === CHART_BARS.length - 1
+                    idx === resolvedChartBars.length - 1
                       ? 'bg-accent'
-                      : idx >= CHART_BARS.length - 3
+                      : idx >= resolvedChartBars.length - 3
                         ? 'bg-primary'
                         : 'bg-primary/30',
                   ]}
@@ -647,7 +701,7 @@ const WORKFLOW_ROWS = [
         </div>
 
         <div
-          aria-hidden="true"
+          aria-hidden={hasCustomWorkflowText ? undefined : 'true'}
           data-bento-window
           style="--bento-delay: 50ms"
           class:list={[
@@ -656,7 +710,7 @@ const WORKFLOW_ROWS = [
           ]}
         >
           {
-            WORKFLOW_ROWS.map((row, idx) => (
+            resolvedWorkflowRows.map((row, idx) => (
               <div
                 data-bento-row
                 style={`--bento-delay: ${100 + idx * 95}ms`}
@@ -665,23 +719,38 @@ const WORKFLOW_ROWS = [
                   row.hoverDelay,
                 ]}
               >
-                <span class="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-hover/70 text-primary">
+                <span class="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-hover/70 text-primary" aria-hidden="true">
                   <Icon name={row.icon} size={16} />
                 </span>
-                <div class="min-w-0 flex-1 space-y-1.5">
-                  <span
-                    data-bento-pill
-                    style={`--bento-delay: ${170 + idx * 95}ms`}
-                    class:list={['block h-2 rounded-full bg-fg/20', row.barA]}
-                  />
-                  <span
-                    data-bento-pill
-                    style={`--bento-delay: ${220 + idx * 95}ms`}
-                    class:list={['block h-1.5 rounded-full bg-muted/25', row.barB]}
-                  />
-                </div>
+                {
+                  row.title || row.subtitle ? (
+                    <div class="min-w-0 flex-1 text-start">
+                      {row.title && <p class="truncate text-xs font-semibold text-fg">{row.title}</p>}
+                      {row.subtitle && <p class="truncate text-[11px] text-muted">{row.subtitle}</p>}
+                    </div>
+                  ) : (
+                    <div class="min-w-0 flex-1 space-y-1.5" aria-hidden="true">
+                      <span
+                        data-bento-pill
+                        style={`--bento-delay: ${170 + idx * 95}ms`}
+                        class:list={['block h-2 rounded-full bg-fg/20', row.barA]}
+                      />
+                      <span
+                        data-bento-pill
+                        style={`--bento-delay: ${220 + idx * 95}ms`}
+                        class:list={['block h-1.5 rounded-full bg-muted/25', row.barB]}
+                      />
+                    </div>
+                  )
+                }
+                {row.badge && (
+                  <span class="shrink-0 rounded-full border border-border bg-bg px-2 py-0.5 text-[10px] font-semibold text-muted">
+                    {row.badge}
+                  </span>
+                )}
                 <span
                   data-bento-dot
+                  aria-hidden="true"
                   style={`--bento-delay: ${250 + idx * 95}ms`}
                   class:list={['size-2 shrink-0 rounded-full', row.dot]}
                 />

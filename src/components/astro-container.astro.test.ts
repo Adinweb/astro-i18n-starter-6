@@ -1,10 +1,15 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { afterEach, describe, expect, it } from 'vitest';
 import AuthFormCard from './blocks/AuthFormCard.astro';
+import BentoGrid from './blocks/BentoGrid.astro';
 import FaqAccordion from './blocks/FaqAccordion.astro';
 import HeroInteractivePrompt from './blocks/HeroInteractivePrompt.astro';
 import LandingHeroSplit from './blocks/LandingHeroSplit.astro';
 import ProductShowcaseGrid from './blocks/ProductShowcaseGrid.astro';
+import PromoBanner from './blocks/PromoBanner.astro';
+import SwipeableTabs from './blocks/SwipeableTabs.astro';
+import TestimonialMarquee from './blocks/TestimonialMarquee.astro';
+import BrandLogo from './core/BrandLogo.astro';
 import Seo from './core/Seo.astro';
 import PageHeader from './core/PageHeader.astro';
 import PageHero from './core/PageHero.astro';
@@ -349,5 +354,114 @@ describe('.astro component rendering (AstroContainer)', () => {
     expect(splitHero).toContain('lg:grid-cols-12');
     expect(splitHero).toContain('alt="Showcase preview"');
     expect(splitHero).not.toContain('blur-md');
+  });
+
+  it('renders BrandLogo cleanly for SVG string URLs and SVG ImageMetadata without function stringification', async () => {
+    const container = await AstroContainer.create();
+
+    const strLogoHtml = await container.renderToString(BrandLogo, {
+      props: {
+        lightLogo: '/brand/logo.svg',
+        darkLogo: '/brand/logo-dark.svg',
+        alt: 'Brand Logo',
+        siteName: 'Brand',
+        showBrandText: false,
+        shouldSyncAlt: true,
+        width: 140,
+        height: 36,
+      },
+      request: new Request('http://localhost:3000/'),
+    });
+    expect(strLogoHtml).toContain('src="/brand/logo.svg"');
+    expect(strLogoHtml).toContain('src="/brand/logo-dark.svg"');
+    expect(strLogoHtml).not.toContain('function');
+    expect(strLogoHtml).not.toContain('...args');
+
+    const metaSvgHtml = await container.renderToString(BrandLogo, {
+      props: {
+        lightLogo: { src: '/_astro/logo.hash.svg', width: 120, height: 32, format: 'svg' },
+        alt: 'SVG Meta Brand',
+        siteName: 'MetaBrand',
+        showBrandText: true,
+        shouldSyncAlt: false,
+      },
+      request: new Request('http://localhost:3000/'),
+    });
+    expect(metaSvgHtml).toContain('src="/_astro/logo.hash.svg"');
+    expect(metaSvgHtml).toContain('MetaBrand');
+  });
+
+  it('renders TestimonialMarquee, SwipeableTabs, BentoGrid, and PromoBanner new props and class forwarding', async () => {
+    const container = await AstroContainer.create();
+
+    const marqueeHtml = await container.renderToString(TestimonialMarquee, {
+      props: {
+        locale: 'fa',
+        direction: 'end',
+        pauseOnHover: false,
+        class: 'custom-marquee-band',
+      },
+      request: new Request('http://localhost:3000/fa/'),
+    });
+    expect(marqueeHtml).toContain('custom-marquee-band');
+    expect(marqueeHtml).toContain('data-direction="end"');
+    expect(marqueeHtml).toContain('data-pause-on-hover="false"');
+
+    const tabsHtml = await container.renderToString(SwipeableTabs, {
+      props: {
+        locale: 'en',
+        id: 'iso-tabs',
+        class: 'custom-tabs-band',
+        tabs: [
+          {
+            id: 'iso-9001',
+            label: 'ISO 9001',
+            title: 'Quality Systems',
+            description: 'Independent audit framework.',
+            cta: { label: 'Read standard', href: '/standards/iso-9001/' },
+            image: '/assets/placeholder-iso.jpg',
+            imageAlt: 'ISO Audit Certificate',
+          },
+        ],
+      },
+      request: new Request('http://localhost:3000/'),
+    });
+    expect(tabsHtml).toContain('custom-tabs-band');
+    expect(tabsHtml).toContain('id="iso-tabs-tab-iso-9001"');
+    expect(tabsHtml).toContain('href="/standards/iso-9001/"');
+    expect(tabsHtml).toContain('Read standard');
+    expect(tabsHtml).toContain('alt="ISO Audit Certificate"');
+
+    const bentoCustomHtml = await container.renderToString(BentoGrid, {
+      props: {
+        locale: 'en',
+        class: 'custom-bento-band',
+        sparklineBars: [15, 95],
+        chartBars: [25, 85],
+        workflowRows: [
+          { title: 'Audit Stage 1', subtitle: 'Ready', badge: 'OK', tone: 'success', icon: 'check' },
+        ],
+      },
+      request: new Request('http://localhost:3000/'),
+    });
+    expect(bentoCustomHtml).toContain('custom-bento-band');
+    expect(bentoCustomHtml).toContain('Audit Stage 1');
+    expect(bentoCustomHtml).toContain('Ready');
+    expect(bentoCustomHtml).toContain('OK');
+    expect(bentoCustomHtml).toContain('height: 95%');
+    expect(bentoCustomHtml).toContain('height: 85%');
+
+    const promoHtml = await container.renderToString(PromoBanner, {
+      props: {
+        locale: 'en',
+        surface: 'surface',
+        class: 'custom-promo-band',
+        message: 'Surface Banner Notice',
+      },
+      request: new Request('http://localhost:3000/'),
+    });
+    expect(promoHtml).toContain('custom-promo-band');
+    expect(promoHtml).toContain('Surface Banner Notice');
+    expect(promoHtml).toContain('bg-surface text-fg');
   });
 });

@@ -10,19 +10,33 @@
  */
 import PageSection from '@/components/core/PageSection.astro';
 import type { BackdropVariant } from '@/components/ui/BackdropLayer.astro';
+import Button from '@/components/ui/Button.astro';
 import Icon from '@/components/ui/Icon.astro';
 import IconBox from '@/components/ui/IconBox.astro';
+import ResponsiveImage from '@/components/ui/ResponsiveImage.astro';
 import SectionHeader from '@/components/ui/SectionHeader.astro';
 import type { Locale } from '@/i18n/locales';
+import type { ContentImage } from '@/libs/content/media';
 import { resolveComponentLocale, resolveOptionalHeader } from '@/libs/ui/locale';
 import * as m from '@/paraglide/messages';
 
+export interface SwipeableTabCta {
+  label: string;
+  href: string;
+  icon?: string;
+  external?: boolean;
+}
+
 export interface SwipeableTabItem {
+  id?: string;
   label: string;
   title: string;
   description: string;
   icon?: string;
   highlights?: readonly string[];
+  cta?: SwipeableTabCta;
+  image?: ContentImage | null;
+  imageAlt?: string;
 }
 
 interface Props {
@@ -37,6 +51,7 @@ interface Props {
   surface?: 'default' | 'surface' | 'subtle';
   backdrop?: BackdropVariant;
   spacing?: 'sm' | 'md' | 'lg';
+  class?: string;
 }
 
 const {
@@ -51,6 +66,7 @@ const {
   surface = 'default',
   backdrop = 'none',
   spacing = 'md',
+  class: className,
 } = Astro.props;
 
 const activeLocale = resolveComponentLocale(locale, Astro.url.pathname);
@@ -116,7 +132,7 @@ const instancePrefix = id ?? `embla-tabs-${crypto.randomUUID().slice(0, 6)}`;
   backdrop={contained ? 'none' : backdrop}
   spacing={contained ? 'none' : spacing}
   bleed={contained}
-  class={contained ? 'not-prose my-10' : undefined}
+  class:list={[contained ? 'not-prose my-10' : undefined, className]}
 >
   <SectionHeader
     eyebrow={resolvedEyebrow}
@@ -144,12 +160,13 @@ const instancePrefix = id ?? `embla-tabs-${crypto.randomUUID().slice(0, 6)}`;
       {
         resolvedTabs.map((tab, idx) => {
           const active = idx === 0;
+          const tabKey = tab.id ?? idx;
           return (
             <button
               type="button"
               role="tab"
-              id={`${instancePrefix}-tab-${idx}`}
-              aria-controls={`${instancePrefix}-panel-${idx}`}
+              id={`${instancePrefix}-tab-${tabKey}`}
+              aria-controls={`${instancePrefix}-panel-${tabKey}`}
               aria-selected={active ? 'true' : 'false'}
               tabindex={active ? 0 : -1}
               data-embla-tab={String(idx)}
@@ -185,47 +202,87 @@ const instancePrefix = id ?? `embla-tabs-${crypto.randomUUID().slice(0, 6)}`;
     >
       <div class="flex touch-pan-y">
         {
-          resolvedTabs.map((tab, idx) => (
-            <div
-              role="tabpanel"
-              id={`${instancePrefix}-panel-${idx}`}
-              aria-labelledby={`${instancePrefix}-tab-${idx}`}
-              class="min-w-0 shrink-0 basis-full p-6 sm:p-8"
-            >
-              <div class="flex flex-col gap-5 sm:flex-row sm:items-start sm:gap-6">
-                {tab.icon && (
-                  <IconBox
-                    icon={tab.icon}
-                    size="lg"
-                    radius="xl"
-                    tone="surface"
-                    iconSize={22}
-                    class="bg-surface-hover/70 text-primary"
-                  />
-                )}
+          resolvedTabs.map((tab, idx) => {
+            const tabKey = tab.id ?? idx;
+            return (
+              <div
+                role="tabpanel"
+                id={`${instancePrefix}-panel-${tabKey}`}
+                aria-labelledby={`${instancePrefix}-tab-${tabKey}`}
+                class="min-w-0 shrink-0 basis-full p-6 sm:p-8"
+              >
+                <div class:list={[
+                  'grid items-start gap-6',
+                  tab.image ? 'lg:grid-cols-12 lg:gap-8' : 'grid-cols-1',
+                ]}>
+                  <div class:list={[
+                    'flex flex-col gap-5 sm:flex-row sm:items-start sm:gap-6',
+                    tab.image && 'lg:col-span-7',
+                  ]}>
+                    {tab.icon && (
+                      <IconBox
+                        icon={tab.icon}
+                        size="lg"
+                        radius="xl"
+                        tone="surface"
+                        iconSize={22}
+                        class="bg-surface-hover/70 text-primary"
+                      />
+                    )}
 
-                <div class="min-w-0 flex-1 text-start">
-                  <h3 class="text-xl font-bold tracking-tight text-fg sm:text-2xl text-balance">
-                    {tab.title}
-                  </h3>
-                  <p class="mt-2.5 text-sm leading-relaxed text-muted sm:text-base text-pretty">
-                    {tab.description}
-                  </p>
+                    <div class="min-w-0 flex-1 text-start">
+                      <h3 class="text-xl font-bold tracking-tight text-fg sm:text-2xl text-balance">
+                        {tab.title}
+                      </h3>
+                      <p class="mt-2.5 text-sm leading-relaxed text-muted sm:text-base text-pretty">
+                        {tab.description}
+                      </p>
 
-                  {tab.highlights && tab.highlights.length > 0 && (
-                    <ul class="mt-5 grid gap-2.5 sm:grid-cols-2">
-                      {tab.highlights.map((item) => (
-                        <li class="flex items-start gap-2.5 text-sm text-fg/90">
-                          <Icon name="circle-check" size={17} class="mt-0.5 shrink-0 text-primary" />
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
+                      {tab.highlights && tab.highlights.length > 0 && (
+                        <ul class="mt-5 grid gap-2.5 sm:grid-cols-2">
+                          {tab.highlights.map((item) => (
+                            <li class="flex items-start gap-2.5 text-sm text-fg/90">
+                              <Icon name="circle-check" size={17} class="mt-0.5 shrink-0 text-primary" />
+                              <span>{item}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+
+                      {tab.cta && (
+                        <div class="mt-6 print:hidden">
+                          <Button
+                            href={tab.cta.href}
+                            variant="secondary"
+                            size="sm"
+                            icon={tab.cta.icon ?? 'arrow-right'}
+                            external={tab.cta.external}
+                          >
+                            {tab.cta.label}
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {tab.image && (
+                    <div class="lg:col-span-5">
+                      <div class="overflow-hidden rounded-xl border border-border bg-bg shadow-xs">
+                        <ResponsiveImage
+                          src={tab.image}
+                          alt={tab.imageAlt ?? tab.title}
+                          widths={[480, 768]}
+                          sizes="(min-width: 1024px) 36vw, 90vw"
+                          loading="lazy"
+                          class="aspect-[16/10] w-full object-cover"
+                        />
+                      </div>
+                    </div>
                   )}
                 </div>
               </div>
-            </div>
-          ))
+            );
+          })
         }
       </div>
     </div>
@@ -250,15 +307,24 @@ const instancePrefix = id ?? `embla-tabs-${crypto.randomUUID().slice(0, 6)}`;
 </PageSection>
 
 <script>
-  import EmblaCarousel, { type EmblaCarouselType } from 'embla-carousel';
+  import type { EmblaCarouselType } from 'embla-carousel';
 
   const activeTabInstances: EmblaCarouselType[] = [];
   const activeTabCleanups: Array<() => void> = [];
+  let tabCycleToken = 0;
+
+  let emblaImportPromise: Promise<typeof import('embla-carousel')> | null = null;
+  function loadEmbla() {
+    emblaImportPromise ??= import('embla-carousel');
+    return emblaImportPromise;
+  }
 
   function initEmblaTabs() {
     const roots = document.querySelectorAll<HTMLElement>('[data-embla-tabs]');
     const isRtl = document.documentElement.dir === 'rtl';
     const isReduced = document.documentElement.dataset.motion === 'reduced';
+    const hasIO = typeof IntersectionObserver === 'function';
+    const currentCycle = tabCycleToken;
 
     roots.forEach((root) => {
       if (root.dataset.bound === 'true') return;
@@ -274,20 +340,15 @@ const instancePrefix = id ?? `embla-tabs-${crypto.randomUUID().slice(0, 6)}`;
 
       const abortController = new AbortController();
       const { signal } = abortController;
+      const preAbort = new AbortController();
+      let destroyed = false;
+      let mounted = false;
+      let emblaInstance: EmblaCarouselType | null = null;
+      let pendingIdx: number | null = null;
+      let pendingFocus = false;
+      let io: IntersectionObserver | null = null;
 
-      const embla = EmblaCarousel(viewport, {
-        loop: false,
-        direction: isRtl ? 'rtl' : 'ltr',
-        align: 'start',
-        skipSnaps: false,
-        duration: isReduced ? 0 : 25,
-      });
-
-      activeTabInstances.push(embla);
-
-      const syncActiveTab = (scrollTabIntoView = false) => {
-        const selected = embla.selectedScrollSnap();
-
+      const syncActiveTabUi = (selected: number, scrollTabIntoView = false) => {
         tabButtons.forEach((btn, idx) => {
           const active = idx === selected;
           btn.setAttribute('aria-selected', String(active));
@@ -329,11 +390,62 @@ const instancePrefix = id ?? `embla-tabs-${crypto.randomUUID().slice(0, 6)}`;
         });
       };
 
+      const resolveArrowTarget = (idx: number, key: string): number | null => {
+        const nextKey = isRtl ? 'ArrowLeft' : 'ArrowRight';
+        const prevKey = isRtl ? 'ArrowRight' : 'ArrowLeft';
+        if (key === nextKey) return (idx + 1) % tabButtons.length;
+        if (key === prevKey) return (idx - 1 + tabButtons.length) % tabButtons.length;
+        if (key === 'Home') return 0;
+        if (key === 'End') return tabButtons.length - 1;
+        return null;
+      };
+
+      const mountTabs = async () => {
+        if (destroyed || mounted || currentCycle !== tabCycleToken) return;
+        mounted = true;
+        preAbort.abort();
+        io?.disconnect();
+
+        const { default: EmblaCarousel } = await loadEmbla();
+        if (destroyed || currentCycle !== tabCycleToken || !root.isConnected || root.dataset.bound !== 'true') {
+          return;
+        }
+
+        const embla = EmblaCarousel(viewport, {
+          loop: false,
+          direction: isRtl ? 'rtl' : 'ltr',
+          align: 'start',
+          skipSnaps: false,
+          duration: isReduced ? 0 : 25,
+        });
+
+        emblaInstance = embla;
+        activeTabInstances.push(embla);
+
+        embla.on('select', () => syncActiveTabUi(embla.selectedScrollSnap(), true));
+
+        if (pendingIdx !== null) {
+          embla.scrollTo(pendingIdx, true);
+          syncActiveTabUi(pendingIdx, false);
+          if (pendingFocus) tabButtons[pendingIdx]?.focus();
+          pendingIdx = null;
+          pendingFocus = false;
+        } else {
+          syncActiveTabUi(embla.selectedScrollSnap(), false);
+        }
+      };
+
       tabButtons.forEach((btn, idx) => {
         btn.addEventListener(
           'click',
           () => {
-            embla.scrollTo(idx);
+            if (emblaInstance) {
+              emblaInstance.scrollTo(idx);
+            } else {
+              pendingIdx = idx;
+              syncActiveTabUi(idx, true);
+              void mountTabs();
+            }
           },
           { signal }
         );
@@ -341,34 +453,49 @@ const instancePrefix = id ?? `embla-tabs-${crypto.randomUUID().slice(0, 6)}`;
         btn.addEventListener(
           'keydown',
           (event) => {
-            const nextKey = isRtl ? 'ArrowLeft' : 'ArrowRight';
-            const prevKey = isRtl ? 'ArrowRight' : 'ArrowLeft';
-            let targetIdx: number | null = null;
-
-            if (event.key === nextKey) {
-              targetIdx = (idx + 1) % tabButtons.length;
-            } else if (event.key === prevKey) {
-              targetIdx = (idx - 1 + tabButtons.length) % tabButtons.length;
-            } else if (event.key === 'Home') {
-              targetIdx = 0;
-            } else if (event.key === 'End') {
-              targetIdx = tabButtons.length - 1;
-            }
-
+            const targetIdx = resolveArrowTarget(idx, event.key);
             if (targetIdx !== null) {
               event.preventDefault();
-              embla.scrollTo(targetIdx);
-              tabButtons[targetIdx]?.focus();
+              if (emblaInstance) {
+                emblaInstance.scrollTo(targetIdx);
+                tabButtons[targetIdx]?.focus();
+              } else {
+                pendingIdx = targetIdx;
+                pendingFocus = true;
+                syncActiveTabUi(targetIdx, true);
+                tabButtons[targetIdx]?.focus();
+                void mountTabs();
+              }
             }
           },
           { signal }
         );
       });
 
-      embla.on('select', () => syncActiveTab(true));
-      syncActiveTab(false);
+      if (hasIO) {
+        io = new IntersectionObserver(
+          (entries) => {
+            if (entries.some((entry) => entry.isIntersecting)) {
+              void mountTabs();
+            }
+          },
+          { root: null, rootMargin: '120px 0px', threshold: 0 }
+        );
+        io.observe(root);
+
+        viewport.addEventListener('pointerdown', () => void mountTabs(), {
+          once: true,
+          passive: true,
+          signal: preAbort.signal,
+        });
+      } else {
+        void mountTabs();
+      }
 
       activeTabCleanups.push(() => {
+        destroyed = true;
+        preAbort.abort();
+        io?.disconnect();
         abortController.abort();
         delete root.dataset.bound;
       });
@@ -376,6 +503,7 @@ const instancePrefix = id ?? `embla-tabs-${crypto.randomUUID().slice(0, 6)}`;
   }
 
   function destroyEmblaTabs() {
+    tabCycleToken += 1;
     while (activeTabCleanups.length > 0) {
       activeTabCleanups.pop()?.();
     }

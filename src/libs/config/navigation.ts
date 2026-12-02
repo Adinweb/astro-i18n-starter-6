@@ -585,33 +585,30 @@ export async function getFooterNavigation(
       if (cfgCol.items !== undefined) {
         resolvedItems = [];
         for (const cfgItem of cfgCol.items) {
-          let href: string | null = null;
-          if (cfgItem.group) {
-            href =
-              (await getPageUrl(cfgItem.group, locale)) ??
-              (cfgItem.group === 'home' ? await getHomeHref(locale) : null);
-            if (!href) continue;
-          } else if (cfgItem.href) {
-            href =
-              cfgItem.external || /^https?:\/\//i.test(cfgItem.href)
-                ? cfgItem.href
-                : localizeHref(cfgItem.href, locale);
-          }
-          if (!href) continue;
+          const target = await resolveMenuItemHref(cfgItem, locale);
+          if (target.brokenTarget || !target.href) continue;
 
           const label =
             cfgItem.labels?.[locale]?.trim() ||
             cfgItem.label?.trim() ||
             (cfgItem.group ? lookupCatalog(`nav_${cfgItem.group}`, locale) : null) ||
-            humanizeKey(cfgItem.group ?? cfgItem.href ?? 'link');
+            (cfgItem.contentType ? getContentTypeLabel(cfgItem.contentType, locale) : null) ||
+            humanizeKey(cfgItem.group ?? cfgItem.contentType ?? cfgItem.href ?? 'link');
+
+          const icon =
+            cfgItem.icon?.trim() ||
+            (cfgItem.contentType ? getContentTypeIcon(cfgItem.contentType) : undefined);
 
           resolvedItems.push({
-            key: cfgItem.group ?? cfgItem.href ?? label,
+            key: cfgItem.group ?? cfgItem.contentType ?? cfgItem.href ?? label,
             label,
-            href,
-            external: Boolean(cfgItem.external),
-            ...(cfgItem.icon ? { icon: cfgItem.icon } : {}),
-            active: cfgItem.external ? false : isActive(href, currentUrl),
+            href: target.href,
+            external: Boolean(target.external),
+            ...(icon ? { icon } : {}),
+            active:
+              target.external || target.href.startsWith('#')
+                ? false
+                : isActive(target.href, currentUrl),
           });
         }
       }

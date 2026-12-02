@@ -64,6 +64,7 @@ interface Props {
   speed?: number;
   headingTag?: 'h1' | 'h2';
   compact?: boolean;
+  class?: string;
 }
 
 const {
@@ -94,6 +95,7 @@ const {
   speed = 0.85,
   headingTag = 'h1',
   compact = false,
+  class: className,
 } = Astro.props;
 
 const activeLocale = resolveComponentLocale(locale, Astro.url.pathname);
@@ -202,6 +204,7 @@ const maskEdgeClass = isHeroSurface
     compact ? 'rounded-3xl py-8 sm:py-12' : 'pt-10 pb-16 sm:pt-14 sm:pb-24',
     id && 'scroll-mt-24',
     getHeroBandSurfaceClasses(isHeroSurface ? 'hero' : surface, 'box'),
+    className,
   ]}
   data-hero-surface={isHeroSurface ? 'hero' : 'standard'}
 >

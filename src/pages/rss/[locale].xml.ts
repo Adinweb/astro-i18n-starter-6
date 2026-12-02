@@ -7,7 +7,7 @@ export const getStaticPaths: GetStaticPaths = async () => {
   if (!isBlogFeedEnabled()) return [];
   const liveLocales = await getLiveLocales();
   return liveLocales
-    .filter((locale) => locale !== DEFAULT_LOCALE)
+    .filter((locale) => (locale as string) !== (DEFAULT_LOCALE as string))
     .map((locale) => ({
       params: { locale },
       props: { locale },

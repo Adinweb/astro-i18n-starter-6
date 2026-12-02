@@ -119,8 +119,10 @@ export const GET: APIRoute = async () => {
     ...buildLocaleSections(routes, DEFAULT_LOCALE),
   ];
 
-  for (const loc of LOCALES) {
-    if (loc === DEFAULT_LOCALE) continue;
+  const secondaryLocales: readonly Locale[] = LOCALES.filter(
+    (loc) => (loc as string) !== (DEFAULT_LOCALE as string)
+  );
+  for (const loc of secondaryLocales) {
     const meta = LOCALE_METADATA[loc];
     const localizedSections = buildLocaleSections(routes, loc, `${meta.name} (${loc}) — `);
     if (localizedSections.length > 0) {

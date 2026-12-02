@@ -44,6 +44,7 @@ interface Props {
   surface?: 'default' | 'surface' | 'subtle';
   backdrop?: BackdropVariant;
   spacing?: 'sm' | 'md' | 'lg';
+  class?: string;
 }
 
 const {
@@ -59,6 +60,7 @@ const {
   surface = 'default',
   backdrop = 'none',
   spacing = 'md',
+  class: className,
 } = Astro.props;
 
 const activeLocale = resolveComponentLocale(locale, Astro.url.pathname);
@@ -132,7 +134,7 @@ const cardSurface = !contained && surface === 'surface' ? 'bg-bg' : 'bg-surface'
   backdrop={contained ? 'none' : backdrop}
   spacing={contained ? 'none' : spacing}
   bleed={contained}
-  class={contained ? 'not-prose my-10' : undefined}
+  class:list={[contained ? 'not-prose my-10' : undefined, className]}
 >
   <SectionHeader
     eyebrow={resolvedEyebrow}
@@ -268,18 +270,26 @@ const cardSurface = !contained && surface === 'surface' ? 'bg-bg' : 'bg-surface'
 </PageSection>
 
 <script>
-  import EmblaCarousel, { type EmblaCarouselType } from 'embla-carousel';
+  import type { EmblaCarouselType } from 'embla-carousel';
 
   const activeCarouselInstances: EmblaCarouselType[] = [];
   const activeCarouselCleanups: Array<() => void> = [];
+  let carouselCycleToken = 0;
+
+  let emblaImportPromise: Promise<typeof import('embla-carousel')> | null = null;
+  function loadEmbla() {
+    emblaImportPromise ??= import('embla-carousel');
+    return emblaImportPromise;
+  }
 
   function initCarousels() {
     const carousels = document.querySelectorAll<HTMLElement>('[data-carousel]');
     const isRtl = document.documentElement.dir === 'rtl';
+    const hasIO = typeof IntersectionObserver === 'function';
+    const currentCycle = carouselCycleToken;
 
     carousels.forEach((root) => {
       if (root.dataset.bound === 'true') return;
-      root.dataset.bound = 'true';
 
       const viewport = root.querySelector<HTMLElement>('[data-carousel-viewport]');
       const slides = Array.from(root.querySelectorAll<HTMLElement>('[data-carousel-slide]'));
@@ -289,90 +299,151 @@ const cardSurface = !contained && surface === 'surface' ? 'bg-bg' : 'bg-surface'
 
       if (!viewport || slides.length <= 1) return;
 
+      root.dataset.bound = 'true';
+
       const abortController = new AbortController();
       const { signal } = abortController;
+      const preAbort = new AbortController();
+      let destroyed = false;
+      let mounted = false;
+      let timer: number | null = null;
+      let io: IntersectionObserver | null = null;
 
-      const embla = EmblaCarousel(viewport, {
-        loop: true,
-        align: 'start',
-        direction: isRtl ? 'rtl' : 'ltr',
-      });
+      const mountCarousel = async (pendingAction?: () => void) => {
+        if (destroyed || mounted || currentCycle !== carouselCycleToken) return;
+        mounted = true;
+        preAbort.abort();
+        io?.disconnect();
 
-      activeCarouselInstances.push(embla);
+        const { default: EmblaCarousel } = await loadEmbla();
+        if (destroyed || currentCycle !== carouselCycleToken || !root.isConnected || root.dataset.bound !== 'true') {
+          return;
+        }
 
-      const syncDots = () => {
-        const activeIdx = embla.selectedScrollSnap();
+        const embla = EmblaCarousel(viewport, {
+          loop: true,
+          align: 'start',
+          direction: isRtl ? 'rtl' : 'ltr',
+        });
+
+        activeCarouselInstances.push(embla);
+
+        const syncDots = () => {
+          const activeIdx = embla.selectedScrollSnap();
+
+          dots.forEach((dot, idx) => {
+            const active = idx === activeIdx;
+            dot.setAttribute('aria-selected', String(active));
+            dot.classList.toggle('w-7', active);
+            dot.classList.toggle('bg-primary', active);
+            dot.classList.toggle('w-2.5', !active);
+            dot.classList.toggle('bg-border', !active);
+            dot.classList.toggle('hover:bg-primary/50', !active);
+          });
+        };
+
+        embla.on('select', syncDots);
+        syncDots();
+
+        prevBtn?.addEventListener('click', () => embla.scrollPrev(), { signal });
+        nextBtn?.addEventListener('click', () => embla.scrollNext(), { signal });
 
         dots.forEach((dot, idx) => {
-          const active = idx === activeIdx;
-          dot.setAttribute('aria-selected', String(active));
-          dot.classList.toggle('w-7', active);
-          dot.classList.toggle('bg-primary', active);
-          dot.classList.toggle('w-2.5', !active);
-          dot.classList.toggle('bg-border', !active);
-          dot.classList.toggle('hover:bg-primary/50', !active);
+          dot.addEventListener('click', () => embla.scrollTo(idx), { signal });
         });
+
+        root.addEventListener(
+          'keydown',
+          (event) => {
+            const nextKey = isRtl ? 'ArrowLeft' : 'ArrowRight';
+            const prevKey = isRtl ? 'ArrowRight' : 'ArrowLeft';
+
+            if (event.key === nextKey) {
+              event.preventDefault();
+              embla.scrollNext();
+            } else if (event.key === prevKey) {
+              event.preventDefault();
+              embla.scrollPrev();
+            } else if (event.key === 'Home') {
+              event.preventDefault();
+              embla.scrollTo(0);
+            } else if (event.key === 'End') {
+              event.preventDefault();
+              embla.scrollTo(slides.length - 1);
+            }
+          },
+          { signal }
+        );
+
+        const autoplay = root.dataset.autoplay === 'true';
+        const reducedMotion = document.documentElement.dataset.motion === 'reduced';
+        const intervalMs = Math.max(2500, Number.parseInt(root.dataset.interval ?? '6000', 10) || 6000);
+
+        if (autoplay && !reducedMotion) {
+          const pause = () => {
+            if (timer !== null) {
+              window.clearInterval(timer);
+              timer = null;
+            }
+          };
+          const resume = () => {
+            pause();
+            timer = window.setInterval(() => embla.scrollNext(), intervalMs);
+          };
+          resume();
+          root.addEventListener('mouseenter', pause, { signal });
+          root.addEventListener('focusin', pause, { signal });
+          root.addEventListener('mouseleave', resume, { signal });
+          root.addEventListener('focusout', resume, { signal });
+          embla.on('pointerDown', pause);
+          embla.on('pointerUp', resume);
+        }
+
+        pendingAction?.();
       };
 
-      embla.on('select', syncDots);
-      syncDots();
+      if (hasIO) {
+        io = new IntersectionObserver(
+          (entries) => {
+            if (entries.some((entry) => entry.isIntersecting)) {
+              void mountCarousel();
+            }
+          },
+          { root: null, rootMargin: '120px 0px', threshold: 0 }
+        );
+        io.observe(root);
 
-      prevBtn?.addEventListener('click', () => embla.scrollPrev(), { signal });
-      nextBtn?.addEventListener('click', () => embla.scrollNext(), { signal });
-
-      dots.forEach((dot, idx) => {
-        dot.addEventListener('click', () => embla.scrollTo(idx), { signal });
-      });
-
-      root.addEventListener(
-        'keydown',
-        (event) => {
-          const nextKey = isRtl ? 'ArrowLeft' : 'ArrowRight';
-          const prevKey = isRtl ? 'ArrowRight' : 'ArrowLeft';
-
-          if (event.key === nextKey) {
-            event.preventDefault();
-            embla.scrollNext();
-          } else if (event.key === prevKey) {
-            event.preventDefault();
-            embla.scrollPrev();
-          } else if (event.key === 'Home') {
-            event.preventDefault();
-            embla.scrollTo(0);
-          } else if (event.key === 'End') {
-            event.preventDefault();
-            embla.scrollTo(slides.length - 1);
-          }
-        },
-        { signal }
-      );
-
-      const autoplay = root.dataset.autoplay === 'true';
-      const reducedMotion = document.documentElement.dataset.motion === 'reduced';
-      const intervalMs = Math.max(2500, Number.parseInt(root.dataset.interval ?? '6000', 10) || 6000);
-      let timer: number | null = null;
-
-      if (autoplay && !reducedMotion) {
-        const pause = () => {
-          if (timer !== null) {
-            window.clearInterval(timer);
-            timer = null;
-          }
-        };
-        const resume = () => {
-          pause();
-          timer = window.setInterval(() => embla.scrollNext(), intervalMs);
-        };
-        resume();
-        root.addEventListener('mouseenter', pause, { signal });
-        root.addEventListener('focusin', pause, { signal });
-        root.addEventListener('mouseleave', resume, { signal });
-        root.addEventListener('focusout', resume, { signal });
-        embla.on('pointerDown', pause);
-        embla.on('pointerUp', resume);
+        prevBtn?.addEventListener('click', () => void mountCarousel(() => activeCarouselInstances.at(-1)?.scrollPrev()), {
+          once: true,
+          signal: preAbort.signal,
+        });
+        nextBtn?.addEventListener('click', () => void mountCarousel(() => activeCarouselInstances.at(-1)?.scrollNext()), {
+          once: true,
+          signal: preAbort.signal,
+        });
+        dots.forEach((dot, idx) => {
+          dot.addEventListener('click', () => void mountCarousel(() => activeCarouselInstances.at(-1)?.scrollTo(idx)), {
+            once: true,
+            signal: preAbort.signal,
+          });
+        });
+        viewport.addEventListener('pointerdown', () => void mountCarousel(), {
+          once: true,
+          passive: true,
+          signal: preAbort.signal,
+        });
+        root.addEventListener('focusin', () => void mountCarousel(), {
+          once: true,
+          signal: preAbort.signal,
+        });
+      } else {
+        void mountCarousel();
       }
 
       activeCarouselCleanups.push(() => {
+        destroyed = true;
+        preAbort.abort();
+        io?.disconnect();
         if (timer !== null) {
           window.clearInterval(timer);
           timer = null;
@@ -384,6 +455,7 @@ const cardSurface = !contained && surface === 'surface' ? 'bg-bg' : 'bg-surface'
   }
 
   function destroyCarousels() {
+    carouselCycleToken += 1;
     while (activeCarouselCleanups.length > 0) {
       activeCarouselCleanups.pop()?.();
     }

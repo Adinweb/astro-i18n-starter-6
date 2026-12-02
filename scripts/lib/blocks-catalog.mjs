@@ -1250,6 +1250,12 @@ export function renderClientBlocksReferenceMarkdown(catalog, detailedSchemas) {
       .map((p) => `\`${p.name}${p.optional ? '?' : ''}: ${compactClientPropType(p.type)}\``)
       .join(', ');
     lines.push(`- **\`${sc.name}\`**: ${scProps}`);
+    const scNested = detailedSchemas[sc.name] || {};
+    for (const [propName, schema] of Object.entries(scNested)) {
+      if (schema.fields?.length && !isSharedNestedShape(schema)) {
+        lines.push(`  - **\`${propName}\` items**: ${schema.fields.map((f) => formatFieldInline(f)).join(' · ')}`);
+      }
+    }
   }
   lines.push('');
 

@@ -6,6 +6,7 @@ import { localeConfigPathFor, readLocaleConfig } from './lib/locales.mjs';
 import { parseFrontmatter } from './lib/frontmatter.mjs';
 import { readContentTypes } from './lib/content-types.mjs';
 import { readMergedConfig } from './lib/config.mjs';
+import { VALID_HERO_VALUES } from './lib/schema-rules.mjs';
 import {
   extractMessagePlaceholders,
   readClientMessages,
@@ -292,10 +293,20 @@ if (baseDictionary) {
       customTypePrefixes.length ? `|${customTypePrefixes.join('|')}` : ''
     })`
   );
-  const baseCoreKeys = new Set(messageKeys(readCoreMessages(BASE_LOCALE, rootDir)));
+  const coreDir = path.join(rootDir, 'messages', 'core');
+  const allCoreKeys = new Set();
+  if (fs.existsSync(coreDir)) {
+    for (const file of fs.readdirSync(coreDir)) {
+      if (!file.endsWith('.json')) continue;
+      const coreLocale = file.replace(/\.json$/, '');
+      for (const key of messageKeys(readCoreMessages(coreLocale, rootDir))) {
+        allCoreKeys.add(key);
+      }
+    }
+  }
   const baseClientKeys = messageKeys(readClientMessages(BASE_LOCALE, rootDir));
   const unusedClientKeys = baseClientKeys.filter(
-    (key) => !usedKeys.has(key) && !dynamicPrefixPattern.test(key) && !baseCoreKeys.has(key)
+    (key) => !usedKeys.has(key) && !dynamicPrefixPattern.test(key) && !allCoreKeys.has(key)
   );
   if (unusedClientKeys.length > 0) {
     for (const key of unusedClientKeys) {
@@ -454,10 +465,10 @@ for (const { collection, group, groupDir } of groups) {
     if (collection === 'pages') {
       if (
         frontmatter.hero !== undefined &&
-        ![true, false, 'none', 'minimal', 'default'].includes(frontmatter.hero)
+        !VALID_HERO_VALUES.has(frontmatter.hero)
       ) {
         fatal(
-          `Invalid hero "${frontmatter.hero}" in ${relative} (expected "none", "minimal", "default", or boolean)`
+          `Invalid hero "${frontmatter.hero}" in ${relative} (expected "none", "minimal", "default", "split", or boolean)`
         );
         slugFatal = true;
       }

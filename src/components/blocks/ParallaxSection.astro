@@ -45,6 +45,7 @@ interface Props {
   surface?: 'default' | 'surface' | 'subtle';
   backdrop?: BackdropVariant;
   spacing?: 'none' | 'sm' | 'md' | 'lg';
+  class?: string;
 }
 
 const {
@@ -68,6 +69,7 @@ const {
   surface = 'default',
   backdrop = 'none',
   spacing = 'md',
+  class: className,
 } = Astro.props;
 
 const activeLocale = resolveComponentLocale(locale, Astro.url.pathname);
@@ -135,7 +137,7 @@ const HEIGHT_CLASSES = {
   backdrop={contained || variant === 'full' ? 'none' : backdrop}
   spacing={contained || variant === 'full' ? 'none' : spacing}
   bleed={contained || variant === 'full'}
-  class={contained ? 'not-prose my-10' : undefined}
+  class:list={[contained && 'not-prose my-10', className]}
 >
   <div
     data-parallax-stage

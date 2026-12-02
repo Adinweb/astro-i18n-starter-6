@@ -1,7 +1,62 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
+import { localeConfigPathFor, readLocaleConfig } from './locales.mjs';
 import { prepareParaglideWorkspace } from './merge-messages.mjs';
+
+export const PARAGLIDE_STAMP_FILENAME = '.build-stamp.json';
+
+/**
+ * Computes a deterministic SHA-256 hash of `client/locales.json` plus all
+ * core and client message dictionaries relevant to active locales.
+ *
+ * @param {string} [rootDir=process.cwd()]
+ * @returns {string}
+ */
+export function computeMessagesSourceHash(rootDir = process.cwd()) {
+  const hash = crypto.createHash('sha256');
+  const localeConfigFile = localeConfigPathFor(rootDir);
+  let locales = ['en'];
+  if (fs.existsSync(localeConfigFile)) {
+    const rawLocales = fs.readFileSync(localeConfigFile, 'utf-8');
+    hash.update(`locales:${rawLocales}\n`);
+    try {
+      locales = readLocaleConfig(rootDir).locales;
+    } catch {
+      locales = ['en'];
+    }
+  }
+
+  const coreDir = path.join(rootDir, 'messages', 'core');
+  const coreFiles = fs.existsSync(coreDir)
+    ? fs
+        .readdirSync(coreDir)
+        .filter((f) => f.endsWith('.json'))
+        .sort()
+        .map((f) => path.join(coreDir, f))
+    : [];
+
+  const seen = new Set();
+  const candidates = [
+    ...coreFiles,
+    ...locales.map((locale) => path.join(rootDir, 'messages', 'core', `${locale}.json`)),
+    ...locales.map((locale) => path.join(rootDir, 'client', 'messages', `${locale}.json`)),
+  ];
+
+  for (const file of candidates) {
+    if (seen.has(file)) continue;
+    seen.add(file);
+    const rel = path.relative(rootDir, file).split(path.sep).join('/');
+    if (fs.existsSync(file)) {
+      hash.update(`file:${rel}:${fs.readFileSync(file, 'utf-8')}\n`);
+    } else {
+      hash.update(`missing:${rel}\n`);
+    }
+  }
+
+  return hash.digest('hex');
+}
 
 /**
  * Resolves the installed `@inlang/paraglide-js` CLI entry point by walking up
@@ -30,6 +85,19 @@ export function findParaglideBin(startDir = process.cwd()) {
   return null;
 }
 
+function writeBuildStamp(rootDir, outdirPath) {
+  if (!fs.existsSync(outdirPath)) return;
+  const stamp = {
+    hash: computeMessagesSourceHash(rootDir),
+    compiledAt: new Date().toISOString(),
+  };
+  fs.writeFileSync(
+    path.join(outdirPath, PARAGLIDE_STAMP_FILENAME),
+    `${JSON.stringify(stamp, null, 2)}\n`,
+    'utf-8'
+  );
+}
+
 /**
  * Merges core + client dictionaries into `.paraglide-work/` and compiles
  * Paraglide output into `src/paraglide/`.
@@ -47,6 +115,7 @@ export function compileMessages(rootDir = process.cwd()) {
       [compilerBin, 'compile', '--project', inlangDir, '--outdir', outdirPath],
       { cwd: rootDir, stdio: 'inherit' }
     );
+    writeBuildStamp(rootDir, outdirPath);
     return;
   }
 
@@ -59,9 +128,11 @@ export function compileMessages(rootDir = process.cwd()) {
 
   try {
     runPackageScript('npm');
+    writeBuildStamp(rootDir, outdirPath);
   } catch (err) {
     if (err && (err.code === 'ENOENT' || err.code === 'EINVAL')) {
       runPackageScript('pnpm');
+      writeBuildStamp(rootDir, outdirPath);
       return;
     }
     throw err;

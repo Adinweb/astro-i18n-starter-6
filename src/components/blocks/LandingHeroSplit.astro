@@ -89,6 +89,7 @@ interface Props {
   edgeBleedFrame?: boolean;
   headingTag?: 'h1' | 'h2';
   compact?: boolean;
+  class?: string;
 }
 
 const {
@@ -132,6 +133,7 @@ const {
   edgeBleedFrame = false,
   headingTag = 'h1',
   compact = false,
+  class: className,
 } = Astro.props;
 
 const activeLocale = resolveComponentLocale(locale, Astro.url.pathname);
@@ -242,6 +244,7 @@ const subInputId = showInlineSubscribe ? `${id ?? 'hero-split'}-sub-${crypto.ran
     topBanner && 'pt-0!',
     id && 'scroll-mt-24',
     getHeroBandSurfaceClasses(isHeroSurface ? 'hero' : surface, 'box'),
+    className,
   ]}
   data-hero-surface={isHeroSurface ? 'hero' : 'standard'}
 >

@@ -31,6 +31,7 @@ interface Props {
   surface?: 'hero' | 'surface';
   backdrop?: BackdropVariant;
   spacing?: 'sm' | 'md' | 'lg';
+  class?: string;
 }
 
 const {
@@ -45,6 +46,7 @@ const {
   surface = 'hero',
   backdrop,
   spacing = 'md',
+  class: className,
 } = Astro.props;
 
 const activeLocale = resolveComponentLocale(locale, Astro.url.pathname);
@@ -96,7 +98,7 @@ const resolvedBackdrop: BackdropVariant = backdrop ?? (isHero ? 'glow' : 'none')
   id={id}
   spacing={contained ? 'none' : spacing}
   bleed={contained}
-  class={contained ? 'not-prose my-10' : undefined}
+  class:list={[contained && 'not-prose my-10', className]}
 >
   <div
     data-trig

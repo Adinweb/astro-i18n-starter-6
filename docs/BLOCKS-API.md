@@ -38,7 +38,7 @@ TeamSection: eyebrow?,heading?,subheading?,members?
 TestimonialGrid: eyebrow?,heading?,subheading?,items?
 
 ## Showcases (5)
-BentoGrid(eyebrow?,+9),HomeHero(description?,+5),LatestPostsCarousel(eyebrow?,+6),SwipeableTabs(eyebrow?,+4),TestimonialMarquee(eyebrow?,+4)
+BentoGrid(eyebrow?,+12),HomeHero(description?,+5),LatestPostsCarousel(eyebrow?,+6),SwipeableTabs(eyebrow?,+4),TestimonialMarquee(eyebrow?,+6)
 
 ## Chrome (3)
 DefaultFooter(url,+17),DefaultHeader(url,+22),DefaultMobileDrawer(url,+27)

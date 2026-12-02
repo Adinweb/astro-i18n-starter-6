@@ -409,6 +409,42 @@ describe('src/libs/config/navigation.ts', () => {
         external: true,
       });
     });
+
+    it('resolves contentType items in ui.navigation.footerColumns and skips disabled content types', async () => {
+      const footer = await getFooterNavigation('en', '/projects/', {
+        ...sampleNavOptions,
+        uiNavigation: {
+          pages: [],
+          footerColumns: [
+            {
+              key: 'catalogs',
+              titles: { en: 'Catalogs' },
+              items: [
+                { contentType: 'blog', external: false },
+                { contentType: 'projects', labels: { en: 'Case Studies' }, external: false },
+                { contentType: 'disabled-type', label: 'Ignored', external: false },
+              ],
+            },
+          ],
+        },
+      });
+
+      const catalogsCol = footer.find((col) => col.key === 'catalogs');
+      expect(catalogsCol?.items).toHaveLength(2);
+      expect(catalogsCol?.items[0]).toMatchObject({
+        key: 'blog',
+        icon: 'newspaper',
+        href: '/blog/',
+        active: false,
+      });
+      expect(catalogsCol?.items[1]).toMatchObject({
+        key: 'projects',
+        label: 'Case Studies',
+        icon: 'folder',
+        href: '/projects/',
+        active: true,
+      });
+    });
   });
 
   describe('Named tree menus (menus + slots + displayMode)', () => {

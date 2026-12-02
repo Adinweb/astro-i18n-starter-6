@@ -11,6 +11,7 @@
     "dev": "node scripts/ensure-messages.mjs && astro dev --host 0.0.0.0 --port 3000",
     "messages:compile": "node scripts/messages-compile.mjs",
     "check": "node scripts/messages-compile.mjs && astro check",
+    "check:client": "node scripts/messages-compile.mjs && node scripts/audit-i18n.mjs --quiet && astro check && node scripts/doctor.mjs",
     "check:quick": "node scripts/messages-compile.mjs && tsc --noEmit && vitest run --no-isolate",
     "lint": "node scripts/messages-compile.mjs && astro check && tsc --noEmit",
     "test": "node scripts/messages-compile.mjs && vitest run",

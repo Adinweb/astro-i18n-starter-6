@@ -376,5 +376,149 @@ describe('Template Audit Fixes & Agency CLI Guards', () => {
     expect(docsModeSrc).not.toContain("'client/'");
     expect(docsModeSrc).not.toContain("'client/styles.css'");
   });
+
+  it('BaseLayout avoids prohibited aria-label on roleless top-banner wrapper and assets.ts handles SVG via ?url', () => {
+    const layoutSrc = fs.readFileSync(path.join(rootDir, 'src/layouts/BaseLayout.astro'), 'utf-8');
+    const bannerRegionLine = layoutSrc
+      .split('\n')
+      .find((line) => line.includes('data-site-top-banner-region'));
+    expect(bannerRegionLine).toBeDefined();
+    expect(bannerRegionLine).not.toContain('aria-label=');
+
+    const assetsSrc = fs.readFileSync(path.join(rootDir, 'src/libs/content/assets.ts'), 'utf-8');
+    expect(assetsSrc).toContain("import.meta.glob<string>('/src/assets/**/*.svg', {");
+    expect(assetsSrc).toContain("query: '?url'");
+
+    const llmsSrc = fs.readFileSync(path.join(rootDir, 'src/pages/llms.txt.ts'), 'utf-8');
+    expect(llmsSrc).toContain('(loc as string) !== (DEFAULT_LOCALE as string)');
+  });
+
+  it('doctor.mjs trusts .build-stamp.json hash over stale mtime when message sources are unchanged', async () => {
+    const { PARAGLIDE_STAMP_FILENAME, computeMessagesSourceHash } = await import(
+      '../../scripts/lib/compile-messages.mjs'
+    );
+    const { spawnSync } = await import('node:child_process');
+    const os = await import('node:os');
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'doctor-stamp-'));
+    try {
+      for (const rel of ['app.config.json', '.pages.yml']) {
+        fs.copyFileSync(path.join(rootDir, rel), path.join(tmpRoot, rel));
+      }
+      fs.cpSync(path.join(rootDir, 'client'), path.join(tmpRoot, 'client'), { recursive: true });
+      fs.cpSync(path.join(rootDir, 'messages'), path.join(tmpRoot, 'messages'), { recursive: true });
+      fs.cpSync(path.join(rootDir, 'scripts'), path.join(tmpRoot, 'scripts'), { recursive: true });
+
+      const paraglideMsgDir = path.join(tmpRoot, 'src/paraglide/messages');
+      fs.mkdirSync(paraglideMsgDir, { recursive: true });
+      const olderTime = new Date(Date.now() - 60_000);
+      const newerTime = new Date(Date.now() - 10_000);
+      const indexFile = path.join(paraglideMsgDir, '_index.js');
+      fs.writeFileSync(indexFile, '// compiled stub\n', 'utf-8');
+      fs.utimesSync(indexFile, olderTime, olderTime);
+
+      // Write stamp matching current sources, while source JSON mtime is newer than _index.js
+      const hash = computeMessagesSourceHash(tmpRoot);
+      expect(hash).toMatch(/^[a-f0-9]{64}$/);
+      fs.writeFileSync(
+        path.join(tmpRoot, 'src/paraglide', PARAGLIDE_STAMP_FILENAME),
+        JSON.stringify({ hash, compiledAt: new Date().toISOString() }),
+        'utf-8'
+      );
+      fs.utimesSync(path.join(tmpRoot, 'client/messages/en.json'), newerTime, newerTime);
+
+      const staleMsg = 'Message dictionaries or client/locales.json changed after src/paraglide/ was compiled.';
+      const freshRun = spawnSync(
+        process.execPath,
+        [path.join(tmpRoot, 'scripts/doctor.mjs'), '--json'],
+        { cwd: tmpRoot, encoding: 'utf-8' }
+      );
+      const freshReport = JSON.parse(freshRun.stdout) as {
+        findings: Array<{ level: string; title: string }>;
+      };
+      expect(freshReport.findings.some((f) => f.title === staleMsg)).toBe(false);
+      expect(
+        freshReport.findings.some((f) => f.level === 'ok' && f.title === 'Compiled messages are up to date.')
+      ).toBe(true);
+
+      // Mutate message JSON without updating stamp -> must detect stale compiled messages
+      const clientEnPath = path.join(tmpRoot, 'client/messages/en.json');
+      const clientEn = JSON.parse(fs.readFileSync(clientEnPath, 'utf-8'));
+      clientEn.__doctor_stamp_probe = 'Changed';
+      fs.writeFileSync(clientEnPath, JSON.stringify(clientEn), 'utf-8');
+
+      const staleRun = spawnSync(
+        process.execPath,
+        [path.join(tmpRoot, 'scripts/doctor.mjs'), '--json'],
+        { cwd: tmpRoot, encoding: 'utf-8' }
+      );
+      const staleReport = JSON.parse(staleRun.stdout) as {
+        findings: Array<{ level: string; title: string }>;
+      };
+      expect(staleReport.findings.some((f) => f.title === staleMsg)).toBe(true);
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
+  });
+
+  it('audit-i18n.mjs accepts hero: "split" and avoids false unused-key warnings on single non-English locale', async () => {
+    const os = await import('node:os');
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-de-'));
+    try {
+      for (const rel of ['app.config.json', 'client/config.json', 'client/cms.json']) {
+        const dest = path.join(tmpRoot, rel);
+        fs.mkdirSync(path.dirname(dest), { recursive: true });
+        fs.copyFileSync(path.join(rootDir, rel), dest);
+      }
+      fs.cpSync(path.join(rootDir, 'messages'), path.join(tmpRoot, 'messages'), { recursive: true });
+      fs.cpSync(path.join(rootDir, 'scripts'), path.join(tmpRoot, 'scripts'), { recursive: true });
+
+      fs.mkdirSync(path.join(tmpRoot, 'client/messages'), { recursive: true });
+      fs.writeFileSync(
+        path.join(tmpRoot, 'client/locales.json'),
+        JSON.stringify(
+          {
+            defaultLocale: 'de',
+            locales: ['de'],
+            labels: { de: 'Deutsch' },
+            meta: { de: { dir: 'ltr', intl: 'de-DE', ogLocale: 'de_DE' } },
+          },
+          null,
+          2
+        ),
+        'utf-8'
+      );
+      // Include core keys (e.g. nav_home) inside client/messages/de.json as happens when seeding a non-core locale
+      const enCore = JSON.parse(fs.readFileSync(path.join(rootDir, 'messages/core/en.json'), 'utf-8'));
+      fs.writeFileSync(
+        path.join(tmpRoot, 'client/messages/de.json'),
+        JSON.stringify({ nav_home: 'Startseite', nav_blog: 'Blog', brand_tag: enCore.home_badge || 'Tag' }, null, 2),
+        'utf-8'
+      );
+
+      fs.mkdirSync(path.join(tmpRoot, 'src/content/pages/home'), { recursive: true });
+      fs.writeFileSync(
+        path.join(tmpRoot, 'src/content/pages/home/de.mdx'),
+        '---\ntitle: "Startseite"\nslug: ""\nhero: "split"\ndraft: false\n---\n\nHallo.\n',
+        'utf-8'
+      );
+      fs.mkdirSync(path.join(tmpRoot, 'src/components'), { recursive: true });
+      fs.writeFileSync(
+        path.join(tmpRoot, 'src/components/Sample.astro'),
+        '---\n---\n<span>{m.nav_home()} {m.brand_tag()}</span>\n',
+        'utf-8'
+      );
+
+      const out = execFileSync(
+        process.execPath,
+        [path.join(tmpRoot, 'scripts/audit-i18n.mjs'), '--json'],
+        { cwd: tmpRoot, encoding: 'utf-8' }
+      );
+      const parsed = JSON.parse(out) as { errors: string[]; warnings: string[] };
+      expect(parsed.errors).toEqual([]);
+      expect(parsed.warnings.some((w) => w.includes('Unused client dictionary key'))).toBe(false);
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
+  });
 });
 

@@ -43,6 +43,10 @@ import {
   readMergedMessages,
   stripSchema,
 } from './lib/merge-messages.mjs';
+import {
+  computeMessagesSourceHash,
+  PARAGLIDE_STAMP_FILENAME,
+} from './lib/compile-messages.mjs';
 import { parseFrontmatter } from './lib/frontmatter.mjs';
 import {
   collectSectionAssetRefs,
@@ -651,14 +655,32 @@ if (baseDictionary) {
   }
 }
 
-// Check compiled Paraglide output freshness against core + client messages + client/locales.json
+// Check compiled Paraglide output freshness via content-hash stamp (with mtime fallback)
 const compiledBarrel = path.join(rootDir, 'src', 'paraglide', 'messages', '_index.js');
 const compiledMessages = fs.existsSync(compiledBarrel)
   ? compiledBarrel
   : path.join(rootDir, 'src', 'paraglide', 'messages.js');
+const stampFile = path.join(rootDir, 'src', 'paraglide', PARAGLIDE_STAMP_FILENAME);
 
 if (!fs.existsSync(compiledMessages)) {
   add(strictLevel, 'src/paraglide/ is not compiled.', 'Run `npm run messages:compile`.');
+} else if (fs.existsSync(stampFile)) {
+  let stampHash = null;
+  try {
+    stampHash = JSON.parse(fs.readFileSync(stampFile, 'utf-8'))?.hash ?? null;
+  } catch {
+    stampHash = null;
+  }
+  const currentHash = computeMessagesSourceHash(rootDir);
+  if (stampHash !== currentHash) {
+    add(
+      strictLevel,
+      'Message dictionaries or client/locales.json changed after src/paraglide/ was compiled.',
+      'Run `npm run messages:compile`.'
+    );
+  } else {
+    add('ok', 'Compiled messages are up to date.');
+  }
 } else {
   const compiledAt = fs.statSync(compiledMessages).mtimeMs;
   const watchFiles = [

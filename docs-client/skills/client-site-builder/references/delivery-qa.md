@@ -6,7 +6,8 @@ Always pass `--quiet` or `--json` when available to minimize terminal output and
 
 Run after configuration, content, or `client/` changes:
 ```bash
-npm run check:quick        # compiles Paraglide messages + tsc --noEmit + Vitest
+npm run check:client       # compiles Paraglide messages + audit:i18n + astro check + doctor (works for custom/solo locales too)
+npm run check:quick        # compiles Paraglide messages + tsc --noEmit + Vitest (when core locales en/fa are active)
 npm run blocks:catalog -- --check --quiet
 ```
 

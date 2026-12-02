@@ -30,6 +30,7 @@ interface Props {
   backdrop?: BackdropVariant;
   headingTag?: 'h1' | 'h2';
   compact?: boolean;
+  class?: string;
 }
 
 const {
@@ -41,6 +42,7 @@ const {
   backdrop = 'glow',
   headingTag = 'h1',
   compact = false,
+  class: className,
 } = Astro.props;
 const titleId = headingTag === 'h1' ? HERO_TITLE_ID : undefined;
 ---
@@ -51,6 +53,7 @@ const titleId = headingTag === 'h1' ? HERO_TITLE_ID : undefined;
     'relative isolate overflow-hidden',
     SURFACE_BASE_CLASSES.hero,
     compact && 'rounded-3xl',
+    className,
   ]}
 >
   {

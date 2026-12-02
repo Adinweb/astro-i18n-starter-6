@@ -944,10 +944,18 @@ describe('Nested YAML Frontmatter & Agent DX Automation Tools', () => {
               },
             ],
             slots: { header: 'main-nav', headerDisplayMode: 'dropdown', footerMode: 'append' },
+            footerColumns: [
+              {
+                key: 'resources',
+                titles: { en: 'Resources' },
+                items: [{ contentType: 'blog' }, { group: 'about' }],
+              },
+            ],
           },
         },
       };
       expect(validateAgainstSchema(shorthandSpec, rootSchema)).toEqual([]);
+      expect(validateSiteSpec(shorthandSpec, { rootDir: tmpRoot })).toEqual([]);
 
       const malformedSpec = {
         unknownTopKey: true,

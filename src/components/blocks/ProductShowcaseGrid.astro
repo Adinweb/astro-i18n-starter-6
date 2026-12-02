@@ -64,6 +64,7 @@ interface Props {
   surface?: 'default' | 'surface' | 'subtle';
   backdrop?: BackdropVariant;
   spacing?: 'sm' | 'md' | 'lg';
+  class?: string;
 }
 
 const {
@@ -81,6 +82,7 @@ const {
   surface = 'default',
   backdrop = 'none',
   spacing = 'md',
+  class: className,
 } = Astro.props;
 
 const activeLocale = resolveComponentLocale(locale, Astro.url.pathname);
@@ -222,7 +224,7 @@ const productListSchema = emitSchema
   backdrop={contained ? 'none' : backdrop}
   spacing={contained ? 'none' : spacing}
   bleed={contained}
-  class={contained ? 'not-prose my-10' : undefined}
+  class:list={[contained && 'not-prose my-10', className]}
 >
   <div data-product-showcase>
     <div class:list={[(hasHeader || showFilters) && 'flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between']}>

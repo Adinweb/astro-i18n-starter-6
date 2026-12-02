@@ -42,12 +42,22 @@ const {
 const resolvedSrc = (await resolveAssetImage(src)) ?? src;
 const isMeta = isImageMetadata(resolvedSrc);
 const isSvgMeta = isMeta && resolvedSrc.format === 'svg';
+const SvgComponent = typeof resolvedSrc === 'function' ? (resolvedSrc as any) : null;
 const resolvedWidths = isMeta && !isSvgMeta ? computeWidths(resolvedSrc, widths) : undefined;
 const galleryAttr = dataGalleryImg !== undefined && dataGalleryImg !== false ? { 'data-gallery-img': '' } : {};
 ---
 
 {
-  isMeta ? (
+  SvgComponent ? (
+    <SvgComponent
+      class={className}
+      role={alt ? 'img' : undefined}
+      aria-label={alt || undefined}
+      aria-hidden={alt ? undefined : 'true'}
+      {...(persist ? { 'transition:persist': persist } : {})}
+      {...galleryAttr}
+    />
+  ) : isMeta ? (
     <Image
       src={resolvedSrc}
       alt={alt}

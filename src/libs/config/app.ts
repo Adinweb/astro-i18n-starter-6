@@ -380,15 +380,16 @@ const uiNavigationFooterItemSchema = z
     label: z.string().optional(),
     labels: localizedStringMapSchema.optional(),
     group: z.string().min(1).optional(),
+    contentType: z.string().min(1).optional(),
     href: z.string().min(1).optional(),
     external: z.boolean().optional().default(false),
     icon: z.string().min(1).optional(),
   })
   .superRefine((item, ctx) => {
-    if (!item.group && !item.href) {
+    if (!item.group && !item.contentType && !item.href) {
       ctx.addIssue({
         code: 'custom',
-        message: 'Footer navigation item must specify either "group" or "href".',
+        message: 'Footer navigation item must specify "group", "contentType", or "href".',
       });
     }
   });

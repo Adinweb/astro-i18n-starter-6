@@ -80,6 +80,7 @@ interface Props {
   bottomImageStyle?: 'rounded' | 'arch';
   headingTag?: 'h1' | 'h2';
   compact?: boolean;
+  class?: string;
 }
 
 const {
@@ -118,6 +119,7 @@ const {
   bottomImageStyle = 'rounded',
   headingTag = 'h1',
   compact = false,
+  class: className,
 } = Astro.props;
 
 const activeLocale = resolveComponentLocale(locale, Astro.url.pathname);
@@ -225,6 +227,7 @@ const isBottomCroppedArch = Boolean(bottomImage && bottomImageStyle === 'arch');
     topBanner && 'pt-0!',
     id && 'scroll-mt-24',
     getHeroBandSurfaceClasses(isHeroSurface ? 'hero' : surface, 'box'),
+    className,
   ]}
   data-backdrop={resolvedBackdrop}
   data-hero-surface={isHeroSurface ? 'hero' : 'standard'}

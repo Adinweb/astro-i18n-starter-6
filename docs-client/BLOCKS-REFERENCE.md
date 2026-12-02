@@ -440,7 +440,7 @@ Filterable product/catalog grid emitting Product/Offer JSON-LD (`IRT` -> `IRR` x
 
 ### PromoBanner
 Compact inline promotional strip with badge, icon, message, and optional dismiss toggle.
-- **Props**: `badge?: string`, `message?: string`, `icon?: string = 'sparkles'`, `cta?: PromoBannerCta`, `variant?: 'primary'|'hero'|'surface'|'accent' = 'hero'`, `dismissible?: boolean = false`
+- **Props**: `badge?: string`, `message?: string`, `icon?: string = 'sparkles'`, `cta?: PromoBannerCta`, `variant?: 'primary'|'hero'|'surface'|'accent'`, `dismissible?: boolean = false`
 ```yaml
   - block: PromoBanner
     props:
@@ -503,11 +503,20 @@ import CollectionBrowser from "@/components/core/CollectionBrowser.astro";
 ## Interactive Showcases (5)
 
 For MDX or `client/templates/*.astro` (`@/components/blocks/<Name>.astro`):
-- **`BentoGrid`**: `eyebrow?: string`, `heading?: string`, `subheading?: string`, `metricCard?: BentoGridMetricCard`, `securityCard?: BentoGridFeatureCard`, `speedCard?: BentoGridFeatureCard`, `analyticsCard?: BentoGridFeatureCard`, `collaborationCard?: BentoGridFeatureCard`, `layout?: 'classic'|'spotlight'|'mosaic'|'showcase'`, `variant?: 'default'|'elevated'|'tinted'`
+- **`BentoGrid`**: `eyebrow?: string`, `heading?: string`, `subheading?: string`, `metricCard?: BentoGridMetricCard`, `securityCard?: BentoGridFeatureCard`, `speedCard?: BentoGridFeatureCard`, `analyticsCard?: BentoGridFeatureCard`, `collaborationCard?: BentoGridFeatureCard`, `workflowRows?: BentoGridWorkflowRow[]`, `sparklineBars?: number[]`, `chartBars?: number[]`, `layout?: 'classic'|'spotlight'|'mosaic'|'showcase'`, `variant?: 'default'|'elevated'|'tinted'`
+  - **`metricCard` items**: `metric`: `string` · `title`: `string` · `description?`: `string` · `badge?`: `string` · `href?`: `string`
+  - **`securityCard` items**: `title`: `string` · `description`: `string` · `icon?`: `string` (icon) · `badge?`: `string` · `href?`: `string`
+  - **`speedCard` items**: `title`: `string` · `description`: `string` · `icon?`: `string` (icon) · `badge?`: `string` · `href?`: `string`
+  - **`analyticsCard` items**: `title`: `string` · `description`: `string` · `icon?`: `string` (icon) · `badge?`: `string` · `href?`: `string`
+  - **`collaborationCard` items**: `title`: `string` · `description`: `string` · `icon?`: `string` (icon) · `badge?`: `string` · `href?`: `string`
+  - **`workflowRows` items**: `icon?`: `string` (icon) · `tone?`: `'success'|'primary'|'accent'` · `title?`: `string` · `subtitle?`: `string` · `badge?`: `string`
 - **`HomeHero`**: `description?: string`, `primaryHref: string`, `secondaryHref?: string`, `highlights: { key: string; icon: string; title: string; description: string; }[]`, `headingTag?: 'h1'|'h2'`, `compact?: boolean`
+  - **`highlights` items**: `key`: `string` · `icon`: `string` (icon) · `title`: `string` · `description`: `string`
 - **`LatestPostsCarousel`**: `eyebrow?: string`, `heading?: string`, `subheading?: string`, `limit?: number`, `category?: string`, `viewAllHref?: string`, `viewAllLabel?: string`
 - **`SwipeableTabs`**: `eyebrow?: string`, `heading?: string`, `subheading?: string`, `tabs?: SwipeableTabItem[]`, `variant?: 'pills'|'underline'`
-- **`TestimonialMarquee`**: `eyebrow?: string`, `heading?: string`, `subheading?: string`, `items?: MarqueeTestimonialItem[]`, `speed?: number`
+  - **`tabs` items**: `id?`: `string` · `label`: `string` · `title`: `string` · `description`: `string` · `icon?`: `string` (icon) · `highlights?`: `string[]` · `cta?`: `ActionLink` · `image?`: `string` (image) · `imageAlt?`: `string`
+- **`TestimonialMarquee`**: `eyebrow?: string`, `heading?: string`, `subheading?: string`, `items?: MarqueeTestimonialItem[]`, `speed?: number`, `direction?: 'start'|'end'`, `pauseOnHover?: boolean`
+  - **`items` items**: `quote`: `string` · `author`: `string` · `role?`: `string` · `rating?`: `number`
 
 ## Custom & Override Client Extensions (`client/`)
 

@@ -4205,6 +4205,7 @@
                     ${(col.items || []).map((it, ii) => `
                       <div class="row" style="margin-top:6px;">
                         <input type="text" class="mono" style="width:110px;" placeholder="group" data-cfg="ui.navigation.footerColumns.${ci}.items.${ii}.group" value="${esc(it.group || '')}" />
+                        <input type="text" class="mono" style="width:110px;" placeholder="contentType" data-cfg="ui.navigation.footerColumns.${ci}.items.${ii}.contentType" value="${esc(it.contentType || '')}" />
                         <input type="text" class="mono" style="width:130px;" placeholder="href" data-cfg="ui.navigation.footerColumns.${ci}.items.${ii}.href" value="${esc(it.href || '')}" />
                         <input type="text" class="mono" style="width:95px;" placeholder="icon" data-cfg="ui.navigation.footerColumns.${ci}.items.${ii}.icon" value="${esc(it.icon || '')}" />
                         <input type="text" style="width:110px;" placeholder="label" data-cfg="ui.navigation.footerColumns.${ci}.items.${ii}.label" value="${esc(it.label || '')}" />

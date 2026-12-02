@@ -30,10 +30,12 @@ interface Props {
   icon?: string;
   cta?: PromoBannerCta | null;
   variant?: 'primary' | 'hero' | 'surface' | 'accent';
+  surface?: 'default' | 'hero' | 'surface' | 'subtle';
   backdrop?: BackdropVariant;
   dismissible?: boolean;
   contained?: boolean;
   spacing?: 'none' | 'sm' | 'md';
+  class?: string;
 }
 
 const {
@@ -43,12 +45,18 @@ const {
   message,
   icon = 'sparkles',
   cta,
-  variant = 'hero',
+  variant,
+  surface,
   backdrop = 'none',
   dismissible = false,
   contained = false,
   spacing = 'sm',
+  class: className,
 } = Astro.props;
+
+const effectiveVariant: 'primary' | 'hero' | 'surface' | 'accent' =
+  variant ??
+  (surface === 'surface' || surface === 'subtle' || surface === 'default' ? 'surface' : 'hero');
 
 const activeLocale = resolveComponentLocale(locale, Astro.url.pathname);
 const usingDefaults = message === undefined;
@@ -83,14 +91,14 @@ const VARIANTS = {
   accent: 'border-accent/30 bg-accent/15 text-fg',
 } as const;
 
-const isDarkSurface = variant === 'primary' || variant === 'hero';
+const isDarkSurface = effectiveVariant === 'primary' || effectiveVariant === 'hero';
 ---
 
 <PageSection
   id={id}
   spacing={contained ? 'none' : spacing}
   bleed={contained}
-  class={contained ? 'not-prose my-6' : 'print:hidden'}
+  class:list={[contained ? 'not-prose my-6' : 'print:hidden', className]}
 >
   <div
     data-promo-banner={id ?? 'default'}
@@ -100,7 +108,7 @@ const isDarkSurface = variant === 'primary' || variant === 'hero';
     aria-label={resolvedBadge ?? resolvedMessage}
     class:list={[
       'fadeInUpSm relative isolate overflow-hidden rounded-2xl border px-4 py-3.5 shadow-xs sm:px-6',
-      VARIANTS[variant],
+      VARIANTS[effectiveVariant],
     ]}
   >
     {backdrop !== 'none' && (
@@ -113,11 +121,11 @@ const isDarkSurface = variant === 'primary' || variant === 'hero';
             icon={icon}
             size="sm"
             radius="xl"
-            tone={variant === 'hero' ? 'hero' : 'primary'}
+            tone={effectiveVariant === 'hero' ? 'hero' : 'primary'}
             iconSize={17}
             class:list={[
               'size-8',
-              variant === 'primary' && 'bg-primary-fg/15! text-primary-fg!',
+              effectiveVariant === 'primary' && 'bg-primary-fg/15! text-primary-fg!',
             ]}
           />
         )}
@@ -126,9 +134,9 @@ const isDarkSurface = variant === 'primary' || variant === 'hero';
           <span
             class:list={[
               'inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider rtl:tracking-normal',
-              variant === 'primary'
+              effectiveVariant === 'primary'
                 ? 'bg-primary-fg/20 text-primary-fg'
-                : variant === 'hero'
+                : effectiveVariant === 'hero'
                   ? 'bg-accent text-accent-fg'
                   : 'border border-primary/25 bg-primary/10 text-primary',
             ]}
@@ -140,9 +148,9 @@ const isDarkSurface = variant === 'primary' || variant === 'hero';
         <p
           class:list={[
             'text-sm font-medium leading-snug',
-            variant === 'primary'
+            effectiveVariant === 'primary'
               ? 'text-primary-fg'
-              : variant === 'hero'
+              : effectiveVariant === 'hero'
                 ? 'text-hero-fg/92 print:text-fg'
                 : 'text-fg',
           ]}
@@ -156,7 +164,7 @@ const isDarkSurface = variant === 'primary' || variant === 'hero';
           resolvedCta && (
             <Button
               href={resolvedCta.href}
-              variant={variant === 'primary' ? 'secondary' : isDarkSurface ? 'hero' : 'primary'}
+              variant={effectiveVariant === 'primary' ? 'secondary' : isDarkSurface ? 'hero' : 'primary'}
               size="sm"
               icon={resolvedCta.icon ?? 'arrow-right'}
               external={resolvedCta.external}

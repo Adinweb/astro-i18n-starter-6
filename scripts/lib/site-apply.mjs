@@ -675,9 +675,14 @@ export function validateSiteSpec(spec, { rootDir = defaultRootDir } = {}) {
                     errors.push(`spec.ui.navigation.footerColumns[${idx}].items must be an array.`);
                   } else {
                     col.items.forEach((item, itemIdx) => {
-                      if (!isPlainObject(item) || (!String(item.group ?? '').trim() && !String(item.href ?? '').trim())) {
+                      if (
+                        !isPlainObject(item) ||
+                        (!String(item.group ?? '').trim() &&
+                          !String(item.contentType ?? '').trim() &&
+                          !String(item.href ?? '').trim())
+                      ) {
                         errors.push(
-                          `spec.ui.navigation.footerColumns[${idx}].items[${itemIdx}] must define "group" or "href".`
+                          `spec.ui.navigation.footerColumns[${idx}].items[${itemIdx}] must define "group", "contentType", or "href".`
                         );
                       }
                     });

@@ -7,7 +7,9 @@ import type { ContentTypeKey } from '@/libs/content/types';
 export const getStaticPaths: GetStaticPaths = async () => {
   const feedTypes = getFeedContentTypes().filter((type) => type.key !== 'blog');
   if (feedTypes.length === 0) return [];
-  const nonDefaultLive = (await getLiveLocales()).filter((locale) => locale !== DEFAULT_LOCALE);
+  const nonDefaultLive = (await getLiveLocales()).filter(
+    (locale) => (locale as string) !== (DEFAULT_LOCALE as string)
+  );
   return feedTypes.flatMap((type) =>
     nonDefaultLive.map((locale) => ({
       params: { type: type.base, locale },

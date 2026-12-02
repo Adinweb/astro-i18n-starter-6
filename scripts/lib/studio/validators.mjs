@@ -460,8 +460,13 @@ export function validateConfigObject(cfg, rootDir) {
           }
           if (Array.isArray(col.items)) {
             col.items.forEach((it, ii) => {
-              if (!isPlainObject(it) || (!String(it.group ?? '').trim() && !String(it.href ?? '').trim())) {
-                errors.push(`ui.navigation.footerColumns[${ci}].items[${ii}] must specify "group" or "href".`);
+              if (
+                !isPlainObject(it) ||
+                (!String(it.group ?? '').trim() &&
+                  !String(it.contentType ?? '').trim() &&
+                  !String(it.href ?? '').trim())
+              ) {
+                errors.push(`ui.navigation.footerColumns[${ci}].items[${ii}] must specify "group", "contentType", or "href".`);
               } else if (it.href && isUnsafeProtocolHref(it.href)) {
                 errors.push(`ui.navigation.footerColumns[${ci}].items[${ii}].href uses a disallowed URL scheme.`);
               }
@@ -1042,6 +1047,7 @@ export function cleanConfigBeforeWrite(cfg) {
               if (!isPlainObject(it)) return it;
               const ni = { ...it };
               if (ni.group === '') delete ni.group;
+              if (ni.contentType === '') delete ni.contentType;
               if (ni.href === '') delete ni.href;
               if (ni.icon === '') delete ni.icon;
               if (ni.label === '') delete ni.label;
