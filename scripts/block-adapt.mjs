@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import MagicString from 'magic-string';
+import { runScriptCmd } from './lib/pkg-manager.mjs';
 
 const args = process.argv.slice(2);
 let filePath = '';
@@ -16,7 +17,7 @@ for (const arg of args) {
 }
 
 if (!filePath) {
-  console.error('Usage: pnpm run block:adapt -- --file=<path-to-file> [--dry-run]');
+  console.error(`Usage: ${runScriptCmd('block:adapt', '-- --file=<path-to-file> [--dry-run]')}`);
   process.exit(1);
 }
 

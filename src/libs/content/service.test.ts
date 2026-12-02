@@ -22,7 +22,8 @@ import { POSTS_PER_PAGE } from '@/libs/config/app';
 import * as m from '@/paraglide/messages';
 
 const nonDefaultLocales = LOCALES.filter((locale) => locale !== DEFAULT_LOCALE);
-const testLocale = (nonDefaultLocales[0] ?? 'de') as Locale;
+const defaultLocaleStr: string = DEFAULT_LOCALE;
+const testLocale = (nonDefaultLocales[0] ?? (defaultLocaleStr === 'de' ? 'fr' : 'de')) as Locale;
 
 function pageEntry(
   id: string,
@@ -331,15 +332,19 @@ describe('src/libs/content/service.ts', () => {
       );
 
       expect(indexedAbout?.props.alternates).toEqual({ [DEFAULT_LOCALE]: '/about/' });
-      expect(indexedAbout?.props.switcherAlternates).toEqual({
-        [DEFAULT_LOCALE]: '/about/',
-        [testLocale]: `/${testLocale}/about-${testLocale}/`,
-      });
+      expect(indexedAbout?.props.switcherAlternates).toEqual(
+        Object.fromEntries([
+          [DEFAULT_LOCALE, '/about/'],
+          [testLocale, `/${testLocale}/about-${testLocale}/`],
+        ])
+      );
       expect(noindexAbout?.props.alternates).toEqual({});
-      expect(noindexAbout?.props.switcherAlternates).toEqual({
-        [DEFAULT_LOCALE]: '/about/',
-        [testLocale]: `/${testLocale}/about-${testLocale}/`,
-      });
+      expect(noindexAbout?.props.switcherAlternates).toEqual(
+        Object.fromEntries([
+          [DEFAULT_LOCALE, '/about/'],
+          [testLocale, `/${testLocale}/about-${testLocale}/`],
+        ])
+      );
     });
   });
 

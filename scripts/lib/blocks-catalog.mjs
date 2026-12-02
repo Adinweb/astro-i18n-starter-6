@@ -28,13 +28,7 @@ const SECTION_NAMES = new Set([
   ...STRUCTURAL_SECTION_NAMES,
 ]);
 
-const SHOWCASE_NAMES = new Set([
-  'HomeHero',
-  'BentoGrid',
-  'LatestPostsCarousel',
-  'SwipeableTabs',
-  'TestimonialMarquee',
-]);
+const SHOWCASE_NAMES = new Set();
 
 const SHARED_SECTION_PROPS = new Set([
   'id',
@@ -272,16 +266,20 @@ export function renderBlocksApiMarkdown(catalog) {
       '# BLOCKS-API',
       '',
       '> `npm run blocks:catalog`. Shared section props: `id?`,`locale?`,`surface?`(default|hero|surface|subtle),`backdrop?`,`spacing?`(sm|md|lg),`contained?`,`class?`.',
-      '> Shared hero props: `backdrop?`,`parallaxImage?`,`showPreviewNav?`,`topBanner?`,`headingTag?`(h1|h2),`compact?`. Compose: `sections: [{block,props}]`.',
+      '> Shared hero props: `headingTag?`(h1|h2),`backdrop?`,`parallaxImage?`,`showPreviewNav?`,`topBanner?`,`compact?`. Compose: `sections: [{block,props}]`.',
       '',
       `## Heroes (${catalog.heroes.length})`,
       ...catalog.heroes.map((e) => renderSectionLine(e, heroMax, typed, true, compact)),
       '',
       `## Sections (${catalog.sections.length})`,
       ...catalog.sections.map((e) => renderSectionLine(e, sectionMax, typed, false, compact)),
-      '',
-      `## Showcases (${catalog.showcases.length})`,
-      renderPackedList(catalog.showcases, { stripShared: true, maxProps: packedMax, compact }),
+      ...(catalog.showcases.length > 0
+        ? [
+            '',
+            `## Showcases (${catalog.showcases.length})`,
+            renderPackedList(catalog.showcases, { stripShared: true, maxProps: packedMax, compact }),
+          ]
+        : []),
       '',
       `## Chrome (${(catalog.chrome ?? []).length})`,
       renderPackedList(catalog.chrome ?? [], { stripShared: true, maxProps: packedMax, compact }),
@@ -793,9 +791,11 @@ export const CLIENT_SECTION_SUMMARIES = {
   HeroInteractivePrompt: 'Centered prompt/search/newsletter hero with stack tabs and suggestion chips.',
   HeroProofMarquee: 'Social-proof hero with avatar stack, star summary, and auto-scrolling partner marquee.',
   HeroFloatingOrbSplit: 'Split hero with orbital photo frame, floating feature/progress cards, and partner bar.',
+  HomeHero: 'High-contrast hero band with kicker pill, accent headline, primary/secondary CTAs, and 3 proof highlights.',
   AboutSplitSection: 'Two-column story/about split with highlights checklist, stat tiles, CTAs, and media.',
   AuthFormCard: 'Sign-in / sign-up UI card (for client auth integration or interactive preview).',
   BentoCapabilities: 'Asymmetric numbered bento grid highlighting core product or service capabilities.',
+  BentoGrid: 'Asymmetric 5-card feature showcase grid with metric orbital, radar icon, sparkline, chart window, and workflow stack.',
   CarouselSection: 'Multi-slide Embla carousel with badge, image, description, and optional slide CTA.',
   ComparisonTable: 'Feature-by-plan comparison matrix supporting boolean ticks and text cells.',
   ContactSplitSection: 'Split inquiry section pairing direct contact channels + lazy map with ContactForm.',
@@ -804,6 +804,7 @@ export const CLIENT_SECTION_SUMMARIES = {
   FeatureCardGrid: '2/3/4-column card grid supporting icons or images, badges, tags, and card links.',
   FeatureTabsSection: 'Accessible tab switcher pairing tabbed navigation with rich detail panels and imagery.',
   ImageGallerySection: 'Filterable image gallery grid with built-in native `<dialog>` lightbox.',
+  LatestPostsCarousel: 'Embla carousel of latest published blog posts with optional category filter and View All CTA.',
   LatestPostsSection: 'Auto-pulls latest published blog posts (or renders explicit `items` overrides).',
   NewsletterBanner: 'Email subscription band wired to `api.provider` with Turnstile and `redirectTo` support.',
   ParallaxSection: 'Full-width or card-framed ChronoTrig parallax image band with overlay and CTAs.',
@@ -813,8 +814,10 @@ export const CLIENT_SECTION_SUMMARIES = {
   ProductShowcaseGrid: 'Filterable product/catalog grid emitting Product/Offer JSON-LD (`IRT` -> `IRR` x10).',
   PromoBanner: 'Compact inline promotional strip with badge, icon, message, and optional dismiss toggle.',
   ProofStatsRow: 'Key metrics/KPIs strip using locale-aware number formatting (`count` or `value`).',
+  SwipeableTabs: 'Touch-swipeable Embla tabs with pill or underline navigation, bullet highlights, CTAs, and imagery.',
   TeamSection: 'Team member cards with role, bio, avatar photo, and social links.',
   TestimonialGrid: 'Customer quotes grid with star ratings, company/role, and optional avatars.',
+  TestimonialMarquee: 'Continuous single- or dual-row auto-scrolling testimonial marquee powered by Embla AutoScroll.',
 };
 
 export const CLIENT_SECTION_YAML_EXAMPLES = {
@@ -898,6 +901,17 @@ export const CLIENT_SECTION_YAML_EXAMPLES = {
       imageAlt: "Modern dental clinic"
       topCard: { icon: "shield", eyebrow: "Sterilization", title: "Class-B Autoclave" }
       progressCard: { title: "Patient Satisfaction", label: "Verified Reviews", percent: 98 }`,
+  HomeHero: `  - block: HomeHero
+    props:
+      eyebrow: "Trusted Engineering"
+      titleLead: "Modern"
+      titleAccent: "Infrastructure"
+      description: "High-speed static delivery built for global multilingual teams."
+      primaryCta: { label: "Get Started", href: "/contact/" }
+      secondaryCta: { label: "Read Journal", href: "/blog/" }
+      highlights:
+        - { icon: "shield", title: "ISO Certified", description: "Audit-ready documentation included." }
+        - { icon: "bolt", title: "Static Speed", description: "Zero runtime database latency." }`,
   AboutSplitSection: `  - block: AboutSplitSection
     props:
       surface: "surface"
@@ -925,6 +939,17 @@ export const CLIENT_SECTION_YAML_EXAMPLES = {
       items:
         - { icon: "shield", title: "Audit Ready", description: "Traceable logs by default", wide: true }
         - { icon: "bolt", title: "Low Latency", description: "Sub-50ms edge delivery" }`,
+  BentoGrid: `  - block: BentoGrid
+    props:
+      layout: "classic"
+      variant: "elevated"
+      eyebrow: "Architecture"
+      heading: "Built for Measurable Uptime"
+      metricCard: { metric: "99.9%", title: "Audit Pass Rate", badge: "Verified" }
+      securityCard: { title: "Strict Isolation", description: "Defense-in-depth defaults.", icon: "shield" }
+      speedCard: { title: "Instant TTFB", description: "Pre-rendered HTML on global edge.", icon: "bolt" }
+      analyticsCard: { title: "Live Telemetry", description: "Track conversion and speed budgets.", icon: "sparkles" }
+      collaborationCard: { title: "Multilingual CMS", description: "Symmetrical editorial workflows.", icon: "users" }`,
   CarouselSection: `  - block: CarouselSection
     props:
       eyebrow: "Highlights"
@@ -991,6 +1016,13 @@ export const CLIENT_SECTION_YAML_EXAMPLES = {
       enableLightbox: true
       items:
         - { title: "Munich Plant", category: "Industrial", image: "src/assets/uploads/plant.jpg", alt: "Munich plant" }`,
+  LatestPostsCarousel: `  - block: LatestPostsCarousel
+    props:
+      eyebrow: "Journal"
+      heading: "Recent Highlights"
+      limit: 6
+      viewAllHref: "/blog/"
+      viewAllLabel: "All Articles"`,
   LatestPostsSection: `  - block: LatestPostsSection
     props:
       eyebrow: "Journal"
@@ -1079,6 +1111,14 @@ export const CLIENT_SECTION_YAML_EXAMPLES = {
       items:
         - { count: 99, suffix: "%", label: "On-Time Delivery" }
         - { value: "ISO 9001", label: "Certified Quality" }`,
+  SwipeableTabs: `  - block: SwipeableTabs
+    props:
+      eyebrow: "Platform"
+      heading: "Swipeable Workflows"
+      variant: "pills"
+      tabs:
+        - { label: "Audit", icon: "shield", title: "Automated QA Checks", description: "Verify links, SEO, and accessibility before deploy.", highlights: ["Zero broken links", "WCAG checks"] }
+        - { label: "Deploy", icon: "rocket", title: "Global Edge Output", description: "Pure static output deployable anywhere.", highlights: ["Pagefind search", "Precompressed HTML"] }`,
   TeamSection: `  - block: TeamSection
     props:
       eyebrow: "Leadership"
@@ -1091,6 +1131,16 @@ export const CLIENT_SECTION_YAML_EXAMPLES = {
       heading: "What Clients Say"
       items:
         - { quote: "Delivered ahead of schedule with zero defects.", author: "M. Weber", role: "CTO", company: "Bavaria Precision", rating: 5 }`,
+  TestimonialMarquee: `  - block: TestimonialMarquee
+    props:
+      eyebrow: "Customer Proof"
+      heading: "Trusted Across Industries"
+      speed: 0.9
+      direction: "start"
+      items:
+        - { quote: "Passed compliance audit on the first submission.", author: "Dr. H. Becker", role: "QA Director", rating: 5 }
+      secondaryItems:
+        - { quote: "Sub-second page transitions in both English and German.", author: "L. Weber", role: "Head of Digital", rating: 5 }`,
 };
 
 const SHARED_NESTED_FIELD_SIGNATURES = new Set([
@@ -1151,8 +1201,7 @@ function renderClientBlockSection(entry, detailedSchemas, { skipHeroWrapper = fa
   const ownProps = entry.props.filter(
     (p) =>
       !SHARED_SECTION_PROPS.has(p.name) &&
-      (!skipHeroWrapper || !HERO_WRAPPER_PROPS.has(p.name)) &&
-      p.name !== 'headingTag'
+      (!skipHeroWrapper || !HERO_WRAPPER_PROPS.has(p.name))
   );
 
   if (ownProps.length > 0) {
@@ -1198,8 +1247,8 @@ export function renderClientBlocksReferenceMarkdown(catalog, detailedSchemas) {
   lines.push('');
   lines.push('## Shared Conventions');
   lines.push('');
-  lines.push('- **Section Props (all 29 blocks)**: `id?: string`, `locale?: Locale`, `surface?: "default" | "hero" | "surface" | "subtle"`, `backdrop?: "glow" | "grid" | "dots" | "orbital" | "wash" | "noise" | "net" | "aurora" | "stripes" | "spotlight" | "none"`, `spacing?: "sm" | "md" | "lg"`, `contained?: boolean`, `class?: string`. Alternate `"default"` with `"surface"`/`"subtle"` across adjacent sections. Optional copy/CTA props also accept `null` to suppress fallback text.');
-  lines.push('- **Hero Props (all 7 Heroes)**: `backdrop?: "glow" | "grid" | "dots" | "orbital" | "wash" | "noise" | "net" | "aurora" | "stripes" | "spotlight" | "none"`, `framedRails?: "none" | "dashed" | "solid"`, `parallaxImage?: Image`, `parallaxAlt?: string`, `parallaxSpeed?: "subtle" | "medium" | "deep"`, `parallaxOverlay?: "hero" | "gradient" | "dark" | "subtle"`, `topBanner?: { badge?, label, href?, ctaLabel? }`, `showPreviewNav?: boolean`, `previewNavVariant?: "minimal" | "pill"`, `previewBrand?: string`, `previewLinks?: { label, href }[]`, `previewCta?: HeroCtaAction`, `compact?: boolean`. First Hero emits `<h1>` automatically; subsequent Heroes emit `<h2>`.');
+  lines.push(`- **Section Props (all ${ALL_SECTION_BLOCK_NAMES.length} blocks)**: \`id?: string\`, \`locale?: Locale\`, \`surface?: "default" | "hero" | "surface" | "subtle"\`, \`backdrop?: "glow" | "grid" | "dots" | "orbital" | "wash" | "noise" | "net" | "aurora" | "stripes" | "spotlight" | "none"\`, \`spacing?: "sm" | "md" | "lg"\`, \`contained?: boolean\`, \`class?: string\`. Alternate \`"default"\` with \`"surface"\`/\`"subtle"\` across adjacent sections. Optional copy/CTA props also accept \`null\` to suppress fallback text.`);
+  lines.push(`- **Hero Props (all ${HERO_SECTION_NAMES.length} Heroes)**: \`headingTag?: "h1" | "h2"\` (default \`"h1"\`), \`backdrop?: "glow" | "grid" | "dots" | "orbital" | "wash" | "noise" | "net" | "aurora" | "stripes" | "spotlight" | "none"\`, \`framedRails?: "none" | "dashed" | "solid"\`, \`parallaxImage?: Image\`, \`parallaxAlt?: string\`, \`parallaxSpeed?: "subtle" | "medium" | "deep"\`, \`parallaxOverlay?: "hero" | "gradient" | "dark" | "subtle"\`, \`topBanner?: { badge?, label, href?, ctaLabel? }\`, \`showPreviewNav?: boolean\`, \`previewNavVariant?: "minimal" | "pill"\`, \`previewBrand?: string\`, \`previewLinks?: { label, href }[]\`, \`previewCta?: HeroCtaAction\`, \`compact?: boolean\`. First Hero emits \`<h1>\` automatically; subsequent Heroes emit \`<h2>\` (or override manually via \`headingTag: "h2"\`).`);
   lines.push('- **Collection & Page Top Heroes**: Configure per-collection index/entry heroes in `client/config.json` -> `content.types.<key>.hero.{index,entry}` (`mode`: `"default"|"minimal"|"split"|"none"`, `background`: `"image-blur"|"image"|"backdrop"|"none"`, `backdrop`, `surface`, `overlay`, `image`) or override per page/entry via frontmatter (`hero`, `heroBackground`, `heroBackdrop`, `heroSurface`, `heroOverlay`).');
   lines.push('- **Object Shapes**: `HeroCtaAction` (`{ label, href, icon?, variant?: "primary"|"secondary"|"outline"|"ghost", external? }`), `ActionLink` / `CtaAction` / `AboutCtaAction` / `ParallaxAction` / `ProcessCta` / `PromoBannerCta` (`{ label, href, icon?, external? }`), `HeroAnnouncement` (`{ badge?, badgeVariant?: "primary"|"accent"|"success"|"neutral", label, href?, ctaLabel?, pulse? }`), `AvatarItem` (`{ name, image?, alt? }`), `HeroPartnerPill` (`{ icon?, name, tag? }`).');
   lines.push('- **Images**: Store assets in `src/assets/` (`"src/assets/uploads/..."`, `"src/assets/content/..."`) or beside the `.mdx` file (`"./photo.jpg"`) for automatic WebP optimization.');
@@ -1241,23 +1290,25 @@ export function renderClientBlocksReferenceMarkdown(catalog, detailedSchemas) {
     lines.push('');
   }
 
-  lines.push(`## Interactive Showcases (${catalog.showcases.length})`);
-  lines.push('');
-  lines.push('For MDX or `client/templates/*.astro` (`@/components/blocks/<Name>.astro`):');
-  for (const sc of catalog.showcases) {
-    const scProps = sc.props
-      .filter((p) => !SHARED_SECTION_PROPS.has(p.name))
-      .map((p) => `\`${p.name}${p.optional ? '?' : ''}: ${compactClientPropType(p.type)}\``)
-      .join(', ');
-    lines.push(`- **\`${sc.name}\`**: ${scProps}`);
-    const scNested = detailedSchemas[sc.name] || {};
-    for (const [propName, schema] of Object.entries(scNested)) {
-      if (schema.fields?.length && !isSharedNestedShape(schema)) {
-        lines.push(`  - **\`${propName}\` items**: ${schema.fields.map((f) => formatFieldInline(f)).join(' · ')}`);
+  if (catalog.showcases.length > 0) {
+    lines.push(`## Interactive Showcases (${catalog.showcases.length})`);
+    lines.push('');
+    lines.push('For MDX or `client/templates/*.astro` (`@/components/blocks/<Name>.astro`):');
+    for (const sc of catalog.showcases) {
+      const scProps = sc.props
+        .filter((p) => !SHARED_SECTION_PROPS.has(p.name))
+        .map((p) => `\`${p.name}${p.optional ? '?' : ''}: ${compactClientPropType(p.type)}\``)
+        .join(', ');
+      lines.push(`- **\`${sc.name}\`**: ${scProps}`);
+      const scNested = detailedSchemas[sc.name] || {};
+      for (const [propName, schema] of Object.entries(scNested)) {
+        if (schema.fields?.length && !isSharedNestedShape(schema)) {
+          lines.push(`  - **\`${propName}\` items**: ${schema.fields.map((f) => formatFieldInline(f)).join(' · ')}`);
+        }
       }
     }
+    lines.push('');
   }
-  lines.push('');
 
   lines.push('## Custom & Override Client Extensions (`client/`)');
   lines.push('');

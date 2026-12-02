@@ -13,6 +13,7 @@ import {
   serializeCollectionEntries,
   sortCollectionEntries,
 } from './catalog-utils';
+import { DEFAULT_LOCALE, type Locale } from '@/i18n/locales';
 import { buildSyncedPagesYml } from '../../../scripts/content-sync.mjs';
 import { getKnownTypes } from '../../../scripts/lib/content-types.mjs';
 
@@ -118,11 +119,11 @@ describe('src/libs/content/schema-config.ts & collection browser integration', (
       key: 'projects',
       ...resolveCollectionSchema('projects'),
     };
-    const sorted = sortCollectionEntries([...entries], config, 'en');
+    const sorted = sortCollectionEntries([...entries], config, 'en' as Locale);
     expect(sorted.map((item) => item.data.slug)).toEqual(['alpha', 'beta']);
-    expect(formatEntryFieldForDisplay('projects', 'year', 2025, config, 'en')).toBe('2025');
+    expect(formatEntryFieldForDisplay('projects', 'year', 2025, config, 'en' as Locale)).toBe('2025');
 
-    const catalog = await serializeCollectionEntries('projects', entries, config, 'en');
+    const catalog = await serializeCollectionEntries('projects', entries, config, 'en' as Locale);
     expect(catalog).toHaveLength(2);
     expect(catalog[0]).toMatchObject({
       title: 'Alpha Work',
@@ -282,7 +283,7 @@ describe('src/libs/content/schema-config.ts & collection browser integration', (
       { id: 'zeta/en', data: { slug: 'zeta', publishedAt: new Date('2026-01-01T00:00:00Z') } },
       { id: 'alpha/en', data: { slug: 'alpha', publishedAt: new Date('2026-01-01T00:00:00Z') } },
     ];
-    const sorted = sortCollectionEntries(tied, blogConfig, 'en');
+    const sorted = sortCollectionEntries(tied, blogConfig, DEFAULT_LOCALE);
     expect(sorted.map((item) => item.id)).toEqual(['alpha/en', 'zeta/en']);
   });
 });

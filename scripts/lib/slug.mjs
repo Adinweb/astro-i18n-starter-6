@@ -14,6 +14,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseFrontmatter } from './frontmatter.mjs';
+import { runScriptCmd } from './pkg-manager.mjs';
 
 export function resolveSlug(locale, group, sourceLocale, defaultLocale, slugsByLocale = {}) {
   const explicit = slugsByLocale?.[locale];
@@ -80,6 +81,6 @@ export function placeholderSlugNotice(command, group, placeholders) {
   return [
     `⚠️ Placeholder slug(s): ${list}.`,
     '   They route and build, but they are not native URLs ("services-fa" instead of «خدمات»).',
-    `   Give each language its own slug before publishing: pnpm run ${command} ${group} --update --slug:${placeholders[0].locale}="<native-slug>"`,
+    `   Give each language its own slug before publishing: ${runScriptCmd(command, `${group} --update --slug:${placeholders[0].locale}="<native-slug>"`)}`,
   ];
 }

@@ -15,6 +15,7 @@ import {
 } from './lib/content-types.mjs';
 import { readLocaleConfig } from './lib/locales.mjs';
 import { parseFrontmatter } from './lib/frontmatter.mjs';
+import { runScriptCmd } from './lib/pkg-manager.mjs';
 
 const wantsJson = process.argv.includes('--json');
 const { locales, defaultLocale } = readLocaleConfig();
@@ -95,7 +96,7 @@ const disabled = report.filter((type) => !type.enabled).map((type) => type.key);
 if (disabled.length > 0) {
   console.log(
     `\nℹ️  Disabled: ${disabled.join(', ')} — no routes, sitemap entries, or navigation links. ` +
-      'Re-enable with: pnpm run content:enable <type>'
+      `Re-enable with: ${runScriptCmd('content:enable', '<type>')}`
   );
 }
 
@@ -103,6 +104,6 @@ const missingTotal = report.reduce((sum, type) => sum + type.missing, 0);
 if (missingTotal > 0) {
   console.log(
     `\n⚠️  ${missingTotal} group/locale combination(s) have no file. ` +
-      'Run `pnpm run content:status` for the per-locale matrix.'
+      `Run \`${runScriptCmd('content:status')}\` for the per-locale matrix.`
   );
 }

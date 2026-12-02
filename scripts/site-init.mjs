@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Client onboarding & rapid rebranding wizard (`pnpm run site:init`).
+ * Client onboarding & rapid rebranding wizard (`npm run site:init`).
  *
  * Updates `client/config.json` (site metadata, brand color preset/overrides,
  * Latin & RTL font pairings, OpenGraph card mode, content modules, social links),

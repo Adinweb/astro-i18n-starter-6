@@ -24,6 +24,7 @@ import {
   parseFrontmatter,
   stringifyFrontmatter,
 } from './lib/frontmatter.mjs';
+import { runScriptCmd } from './lib/pkg-manager.mjs';
 import {
   BACKDROP_VARIANTS,
   COLLECTION_HERO_MODES,
@@ -227,9 +228,9 @@ export function runCli() {
       layoutOption = raw;
     } else if (arg.startsWith('--preset=')) {
       const raw = arg.slice(9).trim();
-      if (!['standard', 'landing'].includes(raw)) {
+      if (!['standard', 'landing', 'legal'].includes(raw)) {
         console.error(
-          `❌ Invalid --preset value: "${raw}". Expected "standard" or "landing".`
+          `❌ Invalid --preset value: "${raw}". Expected "standard", "landing", or "legal".`
         );
         process.exit(1);
       }
@@ -259,7 +260,7 @@ export function runCli() {
   if (!pageKey) {
     console.log(`
 Usage:
-  pnpm run new:page <page-key> [options]
+  ${runScriptCmd('new:page', '<page-key> [options]')}
 
 Creation Options:
   --title="<title>"            Title for the page (source locale)
@@ -268,13 +269,13 @@ Creation Options:
   --publish / --draft=false    Publish the source and locales with real titles/descriptions
   --draft / --draft=true       Create every locale as a draft
   --noindex / --no-noindex     Exclude/include page in robots, sitemap, llms.txt & search
-  --preset=standard|landing    Page template preset (default: standard; "landing" scaffolds composable canvas blocks)
-  --hero=none|minimal|default|split  Page hero mode (default: default, or none for --preset=landing)
+  --preset=standard|landing|legal  Page template preset (default: standard; "landing" scaffolds canvas blocks; "legal" scaffolds Impressum/GDPR prose from business config)
+  --hero=none|minimal|default|split  Page hero mode (default: default, minimal for legal, none for landing)
   --hero-background=image-blur|image|backdrop|none  Hero background strategy (default/split modes)
   --hero-backdrop=glow|grid|dots|orbital|wash|noise|net|aurora|stripes|spotlight|none  OKLCH backdrop pattern
   --hero-surface=hero|default|surface|subtle        Hero surface tone
   --hero-overlay=hero|gradient|dark|subtle          Photo scrim preset (image / image-blur modes)
-  --container=canvas|contained|prose  Page body container mode (default: contained, or canvas when --hero=none / --preset=landing)
+  --container=canvas|contained|prose  Page body container mode (default: contained, prose for legal, canvas for landing)
   --flush-top / --no-flush-top Flush top edge under transparent header (default: true for --preset=landing)
   --template=<name>            Assign a named template ("home" or key in CLIENT_PAGE_TEMPLATES; --no-template to clear)
   --image=cover.png            Hero background copied into src/assets/content/pages/<key>/
@@ -319,6 +320,9 @@ Update / Sync Options:
 
   const rootDir = process.cwd();
   const targetDir = path.join(rootDir, 'src', 'content', 'pages', pageKey);
+  const mergedSiteCfg = fs.existsSync(path.join(rootDir, 'app.config.json'))
+    ? deepMergeConfig(readCoreConfig(rootDir), readClientConfig(rootDir))
+    : readClientConfig(rootDir);
 
   const { locales: LOCALES, defaultLocale: cfgDefaultLocale } = readLocaleConfig(rootDir);
   const defaultLocale = cfgDefaultLocale || 'en';
@@ -680,8 +684,157 @@ Update / Sync Options:
   fs.mkdirSync(targetDir, { recursive: true });
 
   // Every page owns its hero background inside `src/assets/content/pages/<page-key>/`.
-  // `assets:generate` creates `<page-key>.png` there when missing. `--image=none` opts out.
-  const pageImage = noImage ? '' : customImage || contentAssetRef('pages', pageKey);
+  // `assets:generate` creates `<page-key>.png` there when missing. `--image=none` or `--preset=legal` opts out.
+  const isLandingPreset = presetOption === 'landing';
+  const isLegalPreset = presetOption === 'legal';
+  const pageImage =
+    noImage || (isLegalPreset && !customImage)
+      ? ''
+      : customImage || contentAssetRef('pages', pageKey);
+
+  const buildLegalBody = (loc, currentKey) => {
+    const biz = mergedSiteCfg?.business ?? {};
+    const siteMeta = mergedSiteCfg?.site ?? {};
+    const orgName = String(biz.legalName || siteMeta.name || 'Organization').trim();
+    const street = String(biz.address || '').trim();
+    const postal = String(biz.postalCode || '').trim();
+    const cityLine = [postal, String(biz.city || '').trim()].filter(Boolean).join(' ');
+    const country = String(biz.country || '').trim();
+    const email = String(biz.email || siteMeta.contactEmail || '').trim();
+    const phone = String(biz.phone || '').trim();
+    const vatId = String(biz.vatId || biz.taxId || '').trim();
+    const regNo = String(biz.registrationNumber || '').trim();
+
+    const baseLoc = String(loc).split('-')[0].toLowerCase();
+    const normKey = String(currentKey || '').toLowerCase();
+    const isPrivacy = /datenschutz|privacy|gdpr|dsgvo/.test(normKey);
+    const isTerms = /terms|agb|nutzung|conditions/.test(normKey);
+    const isImprint = /impressum|imprint|legal-notice/.test(normKey) || (!isPrivacy && !isTerms);
+
+    const addressLines = [orgName, street, cityLine, country].filter(Boolean);
+    const contactLines = [
+      ...(email ? [baseLoc === 'de' ? `E-Mail: ${email}` : `Email: ${email}`] : []),
+      ...(phone ? [baseLoc === 'de' ? `Telefon: ${phone}` : `Phone: ${phone}`] : []),
+    ];
+    const registerLines = [
+      ...(regNo ? [baseLoc === 'de' ? `Handelsregister / Registernummer: ${regNo}` : `Registration: ${regNo}`] : []),
+      ...(vatId ? [baseLoc === 'de' ? `USt-IdNr.: ${vatId}` : `VAT ID: ${vatId}`] : []),
+    ];
+
+    if (baseLoc === 'de') {
+      if (isPrivacy) {
+        return [
+          `## 1. Verantwortliche Stelle`,
+          ``,
+          addressLines.join('  \n'),
+          ...(contactLines.length ? ['', contactLines.join('  \n')] : []),
+          ``,
+          `## 2. Erhebung und Verarbeitung personenbezogener Daten`,
+          ``,
+          `Beim Besuch dieser Website werden technisch erforderliche Verbindungsdaten (Server-Logfiles) verarbeitet, um die Auslieferung und Sicherheit des Angebots gemäß Art. 6 Abs. 1 lit. f DSGVO zu gewährleisten.`,
+          ``,
+          `## 3. Einwilligungen, Cookies und Endgerätespeicher`,
+          ``,
+          `Technisch notwendige Speicherungen erfolgen auf Grundlage von § 25 Abs. 2 Nr. 2 TDDDG. Optionale Analyse- oder Drittanbieterdienste werden erst nach ausdrücklicher Einwilligung gemäß § 25 Abs. 1 TDDDG und Art. 6 Abs. 1 lit. a DSGVO aktiviert und können jederzeit über die Cookie-Einstellungen widerrufen werden.`,
+          ``,
+          `## 4. Kontaktaufnahme`,
+          ``,
+          `Bei Anfragen über das Kontaktformular oder per E-Mail verarbeiten wir Ihre Angaben zur Bearbeitung Ihres Anliegens (Art. 6 Abs. 1 lit. b bzw. lit. f DSGVO).`,
+          ``,
+          `## 5. Ihre Rechte als betroffene Person`,
+          ``,
+          `Sie haben das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16 DSGVO), Löschung (Art. 17 DSGVO), Einschränkung der Verarbeitung (Art. 18 DSGVO), Datenübertragbarkeit (Art. 20 DSGVO) sowie Widerspruch (Art. 21 DSGVO) und Beschwerde bei einer Datenschutzaufsichtsbehörde (Art. 77 DSGVO).`,
+        ].join('\n');
+      }
+      if (isTerms) {
+        return [
+          `## 1. Geltungsbereich`,
+          ``,
+          `Diese Nutzungsbedingungen gelten für die Nutzung der Website von **${orgName}**.`,
+          ``,
+          `## 2. Inhalte und Urheberrecht`,
+          ``,
+          `Alle auf dieser Website bereitgestellten Texte, Grafiken und Strukturen unterliegen dem Urheberrecht. Jede Vervielfältigung oder Verbreitung außerhalb der gesetzlichen Schranken bedarf der vorherigen schriftlichen Zustimmung.`,
+          ``,
+          `## 3. Haftungshinweis`,
+          ``,
+          `Die Inhalte dieser Website werden mit größter Sorgfalt gepflegt. Für die Richtigkeit, Vollständigkeit und Aktualität extern verlinkter Angebote übernehmen wir keine Gewähr.`,
+        ].join('\n');
+      }
+      // Impressum default (de)
+      return [
+        `## Angaben gemäß § 5 DDG`,
+        ``,
+        addressLines.join('  \n'),
+        ...(contactLines.length ? ['', `## Kontakt`, '', contactLines.join('  \n')] : []),
+        ...(registerLines.length ? ['', `## Register- & Steuerangaben`, '', registerLines.join('  \n')] : []),
+        ``,
+        `## Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV`,
+        ``,
+        addressLines.join('  \n'),
+        ``,
+        `## EU-Streitschlichtung & Verbraucherhinweis`,
+        ``,
+        `Wir sind weder bereit noch verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen, sofern keine gesetzliche Verpflichtung besteht.`,
+      ].join('\n');
+    }
+
+    if (isPrivacy) {
+      return [
+        `## 1. Data Controller`,
+        ``,
+        addressLines.join('  \n'),
+        ...(contactLines.length ? ['', contactLines.join('  \n')] : []),
+        ``,
+        `## 2. Server Logs & Technical Delivery`,
+        ``,
+        `When accessing this website, strictly necessary technical connection metadata is processed to guarantee secure delivery and system stability (Art. 6 (1)(f) GDPR).`,
+        ``,
+        `## 3. Consent & Device Storage`,
+        ``,
+        `Strictly necessary storage is used solely to deliver the requested service and persist your privacy preferences. Optional analytics or embedded external media remain blocked until you grant explicit consent and may be revoked at any time via Cookie Settings.`,
+        ``,
+        `## 4. Contact Inquiries`,
+        ``,
+        `Information submitted via our contact form or email is processed exclusively to respond to your inquiry (Art. 6 (1)(b) or (f) GDPR).`,
+        ``,
+        `## 5. Your Rights`,
+        ``,
+        `You have the right to request access, rectification, erasure, restriction of processing, data portability, and to object or lodge a complaint with a supervisory authority in accordance with applicable data protection law.`,
+      ].join('\n');
+    }
+    if (isTerms) {
+      return [
+        `## 1. Scope`,
+        ``,
+        `These Terms of Use govern access to and use of the website operated by **${orgName}**.`,
+        ``,
+        `## 2. Intellectual Property`,
+        ``,
+        `All content, trademarks, typography, and visual assets published on this site are protected by copyright. Any reproduction or redistribution beyond statutory exceptions requires prior written permission.`,
+        ``,
+        `## 3. Liability Notice`,
+        ``,
+        `While we carefully review all published material and external references, we assume no liability for the content of external third-party websites.`,
+      ].join('\n');
+    }
+    // Imprint / generic legal notice (en / other locales)
+    return [
+      `## Legal Operator Information`,
+      ``,
+      addressLines.join('  \n'),
+      ...(contactLines.length ? ['', `## Contact`, '', contactLines.join('  \n')] : []),
+      ...(registerLines.length ? ['', `## Corporate & Tax Identifiers`, '', registerLines.join('  \n')] : []),
+      ...(isImprint
+        ? [
+            ``,
+            `## Editorial Responsibility`,
+            ``,
+            addressLines.join('  \n'),
+          ]
+        : []),
+    ].join('\n');
+  };
 
   for (const loc of LOCALES) {
     const isSource = loc === sourceLocale;
@@ -712,10 +865,14 @@ Update / Sync Options:
     const isDraft = hasDraftArg ? !publishAll || hasPlaceholder : !isSource;
     (isDraft ? draftLocales : publishedLocales).push(loc);
 
-    const isLandingPreset = presetOption === 'landing';
-    const resolvedHero = heroOption || (isLandingPreset ? 'none' : 'default');
+    const resolvedHero = heroOption || (isLandingPreset ? 'none' : isLegalPreset ? 'minimal' : 'default');
     const resolvedLayout =
-      layoutOption || (isLandingPreset || resolvedHero === 'none' ? 'canvas' : 'contained');
+      layoutOption ||
+      (isLandingPreset || resolvedHero === 'none'
+        ? 'canvas'
+        : isLegalPreset
+          ? 'prose'
+          : 'contained');
     const stubBody = contentStub(loc);
 
     const buildLandingBody = () => {
@@ -794,9 +951,11 @@ Update / Sync Options:
 
     const bodyMarkup = isLandingPreset
       ? buildLandingBody()
-      : resolvedHero === 'none'
-        ? `<section class="layout-container py-12">\n  <h1 class="text-4xl font-extrabold tracking-tight text-fg">${pageTitle}</h1>\n\n  ${stubBody}\n</section>`
-        : stubBody;
+      : isLegalPreset
+        ? buildLegalBody(loc, pageKey)
+        : resolvedHero === 'none'
+          ? `<section class="layout-container py-12">\n  <h1 class="text-4xl font-extrabold tracking-tight text-fg">${pageTitle}</h1>\n\n  ${stubBody}\n</section>`
+          : stubBody;
     const resolvedFlushTop = hasFlushTopArg ? flushTopOption : isLandingPreset;
     const fmRecord = {
       title: pageTitle,
@@ -832,7 +991,9 @@ Update / Sync Options:
   console.log(
     pageImage
       ? `ℹ️ Hero background: "${pageImage}"`
-      : 'ℹ️ Hero background: shared artwork (--image=none)'
+      : isLegalPreset
+        ? 'ℹ️ Hero background: none (legal preset uses minimal prose hero)'
+        : 'ℹ️ Hero background: shared artwork (--image=none)'
   );
 
   if (hasDraftArg && !publishAll) {
@@ -845,13 +1006,13 @@ Update / Sync Options:
     console.log('   (To publish every locale immediately, pass --publish or --draft=false).');
   } else {
     console.log(`🚀 Published locales: ${publishedLocales.join(', ') || 'none'}.`);
-    if (publishedLocales.length > 0) {
+    if (publishedLocales.length > 0 && !isLandingPreset && !isLegalPreset) {
       // The scaffold body is the localized "content coming soon" sentence, and
       // `smoke` refuses a built page that still contains it. Say so now, while
       // the author is still in the terminal, instead of at the next build.
       console.warn(
         '⚠️ The published body is still the scaffold sentence ("content coming soon").' +
-          ' Write the real copy before the next production build; `pnpm run smoke` fails while it is in dist/.'
+          ` Write the real copy before the next production build; \`${runScriptCmd('smoke')}\` fails while it is in dist/.`
       );
     }
     if (draftLocales.length) {
@@ -869,7 +1030,7 @@ Update / Sync Options:
     });
   } catch (e) {
     console.warn('⚠️ Warning: Failed to generate the hero artwork:', e.message);
-    console.warn(`   Run "pnpm run assets:generate" to create "${pageImage}".`);
+    console.warn(`   Run "${runScriptCmd('assets:generate')}" to create "${pageImage}".`);
   }
 
   // Register nav translation key

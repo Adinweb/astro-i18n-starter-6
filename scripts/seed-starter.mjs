@@ -37,6 +37,8 @@ const blueprintArg = rawArgs.find((arg) => arg.startsWith('--blueprint='));
 const blueprintKey = blueprintArg ? blueprintArg.slice('--blueprint='.length).trim() : null;
 const isClean = args.has('--clean');
 const force = args.has('--force') || args.has('--yes');
+const keepAssets = args.has('--keep-assets');
+const dryRun = args.has('--dry-run');
 
 const selectiveFlags = [
   '--pages',
@@ -92,16 +94,77 @@ function copyGroupDirs(srcDir, dstDir, label, { skipImages = false } = {}) {
   return count;
 }
 
-function removeGroupDirs(starterSubdir, targetSubdir) {
+function removeGroupDirs(starterSubdir, targetSubdir, { dryRunMode = false } = {}) {
   let count = 0;
   for (const name of listDirNames(starterSubdir)) {
     const target = path.join(targetSubdir, name);
     if (fs.existsSync(target)) {
-      fs.rmSync(target, { recursive: true, force: true });
+      if (dryRunMode) {
+        console.log(`🧪 [dry-run] Would remove starter content directory: ${path.relative(rootDir, target).replace(/\\/g, '/')}`);
+      } else {
+        fs.rmSync(target, { recursive: true, force: true });
+      }
       count += 1;
     }
   }
   return count;
+}
+
+function listFilesRecursive(dirPath, baseDir = dirPath) {
+  if (!fs.existsSync(dirPath)) return [];
+  const results = [];
+  for (const entry of fs.readdirSync(dirPath, { withFileTypes: true })) {
+    const full = path.join(dirPath, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...listFilesRecursive(full, baseDir));
+    } else if (entry.isFile()) {
+      results.push(path.relative(baseDir, full));
+    }
+  }
+  return results;
+}
+
+function pruneEmptyDirs(dirPath) {
+  if (!fs.existsSync(dirPath)) return;
+  for (const entry of fs.readdirSync(dirPath, { withFileTypes: true })) {
+    if (entry.isDirectory()) {
+      pruneEmptyDirs(path.join(dirPath, entry.name));
+    }
+  }
+  if (fs.readdirSync(dirPath).length === 0) {
+    fs.rmdirSync(dirPath);
+  }
+}
+
+function removeStarterAssetFiles(starterSubdir, targetSubdir, { dryRunMode = false } = {}) {
+  let removed = 0;
+  let preserved = 0;
+  const starterRelFiles = listFilesRecursive(starterSubdir);
+  const starterFileSet = new Set(starterRelFiles);
+
+  for (const rel of starterRelFiles) {
+    const targetFile = path.join(targetSubdir, rel);
+    if (fs.existsSync(targetFile) && fs.statSync(targetFile).isFile()) {
+      if (dryRunMode) {
+        console.log(`🧪 [dry-run] Would remove starter asset: ${path.relative(rootDir, targetFile).replace(/\\/g, '/')}`);
+      } else {
+        fs.unlinkSync(targetFile);
+      }
+      removed += 1;
+    }
+  }
+
+  for (const rel of listFilesRecursive(targetSubdir)) {
+    if (!starterFileSet.has(rel)) {
+      preserved += 1;
+    }
+  }
+
+  if (!dryRunMode && fs.existsSync(targetSubdir)) {
+    pruneEmptyDirs(targetSubdir);
+  }
+
+  return { removed, preserved };
 }
 
 function seedStarterMessages(locales) {
@@ -153,54 +216,96 @@ const { locales = ['en', 'fa'] } = readClientLocales(rootDir);
 
 if (isClean) {
   const removedPages = wantPages
-    ? removeGroupDirs(path.join(starterDir, 'content', 'pages'), path.join(rootDir, 'src', 'content', 'pages'))
+    ? removeGroupDirs(path.join(starterDir, 'content', 'pages'), path.join(rootDir, 'src', 'content', 'pages'), { dryRunMode: dryRun })
     : 0;
   const removedBlog = wantBlog
-    ? removeGroupDirs(path.join(starterDir, 'content', 'blog'), path.join(rootDir, 'src', 'content', 'blog'))
+    ? removeGroupDirs(path.join(starterDir, 'content', 'blog'), path.join(rootDir, 'src', 'content', 'blog'), { dryRunMode: dryRun })
     : 0;
   const removedProjects = wantProjects
-    ? removeGroupDirs(path.join(starterDir, 'content', 'projects'), path.join(rootDir, 'src', 'content', 'projects'))
+    ? removeGroupDirs(path.join(starterDir, 'content', 'projects'), path.join(rootDir, 'src', 'content', 'projects'), { dryRunMode: dryRun })
     : 0;
 
-  if (wantPages || wantAssets) {
-    removeGroupDirs(path.join(starterDir, 'assets', 'content', 'pages'), path.join(rootDir, 'src', 'assets', 'content', 'pages'));
-  }
-  if (wantBlog || wantAssets) {
-    removeGroupDirs(path.join(starterDir, 'assets', 'content', 'blog'), path.join(rootDir, 'src', 'assets', 'content', 'blog'));
-  }
-  if (wantProjects || wantAssets) {
-    removeGroupDirs(path.join(starterDir, 'assets', 'content', 'projects'), path.join(rootDir, 'src', 'assets', 'content', 'projects'));
+  let removedAssets = 0;
+  let preservedAssets = 0;
+  if (!keepAssets) {
+    const assetPairs = [];
+    if (wantPages || wantAssets) {
+      assetPairs.push([
+        path.join(starterDir, 'assets', 'content', 'pages'),
+        path.join(rootDir, 'src', 'assets', 'content', 'pages'),
+      ]);
+    }
+    if (wantBlog || wantAssets) {
+      assetPairs.push([
+        path.join(starterDir, 'assets', 'content', 'blog'),
+        path.join(rootDir, 'src', 'assets', 'content', 'blog'),
+      ]);
+    }
+    if (wantProjects || wantAssets) {
+      assetPairs.push([
+        path.join(starterDir, 'assets', 'content', 'projects'),
+        path.join(rootDir, 'src', 'assets', 'content', 'projects'),
+      ]);
+    }
+    if (wantAssets) {
+      assetPairs.push([
+        path.join(starterDir, 'assets', 'germancert'),
+        path.join(rootDir, 'src', 'assets', 'germancert'),
+      ]);
+    }
+    for (const [starterSubdir, targetSubdir] of assetPairs) {
+      const statsResult = removeStarterAssetFiles(starterSubdir, targetSubdir, { dryRunMode: dryRun });
+      removedAssets += statsResult.removed;
+      preservedAssets += statsResult.preserved;
+    }
+  } else if (wantAssets) {
+    console.log('ℹ️ Kept existing src/assets/ files (--keep-assets).');
   }
 
-  if (wantAssets) {
-    fs.rmSync(path.join(rootDir, 'src', 'assets', 'germancert'), { recursive: true, force: true });
-  }
   if (wantNav) {
-    fs.writeFileSync(path.join(rootDir, 'client', 'navigation.ts'), MINIMAL_CLIENT_NAV, 'utf-8');
+    if (dryRun) {
+      console.log('🧪 [dry-run] Would reset client/navigation.ts to minimal navigation.');
+    } else {
+      fs.writeFileSync(path.join(rootDir, 'client', 'navigation.ts'), MINIMAL_CLIENT_NAV, 'utf-8');
+    }
   }
   if (wantHooks) {
-    resetClientHookFiles(rootDir);
+    if (dryRun) {
+      console.log('🧪 [dry-run] Would reset client/LayoutHooks.astro and client/CollectionHooks.astro.');
+    } else {
+      resetClientHookFiles(rootDir);
+    }
   }
   if (wantConfig) {
     const clientCfg = readClientConfig(rootDir);
     if (clientCfg?.ui && 'topBanner' in clientCfg.ui) {
-      delete clientCfg.ui.topBanner;
-      if (Object.keys(clientCfg.ui).length === 0) {
-        delete clientCfg.ui;
+      if (dryRun) {
+        console.log('🧪 [dry-run] Would remove ui.topBanner from client/config.json.');
+      } else {
+        delete clientCfg.ui.topBanner;
+        if (Object.keys(clientCfg.ui).length === 0) {
+          delete clientCfg.ui;
+        }
+        writeClientConfig(deepMergeConfig(readCoreConfig(rootDir), clientCfg), {
+          rootDir,
+          sparse: true,
+        });
       }
-      writeClientConfig(deepMergeConfig(readCoreConfig(rootDir), clientCfg), {
-        rootDir,
-        sparse: true,
-      });
     }
   }
   if (wantMessages) {
-    cleanStarterMessages(locales);
+    if (dryRun) {
+      console.log(`🧪 [dry-run] Would remove starter message keys across locales (${locales.join(', ')}).`);
+    } else {
+      cleanStarterMessages(locales);
+    }
   }
 
-  compileMessages(rootDir);
+  if (!dryRun) {
+    compileMessages(rootDir);
+  }
   console.log(
-    `🧹 Cleaned starter-kit demo items (pages: ${removedPages}, blog: ${removedBlog}, projects: ${removedProjects}).`
+    `${dryRun ? '🧪 [dry-run] Would clean' : '🧹 Cleaned'} starter-kit demo items (pages: ${removedPages}, blog: ${removedBlog}, projects: ${removedProjects}, starter assets removed: ${removedAssets}, custom assets preserved: ${preservedAssets}).`
   );
   process.exit(0);
 }

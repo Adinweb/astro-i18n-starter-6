@@ -1,11 +1,15 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { z } from 'astro/zod';
-import * as clientBlocksModule from '@client/blocks/index';
+import { inspectClientBlockRegistrations } from '../../../scripts/lib/client-templates.mjs';
 import {
   ALL_SECTION_BLOCK_NAMES,
   HERO_SECTION_NAMES,
 } from '../../../scripts/lib/schema-rules.mjs';
 
 export { HERO_SECTION_NAMES };
+
+const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 
 /**
  * Single source of truth for built-in composable section block names supported by
@@ -16,8 +20,6 @@ export const SECTION_BLOCK_NAMES = ALL_SECTION_BLOCK_NAMES;
 export type SectionBlockName = (typeof SECTION_BLOCK_NAMES)[number];
 
 const BUILTIN_SECTION_BLOCK_SET = new Set<string>(SECTION_BLOCK_NAMES);
-const REGISTERED_CLIENT_BLOCKS =
-  (clientBlocksModule as { CLIENT_BLOCKS?: Record<string, unknown> }).CLIENT_BLOCKS ?? {};
 
 export const pageSectionItemSchema = z.object({
   block: z
@@ -26,7 +28,7 @@ export const pageSectionItemSchema = z.object({
     .refine(
       (value) =>
         BUILTIN_SECTION_BLOCK_SET.has(value) ||
-        Object.prototype.hasOwnProperty.call(REGISTERED_CLIENT_BLOCKS, value),
+        inspectClientBlockRegistrations(ROOT_DIR).blockKeys.has(value),
       {
         message: 'Unknown section block name (not a built-in block or registered in client/blocks/index.ts).',
       }

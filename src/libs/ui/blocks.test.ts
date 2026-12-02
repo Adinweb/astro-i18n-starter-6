@@ -15,6 +15,7 @@ const HERO_SECTIONS = [
   'HeroInteractivePrompt',
   'HeroProofMarquee',
   'HeroFloatingOrbSplit',
+  'HomeHero',
 ] as const;
 
 const COMPOSABLE_SECTIONS = [
@@ -25,12 +26,15 @@ const COMPOSABLE_SECTIONS = [
   'HeroInteractivePrompt',
   'HeroProofMarquee',
   'HeroFloatingOrbSplit',
+  'HomeHero',
   'BentoCapabilities',
+  'BentoGrid',
   'ProofStatsRow',
   'FaqAccordion',
   'CtaBanner',
   'PricingSection',
   'TestimonialGrid',
+  'TestimonialMarquee',
   'TeamSection',
   'PartnerLogos',
   'NewsletterBanner',
@@ -38,10 +42,12 @@ const COMPOSABLE_SECTIONS = [
   'AboutSplitSection',
   'ProcessSteps',
   'FeatureTabsSection',
+  'SwipeableTabs',
   'ComparisonTable',
   'FeatureCardGrid',
   'ImageGallerySection',
   'LatestPostsSection',
+  'LatestPostsCarousel',
   'ContactSplitSection',
   'CarouselSection',
   'ProductShowcaseGrid',
@@ -195,7 +201,7 @@ describe('PrebuiltUI-Adapted Reusable Corporate & Landing Blocks', () => {
     }
   });
 
-  it('SectionComposer supports all 29 section blocks and obeys RTL/SVG/hex rules', () => {
+  it('SectionComposer supports all 34 section blocks and obeys RTL/SVG/hex rules', () => {
     expect([...HERO_SECTION_NAMES]).toEqual([...HERO_SECTIONS]);
     expect([...SECTION_BLOCK_NAMES].sort()).toEqual([...COMPOSABLE_SECTIONS].sort());
 

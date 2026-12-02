@@ -17,6 +17,7 @@ import { localeCodeError } from './lib/validate.mjs';
 import { parseFrontmatter, stringifyFrontmatter } from './lib/frontmatter.mjs';
 import { readLocaleConfig, writeLocaleConfig } from './lib/locales.mjs';
 import { LOCALE_CALENDARS, VALID_LOCALE_CALENDARS } from './lib/schema-rules.mjs';
+import { resolveSeedPack, SEED_PACK_LOCALES } from './lib/locale-seed-translations.mjs';
 import {
   readClientMessages,
   readCoreMessages,
@@ -83,11 +84,11 @@ for (const arg of args) {
   }
 }
 
-if (!langCode) {
-  console.error(
-    'Usage: npm run i18n:add-lang -- <locale-code> [--name="<Display Name>"] [--dir="ltr|rtl"] [--html-lang=<bcp47>] [--font="<css-font>"] [--calendar="gregorian|persian|islamic|islamic-umalqura"] [--from=<source-locale>] [--with-content|--no-content] [--draft=true|false]'
+if (!langCode || args.includes('--help') || args.includes('-h')) {
+  console.log(
+    `Usage: npm run i18n:add-lang -- <locale-code> [--name="<Display Name>"] [--dir="ltr|rtl"] [--html-lang=<bcp47>] [--font="<css-font>"] [--calendar="gregorian|persian|islamic|islamic-umalqura"] [--from=<source-locale>] [--with-content|--no-content] [--draft=true|false]\n\nCurated UI seed translation packs built-in for: ${SEED_PACK_LOCALES.join(', ')}.`
   );
-  process.exit(1);
+  process.exit(langCode ? 0 : 1);
 }
 
 if (customHtmlLang) {
@@ -243,74 +244,44 @@ const sourceMergedDict = hasCoreLocale
   : stripSchema(readMergedMessages(sourceLocale, rootDir));
 
 const targetDictPath = path.join(rootDir, 'client', 'messages', `${langCode}.json`);
-const frTranslations = {
-  common_back_home: 'Retour à l’accueil',
-  common_back_to_blog: 'Retour au blog',
-  common_change_language: 'Changer de langue',
-  common_close: 'Fermer',
-  common_default_version_hint: 'Ou consulter cette page en {language} :',
-  common_go_default_version: 'Aller à la version {language}',
-  common_no_results: 'Aucun résultat trouvé.',
-  common_not_found_desc: 'La page que vous recherchez n’existe pas ou a été déplacée.',
-  common_not_found_title: 'Page non trouvée',
-  common_press_esc: 'pour fermer',
-  common_published_on: 'Publié le',
-  common_search_placeholder: 'Rechercher des articles et des pages...',
-  common_search_results_count: '{count} résultat(s) trouvé(s).',
-  common_type_to_search: 'Tapez pour rechercher...',
-  nav_about: 'À propos',
-  nav_blog: 'Blog',
-  nav_home: 'Accueil',
-};
+const seedPack = resolveSeedPack(langCode);
+const seedTranslations = seedPack?.messages ?? {};
+let seededCount = 0;
 
 const newClientEntries = {};
 for (const [key, val] of Object.entries(sourceMergedDict)) {
   if (key.startsWith('$')) continue;
   if (hasCoreLocale && key in coreDictForTarget) continue;
   if (key === 'items_count') {
+    if (seedPack?.itemsCount) {
+      seededCount += 1;
+    }
     newClientEntries[key] = [
       {
         declarations: ['input count', 'local countPlural = count: plural'],
         selectors: ['countPlural'],
-        match:
-          langCode === 'fr'
-            ? {
-                'countPlural=one': '{count} élément',
-                'countPlural=*': '{count} éléments',
-              }
-            : langCode === 'de'
-              ? {
-                  'countPlural=one': '{count} Element',
-                  'countPlural=*': '{count} Elemente',
-                }
-              : {
-                  'countPlural=one': `[TODO: ${langCode}] {count} item`,
-                  'countPlural=*': `[TODO: ${langCode}] {count} items`,
-                },
+        match: seedPack?.itemsCount ?? {
+          'countPlural=one': `[TODO: ${langCode}] {count} item`,
+          'countPlural=*': `[TODO: ${langCode}] {count} items`,
+        },
       },
     ];
   } else if (key === 'position_ordinal') {
+    if (seedPack?.positionOrdinal) {
+      seededCount += 1;
+    }
     newClientEntries[key] = [
       {
         declarations: ['input pos', 'local posOrdinal = pos: plural type=ordinal'],
         selectors: ['posOrdinal'],
-        match:
-          langCode === 'fr'
-            ? {
-                'posOrdinal=one': '{pos}er',
-                'posOrdinal=*': '{pos}e',
-              }
-            : langCode === 'de'
-              ? {
-                  'posOrdinal=*': '{pos}.',
-                }
-              : {
-                  'posOrdinal=*': `[TODO: ${langCode}] #{pos}`,
-                },
+        match: seedPack?.positionOrdinal ?? {
+          'posOrdinal=*': `[TODO: ${langCode}] #{pos}`,
+        },
       },
     ];
-  } else if (langCode === 'fr' && frTranslations[key]) {
-    newClientEntries[key] = frTranslations[key];
+  } else if (seedTranslations[key]) {
+    newClientEntries[key] = seedTranslations[key];
+    seededCount += 1;
   } else if (typeof val === 'string') {
     newClientEntries[key] = `[TODO: ${langCode}] ${val}`;
   } else if (Array.isArray(val)) {
@@ -346,11 +317,12 @@ if (fs.existsSync(targetDictPath)) {
   );
 } else {
   writeClientMessages(langCode, newClientEntries, rootDir);
+  const packNote = seededCount > 0 ? `, pre-filled ${seededCount} curated UI keys` : '';
   console.log(
     `✅ Created client/messages/${langCode}.json` +
       (hasCoreLocale
-        ? ` (core keys served from messages/core/${langCode}.json)`
-        : ` (derived from "${sourceLocale}")`)
+        ? ` (core keys served from messages/core/${langCode}.json${packNote})`
+        : ` (derived from "${sourceLocale}"${packNote})`)
   );
 }
 
@@ -459,21 +431,16 @@ if (shouldPopulateContent) {
             }
           }
 
+          const seededPageTitle = seedPack?.pageTitles?.[group];
           const pageTitle =
-            langCode === 'fr'
-              ? group === 'home'
-                ? 'Bienvenue sur Astro i18n'
-                : group === 'about'
-                  ? 'À propos de nous'
-                  : title
+            collection === 'pages' && seededPageTitle
+              ? seededPageTitle
               : `[TODO: ${langCode}] ${title}`;
           const pageDescription = !description
             ? ''
             : description.startsWith('[TODO:')
               ? description
-              : langCode === 'fr' && (group === 'home' || group === 'about')
-                ? description
-                : `[TODO: ${langCode}] ${description}`;
+              : `[TODO: ${langCode}] ${description}`;
           const entryIsDraft =
             isDraft || pageTitle.includes('[TODO') || pageDescription.includes('[TODO');
 

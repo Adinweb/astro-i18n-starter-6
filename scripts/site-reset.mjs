@@ -34,10 +34,12 @@ if (args.includes('--help') || args.includes('-h')) {
 
 Options:
   --yes / -y          Confirm resetting client/config.json, client/cms.json, deploy/, and public/brand/
+  --dry-run           Preview everything that would be reset or deleted without modifying files
   --backup[=<dir>]    Save a timestamped backup under .backup/site-reset-<timestamp>/ (or custom relative dir) before resetting
   --clean-starter     Also run "npm run starter:seed -- --clean --yes" to strip demo pages/posts/projects and reset client/navigation.ts
   --clean-nav         Also reset client/navigation.ts back to the minimal Home navigation
   --keep-nav          Keep existing client/navigation.ts even when --clean-starter is passed
+  --keep-assets       Keep existing src/assets/brand/, public/brand/, and starter-kit asset files intact
   --keep-client-code  Keep client/styles.css, hooks, content.ts, icons.ts, ClientIcons.astro, blocks/index.ts, and templates/index.ts
   --clean-uploads     Also clear src/assets/uploads/ and public/uploads/
   --clean-messages    Also reset client/messages/<locale>.json dictionaries back to {}
@@ -46,10 +48,12 @@ Options:
   process.exit(0);
 }
 
-let confirmed = args.includes('--yes') || args.includes('-y') || args.includes('--force');
+const dryRun = args.includes('--dry-run');
+let confirmed = args.includes('--yes') || args.includes('-y') || args.includes('--force') || dryRun;
 const cleanStarter = args.includes('--clean-starter');
 const cleanNav = args.includes('--clean-nav');
 const keepNav = args.includes('--keep-nav');
+const keepAssets = args.includes('--keep-assets');
 const shouldCleanNav = cleanNav || (cleanStarter && !keepNav);
 const keepClientCode = args.includes('--keep-client-code');
 const cleanUploads = args.includes('--clean-uploads');
@@ -76,7 +80,7 @@ if (!confirmed) {
   process.exit(1);
 }
 
-if (wantsBackup) {
+if (wantsBackup && !dryRun) {
   const isoStamp = new Date().toISOString().replace(/[:.]/g, '-').replace('T', '_').replace('Z', '');
   const customRel = backupEqArg ? backupEqArg.slice('--backup='.length).trim() : '';
   const baseRel = customRel || path.join('.backup', `site-reset-${isoStamp}`);
@@ -132,6 +136,7 @@ if (wantsBackup) {
           cleanStarter,
           cleanNav: shouldCleanNav,
           keepNav,
+          keepAssets,
           keepClientCode,
           cleanUploads,
           cleanMessages,
@@ -147,62 +152,67 @@ if (wantsBackup) {
 
   const relDisplay = path.relative(resolvedRoot, targetBackupDir).replace(/\\/g, '/');
   console.log(`✅ Saved pre-reset backup to ${relDisplay}/ (${backedUp.length} item(s)).`);
+} else if (wantsBackup && dryRun) {
+  console.log('🧪 [dry-run] Would create pre-reset backup before applying changes.');
 }
 
-for (const cfgPath of [clientConfigPathFor(rootDir), cmsConfigPathFor(rootDir)]) {
-  fs.mkdirSync(path.dirname(cfgPath), { recursive: true });
-  fs.writeFileSync(cfgPath, '{}\n', 'utf-8');
-}
+if (!dryRun) {
+  for (const cfgPath of [clientConfigPathFor(rootDir), cmsConfigPathFor(rootDir)]) {
+    fs.mkdirSync(path.dirname(cfgPath), { recursive: true });
+    fs.writeFileSync(cfgPath, '{}\n', 'utf-8');
+  }
 
-for (const relDir of [
-  'deploy',
-  path.join('src', 'assets', 'brand'),
-  path.join('public', 'brand'),
-]) {
-  fs.rmSync(path.join(rootDir, relDir), { recursive: true, force: true });
-}
-
-if (cleanUploads) {
-  for (const relDir of [path.join('src', 'assets', 'uploads'), path.join('public', 'uploads')]) {
+  const dirsToRemove = keepAssets
+    ? ['deploy']
+    : ['deploy', path.join('src', 'assets', 'brand'), path.join('public', 'brand')];
+  for (const relDir of dirsToRemove) {
     fs.rmSync(path.join(rootDir, relDir), { recursive: true, force: true });
   }
-}
 
-if (!keepClientCode) {
-  resetClientHookFiles(rootDir);
-  resetClientExtensionFiles(rootDir);
-}
-if (shouldCleanNav) {
-  resetClientNavigationFile(rootDir);
-}
-
-if (cleanMessages) {
-  const clientMessagesDir = path.join(rootDir, 'client', 'messages');
-  let activeLocales = [];
-  try {
-    activeLocales = readLocaleConfig(rootDir).locales;
-  } catch {
-    activeLocales = [];
-  }
-  const msgFiles = new Set(activeLocales.map((loc) => `${loc}.json`));
-  if (fs.existsSync(clientMessagesDir)) {
-    for (const file of fs.readdirSync(clientMessagesDir)) {
-      if (file.endsWith('.json')) msgFiles.add(file);
+  if (cleanUploads) {
+    for (const relDir of [path.join('src', 'assets', 'uploads'), path.join('public', 'uploads')]) {
+      fs.rmSync(path.join(rootDir, relDir), { recursive: true, force: true });
     }
   }
-  fs.mkdirSync(clientMessagesDir, { recursive: true });
-  for (const file of msgFiles) {
-    fs.writeFileSync(path.join(clientMessagesDir, file), '{}\n', 'utf-8');
-  }
-  compileMessages(rootDir);
-}
 
-if (cleanAiStudio) {
-  fs.rmSync(path.join(rootDir, 'public', 'assets', 'aistudio'), { recursive: true, force: true });
+  if (!keepClientCode) {
+    resetClientHookFiles(rootDir);
+    resetClientExtensionFiles(rootDir);
+  }
+  if (shouldCleanNav) {
+    resetClientNavigationFile(rootDir);
+  }
+
+  if (cleanMessages) {
+    const clientMessagesDir = path.join(rootDir, 'client', 'messages');
+    let activeLocales = [];
+    try {
+      activeLocales = readLocaleConfig(rootDir).locales;
+    } catch {
+      activeLocales = [];
+    }
+    const msgFiles = new Set(activeLocales.map((loc) => `${loc}.json`));
+    if (fs.existsSync(clientMessagesDir)) {
+      for (const file of fs.readdirSync(clientMessagesDir)) {
+        if (file.endsWith('.json')) msgFiles.add(file);
+      }
+    }
+    fs.mkdirSync(clientMessagesDir, { recursive: true });
+    for (const file of msgFiles) {
+      fs.writeFileSync(path.join(clientMessagesDir, file), '{}\n', 'utf-8');
+    }
+    compileMessages(rootDir);
+  }
+
+  if (cleanAiStudio) {
+    fs.rmSync(path.join(rootDir, 'public', 'assets', 'aistudio'), { recursive: true, force: true });
+  }
 }
 
 if (cleanStarter) {
   const seedArgs = [path.join(rootDir, 'scripts', 'seed-starter.mjs'), '--clean', '--yes'];
+  if (dryRun) seedArgs.push('--dry-run');
+  if (keepAssets) seedArgs.push('--keep-assets');
   if (keepClientCode || keepNav) {
     seedArgs.push('--pages', '--blog', '--projects', '--assets', '--messages', '--config');
     if (!keepNav) seedArgs.push('--nav');
@@ -214,30 +224,38 @@ if (cleanStarter) {
   });
 }
 
-if (fs.existsSync(coreConfigPathFor(rootDir)) && fs.existsSync(path.join(rootDir, '.pages.yml'))) {
+if (!dryRun && fs.existsSync(coreConfigPathFor(rootDir)) && fs.existsSync(path.join(rootDir, '.pages.yml'))) {
   syncCollections(rootDir, { check: false });
 }
 
-console.log('✅ Reset client/config.json and client/cms.json to `{}`.');
+const prefix = dryRun ? '🧪 [dry-run] Would reset' : '✅ Reset';
+console.log(`${prefix} client/config.json and client/cms.json to \`{}\`.`);
 if (!keepClientCode) {
-  console.log('✅ Restored clean client/styles.css, LayoutHooks.astro, and CollectionHooks.astro templates.');
-  console.log('✅ Restored clean client/content.ts, icons.ts, ClientIcons.astro, blocks/index.ts, and templates/index.ts.');
+  console.log(`${dryRun ? '🧪 [dry-run] Would restore' : '✅ Restored'} clean client/styles.css, LayoutHooks.astro, and CollectionHooks.astro templates.`);
+  console.log(`${dryRun ? '🧪 [dry-run] Would restore' : '✅ Restored'} clean client/content.ts, icons.ts, ClientIcons.astro, blocks/index.ts, and templates/index.ts.`);
 } else {
   console.log('ℹ️ Kept existing client/styles.css, hooks, and extension modules (--keep-client-code).');
 }
 if (shouldCleanNav) {
-  console.log('✅ Restored minimal client/navigation.ts.');
+  console.log(`${dryRun ? '🧪 [dry-run] Would restore' : '✅ Restored'} minimal client/navigation.ts.`);
 } else if (cleanStarter && keepNav) {
   console.log('ℹ️ Kept existing client/navigation.ts (--keep-nav).');
 }
 if (cleanMessages) {
-  console.log('✅ Reset client/messages/*.json overrides to `{}` and recompiled messages.');
+  console.log(`${prefix} client/messages/*.json overrides to \`{}\` and recompile messages.`);
 }
 if (cleanUploads) {
-  console.log('✅ Cleaned src/assets/uploads/ and public/uploads/.');
+  console.log(`${dryRun ? '🧪 [dry-run] Would clean' : '✅ Cleaned'} src/assets/uploads/ and public/uploads/.`);
 }
-console.log('✅ Cleaned generated deploy/, src/assets/brand/, and public/brand/ artifacts.');
+if (keepAssets) {
+  console.log('ℹ️ Kept existing src/assets/brand/, public/brand/, and starter asset files (--keep-assets).');
+  console.log(`${dryRun ? '🧪 [dry-run] Would clean' : '✅ Cleaned'} generated deploy/ artifacts.`);
+} else {
+  console.log(`${dryRun ? '🧪 [dry-run] Would clean' : '✅ Cleaned'} generated deploy/, src/assets/brand/, and public/brand/ artifacts.`);
+}
 if (cleanAiStudio) {
-  console.log('✅ Removed dev-only public/assets/aistudio/ reference folder.');
+  console.log(`${dryRun ? '🧪 [dry-run] Would remove' : '✅ Removed'} dev-only public/assets/aistudio/ reference folder.`);
 }
-console.log('   Next: run `npm run client:bootstrap` or `npm run site:init` to configure a new client.');
+if (!dryRun) {
+  console.log('   Next: run `npm run client:bootstrap` or `npm run site:init` to configure a new client.');
+}

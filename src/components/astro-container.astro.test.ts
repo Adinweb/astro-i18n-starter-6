@@ -1,9 +1,11 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { afterEach, describe, expect, it } from 'vitest';
+import type { Locale } from '../i18n/locales';
 import AuthFormCard from './blocks/AuthFormCard.astro';
 import BentoGrid from './blocks/BentoGrid.astro';
 import FaqAccordion from './blocks/FaqAccordion.astro';
 import HeroInteractivePrompt from './blocks/HeroInteractivePrompt.astro';
+import HomeHero from './blocks/HomeHero.astro';
 import LandingHeroSplit from './blocks/LandingHeroSplit.astro';
 import ProductShowcaseGrid from './blocks/ProductShowcaseGrid.astro';
 import PromoBanner from './blocks/PromoBanner.astro';
@@ -44,7 +46,7 @@ describe('.astro component rendering (AstroContainer)', () => {
       props: {
         title: 'Pricing Plans',
         description: 'Transparent client tiers.',
-        locale: 'en',
+        locale: 'en' as Locale,
         url: '/pricing/',
         alternates: { en: '/pricing/', fa: '/fa/تعرفه/' },
         siteName: 'Acme Corp',
@@ -60,7 +62,7 @@ describe('.astro component rendering (AstroContainer)', () => {
     const perPageNoindexHtml = await container.renderToString(Seo, {
       props: {
         title: 'Thank You',
-        locale: 'en',
+        locale: 'en' as Locale,
         url: '/thank-you/',
         alternates: { en: '/thank-you/' },
         noindex: true,
@@ -73,7 +75,7 @@ describe('.astro component rendering (AstroContainer)', () => {
     const stagingHtml = await container.renderToString(Seo, {
       props: {
         title: 'Home',
-        locale: 'fa',
+        locale: 'fa' as Locale,
         url: '/fa/',
         alternates: { en: '/', fa: '/fa/' },
         noindex: false,
@@ -87,7 +89,7 @@ describe('.astro component rendering (AstroContainer)', () => {
     const container = await AstroContainer.create();
     const html = await container.renderToString(FaqAccordion, {
       props: {
-        locale: 'fa',
+        locale: 'fa' as Locale,
         heading: 'پرسش‌های متداول',
         emitSchema: true,
         openFirst: true,
@@ -120,7 +122,7 @@ describe('.astro component rendering (AstroContainer)', () => {
     const container = await AstroContainer.create();
     const html = await container.renderToString(ProductShowcaseGrid, {
       props: {
-        locale: 'fa',
+        locale: 'fa' as Locale,
         heading: 'پکیج‌های خدمات',
         emitSchema: true,
         items: [
@@ -302,7 +304,7 @@ describe('.astro component rendering (AstroContainer)', () => {
       props: {
         title: 'Services Catalog',
         description: 'Configurable header band',
-        locale: 'en',
+        locale: 'en' as Locale,
         surface: 'hero',
         backdrop: 'grid',
         bleed: true,
@@ -463,5 +465,54 @@ describe('.astro component rendering (AstroContainer)', () => {
     expect(promoHtml).toContain('custom-promo-band');
     expect(promoHtml).toContain('Surface Banner Notice');
     expect(promoHtml).toContain('bg-surface text-fg');
+  });
+
+  it('renders HomeHero with zero props or headingTag="h2" and renders dual-row TestimonialMarquee tracks', async () => {
+    const container = await AstroContainer.create();
+
+    const defaultHeroHtml = await container.renderToString(HomeHero, {
+      props: {},
+      request: new Request('http://localhost:3000/'),
+    });
+    expect(defaultHeroHtml).toContain('<h1');
+    expect(defaultHeroHtml).toContain('data-trig-stagger');
+
+    const customHeroHtml = await container.renderToString(HomeHero, {
+      props: {
+        id: 'sec-hero',
+        headingTag: 'h2',
+        surface: 'surface',
+        backdrop: 'aurora',
+        titleLead: 'Certified Quality',
+        titleAccent: 'for Europe',
+        primaryCta: { label: 'Book Audit', href: '/contact/' },
+      },
+      request: new Request('http://localhost:3000/'),
+    });
+    expect(customHeroHtml).toContain('<h2');
+    expect(customHeroHtml).not.toContain('<h1');
+    expect(customHeroHtml).toContain('Certified Quality');
+    expect(customHeroHtml).toContain('for Europe');
+    expect(customHeroHtml).toContain('Book Audit');
+
+    const dualMarqueeHtml = await container.renderToString(TestimonialMarquee, {
+      props: {
+        surface: 'surface',
+        direction: 'start',
+        speed: 0.8,
+        items: [{ quote: 'Primary track feedback', author: 'Alice Weber', role: 'CTO' }],
+        secondaryItems: [{ quote: 'Secondary track feedback', author: 'Jonas Klein', role: 'Lead' }],
+        secondarySpeed: 1.2,
+      },
+      request: new Request('http://localhost:3000/'),
+    });
+    expect(dualMarqueeHtml).toContain('data-embla-track="primary"');
+    expect(dualMarqueeHtml).toContain('data-embla-track="secondary"');
+    expect(dualMarqueeHtml).toContain('data-direction="start"');
+    expect(dualMarqueeHtml).toContain('data-direction="end"');
+    expect(dualMarqueeHtml).toContain('data-speed="1.2"');
+    expect(dualMarqueeHtml).toContain('from-surface');
+    expect(dualMarqueeHtml).toContain('Primary track feedback');
+    expect(dualMarqueeHtml).toContain('Secondary track feedback');
   });
 });

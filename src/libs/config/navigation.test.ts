@@ -18,7 +18,7 @@ import {
 } from './navigation';
 import * as service from '@/libs/content/service';
 import { siteConfig } from '@/libs/config/app';
-import { DEFAULT_LOCALE, type Locale } from '@/i18n/locales';
+import { DEFAULT_LOCALE, isLocale, type Locale } from '@/i18n/locales';
 import * as m from '@/paraglide/messages';
 
 const demoPageItems = [
@@ -130,32 +130,32 @@ describe('src/libs/config/navigation.ts', () => {
         label: BLOG_ITEM.label,
       };
       expect(sampleConfig.key).toBe('blog');
-      expect(sampleConfig.label('en')).toBe(m.nav_blog({}, { locale: 'en' }));
+      expect(sampleConfig.label(DEFAULT_LOCALE)).toBe(m.nav_blog({}, { locale: DEFAULT_LOCALE }));
     });
   });
 
   describe('Individual navigation getters', () => {
     it('getHeaderNavigation returns desktop navbar items', async () => {
-      const header = await getHeaderNavigation('en', '/features/', sampleNavOptions);
+      const header = await getHeaderNavigation(DEFAULT_LOCALE, '/features/', sampleNavOptions);
       expect(header.length).toBeGreaterThan(0);
       expect(header.map((i) => i.key)).toContain('features');
     });
 
     it('getFooterNavigation returns multi-column structure', async () => {
-      const footer = await getFooterNavigation('en', '/', sampleNavOptions);
+      const footer = await getFooterNavigation(DEFAULT_LOCALE, '/', sampleNavOptions);
       expect(footer.length).toBe(3);
       expect(footer.map((c) => c.key)).toEqual(['product', 'resources', 'company']);
     });
 
     it('getLegalNavigation returns privacy and terms links', async () => {
-      const legal = await getLegalNavigation('en', '/', sampleNavOptions);
+      const legal = await getLegalNavigation(DEFAULT_LOCALE, '/', sampleNavOptions);
       expect(legal.map((i) => i.key)).toEqual(['privacy', 'terms']);
     });
   });
 
   describe('getNavigationSlots()', () => {
     it('returns distinct header, drawer, footer, and legal slots', async () => {
-      const slots = await getNavigationSlots('en', 'https://example.com/features/', sampleNavOptions);
+      const slots = await getNavigationSlots(DEFAULT_LOCALE, 'https://example.com/features/', sampleNavOptions);
 
       expect(Array.isArray(slots.header)).toBe(true);
       expect(slots.header.length).toBeGreaterThan(0);
@@ -193,16 +193,18 @@ describe('src/libs/config/navigation.ts', () => {
     });
 
     it('works across different locales (e.g. Persian/fa) and localizes home fallback', async () => {
-      const slotsFa = await getNavigationSlots('fa', 'https://example.com/fa/features/', sampleNavOptions);
+      if (!isLocale('fa') || (DEFAULT_LOCALE as string) === 'fa') return;
+      const faLocale = 'fa' as Locale;
+      const slotsFa = await getNavigationSlots(faLocale, 'https://example.com/fa/features/', sampleNavOptions);
       expect(slotsFa.footer.length).toBe(3);
-      expect(slotsFa.footer[0].title).toBe(m.footer_col_pages({}, { locale: 'fa' }));
-      expect(slotsFa.footer[1].title).toBe(m.footer_col_resources({}, { locale: 'fa' }));
-      expect(slotsFa.footer[2].title).toBe(m.footer_col_company({}, { locale: 'fa' }));
+      expect(slotsFa.footer[0].title).toBe(m.footer_col_pages({}, { locale: faLocale }));
+      expect(slotsFa.footer[1].title).toBe(m.footer_col_resources({}, { locale: faLocale }));
+      expect(slotsFa.footer[2].title).toBe(m.footer_col_company({}, { locale: faLocale }));
 
       vi.spyOn(service, 'getPageUrl').mockImplementationOnce(async (group: string) =>
         group === 'home' ? null : '/fa/about/'
       );
-      const fallbackFooter = await getFooterNavigation('fa', '/fa/about/', sampleNavOptions);
+      const fallbackFooter = await getFooterNavigation(faLocale, '/fa/about/', sampleNavOptions);
       const productHome = fallbackFooter
         .find((col) => col.key === 'product')
         ?.items.find((item) => item.key === 'home');
@@ -211,7 +213,7 @@ describe('src/libs/config/navigation.ts', () => {
       vi.spyOn(service, 'getPageUrl').mockImplementationOnce(async (group: string) =>
         group === 'home' ? null : '/fa/about/'
       );
-      const fallbackHeader = await getHeaderNavigation('fa', '/fa/about/', sampleNavOptions);
+      const fallbackHeader = await getHeaderNavigation(faLocale, '/fa/about/', sampleNavOptions);
       expect(fallbackHeader.find((item) => item.key === 'home')?.href).toBe('/fa/');
     });
   });
@@ -222,10 +224,10 @@ describe('src/libs/config/navigation.ts', () => {
         group === 'pricing' ? null : `/${group}/`
       );
 
-      const footer = await getFooterNavigation('en', '/', sampleNavOptions);
+      const footer = await getFooterNavigation(DEFAULT_LOCALE, '/', sampleNavOptions);
       const pagesColumn = footer.find((column) => column.key === 'product');
 
-      expect(pagesColumn?.title).toBe(m.footer_col_pages({}, { locale: 'en' }));
+      expect(pagesColumn?.title).toBe(m.footer_col_pages({}, { locale: DEFAULT_LOCALE }));
       expect(pagesColumn?.items.map((item) => item.key)).toEqual(
         demoPageItems.map((item) => item.group).filter((group) => group !== 'pricing')
       );
@@ -246,7 +248,7 @@ describe('src/libs/config/navigation.ts', () => {
         siteConfig.social.instagram = 'https://instagram.com/acme';
         siteConfig.social.telegram = 'https://t.me/acme';
 
-        const footer = await getFooterNavigation('en', '/', sampleNavOptions);
+        const footer = await getFooterNavigation(DEFAULT_LOCALE, '/', sampleNavOptions);
         const companyCol = footer.find((column) => column.key === 'company');
         const keys = companyCol?.items.map((item) => item.key) ?? [];
 
@@ -261,8 +263,8 @@ describe('src/libs/config/navigation.ts', () => {
 
   describe('shared primary navigation', () => {
     it('serves the header and the drawer from the same page list', async () => {
-      const header = await getHeaderNavigation('en', '/pricing/', sampleNavOptions);
-      const drawer = await getDrawerNavigation('en', '/pricing/', sampleNavOptions);
+      const header = await getHeaderNavigation(DEFAULT_LOCALE, '/pricing/', sampleNavOptions);
+      const drawer = await getDrawerNavigation(DEFAULT_LOCALE, '/pricing/', sampleNavOptions);
       expect(drawer.map((item) => item.key)).toEqual(header.map((item) => item.key));
 
       for (const group of demoPageItems.map((item) => item.group)) {
@@ -296,13 +298,13 @@ describe('src/libs/config/navigation.ts', () => {
       vi.mocked(service.getPageUrl).mockImplementation(async (group: string) =>
         group === 'about' ? null : '/any/'
       );
-      expect(await getLegalNavigation('en', '/', sampleNavOptions)).toEqual([]);
+      expect(await getLegalNavigation(DEFAULT_LOCALE, '/', sampleNavOptions)).toEqual([]);
     });
   });
 
   describe('drawer icons', () => {
     it('gives every page group, content type and submenu entry an icon', async () => {
-      const drawer = await getDrawerNavigation('en', '/', sampleNavOptions);
+      const drawer = await getDrawerNavigation(DEFAULT_LOCALE, '/', sampleNavOptions);
       const everyItem = drawer.flatMap(function flatten(item): typeof drawer {
         return [item, ...(item.children ?? []).flatMap(flatten)];
       });
@@ -328,8 +330,8 @@ describe('src/libs/config/navigation.ts', () => {
 
   describe('getNavigation() backward compatibility', () => {
     it('returns navigation array matching drawer items', async () => {
-      const legacyNav = await getNavigation('en', '/');
-      const drawerNav = await getDrawerNavigation('en', '/');
+      const legacyNav = await getNavigation(DEFAULT_LOCALE, '/');
+      const drawerNav = await getDrawerNavigation(DEFAULT_LOCALE, '/');
       expect(legacyNav.map((i) => i.key)).toEqual(drawerNav.map((i) => i.key));
     });
   });
@@ -341,13 +343,13 @@ describe('src/libs/config/navigation.ts', () => {
         return locale === DEFAULT_LOCALE ? `/${group}/` : `/${locale}/${group}/`;
       });
 
-      const slots = await getNavigationSlots('en', '/services/', {
+      const slots = await getNavigationSlots(DEFAULT_LOCALE, '/services/', {
         ...sampleNavOptions,
         uiNavigation: {
           pages: [
-            { group: 'features', icon: 'rocket', labels: { en: 'Capabilities', fa: 'امکانات' } },
-            { group: 'services', icon: 'sparkles', labels: { en: 'Services', fa: 'خدمات' } },
-            { group: 'draft-only', icon: 'lock', labels: { en: 'Secret', fa: 'محرمانه' } },
+            { group: 'features', icon: 'rocket', labels: { [DEFAULT_LOCALE]: 'Capabilities', en: 'Capabilities', fa: 'امکانات' } },
+            { group: 'services', icon: 'sparkles', labels: { [DEFAULT_LOCALE]: 'Services', en: 'Services', fa: 'خدمات' } },
+            { group: 'draft-only', icon: 'lock', labels: { [DEFAULT_LOCALE]: 'Secret', en: 'Secret', fa: 'محرمانه' } },
           ],
           footerColumns: [],
         },
@@ -376,17 +378,17 @@ describe('src/libs/config/navigation.ts', () => {
         return locale === DEFAULT_LOCALE ? `/${group}/` : `/${locale}/${group}/`;
       });
 
-      const footer = await getFooterNavigation('en', '/about/', {
+      const footer = await getFooterNavigation(DEFAULT_LOCALE, '/about/', {
         ...sampleNavOptions,
         uiNavigation: {
           pages: [],
           footerColumns: [
             {
               key: 'legal_links',
-              titles: { en: 'Support', fa: 'پشتیبانی' },
+              titles: { [DEFAULT_LOCALE]: 'Support', en: 'Support', fa: 'پشتیبانی' },
               items: [
-                { group: 'about', labels: { en: 'About Us', fa: 'درباره ما' }, external: false },
-                { group: 'missing', labels: { en: 'Missing' }, external: false },
+                { group: 'about', labels: { [DEFAULT_LOCALE]: 'About Us', en: 'About Us', fa: 'درباره ما' }, external: false },
+                { group: 'missing', labels: { [DEFAULT_LOCALE]: 'Missing', en: 'Missing' }, external: false },
                 { href: 'https://status.example.com', external: true, label: 'Status' },
               ],
             },
@@ -411,17 +413,17 @@ describe('src/libs/config/navigation.ts', () => {
     });
 
     it('resolves contentType items in ui.navigation.footerColumns and skips disabled content types', async () => {
-      const footer = await getFooterNavigation('en', '/projects/', {
+      const footer = await getFooterNavigation(DEFAULT_LOCALE, '/projects/', {
         ...sampleNavOptions,
         uiNavigation: {
           pages: [],
           footerColumns: [
             {
               key: 'catalogs',
-              titles: { en: 'Catalogs' },
+              titles: { [DEFAULT_LOCALE]: 'Catalogs', en: 'Catalogs' },
               items: [
                 { contentType: 'blog', external: false },
-                { contentType: 'projects', labels: { en: 'Case Studies' }, external: false },
+                { contentType: 'projects', labels: { [DEFAULT_LOCALE]: 'Case Studies', en: 'Case Studies' }, external: false },
                 { contentType: 'disabled-type', label: 'Ignored', external: false },
               ],
             },
@@ -459,14 +461,14 @@ describe('src/libs/config/navigation.ts', () => {
         menus: [
           {
             id: 'main-header',
-            titles: { en: 'Main Header', fa: 'منوی هدر' },
+            titles: { [DEFAULT_LOCALE]: 'Main Header', en: 'Main Header', fa: 'منوی هدر' },
             displayMode: 'dropdown' as const,
             items: [
               { group: 'home', icon: 'home' },
               {
                 id: 'solutions',
                 label: 'Solutions',
-                labels: { en: 'Solutions', fa: 'راهکارها' },
+                labels: { [DEFAULT_LOCALE]: 'Solutions', en: 'Solutions', fa: 'راهکارها' },
                 childrenDisplay: 'list' as const,
                 children: [
                   { group: 'unpublished', label: 'Hidden Draft' },
@@ -487,10 +489,10 @@ describe('src/libs/config/navigation.ts', () => {
           },
           {
             id: 'footer-company',
-            titles: { en: 'Company Menu', fa: 'شرکت' },
+            titles: { [DEFAULT_LOCALE]: 'Company Menu', en: 'Company Menu', fa: 'شرکت' },
             displayMode: 'list' as const,
             items: [
-              { group: 'about', labels: { en: 'About Us', fa: 'درباره ما' } },
+              { group: 'about', labels: { [DEFAULT_LOCALE]: 'About Us', en: 'About Us', fa: 'درباره ما' } },
               { href: '/contact/#support', label: 'Support' },
             ],
           },
@@ -503,15 +505,15 @@ describe('src/libs/config/navigation.ts', () => {
         },
       };
 
-      const resolvedEn = await getMenuById('main-header', 'en', '/features/', { uiNavigation });
-      expect(resolvedEn?.id).toBe('main-header');
-      expect(resolvedEn?.title).toBe('Main Header');
-      expect(resolvedEn?.displayMode).toBe('dropdown');
+      const resolvedDefault = await getMenuById('main-header', DEFAULT_LOCALE, '/features/', { uiNavigation });
+      expect(resolvedDefault?.id).toBe('main-header');
+      expect(resolvedDefault?.title).toBe('Main Header');
+      expect(resolvedDefault?.displayMode).toBe('dropdown');
 
       // Unpublished page and disabled contentType are filtered out
-      expect(resolvedEn?.items.map((i) => i.key)).toEqual(['home', 'solutions', 'blog']);
+      expect(resolvedDefault?.items.map((i) => i.key)).toEqual(['home', 'solutions', 'blog']);
 
-      const solutions = resolvedEn?.items.find((i) => i.key === 'solutions');
+      const solutions = resolvedDefault?.items.find((i) => i.key === 'solutions');
       expect(solutions?.displayMode).toBe('list');
       expect(solutions?.active).toBe(true);
       expect(hasActiveNavDescendant(solutions!)).toBe(true);
@@ -527,16 +529,18 @@ describe('src/libs/config/navigation.ts', () => {
         active: false,
       });
 
-      const resolvedFa = await getMenuById('main-header', 'fa', '/fa/features/', { uiNavigation });
-      expect(resolvedFa?.title).toBe('منوی هدر');
-      expect(resolvedFa?.items.find((i) => i.key === 'solutions')?.label).toBe('راهکارها');
+      if (isLocale('fa') && (DEFAULT_LOCALE as string) !== 'fa') {
+        const resolvedFa = await getMenuById('main-header', 'fa' as Locale, '/fa/features/', { uiNavigation });
+        expect(resolvedFa?.title).toBe('منوی هدر');
+        expect(resolvedFa?.items.find((i) => i.key === 'solutions')?.label).toBe('راهکارها');
+      }
 
-      const allMenus = await getAllMenus('en', '/', { uiNavigation });
+      const allMenus = await getAllMenus(DEFAULT_LOCALE, '/', { uiNavigation });
       expect(allMenus.map((mItem) => mItem.id)).toEqual(['main-header', 'footer-company']);
-      expect(await getMenuById('non-existent', 'en', '/', { uiNavigation })).toBeNull();
+      expect(await getMenuById('non-existent', DEFAULT_LOCALE, '/', { uiNavigation })).toBeNull();
 
       // Slots binding: header -> main-header, drawer inherits header when unset, footer replaces defaults
-      const slots = await getNavigationSlots('en', '/features/', {
+      const slots = await getNavigationSlots(DEFAULT_LOCALE, '/features/', {
         ...sampleNavOptions,
         uiNavigation,
       });
@@ -551,7 +555,7 @@ describe('src/libs/config/navigation.ts', () => {
       expect(slots.legal.map((i) => i.key)).toEqual(['about', '/contact/#support']);
 
       // Append mode keeps default footer columns + appends assigned menu column
-      const appendedFooter = await getFooterNavigation('en', '/', {
+      const appendedFooter = await getFooterNavigation(DEFAULT_LOCALE, '/', {
         ...sampleNavOptions,
         uiNavigation: {
           ...uiNavigation,
@@ -600,7 +604,7 @@ describe('src/libs/config/navigation.ts', () => {
         },
       };
 
-      const slots = await getNavigationSlots('en', '/features/', {
+      const slots = await getNavigationSlots(DEFAULT_LOCALE, '/features/', {
         ...sampleNavOptions,
         uiNavigation,
       });
@@ -619,7 +623,7 @@ describe('src/libs/config/navigation.ts', () => {
       expect(slots.footer[0]?.items[0]?.children?.[0]?.displayMode).toBe('list');
 
       // Direct NavMenu placement override via getMenuById
-      const listMenu = await getMenuById('shared-nav', 'en', '/features/', {
+      const listMenu = await getMenuById('shared-nav', DEFAULT_LOCALE, '/features/', {
         uiNavigation,
         menuDisplayMode: 'list',
       });

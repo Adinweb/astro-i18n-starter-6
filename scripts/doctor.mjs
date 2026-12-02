@@ -29,6 +29,7 @@ import {
   rootDir,
 } from './lib/content-types.mjs';
 import { CORE_RESERVED_ROUTE_BASES } from './lib/content-constants.mjs';
+import { HERO_SECTION_NAMES } from './lib/schema-rules.mjs';
 import {
   clientConfigPathFor,
   cmsConfigPathFor,
@@ -36,6 +37,7 @@ import {
   mergeLayeredConfig,
 } from './lib/config.mjs';
 import { inspectCommercialRtlFontSetup } from './lib/brand-fonts.mjs';
+import { detectPkgManager, installDepsCmd } from './lib/pkg-manager.mjs';
 import { validateRedirects } from './lib/redirects.mjs';
 import { localeConfigPathFor, readLocaleConfig } from './lib/locales.mjs';
 import {
@@ -120,8 +122,8 @@ const hasLockfile =
 if (!hasLockfile) {
   add(
     strictLevel,
-    'No lockfile (pnpm-lock.yaml, package-lock.json, or bun.lock) found.',
-    'Run `pnpm install` (or `npm install`) and commit the lockfile.'
+    'No lockfile (package-lock.json, pnpm-lock.yaml, or bun.lock) found.',
+    `Run \`${installDepsCmd(detectPkgManager(rootDir))}\` and commit the lockfile.`
   );
 } else {
   add('ok', 'Dependency lockfile is present.');
@@ -708,20 +710,14 @@ if (!fs.existsSync(compiledMessages)) {
 // ------------------------------------------------------------------ content ---
 const clientBlockRegistrations = inspectClientBlockRegistrations(rootDir);
 const HERO_SECTION_SET = new Set([
-  'LandingHeroSplit',
-  'HeroCenteredEditorial',
-  'HeroDashboardShowcase',
-  'HeroCommandCli',
-  'HeroInteractivePrompt',
-  'HeroProofMarquee',
-  'HeroFloatingOrbSplit',
+  ...HERO_SECTION_NAMES,
   ...clientBlockRegistrations.heroKeys,
 ]);
 const heroComponentPattern = [...HERO_SECTION_SET]
   .map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
   .join('|');
 const BODY_H1_PATTERN = new RegExp(
-  `(?:<h1[\\s>]|<(?:PageHeader|HeroCopy|HomeHero|${heroComponentPattern})\\b|^\\s*#\\s+\\S)`,
+  `(?:<h1[\\s>]|<(?:PageHeader|HeroCopy|${heroComponentPattern})\\b|^\\s*#\\s+\\S)`,
   'm'
 );
 const clientTemplateRegistrations = inspectClientTemplateRegistrations(rootDir);

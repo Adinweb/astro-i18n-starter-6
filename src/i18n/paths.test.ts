@@ -10,8 +10,9 @@ import {
 import { DEFAULT_LOCALE, LOCALES, type Locale } from './locales';
 
 const nonDefaultLocales = LOCALES.filter((locale) => locale !== DEFAULT_LOCALE);
-const testLoc1 = (nonDefaultLocales[0] ?? 'de') as Locale;
-const testLoc2 = (nonDefaultLocales[1] ?? nonDefaultLocales[0] ?? 'fr') as Locale;
+const defaultLocaleStr: string = DEFAULT_LOCALE;
+const testLoc1 = (nonDefaultLocales[0] ?? (defaultLocaleStr === 'de' ? 'fr' : 'de')) as Locale;
+const testLoc2 = (nonDefaultLocales[1] ?? nonDefaultLocales[0] ?? (defaultLocaleStr === 'fr' ? 'es' : 'fr')) as Locale;
 
 describe('src/i18n/paths.ts', () => {
   describe('getPathname', () => {
@@ -103,10 +104,10 @@ describe('src/i18n/paths.ts', () => {
     });
 
     it('uses the alternates mapping for translated slugs', () => {
-      const alternates: Record<string, string> = {
-        [DEFAULT_LOCALE]: '/blog/first-post/',
-        [testLoc1]: `/${testLoc1}/blog/post-${testLoc1}/`,
-      };
+      const alternates: Record<string, string> = Object.fromEntries([
+        [DEFAULT_LOCALE, '/blog/first-post/'],
+        [testLoc1, `/${testLoc1}/blog/post-${testLoc1}/`],
+      ]);
 
       expect(localeHref('/blog/first-post', testLoc1, alternates)).toBe(
         `/${testLoc1}/blog/post-${testLoc1}/`

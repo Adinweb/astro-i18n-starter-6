@@ -2,17 +2,20 @@ import { describe, it, expect } from 'vitest';
 import * as m from '@/paraglide/messages';
 import { LOCALES } from './locales';
 
+const hasEn = (LOCALES as readonly string[]).includes('en');
 const hasDe = (LOCALES as readonly string[]).includes('de');
 const hasFa = (LOCALES as readonly string[]).includes('fa');
 const hasAr = (LOCALES as readonly string[]).includes('ar');
 
 describe('ICU Plurals and Selectordinal', () => {
   describe('items_count (Plurals)', () => {
-    it('formats singular and plural in English', () => {
-      expect(m.items_count({ count: 1 }, { locale: 'en' })).toBe('1 item');
-      expect(m.items_count({ count: 2 }, { locale: 'en' })).toBe('2 items');
-      expect(m.items_count({ count: 0 }, { locale: 'en' })).toBe('0 items');
-    });
+    if (hasEn) {
+      it('formats singular and plural in English', () => {
+        expect(m.items_count({ count: 1 }, { locale: 'en' as any })).toBe('1 item');
+        expect(m.items_count({ count: 2 }, { locale: 'en' as any })).toBe('2 items');
+        expect(m.items_count({ count: 0 }, { locale: 'en' as any })).toBe('0 items');
+      });
+    }
 
     if (hasDe) {
       it('formats singular and plural in German', () => {
@@ -38,13 +41,15 @@ describe('ICU Plurals and Selectordinal', () => {
   });
 
   describe('position_ordinal (Selectordinal)', () => {
-    it('formats ordinals in English', () => {
-      expect(m.position_ordinal({ pos: 1 }, { locale: 'en' })).toBe('1st');
-      expect(m.position_ordinal({ pos: 2 }, { locale: 'en' })).toBe('2nd');
-      expect(m.position_ordinal({ pos: 3 }, { locale: 'en' })).toBe('3rd');
-      expect(m.position_ordinal({ pos: 4 }, { locale: 'en' })).toBe('4th');
-      expect(m.position_ordinal({ pos: 21 }, { locale: 'en' })).toBe('21st');
-    });
+    if (hasEn) {
+      it('formats ordinals in English', () => {
+        expect(m.position_ordinal({ pos: 1 }, { locale: 'en' as any })).toBe('1st');
+        expect(m.position_ordinal({ pos: 2 }, { locale: 'en' as any })).toBe('2nd');
+        expect(m.position_ordinal({ pos: 3 }, { locale: 'en' as any })).toBe('3rd');
+        expect(m.position_ordinal({ pos: 4 }, { locale: 'en' as any })).toBe('4th');
+        expect(m.position_ordinal({ pos: 21 }, { locale: 'en' as any })).toBe('21st');
+      });
+    }
 
     if (hasDe) {
       it('formats ordinals in German', () => {

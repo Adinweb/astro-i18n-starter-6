@@ -34,9 +34,41 @@ async function getSharp() {
   return cachedSharp;
 }
 
+if (process.argv.includes('--help') || process.argv.includes('-h')) {
+  console.log(`Usage: npm run assets:generate -- [options]
+
+Options:
+  --brand-only                 Only regenerate favicons, PWA icons, and og-default.png
+  --force / -f                 Overwrite existing asset files
+  --from-logo[=<path>]         Source logo for light surfaces / icons (defaults to brand.logo.light)
+  --from-dark-logo[=<path>]    Source logo for dark OG backgrounds/badges (defaults to brand.logo.dark)
+  --og-theme=brand|dark|light  OG default card background style (default: brand)
+  --badge-bg=dark|light|transparent  Logo container card on og-default.png (default: dark, or light on --og-theme=light)`);
+  process.exit(0);
+}
+
 const force = process.argv.includes('--force') || process.argv.includes('-f');
 const brandOnly = process.argv.includes('--brand-only');
 const fromLogoArg = process.argv.find((arg) => arg === '--from-logo' || arg.startsWith('--from-logo='));
+const fromDarkLogoArg = process.argv.find(
+  (arg) => arg === '--from-dark-logo' || arg.startsWith('--from-dark-logo=')
+);
+const ogThemeArg = process.argv.find((arg) => arg.startsWith('--og-theme='));
+const badgeBgArg = process.argv.find((arg) => arg.startsWith('--badge-bg='));
+const ogTheme = ogThemeArg ? ogThemeArg.slice('--og-theme='.length).trim().toLowerCase() : 'brand';
+if (!['brand', 'dark', 'light'].includes(ogTheme)) {
+  console.error(`❌ Invalid --og-theme="${ogTheme}". Expected "brand", "dark", or "light".`);
+  process.exit(1);
+}
+const badgeBg = badgeBgArg
+  ? badgeBgArg.slice('--badge-bg='.length).trim().toLowerCase()
+  : ogTheme === 'light'
+    ? 'light'
+    : 'dark';
+if (!['dark', 'light', 'transparent'].includes(badgeBg)) {
+  console.error(`❌ Invalid --badge-bg="${badgeBg}". Expected "dark", "light", or "transparent".`);
+  process.exit(1);
+}
 const skippedAssets = [];
 
 const publicDir = path.join(rootDir, 'public');
@@ -438,6 +470,33 @@ function buildMultiSizeIco(pngBuffers) {
   return Buffer.concat([header, ...dirEntries, ...pngBuffers.map((item) => item.buffer)]);
 }
 
+function resolveConfiguredLogoFile(configuredValue) {
+  const cleanVal = String(configuredValue || '').trim();
+  if (!cleanVal) return null;
+  if (/^\/?src\/assets\//i.test(cleanVal)) {
+    const assetsRoot = path.resolve(rootDir, 'src', 'assets');
+    const rel = cleanVal.replace(/^\/?src\/assets\/+/i, '');
+    const candidate = path.resolve(assetsRoot, rel);
+    if (
+      candidate.startsWith(assetsRoot + path.sep) &&
+      fs.existsSync(candidate) &&
+      fs.statSync(candidate).isFile()
+    ) {
+      return candidate;
+    }
+    return null;
+  }
+  const candidate = path.resolve(publicDir, cleanVal.replace(/^\/+/, ''));
+  if (
+    candidate.startsWith(publicDir + path.sep) &&
+    fs.existsSync(candidate) &&
+    fs.statSync(candidate).isFile()
+  ) {
+    return candidate;
+  }
+  return null;
+}
+
 function resolveLogoSourcePath() {
   if (fromLogoArg && fromLogoArg.includes('=')) {
     const raw = fromLogoArg.slice('--from-logo='.length).trim();
@@ -450,33 +509,35 @@ function resolveLogoSourcePath() {
     return candidate;
   }
 
-  const configuredLight = appConfig.brand?.logo?.light?.trim();
-  if (configuredLight) {
-    if (/^\/?src\/assets\//i.test(configuredLight)) {
-      const assetsRoot = path.resolve(rootDir, 'src', 'assets');
-      const rel = configuredLight.replace(/^\/?src\/assets\/+/i, '');
-      const candidate = path.resolve(assetsRoot, rel);
-      if (
-        candidate.startsWith(assetsRoot + path.sep) &&
-        fs.existsSync(candidate) &&
-        fs.statSync(candidate).isFile()
-      ) {
-        return candidate;
-      }
-    } else {
-      const candidate = path.resolve(publicDir, configuredLight.replace(/^\/+/, ''));
-      if (
-        candidate.startsWith(publicDir + path.sep) &&
-        fs.existsSync(candidate) &&
-        fs.statSync(candidate).isFile()
-      ) {
-        return candidate;
-      }
-    }
-  }
+  const configuredLight = resolveConfiguredLogoFile(appConfig.brand?.logo?.light);
+  if (configuredLight) return configuredLight;
 
   if (fromLogoArg) {
     console.error('❌ --from-logo requested, but neither a path nor an existing brand.logo.light file was found.');
+    process.exit(1);
+  }
+  return null;
+}
+
+function resolveDarkLogoSourcePath() {
+  if (fromDarkLogoArg && fromDarkLogoArg.includes('=')) {
+    const raw = fromDarkLogoArg.slice('--from-dark-logo='.length).trim();
+    if (!raw) return null;
+    const candidate = path.resolve(rootDir, raw);
+    if (!fs.existsSync(candidate) || !fs.statSync(candidate).isFile()) {
+      console.error(`❌ Dark logo file not found for --from-dark-logo: "${raw}"`);
+      process.exit(1);
+    }
+    return candidate;
+  }
+
+  const configuredDark = resolveConfiguredLogoFile(appConfig.brand?.logo?.dark);
+  if (configuredDark) return configuredDark;
+
+  if (fromDarkLogoArg) {
+    console.error(
+      '❌ --from-dark-logo requested, but neither a path nor an existing brand.logo.dark file was found.'
+    );
     process.exit(1);
   }
   return null;
@@ -508,22 +569,57 @@ async function renderLogoIconPng(logoPath, size, { opaqueBackground = false } = 
     .toBuffer();
 }
 
-async function renderLogoOgPng(logoPath, width, height) {
+async function renderLogoOgPng(
+  lightLogoPath,
+  darkLogoPath,
+  width,
+  height,
+  { themeMode = 'brand', badgeMode = 'dark' } = {}
+) {
   const sharp = await getSharp();
+  const darkBaseRgb = parseHexRgb(appConfig.brand?.darkThemeColor) ?? [15, 23, 42];
+  const lightBaseRgb = parseHexRgb(appConfig.brand?.backgroundColor) ?? [248, 250, 252];
+
   const baseCanvas = encodePng(width, height, (x, y) => {
     const nx = x / width;
     const ny = y / height;
     const t = Math.min(1, nx * 0.65 + ny * 0.35);
-    const r = Math.min(255, mix(primaryBrandRgb[0], companionBrandRgb[0], t) + Math.max(0, 1 - Math.hypot(nx - 0.25, ny - 0.2) * 1.7) * 24);
-    const g = Math.min(255, mix(primaryBrandRgb[1], companionBrandRgb[1], t) + Math.max(0, 1 - Math.hypot(nx - 0.25, ny - 0.2) * 1.7) * 16);
-    const b = Math.min(255, mix(primaryBrandRgb[2], companionBrandRgb[2], t) + Math.max(0, 1 - Math.hypot(nx - 0.25, ny - 0.2) * 1.7) * 20);
+    const glow = Math.max(0, 1 - Math.hypot(nx - 0.25, ny - 0.2) * 1.7);
+
+    if (themeMode === 'dark') {
+      const tintR = mix(darkBaseRgb[0], primaryBrandRgb[0], 0.14);
+      const tintG = mix(darkBaseRgb[1], primaryBrandRgb[1], 0.14);
+      const tintB = mix(darkBaseRgb[2], primaryBrandRgb[2], 0.14);
+      const r = Math.min(255, mix(darkBaseRgb[0], tintR, t) + glow * primaryBrandRgb[0] * 0.18);
+      const g = Math.min(255, mix(darkBaseRgb[1], tintG, t) + glow * primaryBrandRgb[1] * 0.18);
+      const b = Math.min(255, mix(darkBaseRgb[2], tintB, t) + glow * primaryBrandRgb[2] * 0.18);
+      return [Math.round(r), Math.round(g), Math.round(b), 255];
+    }
+
+    if (themeMode === 'light') {
+      const tintR = mix(lightBaseRgb[0], primaryBrandRgb[0], 0.08);
+      const tintG = mix(lightBaseRgb[1], primaryBrandRgb[1], 0.08);
+      const tintB = mix(lightBaseRgb[2], primaryBrandRgb[2], 0.08);
+      const r = Math.min(255, mix(lightBaseRgb[0], tintR, t) + glow * 8);
+      const g = Math.min(255, mix(lightBaseRgb[1], tintG, t) + glow * 8);
+      const b = Math.min(255, mix(lightBaseRgb[2], tintB, t) + glow * 8);
+      return [Math.round(r), Math.round(g), Math.round(b), 255];
+    }
+
+    const r = Math.min(255, mix(primaryBrandRgb[0], companionBrandRgb[0], t) + glow * 24);
+    const g = Math.min(255, mix(primaryBrandRgb[1], companionBrandRgb[1], t) + glow * 16);
+    const b = Math.min(255, mix(primaryBrandRgb[2], companionBrandRgb[2], t) + glow * 20);
     return [Math.round(r), Math.round(g), Math.round(b), 255];
   });
 
+  const surfaceIsDark =
+    badgeMode === 'dark' || (badgeMode === 'transparent' && themeMode !== 'light');
+  const selectedLogoPath = surfaceIsDark && darkLogoPath ? darkLogoPath : lightLogoPath;
+
   const badgeWidth = Math.round(Math.min(width, height) * 0.42);
   const badgeHeight = badgeWidth;
-  const innerSize = Math.round(badgeWidth * 0.68);
-  const logoOverlay = await sharp(logoPath)
+  const innerSize = badgeMode === 'transparent' ? Math.round(badgeWidth * 0.78) : Math.round(badgeWidth * 0.68);
+  const logoOverlay = await sharp(selectedLogoPath)
     .resize(innerSize, innerSize, {
       fit: 'contain',
       background: { r: 0, g: 0, b: 0, alpha: 0 },
@@ -533,21 +629,27 @@ async function renderLogoOgPng(logoPath, width, height) {
 
   const cardLeft = Math.round((width - badgeWidth) / 2);
   const cardTop = Math.round((height - badgeHeight) / 2);
-  const badgeBackdrop = Buffer.from(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${badgeWidth}" height="${badgeHeight}"><rect width="${badgeWidth}" height="${badgeHeight}" rx="36" fill="#0f172a" fill-opacity="0.28" stroke="#ffffff" stroke-opacity="0.22" stroke-width="2" /></svg>`
-  );
+  const composites = [];
 
-  return await sharp(baseCanvas)
-    .composite([
-      { input: badgeBackdrop, left: cardLeft, top: cardTop },
-      {
-        input: logoOverlay,
-        left: cardLeft + Math.round((badgeWidth - innerSize) / 2),
-        top: cardTop + Math.round((badgeHeight - innerSize) / 2),
-      },
-    ])
-    .png({ compressionLevel: 9 })
-    .toBuffer();
+  if (badgeMode === 'dark') {
+    const badgeBackdrop = Buffer.from(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${badgeWidth}" height="${badgeHeight}"><rect width="${badgeWidth}" height="${badgeHeight}" rx="36" fill="#0f172a" fill-opacity="0.28" stroke="#ffffff" stroke-opacity="0.22" stroke-width="2" /></svg>`
+    );
+    composites.push({ input: badgeBackdrop, left: cardLeft, top: cardTop });
+  } else if (badgeMode === 'light') {
+    const badgeBackdrop = Buffer.from(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${badgeWidth}" height="${badgeHeight}"><rect width="${badgeWidth}" height="${badgeHeight}" rx="36" fill="#ffffff" fill-opacity="0.92" stroke="#0f172a" stroke-opacity="0.12" stroke-width="2" /></svg>`
+    );
+    composites.push({ input: badgeBackdrop, left: cardLeft, top: cardTop });
+  }
+
+  composites.push({
+    input: logoOverlay,
+    left: cardLeft + Math.round((badgeWidth - innerSize) / 2),
+    top: cardTop + Math.round((badgeHeight - innerSize) / 2),
+  });
+
+  return await sharp(baseCanvas).composite(composites).png({ compressionLevel: 9 }).toBuffer();
 }
 
 function writeTargetBufferIfAllowed(relFromRoot, buffer) {
@@ -602,6 +704,8 @@ function writeAsset(filename, width, height, options) {
 fs.mkdirSync(publicDir, { recursive: true });
 
 const logoSourcePath = resolveLogoSourcePath();
+const darkLogoSourcePath = resolveDarkLogoSourcePath();
+const effectiveLightLogoPath = logoSourcePath ?? darkLogoSourcePath;
 const { appleTouchIcon, icons } = appConfig.brand;
 const { socialImage } = appConfig.site;
 
@@ -612,36 +716,41 @@ const resolveOgTargetRel = () => {
   return path.posix.join('public', raw);
 };
 
-if (logoSourcePath) {
-  console.log(`🎨 Generating brand icon suite from logo: ${path.relative(rootDir, logoSourcePath)}`);
-  const applePng = await renderLogoIconPng(logoSourcePath, appleTouchIcon.size, {
+if (effectiveLightLogoPath) {
+  console.log(`🎨 Generating brand icon suite from logo: ${path.relative(rootDir, effectiveLightLogoPath)}`);
+  if (darkLogoSourcePath && darkLogoSourcePath !== effectiveLightLogoPath) {
+    console.log(`🌙 Using dark-surface logo when applicable: ${path.relative(rootDir, darkLogoSourcePath)}`);
+  }
+  const applePng = await renderLogoIconPng(effectiveLightLogoPath, appleTouchIcon.size, {
     opaqueBackground: true,
   });
   writeBufferIfAllowed(appleTouchIcon.file, applePng);
 
   for (const icon of icons) {
-    const iconPng = await renderLogoIconPng(logoSourcePath, icon.size, { opaqueBackground: false });
+    const iconPng = await renderLogoIconPng(effectiveLightLogoPath, icon.size, { opaqueBackground: false });
     writeBufferIfAllowed(icon.file, iconPng);
   }
 
-  const ico16 = await renderLogoIconPng(logoSourcePath, 16, { opaqueBackground: false });
-  const ico32 = await renderLogoIconPng(logoSourcePath, 32, { opaqueBackground: false });
+  const ico16 = await renderLogoIconPng(effectiveLightLogoPath, 16, { opaqueBackground: false });
+  const ico32 = await renderLogoIconPng(effectiveLightLogoPath, 32, { opaqueBackground: false });
   writeBufferIfAllowed('favicon.ico', buildMultiSizeIco([
     { size: 16, buffer: ico16 },
     { size: 32, buffer: ico32 },
   ]));
 
-  if (path.extname(logoSourcePath).toLowerCase() === '.svg') {
-    const rawSvg = fs.readFileSync(logoSourcePath, 'utf-8');
+  if (path.extname(effectiveLightLogoPath).toLowerCase() === '.svg') {
+    const rawSvg = fs.readFileSync(effectiveLightLogoPath, 'utf-8');
     if (isSafeSvg(rawSvg)) {
       writeBufferIfAllowed('favicon.svg', Buffer.from(rawSvg, 'utf-8'));
     }
   }
 
   const defaultOgBuffer = await renderLogoOgPng(
-    logoSourcePath,
+    effectiveLightLogoPath,
+    darkLogoSourcePath,
     socialImage.width,
-    socialImage.height
+    socialImage.height,
+    { themeMode: ogTheme, badgeMode: badgeBg }
   );
   writeTargetBufferIfAllowed(resolveOgTargetRel(), defaultOgBuffer);
 } else {

@@ -26,7 +26,7 @@ export interface SocialCardContext {
   title: string;
   subtitle?: string;
   kicker?: string;
-  locale: Locale;
+  locale: Locale | string;
   siteName?: string;
 }
 
@@ -53,7 +53,7 @@ export interface OgCardRenderOptions {
  */
 export function buildOgRouteKey(
   routeType: 'page' | 'blog-entry' | 'blog-index' | 'collection-entry' | 'collection-index',
-  opts: { group?: string; contentType?: string; page?: number; locale: Locale }
+  opts: { group?: string; contentType?: string; page?: number; locale: Locale | string }
 ): string {
   switch (routeType) {
     case 'page':

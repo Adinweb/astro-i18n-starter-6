@@ -4,17 +4,17 @@
 
 ## Shared Conventions
 
-- **Section Props (all 29 blocks)**: `id?: string`, `locale?: Locale`, `surface?: "default" | "hero" | "surface" | "subtle"`, `backdrop?: "glow" | "grid" | "dots" | "orbital" | "wash" | "noise" | "net" | "aurora" | "stripes" | "spotlight" | "none"`, `spacing?: "sm" | "md" | "lg"`, `contained?: boolean`, `class?: string`. Alternate `"default"` with `"surface"`/`"subtle"` across adjacent sections. Optional copy/CTA props also accept `null` to suppress fallback text.
-- **Hero Props (all 7 Heroes)**: `backdrop?: "glow" | "grid" | "dots" | "orbital" | "wash" | "noise" | "net" | "aurora" | "stripes" | "spotlight" | "none"`, `framedRails?: "none" | "dashed" | "solid"`, `parallaxImage?: Image`, `parallaxAlt?: string`, `parallaxSpeed?: "subtle" | "medium" | "deep"`, `parallaxOverlay?: "hero" | "gradient" | "dark" | "subtle"`, `topBanner?: { badge?, label, href?, ctaLabel? }`, `showPreviewNav?: boolean`, `previewNavVariant?: "minimal" | "pill"`, `previewBrand?: string`, `previewLinks?: { label, href }[]`, `previewCta?: HeroCtaAction`, `compact?: boolean`. First Hero emits `<h1>` automatically; subsequent Heroes emit `<h2>`.
+- **Section Props (all 34 blocks)**: `id?: string`, `locale?: Locale`, `surface?: "default" | "hero" | "surface" | "subtle"`, `backdrop?: "glow" | "grid" | "dots" | "orbital" | "wash" | "noise" | "net" | "aurora" | "stripes" | "spotlight" | "none"`, `spacing?: "sm" | "md" | "lg"`, `contained?: boolean`, `class?: string`. Alternate `"default"` with `"surface"`/`"subtle"` across adjacent sections. Optional copy/CTA props also accept `null` to suppress fallback text.
+- **Hero Props (all 8 Heroes)**: `headingTag?: "h1" | "h2"` (default `"h1"`), `backdrop?: "glow" | "grid" | "dots" | "orbital" | "wash" | "noise" | "net" | "aurora" | "stripes" | "spotlight" | "none"`, `framedRails?: "none" | "dashed" | "solid"`, `parallaxImage?: Image`, `parallaxAlt?: string`, `parallaxSpeed?: "subtle" | "medium" | "deep"`, `parallaxOverlay?: "hero" | "gradient" | "dark" | "subtle"`, `topBanner?: { badge?, label, href?, ctaLabel? }`, `showPreviewNav?: boolean`, `previewNavVariant?: "minimal" | "pill"`, `previewBrand?: string`, `previewLinks?: { label, href }[]`, `previewCta?: HeroCtaAction`, `compact?: boolean`. First Hero emits `<h1>` automatically; subsequent Heroes emit `<h2>` (or override manually via `headingTag: "h2"`).
 - **Collection & Page Top Heroes**: Configure per-collection index/entry heroes in `client/config.json` -> `content.types.<key>.hero.{index,entry}` (`mode`: `"default"|"minimal"|"split"|"none"`, `background`: `"image-blur"|"image"|"backdrop"|"none"`, `backdrop`, `surface`, `overlay`, `image`) or override per page/entry via frontmatter (`hero`, `heroBackground`, `heroBackdrop`, `heroSurface`, `heroOverlay`).
 - **Object Shapes**: `HeroCtaAction` (`{ label, href, icon?, variant?: "primary"|"secondary"|"outline"|"ghost", external? }`), `ActionLink` / `CtaAction` / `AboutCtaAction` / `ParallaxAction` / `ProcessCta` / `PromoBannerCta` (`{ label, href, icon?, external? }`), `HeroAnnouncement` (`{ badge?, badgeVariant?: "primary"|"accent"|"success"|"neutral", label, href?, ctaLabel?, pulse? }`), `AvatarItem` (`{ name, image?, alt? }`), `HeroPartnerPill` (`{ icon?, name, tag? }`).
 - **Images**: Store assets in `src/assets/` (`"src/assets/uploads/..."`, `"src/assets/content/..."`) or beside the `.mdx` file (`"./photo.jpg"`) for automatic WebP optimization.
 
-## Hero Sections (7)
+## Hero Sections (8)
 
 ### HeroCenteredEditorial
 Centered editorial hero with optional feature cards, partner strip, and bottom showcase image.
-- **Props**: `announcement?: HeroAnnouncement`, `showAvatarPill?: boolean = false`, `avatarItems?: AvatarItem[]`, `avatarCount?: number`, `avatarLabel?: string`, `eyebrow?: string`, `titleLead?: string`, `titleAccent?: string`, `description?: string`, `primaryCta?: HeroCtaAction`, `secondaryCta?: HeroCtaAction`, `trustNote?: string`, `featureCards?: HeroFeatureCard[]`, `partnerPills?: HeroPartnerPill[]`, `partnerLogos?: HeroPartnerPill[]`, `bottomImage?: Image`, `bottomImageAlt?: string`, `bottomImageStyle?: 'rounded'|'arch' = 'rounded'`
+- **Props**: `announcement?: HeroAnnouncement`, `showAvatarPill?: boolean = false`, `avatarItems?: AvatarItem[]`, `avatarCount?: number`, `avatarLabel?: string`, `eyebrow?: string`, `titleLead?: string`, `titleAccent?: string`, `description?: string`, `primaryCta?: HeroCtaAction`, `secondaryCta?: HeroCtaAction`, `trustNote?: string`, `featureCards?: HeroFeatureCard[]`, `partnerPills?: HeroPartnerPill[]`, `partnerLogos?: HeroPartnerPill[]`, `bottomImage?: Image`, `bottomImageAlt?: string`, `bottomImageStyle?: 'rounded'|'arch' = 'rounded'`, `headingTag?: 'h1'|'h2' = 'h1'`
 - **`featureCards` items**: `icon?`: `string` (icon) · `title`: `string` · `description`: `string`
 ```yaml
   - block: HeroCenteredEditorial
@@ -32,7 +32,7 @@ Centered editorial hero with optional feature cards, partner strip, and bottom s
 
 ### HeroCommandCli
 Developer/technical hero with tabbed CLI command snippets and metadata pills.
-- **Props**: `eyebrow?: string`, `showAvatarStack?: boolean = false`, `titleLead?: string`, `titleAccent?: string`, `description?: string`, `commands?: HeroCliCommand[]`, `primaryCta?: HeroCtaAction`, `secondaryCta?: HeroCtaAction`, `metaItems?: string[]`, `partnerLogos?: HeroPartnerPill[]`
+- **Props**: `eyebrow?: string`, `showAvatarStack?: boolean = false`, `titleLead?: string`, `titleAccent?: string`, `description?: string`, `commands?: HeroCliCommand[]`, `primaryCta?: HeroCtaAction`, `secondaryCta?: HeroCtaAction`, `metaItems?: string[]`, `partnerLogos?: HeroPartnerPill[]`, `headingTag?: 'h1'|'h2' = 'h1'`
 - **`commands` items**: `label`: `string` · `command`: `string`
 ```yaml
   - block: HeroCommandCli
@@ -49,7 +49,7 @@ Developer/technical hero with tabbed CLI command snippets and metadata pills.
 
 ### HeroDashboardShowcase
 Product/SaaS hero featuring a framed dashboard screenshot, live status bar, and KPI strip.
-- **Props**: `announcement?: DashboardAnnouncement`, `badge?: string`, `showAvatarGroup?: boolean = false`, `avatarItems?: AvatarItem[]`, `avatarCount?: number`, `avatarLabel?: string`, `avatarRating?: number = 5`, `titleLead?: string`, `titleAccent?: string`, `description?: string`, `primaryCta?: HeroCtaAction`, `secondaryCta?: HeroCtaAction`, `primaryCtaHoverSwap?: boolean = false`, `metricsStrip?: DashboardStatItem[]`, `frame?: 'window'|'clean' = 'window'`, `cropBottom?: boolean = false`, `glowBehindShowcase?: boolean = false`, `windowTitle?: string`, `statusText?: string`, `stats?: DashboardStatItem[]`, `image?: Image`, `imageAlt?: string`
+- **Props**: `announcement?: DashboardAnnouncement`, `badge?: string`, `showAvatarGroup?: boolean = false`, `avatarItems?: AvatarItem[]`, `avatarCount?: number`, `avatarLabel?: string`, `avatarRating?: number = 5`, `titleLead?: string`, `titleAccent?: string`, `description?: string`, `primaryCta?: HeroCtaAction`, `secondaryCta?: HeroCtaAction`, `primaryCtaHoverSwap?: boolean = false`, `metricsStrip?: DashboardStatItem[]`, `frame?: 'window'|'clean' = 'window'`, `cropBottom?: boolean = false`, `glowBehindShowcase?: boolean = false`, `windowTitle?: string`, `statusText?: string`, `stats?: DashboardStatItem[]`, `image?: Image`, `imageAlt?: string`, `headingTag?: 'h1'|'h2' = 'h1'`
 - **`metricsStrip` items**: `label`: `string` · `value`: `string` · `accent?`: `boolean`
 - **`stats` items**: `label`: `string` · `value`: `string` · `accent?`: `boolean`
 ```yaml
@@ -71,7 +71,7 @@ Product/SaaS hero featuring a framed dashboard screenshot, live status bar, and 
 
 ### HeroFloatingOrbSplit
 Split hero with orbital photo frame, floating feature/progress cards, and partner bar.
-- **Props**: `rating?: number = 5`, `eyebrow?: string`, `titleHighlight?: string`, `titleLead?: string`, `titleSecondary?: string`, `description?: string`, `primaryCta?: HeroCtaAction`, `secondaryCta?: HeroCtaAction`, `image?: Image`, `imageAlt?: string`, `playBadgeIcon?: string = 'player-play'`, `playBadgeHref?: string`, `playBadgeAriaLabel?: string`, `topCard?: HeroFloatingFeatureCard`, `progressCard?: HeroFloatingProgressCard`, `bottomCard?: HeroFloatingFeatureCard`, `partnerLogos?: HeroPartnerPill[]`, `partnerBarTone?: 'accent'|'primary'|'surface' = 'accent'`, `flipColumns?: boolean = false`
+- **Props**: `rating?: number = 5`, `eyebrow?: string`, `titleHighlight?: string`, `titleLead?: string`, `titleSecondary?: string`, `description?: string`, `primaryCta?: HeroCtaAction`, `secondaryCta?: HeroCtaAction`, `image?: Image`, `imageAlt?: string`, `playBadgeIcon?: string = 'player-play'`, `playBadgeHref?: string`, `playBadgeAriaLabel?: string`, `topCard?: HeroFloatingFeatureCard`, `progressCard?: HeroFloatingProgressCard`, `bottomCard?: HeroFloatingFeatureCard`, `partnerLogos?: HeroPartnerPill[]`, `partnerBarTone?: 'accent'|'primary'|'surface' = 'accent'`, `flipColumns?: boolean = false`, `headingTag?: 'h1'|'h2' = 'h1'`
 - **`topCard` items**: `icon?`: `string` (icon) · `eyebrow?`: `string` · `title`: `string` · `subtitle?`: `string`
 - **`progressCard` items**: `title`: `string` · `label`: `string` · `percent?`: `number`
 - **`bottomCard` items**: `icon?`: `string` (icon) · `eyebrow?`: `string` · `title`: `string` · `subtitle?`: `string`
@@ -92,7 +92,7 @@ Split hero with orbital photo frame, floating feature/progress cards, and partne
 
 ### HeroInteractivePrompt
 Centered prompt/search/newsletter hero with stack tabs and suggestion chips.
-- **Props**: `mode?: 'prompt'|'newsletter'|'search'|'code' = 'prompt'`, `announcement?: HeroAnnouncement`, `badge?: string`, `title?: string`, `description?: string`, `placeholder?: string`, `stackTabs?: string[]`, `chips?: string[]`, `chipLayout?: 'pills'|'grid' = 'pills'`, `partnerLogos?: HeroPartnerPill[]`, `actionHref?: string`, `actionLabel?: string`, `submitLabel?: string`, `trustNote?: string`, `endpoint?: string`
+- **Props**: `mode?: 'prompt'|'newsletter'|'search'|'code' = 'prompt'`, `announcement?: HeroAnnouncement`, `badge?: string`, `title?: string`, `description?: string`, `placeholder?: string`, `stackTabs?: string[]`, `chips?: string[]`, `chipLayout?: 'pills'|'grid' = 'pills'`, `partnerLogos?: HeroPartnerPill[]`, `actionHref?: string`, `actionLabel?: string`, `submitLabel?: string`, `trustNote?: string`, `endpoint?: string`, `headingTag?: 'h1'|'h2' = 'h1'`
 ```yaml
   - block: HeroInteractivePrompt
     props:
@@ -107,7 +107,7 @@ Centered prompt/search/newsletter hero with stack tabs and suggestion chips.
 
 ### HeroProofMarquee
 Social-proof hero with avatar stack, star summary, and auto-scrolling partner marquee.
-- **Props**: `previewNavLinks?: HeroPreviewNavLink[]`, `badge?: string`, `avatarItems?: AvatarItem[]`, `avatarCount?: number = 240`, `reviewLabel?: string`, `titleLead?: string`, `titleAccent?: string`, `description?: string`, `primaryCta?: HeroCtaAction`, `secondaryCta?: HeroCtaAction`, `marqueeLabel?: string`, `partners?: HeroMarqueePartner[]`, `speed?: number = 0.85`
+- **Props**: `previewNavLinks?: HeroPreviewNavLink[]`, `badge?: string`, `avatarItems?: AvatarItem[]`, `avatarCount?: number = 240`, `reviewLabel?: string`, `titleLead?: string`, `titleAccent?: string`, `description?: string`, `primaryCta?: HeroCtaAction`, `secondaryCta?: HeroCtaAction`, `marqueeLabel?: string`, `partners?: HeroMarqueePartner[]`, `speed?: number = 0.85`, `headingTag?: 'h1'|'h2' = 'h1'`
 - **`previewNavLinks` items**: `label`: `string` · `href`: `string`
 - **`partners` items**: `name`: `string` · `tag?`: `string` · `icon?`: `string` (icon)
 ```yaml
@@ -124,9 +124,27 @@ Social-proof hero with avatar stack, star summary, and auto-scrolling partner ma
         - { name: "Rhine Logistics", tag: "EMS", icon: "building" }
 ```
 
+### HomeHero
+High-contrast hero band with kicker pill, accent headline, primary/secondary CTAs, and 3 proof highlights.
+- **Props**: `eyebrow?: string`, `titleLead?: string`, `titleAccent?: string`, `description?: string`, `primaryHref?: string`, `secondaryHref?: string`, `primaryCta?: HeroCtaAction`, `secondaryCta?: HeroCtaAction`, `highlights?: HomeHeroHighlight[]`, `headingTag?: 'h1'|'h2' = 'h1'`
+- **`highlights` items**: `key?`: `string` · `icon?`: `string` (icon) · `title`: `string` · `description?`: `string`
+```yaml
+  - block: HomeHero
+    props:
+      eyebrow: "Trusted Engineering"
+      titleLead: "Modern"
+      titleAccent: "Infrastructure"
+      description: "High-speed static delivery built for global multilingual teams."
+      primaryCta: { label: "Get Started", href: "/contact/" }
+      secondaryCta: { label: "Read Journal", href: "/blog/" }
+      highlights:
+        - { icon: "shield", title: "ISO Certified", description: "Audit-ready documentation included." }
+        - { icon: "bolt", title: "Static Speed", description: "Zero runtime database latency." }
+```
+
 ### LandingHeroSplit
 Two-column hero with headline, CTAs, optional inline subscribe, feature strip, and media.
-- **Props**: `announcement?: HeroSplitAnnouncement`, `showAvatarPill?: boolean = false`, `avatarItems?: AvatarItem[]`, `avatarCount?: number`, `avatarLabel?: string`, `showAvatarGroup?: boolean = false`, `avatarRating?: number = 5`, `eyebrow?: string`, `title?: string`, `titleAccent?: string`, `description?: string`, `primaryCta?: HeroCtaAction`, `secondaryCta?: HeroCtaAction`, `showInlineSubscribe?: boolean = false`, `subscribeEndpoint?: string`, `subscribePlaceholder?: string`, `subscribeSubmitLabel?: string`, `featuresRow?: HeroSplitFeature[]`, `trustNote?: string`, `image?: Image`, `imageAlt?: string`, `mediaStatsOverlay?: HeroSplitMediaStat[]`, `flipColumns?: boolean = false`, `edgeBleedFrame?: boolean = false`
+- **Props**: `announcement?: HeroSplitAnnouncement`, `showAvatarPill?: boolean = false`, `avatarItems?: AvatarItem[]`, `avatarCount?: number`, `avatarLabel?: string`, `showAvatarGroup?: boolean = false`, `avatarRating?: number = 5`, `eyebrow?: string`, `title?: string`, `titleAccent?: string`, `description?: string`, `primaryCta?: HeroCtaAction`, `secondaryCta?: HeroCtaAction`, `showInlineSubscribe?: boolean = false`, `subscribeEndpoint?: string`, `subscribePlaceholder?: string`, `subscribeSubmitLabel?: string`, `featuresRow?: HeroSplitFeature[]`, `trustNote?: string`, `image?: Image`, `imageAlt?: string`, `mediaStatsOverlay?: HeroSplitMediaStat[]`, `flipColumns?: boolean = false`, `edgeBleedFrame?: boolean = false`, `headingTag?: 'h1'|'h2' = 'h1'`
 - **`featuresRow` items**: `icon?`: `string` (icon) · `label`: `string`
 - **`mediaStatsOverlay` items**: `value`: `string` · `label`: `string` · `icon?`: `string` (icon)
 ```yaml
@@ -145,7 +163,7 @@ Two-column hero with headline, CTAs, optional inline subscribe, feature strip, a
         - { icon: "bolt", label: "Fast Delivery" }
 ```
 
-## Structural Sections (22)
+## Structural Sections (26)
 
 ### AboutSplitSection
 Two-column story/about split with highlights checklist, stat tiles, CTAs, and media.
@@ -193,6 +211,29 @@ Asymmetric numbered bento grid highlighting core product or service capabilities
       items:
         - { icon: "shield", title: "Audit Ready", description: "Traceable logs by default", wide: true }
         - { icon: "bolt", title: "Low Latency", description: "Sub-50ms edge delivery" }
+```
+
+### BentoGrid
+Asymmetric 5-card feature showcase grid with metric orbital, radar icon, sparkline, chart window, and workflow stack.
+- **Props**: `eyebrow?: string`, `heading?: string`, `subheading?: string`, `metricCard?: BentoGridMetricCard`, `securityCard?: BentoGridFeatureCard`, `speedCard?: BentoGridFeatureCard`, `analyticsCard?: BentoGridFeatureCard`, `collaborationCard?: BentoGridFeatureCard`, `workflowRows?: BentoGridWorkflowRow[]`, `sparklineBars?: number[]`, `chartBars?: number[]`, `layout?: 'classic'|'spotlight'|'mosaic'|'showcase' = 'classic'`, `variant?: 'default'|'elevated'|'tinted' = 'default'`
+- **`metricCard` items**: `metric`: `string` · `title`: `string` · `description?`: `string` · `badge?`: `string` · `href?`: `string`
+- **`securityCard` items**: `title`: `string` · `description`: `string` · `icon?`: `string` (icon) · `badge?`: `string` · `href?`: `string`
+- **`speedCard` items**: `title`: `string` · `description`: `string` · `icon?`: `string` (icon) · `badge?`: `string` · `href?`: `string`
+- **`analyticsCard` items**: `title`: `string` · `description`: `string` · `icon?`: `string` (icon) · `badge?`: `string` · `href?`: `string`
+- **`collaborationCard` items**: `title`: `string` · `description`: `string` · `icon?`: `string` (icon) · `badge?`: `string` · `href?`: `string`
+- **`workflowRows` items**: `icon?`: `string` (icon) · `tone?`: `'success'|'primary'|'accent'` · `title?`: `string` · `subtitle?`: `string` · `badge?`: `string`
+```yaml
+  - block: BentoGrid
+    props:
+      layout: "classic"
+      variant: "elevated"
+      eyebrow: "Architecture"
+      heading: "Built for Measurable Uptime"
+      metricCard: { metric: "99.9%", title: "Audit Pass Rate", badge: "Verified" }
+      securityCard: { title: "Strict Isolation", description: "Defense-in-depth defaults.", icon: "shield" }
+      speedCard: { title: "Instant TTFB", description: "Pre-rendered HTML on global edge.", icon: "bolt" }
+      analyticsCard: { title: "Live Telemetry", description: "Track conversion and speed budgets.", icon: "sparkles" }
+      collaborationCard: { title: "Multilingual CMS", description: "Symmetrical editorial workflows.", icon: "users" }
 ```
 
 ### CarouselSection
@@ -315,6 +356,19 @@ Filterable image gallery grid with built-in native `<dialog>` lightbox.
       enableLightbox: true
       items:
         - { title: "Munich Plant", category: "Industrial", image: "src/assets/uploads/plant.jpg", alt: "Munich plant" }
+```
+
+### LatestPostsCarousel
+Embla carousel of latest published blog posts with optional category filter and View All CTA.
+- **Props**: `eyebrow?: string`, `heading?: string`, `subheading?: string`, `limit?: number = 6`, `category?: string`, `viewAllHref?: string`, `viewAllLabel?: string`
+```yaml
+  - block: LatestPostsCarousel
+    props:
+      eyebrow: "Journal"
+      heading: "Recent Highlights"
+      limit: 6
+      viewAllHref: "/blog/"
+      viewAllLabel: "All Articles"
 ```
 
 ### LatestPostsSection
@@ -465,6 +519,21 @@ Key metrics/KPIs strip using locale-aware number formatting (`count` or `value`)
         - { value: "ISO 9001", label: "Certified Quality" }
 ```
 
+### SwipeableTabs
+Touch-swipeable Embla tabs with pill or underline navigation, bullet highlights, CTAs, and imagery.
+- **Props**: `eyebrow?: string`, `heading?: string`, `subheading?: string`, `tabs?: SwipeableTabItem[]`, `variant?: 'pills'|'underline' = 'pills'`
+- **`tabs` items**: `id?`: `string` · `label`: `string` · `title`: `string` · `description`: `string` · `icon?`: `string` (icon) · `highlights?`: `string[]` · `cta?`: `ActionLink` · `image?`: `string` (image) · `imageAlt?`: `string`
+```yaml
+  - block: SwipeableTabs
+    props:
+      eyebrow: "Platform"
+      heading: "Swipeable Workflows"
+      variant: "pills"
+      tabs:
+        - { label: "Audit", icon: "shield", title: "Automated QA Checks", description: "Verify links, SEO, and accessibility before deploy.", highlights: ["Zero broken links", "WCAG checks"] }
+        - { label: "Deploy", icon: "rocket", title: "Global Edge Output", description: "Pure static output deployable anywhere.", highlights: ["Pagefind search", "Precompressed HTML"] }
+```
+
 ### TeamSection
 Team member cards with role, bio, avatar photo, and social links.
 - **Props**: `eyebrow?: string`, `heading?: string`, `subheading?: string`, `members?: TeamMember[]`
@@ -491,6 +560,24 @@ Customer quotes grid with star ratings, company/role, and optional avatars.
         - { quote: "Delivered ahead of schedule with zero defects.", author: "M. Weber", role: "CTO", company: "Bavaria Precision", rating: 5 }
 ```
 
+### TestimonialMarquee
+Continuous single- or dual-row auto-scrolling testimonial marquee powered by Embla AutoScroll.
+- **Props**: `eyebrow?: string`, `heading?: string`, `subheading?: string`, `items?: MarqueeTestimonialItem[]`, `speed?: number = 0.9`, `direction?: 'start'|'end' = 'start'`, `secondaryItems?: MarqueeTestimonialItem[]`, `secondaryDirection?: 'start'|'end'`, `secondarySpeed?: number`, `pauseOnHover?: boolean = true`
+- **`items` items**: `quote`: `string` · `author`: `string` · `role?`: `string` · `rating?`: `number`
+- **`secondaryItems` items**: `quote`: `string` · `author`: `string` · `role?`: `string` · `rating?`: `number`
+```yaml
+  - block: TestimonialMarquee
+    props:
+      eyebrow: "Customer Proof"
+      heading: "Trusted Across Industries"
+      speed: 0.9
+      direction: "start"
+      items:
+        - { quote: "Passed compliance audit on the first submission.", author: "Dr. H. Becker", role: "QA Director", rating: 5 }
+      secondaryItems:
+        - { quote: "Sub-second page transitions in both English and German.", author: "L. Weber", role: "Head of Digital", rating: 5 }
+```
+
 ## Schema-Driven Listing (`CollectionBrowser`)
 
 Embed any enabled collection (`blog`, `projects`, or `content.types.<id>`) in MDX or `client/templates/*.astro` with search, filters, and pagination:
@@ -499,24 +586,6 @@ Embed any enabled collection (`blog`, `projects`, or `content.types.<id>`) in MD
 import CollectionBrowser from "@/components/core/CollectionBrowser.astro";
 <CollectionBrowser collection="projects" columns={3} contained />
 ```
-
-## Interactive Showcases (5)
-
-For MDX or `client/templates/*.astro` (`@/components/blocks/<Name>.astro`):
-- **`BentoGrid`**: `eyebrow?: string`, `heading?: string`, `subheading?: string`, `metricCard?: BentoGridMetricCard`, `securityCard?: BentoGridFeatureCard`, `speedCard?: BentoGridFeatureCard`, `analyticsCard?: BentoGridFeatureCard`, `collaborationCard?: BentoGridFeatureCard`, `workflowRows?: BentoGridWorkflowRow[]`, `sparklineBars?: number[]`, `chartBars?: number[]`, `layout?: 'classic'|'spotlight'|'mosaic'|'showcase'`, `variant?: 'default'|'elevated'|'tinted'`
-  - **`metricCard` items**: `metric`: `string` · `title`: `string` · `description?`: `string` · `badge?`: `string` · `href?`: `string`
-  - **`securityCard` items**: `title`: `string` · `description`: `string` · `icon?`: `string` (icon) · `badge?`: `string` · `href?`: `string`
-  - **`speedCard` items**: `title`: `string` · `description`: `string` · `icon?`: `string` (icon) · `badge?`: `string` · `href?`: `string`
-  - **`analyticsCard` items**: `title`: `string` · `description`: `string` · `icon?`: `string` (icon) · `badge?`: `string` · `href?`: `string`
-  - **`collaborationCard` items**: `title`: `string` · `description`: `string` · `icon?`: `string` (icon) · `badge?`: `string` · `href?`: `string`
-  - **`workflowRows` items**: `icon?`: `string` (icon) · `tone?`: `'success'|'primary'|'accent'` · `title?`: `string` · `subtitle?`: `string` · `badge?`: `string`
-- **`HomeHero`**: `description?: string`, `primaryHref: string`, `secondaryHref?: string`, `highlights: { key: string; icon: string; title: string; description: string; }[]`, `headingTag?: 'h1'|'h2'`, `compact?: boolean`
-  - **`highlights` items**: `key`: `string` · `icon`: `string` (icon) · `title`: `string` · `description`: `string`
-- **`LatestPostsCarousel`**: `eyebrow?: string`, `heading?: string`, `subheading?: string`, `limit?: number`, `category?: string`, `viewAllHref?: string`, `viewAllLabel?: string`
-- **`SwipeableTabs`**: `eyebrow?: string`, `heading?: string`, `subheading?: string`, `tabs?: SwipeableTabItem[]`, `variant?: 'pills'|'underline'`
-  - **`tabs` items**: `id?`: `string` · `label`: `string` · `title`: `string` · `description`: `string` · `icon?`: `string` (icon) · `highlights?`: `string[]` · `cta?`: `ActionLink` · `image?`: `string` (image) · `imageAlt?`: `string`
-- **`TestimonialMarquee`**: `eyebrow?: string`, `heading?: string`, `subheading?: string`, `items?: MarqueeTestimonialItem[]`, `speed?: number`, `direction?: 'start'|'end'`, `pauseOnHover?: boolean`
-  - **`items` items**: `quote`: `string` · `author`: `string` · `role?`: `string` · `rating?`: `number`
 
 ## Custom & Override Client Extensions (`client/`)
 

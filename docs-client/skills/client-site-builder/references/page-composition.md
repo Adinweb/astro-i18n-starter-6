@@ -38,11 +38,11 @@ sections:
 ---
 ```
 
-Consult `docs/BLOCKS-REFERENCE.md` for all **7 Hero blocks**, **22 Structural Sections**, exact props, nested item fields, and YAML examples. **Never open `.astro` files under `src/`**.
+Consult `docs/BLOCKS-REFERENCE.md` for all **8 Hero blocks**, **26 Structural Sections**, exact props, nested item fields, and YAML examples. **Never open `.astro` files under `src/`**.
 
 ### Composition Rules & Top Hero / Backdrop Presets
-- **Single `<h1>`**: Every page emits exactly one `<h1>`. First Hero block in `sections:` becomes `<h1>` automatically; subsequent Heroes become `<h2>` (unless `hero: "minimal" | "default" | "split"` already emits the page `<h1>`).
-- **Surface Rhythm & Reusable Backdrops**: Alternate `surface: "default"` with `"surface"` or `"subtle"` across consecutive sections (`surface: "hero"` for high-contrast CTAs). Pair any `<PageSection>`, `<PageHero>`, `<PageHeader>`, `<BackdropLayer>`, or any of the **29 section blocks** with `backdrop: "glow" | "grid" | "dots" | "orbital" | "wash" | "noise" | "net" | "aurora" | "stripes" | "spotlight" | "none"`.
+- **Single `<h1>`**: Every page emits exactly one `<h1>`. First Hero block in `sections:` becomes `<h1>` automatically; subsequent Heroes become `<h2>` (unless `hero: "minimal" | "default" | "split"` already emits the page `<h1>`), or pass `headingTag: "h2"` explicitly.
+- **Surface Rhythm & Reusable Backdrops**: Alternate `surface: "default"` with `"surface"` or `"subtle"` across consecutive sections (`surface: "hero"` for high-contrast CTAs). Pair any `<PageSection>`, `<PageHero>`, `<PageHeader>`, `<BackdropLayer>`, or any of the **34 section blocks** with `backdrop: "glow" | "grid" | "dots" | "orbital" | "wash" | "noise" | "net" | "aurora" | "stripes" | "spotlight" | "none"`.
 - **Page & Collection Top Sections (Without Forced Blur)**: Built-in collection indexes, collection entries, blog posts, and `pages` read `content.types.<key>.hero.{index,entry}` in `client/config.json` (static `pages` use `.hero.entry`) plus per-entry frontmatter overrides:
   - `hero`: `"none" | "minimal" | "default" | "split"` (`"split"` displays copy on start alongside a crisp unblurred framed image on end)
   - `heroBackground`: `"image-blur"` (defocused background photo), `"image"` (crisp unblurred photo), `"backdrop"` (reusable OKLCH `<BackdropLayer>` pattern with zero blurred image), or `"none"` (clean solid surface). Setting a non-`"none"` `heroBackdrop` or `hero: "split"` automatically resolves `heroBackground` to `"backdrop"` when `heroBackground` is omitted.

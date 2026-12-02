@@ -47,7 +47,7 @@ This document holds the full directory layout and step-by-step verified playbook
 │   │   ├── ui/                # 38 guarded UI primitives (`Button`, `Icon`, `IconButton`, `UiInput`, `SectionHeader`, ...)
 │   │   ├── core/              # 28 core system & layout components (`SectionComposer`, `CollectionBrowser`, `AnalyticsScripts`, `SiteTopBanner`, `QuickContactWidget`, `PageSection`, `PageHero`, `PageHeader`, `Seo`, `TopLoadingBar`, ...)
 │   │   ├── chrome/            # 3 default BaseLayout chrome panels (`DefaultHeader`, `DefaultMobileDrawer`, `DefaultFooter`)
-│   │   └── blocks/            # 34 designable blocks: 7 heroes + 22 structural sections + 5 showcases (`HomeHero`, `BentoGrid`, `LatestPostsCarousel`, `SwipeableTabs`, `TestimonialMarquee`)
+│   │   └── blocks/            # 34 composable blocks: 8 heroes (`HomeHero`, `LandingHeroSplit`, ...) + 26 structural sections (`BentoGrid`, `SwipeableTabs`, `TestimonialMarquee`, `LatestPostsCarousel`, ...)
 │   ├── content/               # Symmetrical content collections:
 │   │   ├── pages/<group>/     # Static pages (<locale>.mdx per active locale + hero artwork; optional `sections: [{ block, props }]`)
 │   │   ├── blog/<group>/      # Blog posts with localized slugs (+ cover artwork)
@@ -130,7 +130,7 @@ npm run check:quick && npm run upstream:check && npm run doctor && npm run build
 ## Playbook 3: Composable Blocks, Blueprints & Declarative Composition
 
 1. **Inspect `docs/BLOCKS-API.md` First (`npm run blocks:catalog`)**:
-   Before reading source `.astro` files, check `docs/BLOCKS-API.md` (< 5 KB) for exact Props & defaults across all **7 heroes**, **22 structural sections + `SectionComposer`**, **5 interactive showcases (`HomeHero`, ...)**, **3 chrome**, **28 core**, and **38 UI primitives**.
+   Before reading source `.astro` files, check `docs/BLOCKS-API.md` (< 5 KB) for exact Props & defaults across all **8 heroes**, **26 structural sections + `SectionComposer`**, **3 chrome**, **28 core**, and **38 UI primitives**.
 2. **Industry Blueprints (`corporate`, `agency`, `portfolio`, `medical`, `catalog`, `legal`)**:
    Every blueprint in `scripts/lib/blueprints.mjs` configures palette, font pairing, enabled built-ins (`blog`/`projects`), and **domain `content.types`**, automatically invoking `content:sync` without seeding dummy entries.
 3. **Declarative Page Composition via `SectionComposer.astro` (`sections` / `ui.homeSections`)**:

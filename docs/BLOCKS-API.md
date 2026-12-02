@@ -1,21 +1,23 @@
 # BLOCKS-API
 
 > `npm run blocks:catalog`. Shared section props: `id?`,`locale?`,`surface?`(default|hero|surface|subtle),`backdrop?`,`spacing?`(sm|md|lg),`contained?`,`class?`.
-> Shared hero props: `backdrop?`,`parallaxImage?`,`showPreviewNav?`,`topBanner?`,`headingTag?`(h1|h2),`compact?`. Compose: `sections: [{block,props}]`.
+> Shared hero props: `headingTag?`(h1|h2),`backdrop?`,`parallaxImage?`,`showPreviewNav?`,`topBanner?`,`compact?`. Compose: `sections: [{block,props}]`.
 
-## Heroes (7)
+## Heroes (8)
 HeroCenteredEditorial: titleLead?,titleAccent?,description?,eyebrow?,+15
 HeroCommandCli: titleLead?,titleAccent?,description?,eyebrow?,+7
 HeroDashboardShowcase: titleLead?,titleAccent?,description?,primaryCta?,+19
 HeroFloatingOrbSplit: titleLead?,titleHighlight?,titleSecondary?,description?,+16
 HeroInteractivePrompt: title?,description?,mode?,announcement?,+12
 HeroProofMarquee: titleLead?,titleAccent?,description?,primaryCta?,+10
+HomeHero: titleLead?,titleAccent?,description?,eyebrow?,+6
 LandingHeroSplit: title?,titleAccent?,description?,eyebrow?,+21
 
-## Sections (23)
+## Sections (27)
 AboutSplitSection: eyebrow?,heading?,description?,highlights?,+6
 AuthFormCard: eyebrow?,heading?,subheading?,mode?,+6
 BentoCapabilities: eyebrow?,heading?,subheading?,items?,+1
+BentoGrid: eyebrow?,heading?,subheading?,metricCard?,+9
 CarouselSection: eyebrow?,heading?,subheading?,slides?,+2
 ComparisonTable: eyebrow?,heading?,subheading?,featureColumnLabel?,+2
 ContactSplitSection: eyebrow?,heading?,subheading?,channels?,+19
@@ -24,6 +26,7 @@ FaqAccordion: eyebrow?,heading?,subheading?,items?,+2
 FeatureCardGrid: eyebrow?,heading?,subheading?,items?,+2
 FeatureTabsSection: eyebrow?,heading?,subheading?,tabs?,+1
 ImageGallerySection: eyebrow?,heading?,subheading?,items?,+3
+LatestPostsCarousel: eyebrow?,heading?,subheading?,limit?,+3
 LatestPostsSection: eyebrow?,heading?,subheading?,limit?,+4
 NewsletterBanner: eyebrow?,title?,subtitle?,baseUrl?,+4
 ParallaxSection: image?,imageAlt?,eyebrow?,title?,+10
@@ -34,11 +37,10 @@ ProductShowcaseGrid: eyebrow?,heading?,subheading?,items?,+4
 PromoBanner: badge?,message?,icon?,cta?,+2
 ProofStatsRow: eyebrow?,heading?,items?
 SectionComposer: sections,entryDir?,hasPageH1?
+SwipeableTabs: eyebrow?,heading?,subheading?,tabs?,+1
 TeamSection: eyebrow?,heading?,subheading?,members?
 TestimonialGrid: eyebrow?,heading?,subheading?,items?
-
-## Showcases (5)
-BentoGrid(eyebrow?,+12),HomeHero(description?,+5),LatestPostsCarousel(eyebrow?,+6),SwipeableTabs(eyebrow?,+4),TestimonialMarquee(eyebrow?,+6)
+TestimonialMarquee: eyebrow?,heading?,subheading?,items?,+6
 
 ## Chrome (3)
 DefaultFooter(url,+17),DefaultHeader(url,+22),DefaultMobileDrawer(url,+27)

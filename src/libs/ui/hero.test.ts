@@ -11,6 +11,7 @@ import {
   normalizeHeroMode,
   resolveViewHeroConfig,
 } from './hero';
+import { DEFAULT_LOCALE } from '@/i18n/locales';
 import { contentTypeSchema } from '@/libs/config/app';
 import { validateAndNormalizeContentType } from '../../../scripts/lib/studio/validators.mjs';
 import { saveContentEntry } from '../../../scripts/lib/studio/handlers-content.mjs';
@@ -225,7 +226,7 @@ describe('src/libs/ui/hero.ts & configurable collection/page heroes', () => {
       const saved = saveContentEntry(tmpRoot, {
         collection: 'blog',
         group: 'custom-hero-post',
-        locale: 'en',
+        locale: DEFAULT_LOCALE,
         frontmatter: {
           title: 'Custom Hero Post',
           slug: 'custom-hero-post',
@@ -251,7 +252,7 @@ describe('src/libs/ui/hero.ts & configurable collection/page heroes', () => {
         saveContentEntry(tmpRoot, {
           collection: 'blog',
           group: 'custom-hero-post',
-          locale: 'en',
+          locale: DEFAULT_LOCALE,
           frontmatter: {
             title: 'Bad Hero Post',
             slug: 'bad-hero-post',

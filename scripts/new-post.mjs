@@ -18,6 +18,7 @@ import {
   parseFrontmatter,
   stringifyFrontmatter,
 } from './lib/frontmatter.mjs';
+import { runScriptCmd } from './lib/pkg-manager.mjs';
 
 export { parseFrontmatter, stringifyFrontmatter };
 
@@ -157,7 +158,7 @@ export function runCli() {
   if (!groupSlug) {
     console.log(`
 Usage:
-  pnpm run new:post <group-slug> [options]
+  ${runScriptCmd('new:post', '<group-slug> [options]')}
 
 Creation Options:
   --collection=<name>          Content collection name (default: "blog")
@@ -551,7 +552,7 @@ Update / Sync Options:
   } catch (e) {
     console.warn('⚠️ Warning: Failed to generate the cover artwork:', e.message);
     if (groupImage) {
-      console.warn(`   Run "pnpm run assets:generate" to create "${groupImage}".`);
+      console.warn(`   Run "${runScriptCmd('assets:generate')}" to create "${groupImage}".`);
     }
   }
 

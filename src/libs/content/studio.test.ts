@@ -155,13 +155,13 @@ describe('Dev Studio API & UI (studio-api.mjs / studio-ui.mjs)', () => {
     expect(html.text).toContain('api/project-meta');
   });
 
-  it('returns enriched workspace state with projectMeta, pagesYml, messages, 29 blocks, and collections', async () => {
+  it('returns enriched workspace state with projectMeta, pagesYml, messages, 34 blocks, and collections', async () => {
     const handler = createStudioHandler({ rootDir: tmpRoot });
     const res = await invokeStudio(handler, { method: 'GET', url: '/api/state' });
 
     expect(res.status).toBe(200);
     expect(res.json.ok).toBe(true);
-    expect(res.json.sectionBlocks).toHaveLength(29);
+    expect(res.json.sectionBlocks).toHaveLength(34);
     expect(res.json.blueprints.catalog).toBeDefined();
     expect(res.json.locales.locales).toEqual(['en', 'fa']);
     expect(res.json.projectMeta.packageJson.name).toBeDefined();

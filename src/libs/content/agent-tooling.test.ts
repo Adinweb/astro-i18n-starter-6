@@ -217,7 +217,11 @@ describe('Nested YAML Frontmatter & Agent DX Automation Tools', () => {
       );
       expect(catalog.sections.map((s) => s.name)).toEqual(sectionPlusComposer.sort());
       expect(catalog.chrome.map((c) => c.name)).toEqual(['DefaultFooter', 'DefaultHeader', 'DefaultMobileDrawer']);
-      expect(catalog.showcases.map((s) => s.name)).toContain('HomeHero');
+      expect(catalog.showcases).toHaveLength(0);
+      expect(catalog.heroes.map((h) => h.name)).toContain('HomeHero');
+      expect(catalog.sections.map((s) => s.name)).toEqual(
+        expect.arrayContaining(['BentoGrid', 'SwipeableTabs', 'TestimonialMarquee', 'LatestPostsCarousel'])
+      );
       expect(catalog.heroes.every((h) => h.path.startsWith('src/components/blocks/'))).toBe(true);
 
       const rendered = renderBlocksApiMarkdown(catalog);

@@ -9,50 +9,147 @@ import Button from '@/components/ui/Button.astro';
 import HeroHeadline from '@/components/ui/HeroHeadline.astro';
 import Icon from '@/components/ui/Icon.astro';
 import IconBox from '@/components/ui/IconBox.astro';
-import { HERO_TITLE_ID } from '@/libs/config/app';
-import { SURFACE_BASE_CLASSES } from '@/libs/ui/hero';
 import type { Locale } from '@/i18n/locales';
+import { HERO_TITLE_ID } from '@/libs/config/app';
+import { getBlogIndexHref, getPageUrl } from '@/libs/content/service';
+import { getContentType, getContentTypeIndexHref } from '@/libs/content/types';
+import { getHeroBandSurfaceClasses, type PageHeroSurface } from '@/libs/ui/hero';
+import { resolveComponentLocale } from '@/libs/ui/locale';
+import type { HeroCtaAction } from '@/libs/ui/types';
 import * as m from '@/paraglide/messages';
 
-interface Props {
-  locale: Locale;
-  /** Page description of the entry, rendered under the headline. */
+export interface HomeHeroHighlight {
+  key?: string;
+  icon?: string;
+  title: string;
   description?: string;
-  primaryHref: string;
-  secondaryHref?: string;
-  /** Three short proofs shown along the bottom of the band. */
-  highlights: readonly {
-    key: string;
-    icon: string;
-    title: string;
-    description: string;
-  }[];
+}
+
+interface Props {
+  id?: string;
+  locale?: Locale | string;
+  eyebrow?: string | null;
+  titleLead?: string;
+  titleAccent?: string | null;
+  /** Page description of the entry, rendered under the headline. */
+  description?: string | null;
+  primaryHref?: string;
+  secondaryHref?: string | null;
+  primaryCta?: HeroCtaAction | null;
+  secondaryCta?: HeroCtaAction | null;
+  /** Three short proofs shown along the bottom of the band (pass `null` to hide). */
+  highlights?: readonly HomeHeroHighlight[] | null;
+  surface?: PageHeroSurface;
   backdrop?: BackdropVariant;
+  spacing?: 'sm' | 'md' | 'lg';
+  contained?: boolean;
   headingTag?: 'h1' | 'h2';
   compact?: boolean;
   class?: string;
 }
 
 const {
+  id,
   locale,
+  eyebrow,
+  titleLead,
+  titleAccent,
   description,
   primaryHref,
   secondaryHref,
+  primaryCta,
+  secondaryCta,
   highlights,
+  surface = 'hero',
   backdrop = 'glow',
+  spacing,
+  contained = false,
   headingTag = 'h1',
   compact = false,
   class: className,
 } = Astro.props;
-const titleId = headingTag === 'h1' ? HERO_TITLE_ID : undefined;
+
+const activeLocale = resolveComponentLocale(locale, Astro.url.pathname);
+const blogHref = getContentType('blog').enabled ? getBlogIndexHref(activeLocale) : undefined;
+const defaultPrimaryHref =
+  primaryHref ??
+  (await getPageUrl('features', activeLocale)) ??
+  (await getPageUrl('contact', activeLocale)) ??
+  blogHref ??
+  getContentTypeIndexHref('pages', activeLocale);
+
+const resolvedEyebrow =
+  eyebrow === null ? undefined : (eyebrow ?? m.home_hero_kicker({}, { locale: activeLocale }));
+const resolvedLead = titleLead ?? m.home_hero_title_lead({}, { locale: activeLocale });
+const resolvedAccent =
+  titleAccent === null ? '' : (titleAccent ?? m.home_hero_title_accent({}, { locale: activeLocale }));
+
+const resolvedPrimaryCta: HeroCtaAction | null =
+  primaryCta === null
+    ? null
+    : (primaryCta ?? {
+        label: m.common_get_started({}, { locale: activeLocale }),
+        href: defaultPrimaryHref,
+        icon: 'arrow-right',
+        variant: 'primary',
+      });
+
+const resolvedSecondaryCta: HeroCtaAction | null =
+  secondaryCta === null
+    ? null
+    : (secondaryCta ??
+        (secondaryHref
+          ? {
+              label: m.nav_blog({}, { locale: activeLocale }),
+              href: secondaryHref,
+            }
+          : null));
+
+const resolvedHighlights: readonly HomeHeroHighlight[] =
+  highlights === null
+    ? []
+    : (highlights ?? [
+        {
+          key: 'rtl',
+          icon: 'globe',
+          title: m.home_highlight_1_title({}, { locale: activeLocale }),
+          description: m.home_highlight_1_desc({}, { locale: activeLocale }),
+        },
+        {
+          key: 'ssg',
+          icon: 'sparkles',
+          title: m.home_highlight_2_title({}, { locale: activeLocale }),
+          description: m.home_highlight_2_desc({}, { locale: activeLocale }),
+        },
+        {
+          key: 'cli',
+          icon: 'layers',
+          title: m.home_highlight_3_title({}, { locale: activeLocale }),
+          description: m.home_highlight_3_desc({}, { locale: activeLocale }),
+        },
+      ]);
+
+const isCompactBand = compact || contained;
+const effectiveSpacing = spacing ?? (isCompactBand ? 'sm' : 'lg');
+const bandPaddingClass = isCompactBand
+  ? 'py-10 sm:py-12'
+  : effectiveSpacing === 'sm'
+    ? 'pb-12 pt-24 sm:pb-14 sm:pt-28'
+    : 'pb-14 pt-28 sm:pb-18 sm:pt-36 lg:pb-20 lg:pt-40';
+
+const titleId = id ? `${id}-title` : headingTag === 'h1' ? HERO_TITLE_ID : undefined;
+const isHeroSurface = surface === 'hero';
+const layerSurface = isHeroSurface ? 'hero' : 'default';
 ---
 
 <section
+  id={id}
   aria-labelledby={titleId}
   class:list={[
     'relative isolate overflow-hidden',
-    SURFACE_BASE_CLASSES.hero,
-    compact && 'rounded-3xl',
+    getHeroBandSurfaceClasses(surface),
+    isCompactBand && 'rounded-3xl',
+    contained && 'not-prose my-10',
     className,
   ]}
 >
@@ -60,18 +157,11 @@ const titleId = headingTag === 'h1' ? HERO_TITLE_ID : undefined;
     Astro.slots.has('backdrop') ? (
       <slot name="backdrop" />
     ) : (
-      <BackdropLayer backdrop={backdrop} surface="hero" />
+      <BackdropLayer backdrop={backdrop} surface={layerSurface} />
     )
   }
 
-  <div
-    class:list={[
-      'layout-container flex flex-col justify-end',
-      compact
-        ? 'py-10 sm:py-12'
-        : 'pb-14 pt-28 sm:pb-18 sm:pt-36 lg:pb-20 lg:pt-40',
-    ]}
-  >
+  <div class:list={['layout-container flex flex-col justify-end', bandPaddingClass]}>
     <div
       class="max-w-4xl"
       data-trig-stagger
@@ -79,66 +169,116 @@ const titleId = headingTag === 'h1' ? HERO_TITLE_ID : undefined;
       data-trig-stagger-delay="0.05"
       data-trig-once="true"
     >
-      <p class="hero-badge print:border-border print:text-fg">
-        <Icon name="shield" size={14} class="me-1.5" />
-        {m.home_hero_kicker({}, { locale })}
-      </p>
+      {
+        resolvedEyebrow && (
+          <p
+            data-trig
+            data-trig-once="true"
+            class:list={[
+              isHeroSurface
+                ? 'hero-badge print:border-border print:text-fg'
+                : 'inline-flex items-center rounded-full border border-border bg-surface px-3.5 py-1 text-xs font-medium text-muted',
+            ]}
+          >
+            <Icon name="shield" size={14} class="me-1.5" />
+            {resolvedEyebrow}
+          </p>
+        )
+      }
 
       <HeroHeadline
         headingTag={headingTag}
         id={titleId}
-        lead={m.home_hero_title_lead({}, { locale })}
-        accent={m.home_hero_title_accent({}, { locale })}
-        surface="hero"
-        class="mt-6"
+        lead={resolvedLead}
+        accent={resolvedAccent}
+        surface={layerSurface}
+        class={resolvedEyebrow ? 'mt-6' : undefined}
       />
 
       {
         description && (
-          <p class="mt-5 max-w-2xl text-pretty text-base leading-relaxed text-hero-fg/90 sm:text-lg print:text-muted">
+          <p
+            class:list={[
+              'mt-5 max-w-2xl text-pretty text-base leading-relaxed sm:text-lg',
+              isHeroSurface ? 'text-hero-fg/90 print:text-muted' : 'text-muted',
+            ]}
+          >
             {description}
           </p>
         )
       }
 
-      <div class="mt-8 flex flex-wrap items-center gap-3 print:hidden">
-        <Button href={primaryHref} variant="primary" size="lg" icon="arrow-right">
-          {m.common_get_started({}, { locale })}
-        </Button>
-        {
-          secondaryHref && (
-            <Button href={secondaryHref} variant="hero" size="lg">
-              {m.nav_blog({}, { locale })}
-            </Button>
-          )
-        }
-      </div>
+      {
+        (resolvedPrimaryCta || resolvedSecondaryCta) && (
+          <div class="mt-8 flex flex-wrap items-center gap-3 print:hidden">
+            {resolvedPrimaryCta && (
+              <Button
+                href={resolvedPrimaryCta.href}
+                variant={resolvedPrimaryCta.variant ?? 'primary'}
+                size="lg"
+                icon={resolvedPrimaryCta.icon ?? 'arrow-right'}
+                external={resolvedPrimaryCta.external}
+              >
+                {resolvedPrimaryCta.label}
+              </Button>
+            )}
+            {resolvedSecondaryCta && (
+              <Button
+                href={resolvedSecondaryCta.href}
+                variant={resolvedSecondaryCta.variant ?? (isHeroSurface ? 'hero' : 'secondary')}
+                size="lg"
+                icon={resolvedSecondaryCta.icon}
+                external={resolvedSecondaryCta.external}
+              >
+                {resolvedSecondaryCta.label}
+              </Button>
+            )}
+          </div>
+        )
+      }
     </div>
 
-    <ul
-      class="mt-12 flex flex-col gap-6 sm:flex-row sm:items-center sm:gap-8 lg:mt-16"
-      data-trig-stagger
-      data-trig-stagger-mode="linear"
-      data-trig-stagger-delay="0.05"
-      data-trig-once="true"
-    >
-      {
-        highlights.map((item) => (
-          <li
-            class="flex items-center gap-3.5 sm:border-s sm:border-hero-fg/15 sm:ps-8 sm:first:border-s-0 sm:first:ps-0"
-            data-trig
-            data-trig-once="true"
-          >
-            <IconBox icon={item.icon} size="lg" radius="full" tone="hero" />
-            <span class="min-w-0">
-              <span class="block text-sm font-semibold">{item.title}</span>
-              <span class="mt-1 block text-xs leading-relaxed text-hero-fg/80">
-                {item.description}
+    {
+      resolvedHighlights.length > 0 && (
+        <ul
+          class="mt-12 flex flex-col gap-6 sm:flex-row sm:items-center sm:gap-8 lg:mt-16"
+          data-trig-stagger
+          data-trig-stagger-mode="linear"
+          data-trig-stagger-delay="0.05"
+          data-trig-once="true"
+        >
+          {resolvedHighlights.map((item) => (
+            <li
+              class:list={[
+                'flex items-center gap-3.5 sm:border-s sm:ps-8 sm:first:border-s-0 sm:first:ps-0',
+                isHeroSurface ? 'sm:border-hero-fg/15' : 'sm:border-border',
+              ]}
+              data-trig
+              data-trig-once="true"
+            >
+              <IconBox
+                icon={item.icon ?? 'sparkles'}
+                size="lg"
+                radius="full"
+                tone={isHeroSurface ? 'hero' : 'surface'}
+              />
+              <span class="min-w-0">
+                <span class="block text-sm font-semibold">{item.title}</span>
+                {item.description && (
+                  <span
+                    class:list={[
+                      'mt-1 block text-xs leading-relaxed',
+                      isHeroSurface ? 'text-hero-fg/80' : 'text-muted',
+                    ]}
+                  >
+                    {item.description}
+                  </span>
+                )}
               </span>
-            </span>
-          </li>
-        ))
-      }
-    </ul>
+            </li>
+          ))}
+        </ul>
+      )
+    }
   </div>
 </section>

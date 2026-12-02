@@ -18,6 +18,7 @@ import path from 'node:path';
 import { readMergedConfig } from './lib/config.mjs';
 import { rootDir } from './lib/content-types.mjs';
 import { isInternalRedirectTarget } from './lib/redirects.mjs';
+import { runScriptCmd } from './lib/pkg-manager.mjs';
 
 const args = process.argv.slice(2);
 const dirArg = args.find((arg) => arg.startsWith('--dir='));
@@ -29,7 +30,9 @@ const siteDir = path.resolve(rootDir, dirArg ? dirArg.slice(6) : 'dist');
 const limit = limitArg ? Number(limitArg.slice(8)) || 50 : 50;
 
 if (!fs.existsSync(siteDir)) {
-  console.error(`❌ ${path.relative(rootDir, siteDir)}/ does not exist. Run \`pnpm run build\` first.`);
+  console.error(
+    `❌ ${path.relative(rootDir, siteDir)}/ does not exist. Run \`${runScriptCmd('build')}\` first.`
+  );
   process.exit(1);
 }
 
