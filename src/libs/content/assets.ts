@@ -76,7 +76,7 @@ export async function resolveAssetImage(
     const loader = ASSET_IMAGE_LOADERS[key];
     if (loader) {
       const mod = await loader();
-      if (mod?.default && typeof mod.default === 'object') {
+      if (mod?.default && typeof mod.default !== 'function') {
         return mod.default;
       }
     }

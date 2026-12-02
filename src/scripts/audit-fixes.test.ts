@@ -401,7 +401,7 @@ describe('Template Audit Fixes & Agency CLI Guards', () => {
     const os = await import('node:os');
     const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'doctor-stamp-'));
     try {
-      for (const rel of ['app.config.json', '.pages.yml']) {
+      for (const rel of ['package.json', 'app.config.json', '.pages.yml']) {
         fs.copyFileSync(path.join(rootDir, rel), path.join(tmpRoot, rel));
       }
       fs.cpSync(path.join(rootDir, 'client'), path.join(tmpRoot, 'client'), { recursive: true });
@@ -432,6 +432,9 @@ describe('Template Audit Fixes & Agency CLI Guards', () => {
         [path.join(tmpRoot, 'scripts/doctor.mjs'), '--json'],
         { cwd: tmpRoot, encoding: 'utf-8' }
       );
+      if (!freshRun.stdout.trim()) {
+        throw new Error(`doctor.mjs produced empty stdout (status ${freshRun.status}): ${freshRun.stderr}`);
+      }
       const freshReport = JSON.parse(freshRun.stdout) as {
         findings: Array<{ level: string; title: string }>;
       };
@@ -451,6 +454,9 @@ describe('Template Audit Fixes & Agency CLI Guards', () => {
         [path.join(tmpRoot, 'scripts/doctor.mjs'), '--json'],
         { cwd: tmpRoot, encoding: 'utf-8' }
       );
+      if (!staleRun.stdout.trim()) {
+        throw new Error(`doctor.mjs produced empty stdout (status ${staleRun.status}): ${staleRun.stderr}`);
+      }
       const staleReport = JSON.parse(staleRun.stdout) as {
         findings: Array<{ level: string; title: string }>;
       };
@@ -479,19 +485,24 @@ describe('Template Audit Fixes & Agency CLI Guards', () => {
           {
             defaultLocale: 'de',
             locales: ['de'],
-            labels: { de: 'Deutsch' },
-            meta: { de: { dir: 'ltr', intl: 'de-DE', ogLocale: 'de_DE' } },
+            metadata: {
+              de: {
+                dir: 'ltr',
+                htmlLang: 'de',
+                name: 'Deutsch',
+                fontFamily: 'var(--font-sans)',
+              },
+            },
           },
           null,
           2
         ),
         'utf-8'
       );
-      // Include core keys (e.g. nav_home) inside client/messages/de.json as happens when seeding a non-core locale
-      const enCore = JSON.parse(fs.readFileSync(path.join(rootDir, 'messages/core/en.json'), 'utf-8'));
+      // Include core keys (e.g. nav_home, home_badge) inside client/messages/de.json as happens when seeding a non-core locale
       fs.writeFileSync(
         path.join(tmpRoot, 'client/messages/de.json'),
-        JSON.stringify({ nav_home: 'Startseite', nav_blog: 'Blog', brand_tag: enCore.home_badge || 'Tag' }, null, 2),
+        JSON.stringify({ nav_home: 'Startseite', home_badge: 'Neu', brand_tag: 'Marke' }, null, 2),
         'utf-8'
       );
 
@@ -504,7 +515,15 @@ describe('Template Audit Fixes & Agency CLI Guards', () => {
       fs.mkdirSync(path.join(tmpRoot, 'src/components'), { recursive: true });
       fs.writeFileSync(
         path.join(tmpRoot, 'src/components/Sample.astro'),
-        '---\n---\n<span>{m.nav_home()} {m.brand_tag()}</span>\n',
+        [
+          '---',
+          `import * as m from '@/paraglide/' + 'messages';`,
+          '---',
+          `<span>{m.${'brand_tag'}()}</span>`,
+          '',
+        ]
+          .join('\n')
+          .replace("' + '", ''),
         'utf-8'
       );
 
