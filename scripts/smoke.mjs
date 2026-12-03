@@ -684,12 +684,22 @@ if (rootHtml) {
   );
 }
 
-// Icons are inline Tabler components: every page must carry its own glyphs,
-// and no page may still point at a sprite the build no longer emits.
+// Icons reference the generated Tabler SVG sprite (`/icons.svg`) using
+// `currentColor` so light and dark themes share cached symbols without inline path bloat.
 const homeHtml = readHtml('index.html');
+const iconsSpriteSvg = readHtml('icons.svg');
 assert(
-  homeHtml !== null && count(homeHtml, /class="tabler-icon tabler-icon-/g) > 0,
-  'Icons render inline as Tabler components'
+  iconsSpriteSvg !== null &&
+    iconsSpriteSvg.includes('<symbol id="tabler-') &&
+    iconsSpriteSvg.includes('currentColor') &&
+    !/\b(?:stroke|fill)=["'](?:#|black|white)/i.test(iconsSpriteSvg),
+  'dist/icons.svg SVG sprite exists with theme-adaptive currentColor symbols'
+);
+assert(
+  homeHtml !== null &&
+    count(homeHtml, /class="tabler-icon tabler-icon-/g) > 0 &&
+    count(homeHtml, /<use\b[^>]*href="\/icons\.svg(?:\?v=[a-f0-9]+)?#tabler-/g) > 0,
+  'Icons render via SVG sprite <use href="/icons.svg...#tabler-..."> references'
 );
 const hasCustomHeaderOrDrawerTemplate =
   clientTemplateRegs.layoutKeys.has('header') ||
@@ -698,16 +708,13 @@ if (showThemeToggle && !hasCustomHeaderOrDrawerTemplate) {
   assert(
     homeHtml !== null &&
       homeHtml.includes('tabler-icon-moon') &&
-      homeHtml.includes('tabler-icon-sun'),
-    'Theme toggle icons are present in the built home page'
+      homeHtml.includes('tabler-icon-sun') &&
+      iconsSpriteSvg !== null &&
+      iconsSpriteSvg.includes('id="tabler-moon"') &&
+      iconsSpriteSvg.includes('id="tabler-sun"'),
+    'Theme toggle icons (moon/sun) are present in the built home page and SVG sprite'
   );
 }
-assert(
-  homeHtml !== null &&
-    !homeHtml.includes('/icons.svg') &&
-    !fs.existsSync(path.join(distDir, 'icons.svg')),
-  'No page references a retired icon sprite'
-);
 
 const pagefindDir = path.join(distDir, 'pagefind');
 assert(fs.existsSync(pagefindDir), 'dist/pagefind/ exists');

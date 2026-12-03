@@ -129,7 +129,12 @@ describe('PrebuiltUI-Adapted Reusable Corporate & Landing Blocks', () => {
       expect(fs.existsSync(filePath), `Missing component: ${relPath}`).toBe(true);
 
       const source = fs.readFileSync(filePath, 'utf-8');
-      expect(source).not.toMatch(/<svg[\s>]/i);
+      if (name === 'Icon') {
+        expect(source).toMatch(/<use\s+href=/);
+        expect(source).not.toMatch(/<(?:path|circle|rect|polygon|polyline|line|ellipse)\b/i);
+      } else {
+        expect(source).not.toMatch(/<svg[\s>]/i);
+      }
       expect(source).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
       expect(source).not.toMatch(/data-trig-direction\s*=\s*["'](?:left|right)["']/);
 

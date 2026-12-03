@@ -1,6 +1,10 @@
 /**
  * Client-owned icon extensions.
- * Register custom icon names here and map them to components in `client/ClientIcons.astro`.
+ *
+ * Register custom icon names in `CLIENT_ICONS` (automatically included in the
+ * `/icons.svg` SVG sprite when they match `@tabler/icons-astro` icon slugs).
+ * Optionally export `CLIENT_ICON_TABLER_MAP` to alias custom names to Tabler
+ * icon slugs, or map custom non-Tabler components inside `client/ClientIcons.astro`.
  */
 export const CLIENT_ICONS = [] as const;
 

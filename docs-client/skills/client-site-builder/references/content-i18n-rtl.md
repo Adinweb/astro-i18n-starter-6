@@ -75,6 +75,6 @@ Use any of these 69 built-in icon names directly in `icon:` props, `ui.navigatio
 `adjustments-horizontal`, `alert-circle`, `alert-triangle`, `arrow-right`, `award`, `bell`, `bolt`, `book-open`, `brand-github`, `brand-instagram`, `brand-linkedin`, `brand-telegram`, `brand-whatsapp`, `brand-x`, `building`, `calendar`, `check`, `chevron-down`, `chevron-left`, `chevron-right`, `chevron-up`, `circle-check`, `clock`, `close`, `cloud-computing`, `code`, `compass`, `copy`, `dots-vertical`, `external-link`, `eye`, `eye-off`, `file`, `filter`, `folder`, `globe`, `headset`, `heart`, `home`, `info`, `layers`, `layout-grid`, `lock`, `mail`, `map`, `map-pin`, `menu`, `minus`, `moon`, `newspaper`, `palette`, `phone`, `photo`, `player-play`, `quote`, `refresh`, `rocket`, `search`, `share`, `shield`, `shopping-bag`, `sparkles`, `star`, `star-filled`, `sun`, `tag`, `user`, `users`, `wand`.
 
 To add extra Tabler icons beyond those 69:
-1. Add icon name(s) to `CLIENT_ICONS` (and `CLIENT_DIRECTIONAL_ICONS` if directional) in `client/icons.ts`.
-2. In `client/ClientIcons.astro`, import **only** the per-icon module `@tabler/icons-astro/dist/esm/icons/<name>.mjs` (never barrel-import `@tabler/icons-astro`) and map it in `ICONS`.
+1. Add the Tabler icon slug(s) to `CLIENT_ICONS` (and `CLIENT_DIRECTIONAL_ICONS` if directional) in `client/icons.ts` — they are automatically bundled into `/icons.svg` and rendered via `<use>` by `client/ClientIcons.astro`.
+2. For custom non-Tabler SVG components (or custom semantic aliases via `CLIENT_ICON_TABLER_MAP`), extend `client/ClientIcons.astro` (`ICONS`).
 3. Render via `<Icon name="..." />`. Never paste raw `<svg>`.

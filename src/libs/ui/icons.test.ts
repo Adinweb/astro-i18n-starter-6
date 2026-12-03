@@ -1,12 +1,21 @@
 import { describe, it, expect } from 'vitest';
 import {
+  CORE_ICON_TABLER_MAP,
   FALLBACK_ICON,
   SITE_ICONS,
   isDirectionalIcon,
+  isFilledTablerIcon,
   isIconName,
+  resolveCoreTablerIconName,
   resolveIconName,
   type IconName,
 } from './icons';
+import {
+  buildIconSprite,
+  getIconSpriteHref,
+  getIconSpriteSvg,
+  hasTablerIconInSprite,
+} from './icon-sprite';
 import { PAGE_ITEMS, getContentTypeIcon } from '@/libs/config/navigation';
 
 describe('src/libs/ui/icons.ts', () => {
@@ -30,6 +39,49 @@ describe('src/libs/ui/icons.ts', () => {
       expect(resolveIconName('rocket-ship')).toBe(FALLBACK_ICON);
       expect(resolveIconName(undefined)).toBe(FALLBACK_ICON);
       expect(resolveIconName('mail')).toBe('mail');
+    });
+
+    it('resolves semantic core icon names to Tabler sprite slugs', () => {
+      expect(resolveCoreTablerIconName('globe')).toBe('world');
+      expect(resolveCoreTablerIconName('close')).toBe('x');
+      expect(resolveCoreTablerIconName('menu')).toBe('menu-2');
+      expect(resolveCoreTablerIconName('unknown-icon')).toBe('file');
+      expect(isFilledTablerIcon('star-filled')).toBe(true);
+      expect(isFilledTablerIcon('star')).toBe(false);
+    });
+  });
+
+  describe('SVG sprite generation & light/dark theme compatibility', () => {
+    it('emits a symbol for every core icon using theme-safe currentColor attributes', () => {
+      const sprite = buildIconSprite();
+      expect(sprite.svg).toContain('<svg xmlns="http://www.w3.org/2000/svg"');
+      expect(sprite.version).toMatch(/^[a-f0-9]{8}$/);
+
+      for (const tablerSlug of Object.values(CORE_ICON_TABLER_MAP)) {
+        expect(
+          sprite.symbolIds.has(tablerSlug),
+          `missing sprite symbol for ${tablerSlug}`
+        ).toBe(true);
+        expect(sprite.svg).toContain(`id="tabler-${tablerSlug}"`);
+      }
+
+      // Theme toggle icons & filled icons are properly configured
+      expect(sprite.svg).toContain(
+        '<symbol id="tabler-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor"'
+      );
+      expect(sprite.svg).toContain(
+        '<symbol id="tabler-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor"'
+      );
+      expect(sprite.svg).toContain(
+        '<symbol id="tabler-star-filled" viewBox="0 0 24 24" fill="currentColor" stroke="none">'
+      );
+
+      // No hardcoded hex or black/white fills/strokes inside symbols so light & dark CSS themes apply cleanly
+      expect(sprite.svg).not.toMatch(/\b(?:stroke|fill)=["'](?:#|black|white)/i);
+
+      expect(hasTablerIconInSprite('sun')).toBe(true);
+      expect(hasTablerIconInSprite('moon')).toBe(true);
+      expect(getIconSpriteHref('sun')).toBe(`/icons.svg?v=${getIconSpriteSvg().version}#tabler-sun`);
     });
   });
 

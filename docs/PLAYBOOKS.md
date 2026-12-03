@@ -238,7 +238,7 @@ Always use `--from`, `--title:<locale>`, `--slug:<locale>`, `npm run new:page`, 
 * **Playbook A (Add Nav Link)**: Create page (`new:page <key> -- --add-to-nav --nav-icon=<name>`), or manually add `{ group, icon, labels }` in `ui.navigation.pages` (`client/config.json`) / `CLIENT_PAGE_ITEMS` (`client/navigation.ts`), then run `i18n:sync-keys` + `check:quick`.
 * **Playbook B (Swap Default / Single-Language)**: `npm run i18n:set-default fa` + `"ui": { "showLanguageSwitcher": false }` (or optional `i18n:solo fa`).
 * **Playbook C (Canvas Pages & Heroes)**: Use `hero: "none"`, `container: "canvas"`, optional `flushTop: true`, declarative `sections: [{ block, props }]` (`SectionComposer.astro`), or `template: "<name>"`; keep **exactly one `<h1>`**.
-* **Playbook D (Add Icon)**: Import individual `@tabler/icons-astro/dist/esm/icons/<name>.mjs` modules inside `client/ClientIcons.astro` + list in `client/icons.ts`. Never import barrel or paste raw `<svg>`. Clone `<template data-icon-template>` in JS.
+* **Playbook D (Add Icon)**: Add Tabler icon slug(s) in `client/icons.ts` (`CLIENT_ICONS`, automatically emitted into `/icons.svg` sprite) or map custom non-Tabler components in `client/ClientIcons.astro`. Never import barrel or paste raw `<svg>`. Clone `<template data-icon-template>` in JS.
 * **Playbook E (Blog Pagination)**: Set `blog.postsPerPage` in `client/config.json`; use `getBlogPageHref` + `paginate()`.
 * **Playbook F (ChronoTrig & Lenis)**: See Playbook 7 & `references/scroll-and-motion.md`.
 * **Playbook G (Content Types)**: Declare `content.types.<key>` -> `npm run content:sync` -> `npm run i18n:sync-keys` -> `npm run content:new` -> `<CollectionBrowser collection="<key>" />`.

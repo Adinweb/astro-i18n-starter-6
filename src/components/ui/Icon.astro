@@ -2,159 +2,17 @@
 /**
  * The site's icon renderer.
  *
- * Every icon comes from `@tabler/icons-astro` (MIT) and is referenced by a
- * semantic name from `src/libs/ui/icons.ts` (`home`, `shield`, `chevron-left`,
- * …) instead of a vendor component name, so replacing the icon set stays a
- * one-file change.
+ * Every core icon references a symbol in the generated Tabler SVG sprite
+ * (`/icons.svg`) via `<use href="..." />`, inheriting `currentColor` so light
+ * and dark themes stay seamlessly in sync with zero inline path duplication.
  */
-import IconAdjustmentsHorizontal from '@tabler/icons-astro/dist/esm/icons/adjustments-horizontal.mjs';
-import IconAlertCircle from '@tabler/icons-astro/dist/esm/icons/alert-circle.mjs';
-import IconAlertTriangle from '@tabler/icons-astro/dist/esm/icons/alert-triangle.mjs';
-import IconArrowRight from '@tabler/icons-astro/dist/esm/icons/arrow-right.mjs';
-import IconAward from '@tabler/icons-astro/dist/esm/icons/award.mjs';
-import IconBell from '@tabler/icons-astro/dist/esm/icons/bell.mjs';
-import IconBolt from '@tabler/icons-astro/dist/esm/icons/bolt.mjs';
-import IconBook2 from '@tabler/icons-astro/dist/esm/icons/book-2.mjs';
-import IconBrandGithub from '@tabler/icons-astro/dist/esm/icons/brand-github.mjs';
-import IconBrandInstagram from '@tabler/icons-astro/dist/esm/icons/brand-instagram.mjs';
-import IconBrandLinkedin from '@tabler/icons-astro/dist/esm/icons/brand-linkedin.mjs';
-import IconBrandTelegram from '@tabler/icons-astro/dist/esm/icons/brand-telegram.mjs';
-import IconBrandWhatsapp from '@tabler/icons-astro/dist/esm/icons/brand-whatsapp.mjs';
-import IconBrandX from '@tabler/icons-astro/dist/esm/icons/brand-x.mjs';
-import IconBuilding from '@tabler/icons-astro/dist/esm/icons/building.mjs';
-import IconCalendar from '@tabler/icons-astro/dist/esm/icons/calendar.mjs';
-import IconCheck from '@tabler/icons-astro/dist/esm/icons/check.mjs';
-import IconChevronDown from '@tabler/icons-astro/dist/esm/icons/chevron-down.mjs';
-import IconChevronLeft from '@tabler/icons-astro/dist/esm/icons/chevron-left.mjs';
-import IconChevronRight from '@tabler/icons-astro/dist/esm/icons/chevron-right.mjs';
-import IconChevronUp from '@tabler/icons-astro/dist/esm/icons/chevron-up.mjs';
-import IconCircleCheck from '@tabler/icons-astro/dist/esm/icons/circle-check.mjs';
-import IconClock from '@tabler/icons-astro/dist/esm/icons/clock.mjs';
-import IconCloudComputing from '@tabler/icons-astro/dist/esm/icons/cloud-computing.mjs';
-import IconCode from '@tabler/icons-astro/dist/esm/icons/code.mjs';
-import IconCompass from '@tabler/icons-astro/dist/esm/icons/compass.mjs';
-import IconCopy from '@tabler/icons-astro/dist/esm/icons/copy.mjs';
-import IconDotsVertical from '@tabler/icons-astro/dist/esm/icons/dots-vertical.mjs';
-import IconExternalLink from '@tabler/icons-astro/dist/esm/icons/external-link.mjs';
-import IconEyeOff from '@tabler/icons-astro/dist/esm/icons/eye-off.mjs';
-import IconEye from '@tabler/icons-astro/dist/esm/icons/eye.mjs';
-import IconFile from '@tabler/icons-astro/dist/esm/icons/file.mjs';
-import IconFilter from '@tabler/icons-astro/dist/esm/icons/filter.mjs';
-import IconFolder from '@tabler/icons-astro/dist/esm/icons/folder.mjs';
-import IconHeadset from '@tabler/icons-astro/dist/esm/icons/headset.mjs';
-import IconHeart from '@tabler/icons-astro/dist/esm/icons/heart.mjs';
-import IconHome from '@tabler/icons-astro/dist/esm/icons/home.mjs';
-import IconInfoCircle from '@tabler/icons-astro/dist/esm/icons/info-circle.mjs';
-import IconLayoutGrid from '@tabler/icons-astro/dist/esm/icons/layout-grid.mjs';
-import IconLock from '@tabler/icons-astro/dist/esm/icons/lock.mjs';
-import IconMail from '@tabler/icons-astro/dist/esm/icons/mail.mjs';
-import IconMap from '@tabler/icons-astro/dist/esm/icons/map.mjs';
-import IconMapPin from '@tabler/icons-astro/dist/esm/icons/map-pin.mjs';
-import IconMenu2 from '@tabler/icons-astro/dist/esm/icons/menu-2.mjs';
-import IconMinus from '@tabler/icons-astro/dist/esm/icons/minus.mjs';
-import IconMoon from '@tabler/icons-astro/dist/esm/icons/moon.mjs';
-import IconNews from '@tabler/icons-astro/dist/esm/icons/news.mjs';
-import IconPalette from '@tabler/icons-astro/dist/esm/icons/palette.mjs';
-import IconPhone from '@tabler/icons-astro/dist/esm/icons/phone.mjs';
-import IconPhoto from '@tabler/icons-astro/dist/esm/icons/photo.mjs';
-import IconPlayerPlay from '@tabler/icons-astro/dist/esm/icons/player-play.mjs';
-import IconQuote from '@tabler/icons-astro/dist/esm/icons/quote.mjs';
-import IconRefresh from '@tabler/icons-astro/dist/esm/icons/refresh.mjs';
-import IconRocket from '@tabler/icons-astro/dist/esm/icons/rocket.mjs';
-import IconSearch from '@tabler/icons-astro/dist/esm/icons/search.mjs';
-import IconShare from '@tabler/icons-astro/dist/esm/icons/share.mjs';
-import IconShieldCheck from '@tabler/icons-astro/dist/esm/icons/shield-check.mjs';
-import IconShoppingBag from '@tabler/icons-astro/dist/esm/icons/shopping-bag.mjs';
-import IconSparkles from '@tabler/icons-astro/dist/esm/icons/sparkles.mjs';
-import IconStack2 from '@tabler/icons-astro/dist/esm/icons/stack-2.mjs';
-import IconStarFilled from '@tabler/icons-astro/dist/esm/icons/star-filled.mjs';
-import IconStar from '@tabler/icons-astro/dist/esm/icons/star.mjs';
-import IconSun from '@tabler/icons-astro/dist/esm/icons/sun.mjs';
-import IconTag from '@tabler/icons-astro/dist/esm/icons/tag.mjs';
-import IconUser from '@tabler/icons-astro/dist/esm/icons/user.mjs';
-import IconUsers from '@tabler/icons-astro/dist/esm/icons/users.mjs';
-import IconWand from '@tabler/icons-astro/dist/esm/icons/wand.mjs';
-import IconWorld from '@tabler/icons-astro/dist/esm/icons/world.mjs';
-import IconX from '@tabler/icons-astro/dist/esm/icons/x.mjs';
-import type { TablerIcon } from '@tabler/icons-astro/dist/esm/icons/*.mjs';
 import ClientIcons from '@client/ClientIcons.astro';
 import {
   isClientIconName,
-  resolveCoreIconName,
-  type CoreIconName,
+  isFilledTablerIcon,
+  resolveCoreTablerIconName,
 } from '@/libs/ui/icons';
-
-const CORE_ICONS: Record<CoreIconName, TablerIcon> = {
-  search: IconSearch,
-  globe: IconWorld,
-  close: IconX,
-  check: IconCheck,
-  menu: IconMenu2,
-  'chevron-left': IconChevronLeft,
-  'chevron-right': IconChevronRight,
-  'chevron-down': IconChevronDown,
-  sun: IconSun,
-  moon: IconMoon,
-  copy: IconCopy,
-  'external-link': IconExternalLink,
-  'arrow-right': IconArrowRight,
-  shield: IconShieldCheck,
-  mail: IconMail,
-  layers: IconStack2,
-  home: IconHome,
-  info: IconInfoCircle,
-  sparkles: IconSparkles,
-  tag: IconTag,
-  newspaper: IconNews,
-  folder: IconFolder,
-  compass: IconCompass,
-  palette: IconPalette,
-  'book-open': IconBook2,
-  star: IconStar,
-  'star-filled': IconStarFilled,
-  quote: IconQuote,
-  users: IconUsers,
-  building: IconBuilding,
-  file: IconFile,
-  'alert-circle': IconAlertCircle,
-  'alert-triangle': IconAlertTriangle,
-  'circle-check': IconCircleCheck,
-  bell: IconBell,
-  bolt: IconBolt,
-  clock: IconClock,
-  'map-pin': IconMapPin,
-  phone: IconPhone,
-  rocket: IconRocket,
-  code: IconCode,
-  award: IconAward,
-  'layout-grid': IconLayoutGrid,
-  calendar: IconCalendar,
-  photo: IconPhoto,
-  minus: IconMinus,
-  eye: IconEye,
-  'eye-off': IconEyeOff,
-  'shopping-bag': IconShoppingBag,
-  heart: IconHeart,
-  share: IconShare,
-  'chevron-up': IconChevronUp,
-  'dots-vertical': IconDotsVertical,
-  lock: IconLock,
-  user: IconUser,
-  'adjustments-horizontal': IconAdjustmentsHorizontal,
-  'brand-github': IconBrandGithub,
-  'brand-x': IconBrandX,
-  'brand-linkedin': IconBrandLinkedin,
-  'brand-instagram': IconBrandInstagram,
-  'brand-telegram': IconBrandTelegram,
-  'brand-whatsapp': IconBrandWhatsapp,
-  filter: IconFilter,
-  map: IconMap,
-  refresh: IconRefresh,
-  wand: IconWand,
-  'cloud-computing': IconCloudComputing,
-  headset: IconHeadset,
-  'player-play': IconPlayerPlay,
-};
+import { getIconSpriteHref } from '@/libs/ui/icon-sprite';
 
 interface Props {
   /** Semantic name from `SITE_ICONS`; an unknown string falls back to `file`. */
@@ -176,7 +34,10 @@ const {
 } = Astro.props;
 
 const isClient = isClientIconName(name);
-const IconComponent = isClient ? undefined : CORE_ICONS[resolveCoreIconName(name)];
+const tablerName = isClient ? '' : resolveCoreTablerIconName(name);
+const isFilled = !isClient && isFilledTablerIcon(tablerName);
+const spriteHref = isClient ? '' : getIconSpriteHref(tablerName);
+const svgClass = [`tabler-icon tabler-icon-${tablerName}`, className].filter(Boolean).join(' ');
 ---
 
 {
@@ -189,14 +50,22 @@ const IconComponent = isClient ? undefined : CORE_ICONS[resolveCoreIconName(name
       aria-label={ariaLabel}
     />
   ) : (
-    IconComponent && (
-      <IconComponent
-        size={size}
-        class={className}
-        aria-hidden={ariaLabel ? undefined : ariaHidden}
-        aria-label={ariaLabel}
-        role={ariaLabel ? 'img' : 'presentation'}
-      />
-    )
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill={isFilled ? 'currentColor' : 'none'}
+      stroke={isFilled ? 'none' : 'currentColor'}
+      stroke-width={isFilled ? undefined : '2'}
+      stroke-linecap={isFilled ? undefined : 'round'}
+      stroke-linejoin={isFilled ? undefined : 'round'}
+      class={svgClass}
+      aria-hidden={ariaLabel ? undefined : ariaHidden}
+      aria-label={ariaLabel}
+      role={ariaLabel ? 'img' : 'presentation'}
+    >
+      <use href={spriteHref} />
+    </svg>
   )
 }

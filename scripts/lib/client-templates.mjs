@@ -195,7 +195,11 @@ export const CLIENT_CONTENT_TYPES: Record<string, ClientContentTypeMeta> = {};
 
 export const CLEAN_CLIENT_ICONS_TS = `/**
  * Client-owned icon extensions.
- * Register custom icon names here and map them to components in \`client/ClientIcons.astro\`.
+ *
+ * Register custom icon names in \`CLIENT_ICONS\` (automatically included in the
+ * \`/icons.svg\` SVG sprite when they match \`@tabler/icons-astro\` icon slugs).
+ * Optionally export \`CLIENT_ICON_TABLER_MAP\` to alias custom names to Tabler
+ * icon slugs, or map custom non-Tabler components inside \`client/ClientIcons.astro\`.
  */
 export const CLIENT_ICONS = [] as const;
 
@@ -208,9 +212,14 @@ export const CLIENT_DIRECTIONAL_ICONS = [] as const;
 export const CLEAN_CLIENT_ICONS_ASTRO = `---
 /**
  * Client icon renderer extension point.
- * Import per-icon modules from \`@tabler/icons-astro/dist/esm/icons/<name>.mjs\`
- * and add them to \`ICONS\` matching names declared in \`client/icons.ts\`.
+ *
+ * Any Tabler icon declared in \`client/icons.ts\` (\`CLIENT_ICONS\`) is
+ * automatically bundled into \`/icons.svg\` and rendered via \`<use>\` below.
+ * For non-Tabler custom SVG components, import them here and add them to \`ICONS\`.
  */
+import { isFilledTablerIcon, resolveClientTablerIconName } from '@/libs/ui/icons';
+import { getIconSpriteHref, hasTablerIconInSprite } from '@/libs/ui/icon-sprite';
+
 interface Props {
   name: string;
   size?: number | string;
@@ -230,10 +239,15 @@ const {
 } = Astro.props;
 
 const IconComponent = ICONS[name];
+const tablerName = IconComponent ? '' : resolveClientTablerIconName(name);
+const useSprite = !IconComponent && hasTablerIconInSprite(tablerName);
+const isFilled = useSprite && isFilledTablerIcon(tablerName);
+const spriteHref = useSprite ? getIconSpriteHref(tablerName) : '';
+const svgClass = [\`tabler-icon tabler-icon-\${tablerName}\`, className].filter(Boolean).join(' ');
 ---
 
 {
-  IconComponent && (
+  IconComponent ? (
     <IconComponent
       size={size}
       class={className}
@@ -241,6 +255,26 @@ const IconComponent = ICONS[name];
       aria-label={ariaLabel}
       role={ariaLabel ? 'img' : 'presentation'}
     />
+  ) : (
+    useSprite && (
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width={size}
+        height={size}
+        viewBox="0 0 24 24"
+        fill={isFilled ? 'currentColor' : 'none'}
+        stroke={isFilled ? 'none' : 'currentColor'}
+        stroke-width={isFilled ? undefined : '2'}
+        stroke-linecap={isFilled ? undefined : 'round'}
+        stroke-linejoin={isFilled ? undefined : 'round'}
+        class={svgClass}
+        aria-hidden={ariaLabel ? undefined : ariaHidden}
+        aria-label={ariaLabel}
+        role={ariaLabel ? 'img' : 'presentation'}
+      >
+        <use href={spriteHref} />
+      </svg>
+    )
   )
 }
 `;

@@ -19,7 +19,7 @@
 | **Custom collections, fields, filters & views** | `content.types.<key>` in `client/config.json` (incl. `fields[].{group, groupLabels, icon, highlight}` dashboard cards) → `npm run content:sync` → `npm run content:new`; optional `client/content.ts` & `CLIENT_COLLECTION_TEMPLATES` |
 | **Shared layout or post/collection slot injections** | `client/LayoutHooks.astro` & `client/CollectionHooks.astro` |
 | **UI strings, locales & calendars** | `npm run i18n:sync-keys`, `npm run i18n:add-batch` (`client/messages/*.json`); `i18n:add-lang`, `i18n:set-default`, `ui.showLanguageSwitcher: false` (`client/locales.json`) |
-| **Custom CSS, light/dark surfaces, Persian `@font-face` & extra icons** | `client/styles.css`; register icons in `client/icons.ts` + per-icon `@tabler/icons-astro/dist/esm/icons/<name>.mjs` in `client/ClientIcons.astro` |
+| **Custom CSS, light/dark surfaces, Persian `@font-face` & extra icons** | `client/styles.css`; register Tabler slugs in `client/icons.ts` (`CLIENT_ICONS`, bundled into `/icons.svg` sprite) or custom SVGs in `client/ClientIcons.astro` |
 
 ---
 
