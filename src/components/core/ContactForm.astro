@@ -2,6 +2,7 @@
 import Button from '@/components/ui/Button.astro';
 import FormFallbackCard from '@/components/ui/FormFallbackCard.astro';
 import FormFeedbackBox from '@/components/ui/FormFeedbackBox.astro';
+import UiBadge from '@/components/ui/UiBadge.astro';
 import UiCheckbox from '@/components/ui/UiCheckbox.astro';
 import UiInput from '@/components/ui/UiInput.astro';
 import { DEFAULT_LOCALE, type Locale } from '@/i18n/locales';
@@ -48,6 +49,8 @@ interface Props {
   requirePrivacyConsent?: boolean;
   /** Optional custom Privacy Policy link; auto-resolves localized `privacy` page when omitted. */
   privacyHref?: string;
+  /** Enables interactive UI validation & sample-fill demo when no live API endpoint is configured. */
+  preview?: boolean;
 }
 
 const {
@@ -70,6 +73,7 @@ const {
   redirectTo,
   requirePrivacyConsent,
   privacyHref,
+  preview = false,
 } = Astro.props;
 const instancePrefix = id ?? `contact-${crypto.randomUUID().slice(0, 6)}`;
 const resolvedFormKey = formKeyProp.trim() || 'contact';
@@ -84,7 +88,8 @@ const resolvedEndpoint = resolveConfiguredFormEndpoint(
   endpointProp?.trim() ? { endpoint: endpointProp.trim() } : {}
 );
 const isConfigured = resolvedEndpoint !== null;
-const turnstileSiteKey = API_CONFIG.turnstileSiteKey.trim();
+const isInteractive = isConfigured || preview;
+const turnstileSiteKey = isConfigured ? API_CONFIG.turnstileSiteKey.trim() : '';
 const resolvedRedirectTo = resolveLocalizedPostSubmitRedirect(
   redirectTo ?? API_CONFIG.redirects?.[resolvedFormKey] ?? API_CONFIG.redirects?.contact,
   locale
@@ -142,6 +147,9 @@ const copy = {
   errUnconfigured: m.contact_error_unconfigured({}, { locale }),
   privacyConsent: m.contact_privacy_consent({}, { locale }),
   privacyLink: m.contact_privacy_link({}, { locale }),
+  previewBadge: m.contact_preview_badge({}, { locale }),
+  previewFill: m.contact_preview_fill({}, { locale }),
+  previewSuccess: m.contact_preview_success({}, { locale }),
   fallbackDesc: m.contact_fallback_desc({}, { locale }),
   fallbackCta: m.contact_fallback_cta({}, { locale }),
   unavailableDesc: m.contact_unavailable_desc({}, { locale }),
@@ -189,7 +197,7 @@ const topicOptions = API_CONFIG.topics?.length
 
     <div class:list={[!embedded && 'lg:col-span-7']}>
       {
-        !isConfigured && (
+        !isInteractive && (
           <FormFallbackCard
             emailHref={emailHref}
             fallbackDesc={copy.fallbackDesc}
@@ -202,16 +210,18 @@ const topicOptions = API_CONFIG.topics?.length
       }
 
       {
-        isConfigured && (
+        isInteractive && (
       <form
         data-contact-form-el
         data-locale={locale}
         data-form-key={resolvedFormKey}
         data-source={sourceProp?.trim() || undefined}
-        data-provider={API_CONFIG.provider}
-        data-base-url={API_CONFIG.baseUrl}
-        data-endpoint={rawEndpointAttr}
-        data-access-key={API_CONFIG.accessKey}
+        data-provider={isConfigured ? API_CONFIG.provider : undefined}
+        data-base-url={isConfigured ? API_CONFIG.baseUrl : undefined}
+        data-endpoint={isConfigured ? rawEndpointAttr : undefined}
+        data-access-key={isConfigured ? API_CONFIG.accessKey : undefined}
+        data-has-endpoint={isConfigured ? 'true' : 'false'}
+        data-preview={preview ? 'true' : undefined}
         data-turnstile-site-key={turnstileSiteKey}
         data-timeout-ms={String(API_CONFIG.timeoutMs)}
         data-require-topic={showTopic ? 'true' : 'false'}
@@ -220,7 +230,9 @@ const topicOptions = API_CONFIG.topics?.length
         data-label-submit={copy.submit}
         data-label-submitting={copy.submitting}
         data-msg-success-title={copy.successTitle}
-        data-msg-success-desc={copy.successDesc}
+        data-msg-success-desc={
+          isConfigured || successDescriptionProp?.trim() ? copy.successDesc : copy.previewSuccess
+        }
         data-err-validation={copy.errValidation}
         data-err-turnstile={copy.errTurnstile}
         data-err-name={copy.errName}
@@ -236,6 +248,21 @@ const topicOptions = API_CONFIG.topics?.length
         novalidate
         class="relative space-y-5"
       >
+        {preview && !isConfigured && (
+          <div class="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-info/25 bg-info/5 px-3.5 py-2.5">
+            <UiBadge label={copy.previewBadge} variant="info" size="sm" icon="info" />
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              icon="sparkles"
+              data-contact-preview-fill
+            >
+              {copy.previewFill}
+            </Button>
+          </div>
+        )}
+
         <div
           aria-hidden="true"
           class="pointer-events-none absolute -z-10 m-0! h-0 w-0 overflow-hidden opacity-0"
@@ -504,6 +531,25 @@ const topicOptions = API_CONFIG.topics?.length
       form.addEventListener('input', handleFieldEdit);
       form.addEventListener('change', handleFieldEdit);
 
+      const previewFillBtn = form.querySelector<HTMLButtonElement>('[data-contact-preview-fill]');
+      previewFillBtn?.addEventListener('click', () => {
+        const fillField = (name: string, fallback: string) => {
+          const el = form.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[name="${name}"]`);
+          if (!el) return;
+          el.value = el.getAttribute('placeholder')?.trim() || fallback;
+        };
+        fillField('name', 'Alex Morgan');
+        fillField('email', 'you@example.com');
+        fillField('phone', '+1 555 234 5678');
+        fillField('company', 'Acme Studio');
+        fillField('budget', '$3k – $8k');
+        fillField('message', 'Sample inquiry message generated for interactive UI preview.');
+        const privacyInput = form.querySelector<HTMLInputElement>('input[name="privacyConsent"]');
+        if (privacyInput) privacyInput.checked = true;
+        clearInvalidState();
+        if (feedback.box) feedback.box.hidden = true;
+      });
+
       form.addEventListener('submit', async (event) => {
         event.preventDefault();
         if (!submitBtn || submitBtn.disabled) return;
@@ -561,6 +607,20 @@ const topicOptions = API_CONFIG.topics?.length
             firstInvalid?.focus();
             return;
           }
+        }
+
+        const isPreview = form.dataset.preview === 'true';
+        const hasLive = form.dataset.hasEndpoint === 'true';
+        if (isPreview && !hasLive) {
+          form.reset();
+          clearInvalidState();
+          renderFormFeedback(
+            feedback,
+            'success',
+            form.dataset.msgSuccessTitle ?? '',
+            form.dataset.msgSuccessDesc ?? ''
+          );
+          return;
         }
 
         setFormSubmitting(

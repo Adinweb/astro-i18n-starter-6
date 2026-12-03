@@ -582,8 +582,13 @@ if (manifest) {
   }
 }
 
+const appleTouchIconFile =
+  typeof appConfig.brand.appleTouchIcon === 'string'
+    ? appConfig.brand.appleTouchIcon.trim()
+    : appConfig.brand.appleTouchIcon.file;
+
 const brandAssets = [
-  appConfig.brand.appleTouchIcon.file,
+  appleTouchIconFile,
   ...appConfig.brand.icons.map((icon) => icon.file),
   ...(/^\/?src\/assets\//i.test(appConfig.site.socialImage.path)
     ? []

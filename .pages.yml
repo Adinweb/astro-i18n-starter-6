@@ -42,7 +42,7 @@ content:
         label: Hero Background Mode
         type: select
         options:
-          values: ["image-blur", "image", "backdrop", "none"]
+          values: ["image-blur", "image", "backdrop", "geometric", "none"]
       - name: heroBackdrop
         label: Hero Backdrop Pattern
         type: select
@@ -132,7 +132,7 @@ content:
         label: Hero Background Mode
         type: select
         options:
-          values: ["image-blur", "image", "backdrop", "none"]
+          values: ["image-blur", "image", "backdrop", "geometric", "none"]
       - name: heroBackdrop
         label: Hero Backdrop Pattern
         type: select
@@ -215,7 +215,7 @@ content:
         label: Hero Background Mode
         type: select
         options:
-          values: ["image-blur", "image", "backdrop", "none"]
+          values: ["image-blur", "image", "backdrop", "geometric", "none"]
       - name: heroBackdrop
         label: Hero Backdrop Pattern
         type: select

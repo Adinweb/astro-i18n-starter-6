@@ -13,6 +13,7 @@
  * unblurred featured image framed on end over the chosen backdrop/surface.
  */
 import BackdropLayer, { type BackdropVariant } from '@/components/ui/BackdropLayer.astro';
+import Icon from '@/components/ui/Icon.astro';
 import ResponsiveImage from '@/components/ui/ResponsiveImage.astro';
 import { DEFAULT_HERO_IMAGE, HERO_TITLE_ID } from '@/libs/config/app';
 import { isImageMetadata, type ContentImage } from '@/libs/content/media';
@@ -51,6 +52,8 @@ interface Props {
   layout?: PageHeroLayout;
   /** Scrim preset when rendering a background photograph (`'image'` or `'image-blur'`). */
   overlay?: PageHeroOverlay;
+  /** Optional semantic icon name rendered as a subtle decorative watermark. */
+  icon?: string;
   headingId?: string | null;
   compact?: boolean;
   /** Non-asset identifier used for `transition:persist` without referencing `background.src`. */
@@ -66,6 +69,7 @@ const {
   surface = 'hero',
   layout = 'band',
   overlay = 'hero',
+  icon,
   headingId = HERO_TITLE_ID,
   compact = false,
   persistKey,
@@ -85,7 +89,12 @@ const hasPhotoBackdrop =
   resolvedBackground === 'image-blur' || resolvedBackground === 'image';
 
 const resolvedBackdrop: BackdropVariant =
-  backdrop ?? (resolvedBackground === 'backdrop' ? 'glow' : 'none');
+  backdrop ??
+  (resolvedBackground === 'backdrop'
+    ? 'glow'
+    : resolvedBackground === 'geometric'
+      ? 'grid'
+      : 'none');
 
 // Photo scrims always require the dark hero foreground palette for WCAG AA contrast.
 const effectiveSurface: PageHeroSurface = hasPhotoBackdrop ? 'hero' : surface;
@@ -152,6 +161,47 @@ const photoOverlayLayers = getPhotoOverlayLayers(overlay, 'hero');
         surface={isHeroSurface ? 'hero' : 'default'}
         orbitalScale={compact ? 'compact' : 'wide'}
       />
+    )
+  }
+
+  {
+    resolvedBackground === 'geometric' && (
+      <div
+        aria-hidden="true"
+        data-hero-geometric
+        class="pointer-events-none absolute inset-0 overflow-hidden print:hidden"
+      >
+        <div
+          class:list={[
+            'absolute -top-20 -end-16 size-[24rem] rounded-full border sm:size-[34rem]',
+            isHeroSurface ? 'border-hero-fg/12' : 'border-primary/15',
+          ]}
+        />
+        <div
+          class:list={[
+            'absolute -top-8 -end-4 size-[16rem] rounded-full border sm:size-[24rem]',
+            isHeroSurface ? 'border-accent/20' : 'border-primary/20',
+          ]}
+        />
+        <div
+          class:list={[
+            'absolute bottom-6 end-12 hidden size-28 rotate-12 rounded-2xl border sm:block',
+            isHeroSurface ? 'border-hero-fg/10' : 'border-border',
+          ]}
+        />
+      </div>
+    )
+  }
+
+  {
+    icon && !hasPhotoBackdrop && (
+      <div
+        aria-hidden="true"
+        data-hero-watermark
+        class="pointer-events-none absolute inset-y-0 end-4 flex items-center opacity-[0.06] sm:end-12 print:hidden"
+      >
+        <Icon name={icon} size={200} />
+      </div>
     )
   }
 

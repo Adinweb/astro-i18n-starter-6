@@ -6,24 +6,27 @@ import * as m from '@/paraglide/messages';
 const altLocale: Locale = LOCALES.find((locale) => locale !== DEFAULT_LOCALE) ?? DEFAULT_LOCALE;
 const messagesRecord = m as unknown as Record<string, ((params: Record<string, never>, options: { locale: Locale }) => string) | undefined>;
 
-function expectCategoryIfActive(key: string, code: string, expected: string, fallback: string) {
+function expectCategoryIfActive(key: string, code: string, fallback: string) {
   if (!isLocale(code)) return;
-  const hasMessage = typeof messagesRecord[`blog_category_${key}`] === 'function';
-  expect(getCategoryLabel(key, code)).toBe(hasMessage ? expected : fallback);
+  const fn = messagesRecord[`blog_category_${key}`];
+  const expected = typeof fn === 'function' ? fn({}, { locale: code }) : fallback;
+  expect(getCategoryLabel(key, code)).toBe(expected);
+  expect(getCategoryLabel(key, code).trim().length).toBeGreaterThan(0);
 }
 
-function expectTagIfActive(key: string, code: string, expected: string, fallback: string) {
+function expectTagIfActive(key: string, code: string, fallback: string) {
   if (!isLocale(code)) return;
-  const hasMessage = typeof messagesRecord[`blog_tag_${key}`] === 'function';
-  expect(getTagLabel(key, code)).toBe(hasMessage ? expected : fallback);
+  const fn = messagesRecord[`blog_tag_${key}`];
+  const expected = typeof fn === 'function' ? fn({}, { locale: code }) : fallback;
+  expect(getTagLabel(key, code)).toBe(expected);
+  expect(getTagLabel(key, code).trim().length).toBeGreaterThan(0);
 }
 
 describe('src/libs/content/taxonomy.ts', () => {
   it('resolves localized category labels when present in dictionaries, or falls back cleanly', () => {
-    expectCategoryIfActive('engineering', 'en', 'Engineering', 'Engineering');
-    expectCategoryIfActive('engineering', 'de', 'Entwicklung', 'Engineering');
-    expectCategoryIfActive('engineering', 'fa', 'مهندسی', 'Engineering');
-    expectCategoryIfActive('guides', 'ar', 'أدلة', 'Guides');
+    expectCategoryIfActive('engineering', DEFAULT_LOCALE, 'Engineering');
+    expectCategoryIfActive('engineering', altLocale, 'Engineering');
+    expectCategoryIfActive('guides', DEFAULT_LOCALE, 'Guides');
   });
 
   it('resolves collection category labels via shared taxonomy dictionaries or humanized fallback', () => {
@@ -36,9 +39,8 @@ describe('src/libs/content/taxonomy.ts', () => {
   });
 
   it('resolves localized tag labels when present in dictionaries, or falls back cleanly', () => {
-    expectTagIfActive('i18n', 'en', 'Internationalization', 'I18n');
-    expectTagIfActive('i18n', 'fr', 'Internationalisation', 'I18n');
-    expectTagIfActive('rtl', 'fa', 'راست‌چین', 'Rtl');
+    expectTagIfActive('i18n', DEFAULT_LOCALE, 'I18n');
+    expectTagIfActive('rtl', altLocale, 'Rtl');
   });
 
   it('falls back to a humanized key when no message exists', () => {

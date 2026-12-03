@@ -41,34 +41,34 @@
 @keyframes trig-reveal-up {
   from {
     opacity: 0;
-    transform: translate3d(0, var(--trig-distance, 56px), 0);
+    translate: 0 var(--trig-distance, 56px);
   }
   to {
     opacity: 1;
-    transform: none;
+    translate: none;
   }
 }
 
 @keyframes trig-fade-up-sm {
   from {
     opacity: 0;
-    transform: translate3d(0, var(--trig-distance-sm, 18px), 0);
+    translate: 0 var(--trig-distance-sm, 18px);
   }
   to {
     opacity: 1;
-    transform: none;
+    translate: none;
   }
 }
 
 @keyframes trig-blur-in {
   from {
     opacity: 0;
-    transform: translate3d(0, var(--trig-distance-sm, 18px), 0);
+    translate: 0 var(--trig-distance-sm, 18px);
     filter: blur(6px);
   }
   to {
     opacity: 1;
-    transform: none;
+    translate: none;
     filter: blur(0);
   }
 }
@@ -118,77 +118,77 @@
 @keyframes trig-fade-down {
   from {
     opacity: 0;
-    transform: translate3d(0, calc(-1 * var(--trig-distance, 56px)), 0);
+    translate: 0 calc(-1 * var(--trig-distance, 56px));
   }
   to {
     opacity: 1;
-    transform: none;
+    translate: none;
   }
 }
 
 @keyframes trig-zoom-in {
   from {
     opacity: 0;
-    transform: scale(0.96);
+    scale: 0.96;
   }
   to {
     opacity: 1;
-    transform: none;
+    scale: 1;
   }
 }
 
 @keyframes trig-zoom-out {
   from {
     opacity: 0;
-    transform: scale(1.04);
+    scale: 1.04;
   }
   to {
     opacity: 1;
-    transform: none;
+    scale: 1;
   }
 }
 
 @keyframes trig-reveal-start {
   from {
     opacity: 0;
-    transform: translate3d(calc(-1 * var(--trig-distance, 56px)), 0, 0);
+    translate: calc(-1 * var(--trig-distance, 56px)) 0;
   }
   to {
     opacity: 1;
-    transform: none;
+    translate: none;
   }
 }
 
 @keyframes trig-reveal-end {
   from {
     opacity: 0;
-    transform: translate3d(var(--trig-distance, 56px), 0, 0);
+    translate: var(--trig-distance, 56px) 0;
   }
   to {
     opacity: 1;
-    transform: none;
+    translate: none;
   }
 }
 
 @keyframes trig-reveal-start-rtl {
   from {
     opacity: 0;
-    transform: translate3d(var(--trig-distance, 56px), 0, 0);
+    translate: var(--trig-distance, 56px) 0;
   }
   to {
     opacity: 1;
-    transform: none;
+    translate: none;
   }
 }
 
 @keyframes trig-reveal-end-rtl {
   from {
     opacity: 0;
-    transform: translate3d(calc(-1 * var(--trig-distance, 56px)), 0, 0);
+    translate: calc(-1 * var(--trig-distance, 56px)) 0;
   }
   to {
     opacity: 1;
-    transform: none;
+    translate: none;
   }
 }
 
@@ -198,13 +198,14 @@
 /* ChronoTrig v6 manages will-change dynamically on intersection and resets it on animationend */
 .js [data-trig] {
   opacity: 0;
-  transform: translate3d(0, var(--trig-distance, 56px), 0);
+  translate: 0 var(--trig-distance, 56px);
 }
 
 /* ChronoTrig adds .trig when the element enters the viewport */
 .js [data-trig].trig {
   opacity: 1;
-  transform: none;
+  translate: none;
+  scale: none;
   animation: trig-reveal-up var(--trig-duration, 1.2s) var(--trig-ease, cubic-bezier(0.16, 1, 0.3, 1)) backwards;
   animation-delay: calc(var(--trig-reveal-delay, 0ms) + var(--trig-reveal-offset, 0ms));
 }
@@ -218,14 +219,14 @@
    2. ChronoTrig v6.1.0 Reveal Presets (Scoped Under .js for Zero CLS)
    -------------------------------------------------------------------------- */
 .js [data-trig].fadeInUpSm:not(.trig) {
-  transform: translate3d(0, var(--trig-distance-sm, 18px), 0);
+  translate: 0 var(--trig-distance-sm, 18px);
 }
 .js [data-trig].fadeInUpSm.trig {
   animation-name: trig-fade-up-sm;
 }
 
 .js [data-trig].blurIn:not(.trig) {
-  transform: translate3d(0, var(--trig-distance-sm, 18px), 0);
+  translate: 0 var(--trig-distance-sm, 18px);
   filter: blur(6px);
 }
 .js [data-trig].blurIn.trig {
@@ -243,7 +244,7 @@ body.chronotrig-mobile-lightweight .js [data-trig].blurIn.trig,
 }
 
 .js [data-trig].clipUp:not(.trig) {
-  transform: none;
+  translate: none;
   clip-path: inset(100% 0 0 0);
 }
 .js [data-trig].clipUp.trig {
@@ -253,7 +254,7 @@ body.chronotrig-mobile-lightweight .js [data-trig].blurIn.trig,
 
 .js [data-trig].clipStart:not(.trig),
 .js [data-trig].clipLeft:not(.trig) {
-  transform: none;
+  translate: none;
   clip-path: inset(0 100% 0 0);
 }
 .js [data-trig].clipStart.trig,
@@ -269,7 +270,7 @@ body.chronotrig-mobile-lightweight .js [data-trig].blurIn.trig,
 }
 
 .js [data-trig].fadeIn:not(.trig) {
-  transform: none;
+  translate: none;
 }
 .js [data-trig].fadeIn.trig {
   animation-name: trig-fade-in;
@@ -280,21 +281,23 @@ body.chronotrig-mobile-lightweight .js [data-trig].blurIn.trig,
 }
 
 .js [data-trig].fadeInDown:not(.trig) {
-  transform: translate3d(0, calc(-1 * var(--trig-distance, 56px)), 0);
+  translate: 0 calc(-1 * var(--trig-distance, 56px));
 }
 .js [data-trig].fadeInDown.trig {
   animation-name: trig-fade-down;
 }
 
 .js [data-trig].zoomIn:not(.trig) {
-  transform: scale(0.96);
+  translate: none;
+  scale: 0.96;
 }
 .js [data-trig].zoomIn.trig {
   animation-name: trig-zoom-in;
 }
 
 .js [data-trig].zoomOut:not(.trig) {
-  transform: scale(1.04);
+  translate: none;
+  scale: 1.04;
 }
 .js [data-trig].zoomOut.trig {
   animation-name: trig-zoom-out;
@@ -302,7 +305,7 @@ body.chronotrig-mobile-lightweight .js [data-trig].blurIn.trig,
 
 /* Direction-aware reveal driven by body.trig-scroll-up / body.trig-scroll-down */
 body.trig-scroll-up .js [data-trig].trig-directional:not(.trig) {
-  transform: translate3d(0, calc(-1 * var(--trig-distance, 56px)), 0);
+  translate: 0 calc(-1 * var(--trig-distance, 56px));
 }
 body.trig-scroll-up .js [data-trig].trig-directional.trig {
   animation-name: trig-fade-down;
@@ -313,14 +316,14 @@ body.trig-scroll-up .js [data-trig].trig-directional.trig {
    -------------------------------------------------------------------------- */
 /* Inline-start: enters from the reading start (left in LTR, right in RTL) */
 .js [data-trig][data-trig-direction="start"]:not(.trig) {
-  transform: translate3d(calc(-1 * var(--trig-distance, 56px)), 0, 0);
+  translate: calc(-1 * var(--trig-distance, 56px)) 0;
 }
 .js [data-trig][data-trig-direction="start"].trig {
   animation: trig-reveal-start var(--trig-duration, 1.2s) var(--trig-ease, cubic-bezier(0.16, 1, 0.3, 1)) backwards;
   animation-delay: calc(var(--trig-reveal-delay, 0ms) + var(--trig-reveal-offset, 0ms));
 }
 :is(.js[dir="rtl"], .js [dir="rtl"], [dir="rtl"] .js) [data-trig][data-trig-direction="start"]:not(.trig) {
-  transform: translate3d(var(--trig-distance, 56px), 0, 0);
+  translate: var(--trig-distance, 56px) 0;
 }
 :is(.js[dir="rtl"], .js [dir="rtl"], [dir="rtl"] .js) [data-trig][data-trig-direction="start"].trig {
   animation-name: trig-reveal-start-rtl;
@@ -328,14 +331,14 @@ body.trig-scroll-up .js [data-trig].trig-directional.trig {
 
 /* Inline-end: enters from the reading end (right in LTR, left in RTL) */
 .js [data-trig][data-trig-direction="end"]:not(.trig) {
-  transform: translate3d(var(--trig-distance, 56px), 0, 0);
+  translate: var(--trig-distance, 56px) 0;
 }
 .js [data-trig][data-trig-direction="end"].trig {
   animation: trig-reveal-end var(--trig-duration, 1.2s) var(--trig-ease, cubic-bezier(0.16, 1, 0.3, 1)) backwards;
   animation-delay: calc(var(--trig-reveal-delay, 0ms) + var(--trig-reveal-offset, 0ms));
 }
 :is(.js[dir="rtl"], .js [dir="rtl"], [dir="rtl"] .js) [data-trig][data-trig-direction="end"]:not(.trig) {
-  transform: translate3d(calc(-1 * var(--trig-distance, 56px)), 0, 0);
+  translate: calc(-1 * var(--trig-distance, 56px)) 0;
 }
 :is(.js[dir="rtl"], .js [dir="rtl"], [dir="rtl"] .js) [data-trig][data-trig-direction="end"].trig {
   animation-name: trig-reveal-end-rtl;
@@ -390,7 +393,7 @@ body.trig-scroll-up .js [data-trig].trig-directional.trig {
 .js [data-trig-stagger] [data-trig-stagger-item],
 .js [data-trig-stagger] .trig-stagger-item {
   opacity: 0;
-  transform: translate3d(0, var(--trig-distance, 56px), 0);
+  translate: 0 var(--trig-distance, 56px);
 }
 
 .js [data-trig-stagger] > *.trig-stagger-active,
@@ -403,7 +406,8 @@ body.trig-scroll-up .js [data-trig].trig-directional.trig {
 .js [data-trig-stagger].trig-stagger-active .trig-stagger-item,
 .js [data-trig-stagger] .trig-stagger-item.trig {
   opacity: 1;
-  transform: none;
+  translate: none;
+  scale: none;
   animation: trig-reveal-up var(--trig-duration, 1.2s) var(--trig-ease, cubic-bezier(0.16, 1, 0.3, 1)) backwards;
   animation-delay: calc(var(--stagger-delay, 0s) + var(--trig-reveal-delay, 0ms) + var(--trig-reveal-offset, 0ms));
 }
@@ -414,7 +418,8 @@ body.trig-scroll-up .js [data-trig].trig-directional.trig {
 .js [data-trig-stagger] .trig-stagger-item.trig-stagger-settled {
   animation: none;
   opacity: 1;
-  transform: none;
+  translate: none;
+  scale: none;
   transition-delay: 0s;
   will-change: auto;
 }
@@ -429,7 +434,8 @@ body.trig-scroll-up .js [data-trig].trig-directional.trig {
 .js [data-trig-stagger] [data-trig-stagger-item][data-trig-settled="true"],
 .js [data-trig-stagger] .trig-stagger-item[data-trig-settled="true"] {
   opacity: 1 !important;
-  transform: none !important;
+  translate: none !important;
+  scale: none !important;
   filter: none !important;
   clip-path: none !important;
   animation: none !important;
@@ -478,8 +484,6 @@ html[data-motion="reduced"] .js [data-trig-stagger] [data-trig-stagger-item],
 html.js[data-motion="reduced"] [data-trig-stagger] [data-trig-stagger-item],
 html[data-motion="reduced"] .js [data-trig-stagger] .trig-stagger-item,
 html.js[data-motion="reduced"] [data-trig-stagger] .trig-stagger-item,
-html[data-motion="reduced"] [data-trig-timeline],
-html[data-motion="reduced"] [data-trig-pin] [data-trig-pin-track],
 body.chronotrig-mobile-disabled .js [data-trig],
 .js body.chronotrig-mobile-disabled [data-trig],
 body.chronotrig-mobile-disabled .js [data-parallax-stage][data-trig],
@@ -489,7 +493,19 @@ body.chronotrig-mobile-disabled .js [data-trig-stagger] > *,
 body.chronotrig-mobile-disabled .js [data-trig-stagger] [data-trig-stagger-item],
 .js body.chronotrig-mobile-disabled [data-trig-stagger] [data-trig-stagger-item],
 body.chronotrig-mobile-disabled .js [data-trig-stagger] .trig-stagger-item,
-.js body.chronotrig-mobile-disabled [data-trig-stagger] .trig-stagger-item,
+.js body.chronotrig-mobile-disabled [data-trig-stagger] .trig-stagger-item {
+  opacity: 1 !important;
+  translate: none !important;
+  scale: none !important;
+  filter: none !important;
+  clip-path: none !important;
+  animation: none !important;
+  transition: none !important;
+  will-change: auto !important;
+}
+
+html[data-motion="reduced"] [data-trig-timeline],
+html[data-motion="reduced"] [data-trig-pin] [data-trig-pin-track],
 body.chronotrig-mobile-disabled [data-trig-timeline],
 body.chronotrig-mobile-disabled [data-trig-pin] [data-trig-pin-track] {
   opacity: 1 !important;
@@ -688,7 +704,16 @@ html:not([data-motion="full"]) body.chronotrig-mobile-disabled [data-parallax-st
   [data-trig],
   [data-trig-stagger] > *,
   [data-trig-stagger] [data-trig-stagger-item],
-  [data-trig-stagger] .trig-stagger-item,
+  [data-trig-stagger] .trig-stagger-item {
+    opacity: 1 !important;
+    translate: none !important;
+    scale: none !important;
+    filter: none !important;
+    clip-path: none !important;
+    animation: none !important;
+    transition: none !important;
+  }
+
   [data-trig-timeline],
   [data-trig-pin] [data-trig-pin-track],
   [data-ui-progress-fill],

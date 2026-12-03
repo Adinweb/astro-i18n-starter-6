@@ -141,6 +141,7 @@ const heroImage = heroConfig.configImage ? await resolveAssetImage(heroConfig.co
           surface={heroConfig.surface}
           layout={heroConfig.layout}
           overlay={heroConfig.overlay}
+          icon={heroConfig.icon}
           persistKey={heroImage ? 'blog:index' : 'default'}
         >
           <HeroCopy
@@ -171,6 +172,7 @@ const heroImage = heroConfig.configImage ? await resolveAssetImage(heroConfig.co
             breadcrumbs={breadcrumbs}
             surface={heroConfig.surface}
             backdrop={heroConfig.backdrop}
+            icon={heroConfig.icon}
           />
         )}
         <CollectionHooks hook="before-index" collection="blog" view="index" locale={locale} url={url} />

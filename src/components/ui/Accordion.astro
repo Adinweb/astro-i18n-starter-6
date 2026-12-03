@@ -27,6 +27,7 @@ interface Props {
   badgeVariant?: BadgeVariant;
   open?: boolean;
   openFirst?: boolean;
+  singleOpen?: boolean;
   variant?: 'cards' | 'flush';
   surface?: 'default' | 'surface' | 'hero';
   locale?: Locale | string;
@@ -40,6 +41,7 @@ const {
   badgeVariant = 'primary',
   open = false,
   openFirst = false,
+  singleOpen = false,
   variant = 'cards',
   surface = 'default',
   locale,
@@ -68,6 +70,7 @@ const resolvedItems: readonly AccordionItem[] =
       ]
     : []);
 
+const accordionGroup = singleOpen ? `accordion-${crypto.randomUUID().slice(0, 8)}` : undefined;
 const isHero = surface === 'hero';
 const itemShellClass =
   variant === 'flush'
@@ -80,6 +83,7 @@ const itemShellClass =
 ---
 
 <div
+  data-accordion-single={singleOpen ? 'true' : undefined}
   class:list={[
     'not-prose',
     variant === 'flush'
@@ -108,6 +112,7 @@ const itemShellClass =
       resolvedItems.map((item, idx) => (
         <details
           id={item.id}
+          name={accordionGroup}
           open={item.open ?? (openFirst && idx === 0)}
           class:list={['group', itemShellClass]}
         >
@@ -147,3 +152,33 @@ const itemShellClass =
     )
   }
 </div>
+
+{
+  singleOpen && (
+    <script>
+      function initSingleOpenAccordions() {
+        document
+          .querySelectorAll<HTMLElement>('[data-accordion-single="true"]')
+          .forEach((root) => {
+            if (root.dataset.bound === 'true') return;
+            root.dataset.bound = 'true';
+
+            const panels = Array.from(root.querySelectorAll<HTMLDetailsElement>(':scope > details'));
+            panels.forEach((panel) => {
+              panel.addEventListener('toggle', () => {
+                if (!panel.open) return;
+                panels.forEach((sibling) => {
+                  if (sibling !== panel && sibling.open) {
+                    sibling.open = false;
+                  }
+                });
+              });
+            });
+          });
+      }
+
+      document.addEventListener('astro:page-load', initSingleOpenAccordions);
+      initSingleOpenAccordions();
+    </script>
+  )
+}

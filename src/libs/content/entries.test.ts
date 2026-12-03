@@ -10,7 +10,8 @@ import {
 } from './entries';
 import { DEFAULT_LOCALE, LOCALES, type Locale } from '@/i18n/locales';
 
-const altLocale: Locale = LOCALES.find((locale) => locale !== DEFAULT_LOCALE) ?? DEFAULT_LOCALE;
+const secondaryLocale: Locale | undefined = LOCALES.find((locale) => locale !== DEFAULT_LOCALE);
+const unknownLocale = ['xx', 'yy', 'zz'].find((code) => !(LOCALES as readonly string[]).includes(code)) ?? 'xx';
 
 function post(
   id: string,
@@ -23,14 +24,20 @@ function post(
 describe('src/libs/content/entries.ts', () => {
   describe('parseContentEntryId', () => {
     it('splits a group path and its locale', () => {
-      expect(parseContentEntryId('first-post/en')).toEqual({
+      expect(parseContentEntryId(`first-post/${DEFAULT_LOCALE}`)).toEqual({
         group: 'first-post',
-        locale: 'en',
+        locale: DEFAULT_LOCALE,
       });
-      expect(parseContentEntryId('release/2026/en')).toEqual({
+      expect(parseContentEntryId(`release/2026/${DEFAULT_LOCALE}`)).toEqual({
         group: 'release/2026',
-        locale: 'en',
+        locale: DEFAULT_LOCALE,
       });
+      if (secondaryLocale) {
+        expect(parseContentEntryId(`first-post/${secondaryLocale}`)).toEqual({
+          group: 'first-post',
+          locale: secondaryLocale,
+        });
+      }
     });
 
     it('rejects an entry without a locale folder', () => {
@@ -38,43 +45,53 @@ describe('src/libs/content/entries.ts', () => {
     });
 
     it('rejects a locale that is not registered', () => {
-      expect(() => parseContentEntryId('first-post/es')).toThrow(/Unknown locale "es"/);
+      expect(() => parseContentEntryId(`first-post/${unknownLocale}`)).toThrow(
+        new RegExp(`Unknown locale "${unknownLocale}"`)
+      );
     });
   });
 
   describe('isPublished', () => {
     it('treats a missing draft flag as published', () => {
-      expect(isPublished({ id: 'about/en', data: {} })).toBe(true);
-      expect(isPublished({ id: 'about/en', data: { draft: false } })).toBe(true);
-      expect(isPublished({ id: 'about/en', data: { draft: true } })).toBe(false);
+      expect(isPublished({ id: `about/${DEFAULT_LOCALE}`, data: {} })).toBe(true);
+      expect(isPublished({ id: `about/${DEFAULT_LOCALE}`, data: { draft: false } })).toBe(true);
+      expect(isPublished({ id: `about/${DEFAULT_LOCALE}`, data: { draft: true } })).toBe(false);
     });
   });
 
   describe('sortByPublishedAtDesc', () => {
     it('orders newest first without mutating the input', () => {
       const entries = [
-        post('a/en', '2026-01-01T00:00:00Z'),
-        post('b/en', '2026-03-01T00:00:00Z'),
-        post('c/en', '2026-02-01T00:00:00Z'),
+        post(`a/${DEFAULT_LOCALE}`, '2026-01-01T00:00:00Z'),
+        post(`b/${DEFAULT_LOCALE}`, '2026-03-01T00:00:00Z'),
+        post(`c/${DEFAULT_LOCALE}`, '2026-02-01T00:00:00Z'),
       ];
 
       expect(sortByPublishedAtDesc(entries).map((entry) => entry.id)).toEqual([
-        'b/en',
-        'c/en',
-        'a/en',
+        `b/${DEFAULT_LOCALE}`,
+        `c/${DEFAULT_LOCALE}`,
+        `a/${DEFAULT_LOCALE}`,
       ]);
-      expect(entries.map((entry) => entry.id)).toEqual(['a/en', 'b/en', 'c/en']);
+      expect(entries.map((entry) => entry.id)).toEqual([
+        `a/${DEFAULT_LOCALE}`,
+        `b/${DEFAULT_LOCALE}`,
+        `c/${DEFAULT_LOCALE}`,
+      ]);
     });
 
     it('breaks ties deterministically by lexical entry ID when timestamps match', () => {
       const forward = [
-        post('zeta/en', '2026-05-01T00:00:00Z'),
-        post('alpha/en', '2026-05-01T00:00:00Z'),
-        post('middle/en', '2026-05-01T00:00:00Z'),
+        post(`zeta/${DEFAULT_LOCALE}`, '2026-05-01T00:00:00Z'),
+        post(`alpha/${DEFAULT_LOCALE}`, '2026-05-01T00:00:00Z'),
+        post(`middle/${DEFAULT_LOCALE}`, '2026-05-01T00:00:00Z'),
       ];
       const reversed = [...forward].reverse();
 
-      const expected = ['alpha/en', 'middle/en', 'zeta/en'];
+      const expected = [
+        `alpha/${DEFAULT_LOCALE}`,
+        `middle/${DEFAULT_LOCALE}`,
+        `zeta/${DEFAULT_LOCALE}`,
+      ];
       expect(sortByPublishedAtDesc(forward).map((entry) => entry.id)).toEqual(expected);
       expect(sortByPublishedAtDesc(reversed).map((entry) => entry.id)).toEqual(expected);
     });
@@ -82,19 +99,33 @@ describe('src/libs/content/entries.ts', () => {
 
   describe('groupPublishedEntries', () => {
     it('skips drafts and groups by group then locale', () => {
-      const grouped = groupPublishedEntries(
-        [
-          post(`first/${DEFAULT_LOCALE}`),
-          post(`first/${altLocale}`),
-          post(`second/${altLocale}`),
-          post(`draft/${DEFAULT_LOCALE}`, undefined, true),
-        ],
-        'blog'
-      );
+      if (secondaryLocale) {
+        const grouped = groupPublishedEntries(
+          [
+            post(`first/${DEFAULT_LOCALE}`),
+            post(`first/${secondaryLocale}`),
+            post(`second/${secondaryLocale}`),
+            post(`draft/${DEFAULT_LOCALE}`, undefined, true),
+          ],
+          'blog'
+        );
 
-      expect([...grouped.keys()]).toEqual(['first', 'second']);
-      expect([...grouped.get('first')!.keys()]).toEqual([DEFAULT_LOCALE, altLocale]);
-      expect(grouped.get('second')!.has(DEFAULT_LOCALE)).toBe(false);
+        expect([...grouped.keys()]).toEqual(['first', 'second']);
+        expect([...grouped.get('first')!.keys()]).toEqual([DEFAULT_LOCALE, secondaryLocale]);
+        expect(grouped.get('second')!.has(DEFAULT_LOCALE)).toBe(false);
+      } else {
+        const grouped = groupPublishedEntries(
+          [
+            post(`first/${DEFAULT_LOCALE}`),
+            post(`second/${DEFAULT_LOCALE}`),
+            post(`draft/${DEFAULT_LOCALE}`, undefined, true),
+          ],
+          'blog'
+        );
+        expect([...grouped.keys()]).toEqual(['first', 'second']);
+        expect([...grouped.get('first')!.keys()]).toEqual([DEFAULT_LOCALE]);
+        expect(grouped.has('draft')).toBe(false);
+      }
     });
 
     it('fails on a duplicate group/locale entry', () => {
@@ -108,7 +139,7 @@ describe('src/libs/content/entries.ts', () => {
     const entries = [
       post(`first/${DEFAULT_LOCALE}`, '2026-01-01T00:00:00Z'),
       post(`second/${DEFAULT_LOCALE}`, '2026-03-01T00:00:00Z'),
-      post(`first/${altLocale}`, '2026-02-01T00:00:00Z'),
+      ...(secondaryLocale ? [post(`first/${secondaryLocale}`, '2026-02-01T00:00:00Z')] : []),
       post(`hidden/${DEFAULT_LOCALE}`, '2026-04-01T00:00:00Z', true),
     ];
 
@@ -117,9 +148,11 @@ describe('src/libs/content/entries.ts', () => {
         `first/${DEFAULT_LOCALE}`,
         `second/${DEFAULT_LOCALE}`,
       ]);
-      expect(getPublishedLocaleEntries(entries, altLocale).map((entry) => entry.id)).toEqual([
-        `first/${altLocale}`,
-      ]);
+      if (secondaryLocale) {
+        expect(getPublishedLocaleEntries(entries, secondaryLocale).map((entry) => entry.id)).toEqual([
+          `first/${secondaryLocale}`,
+        ]);
+      }
     });
 
     it('sorts the locale selection newest first', () => {

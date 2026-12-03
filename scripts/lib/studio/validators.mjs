@@ -43,6 +43,7 @@ import {
   VALID_HERO_OVERLAYS,
   VALID_HERO_SURFACES,
   VALID_ITEM_CHILDREN_DISPLAY,
+  VALID_LOGO_DARK_BACKING_MODES,
   VALID_MENU_DISPLAY_MODES,
   VALID_MOBILE_BEHAVIORS,
   VALID_MOTION_PRESETS,
@@ -50,6 +51,8 @@ import {
   VALID_RADIUS_PRESETS,
   VALID_ROBOTS_POLICIES,
   VALID_SOCIAL_CARD_MODES,
+  VALID_STAGGER_MODES,
+  VALID_SURFACE_STYLES,
   VALID_THEME_MODES,
   assertSafeKey,
   assertSafeLocale,
@@ -348,9 +351,16 @@ export function validateConfigObject(cfg, rootDir) {
           }
         }
       }
+      if (cfg.brand.logo?.adaptiveDarkBacking !== undefined && !VALID_LOGO_DARK_BACKING_MODES.has(cfg.brand.logo.adaptiveDarkBacking)) {
+        errors.push(`Invalid brand.logo.adaptiveDarkBacking "${cfg.brand.logo.adaptiveDarkBacking}".`);
+      }
       if (cfg.brand.appleTouchIcon !== undefined) {
-        if (!isPlainObject(cfg.brand.appleTouchIcon)) {
-          errors.push('brand.appleTouchIcon must be an object.');
+        if (typeof cfg.brand.appleTouchIcon === 'string') {
+          if (!cfg.brand.appleTouchIcon.trim()) {
+            errors.push('brand.appleTouchIcon cannot be empty.');
+          }
+        } else if (!isPlainObject(cfg.brand.appleTouchIcon)) {
+          errors.push('brand.appleTouchIcon must be a string path or an object { file, size }.');
         } else {
           if (!String(cfg.brand.appleTouchIcon.file ?? '').trim()) {
             errors.push('brand.appleTouchIcon.file cannot be empty.');
@@ -393,6 +403,9 @@ export function validateConfigObject(cfg, rootDir) {
     if (cfg.ui.headerVariant !== undefined && cfg.ui.headerVariant !== '' && !VALID_HEADER_VARIANTS.has(cfg.ui.headerVariant)) {
       errors.push(`Invalid ui.headerVariant "${cfg.ui.headerVariant}".`);
     }
+    if (cfg.ui.surfaceStyle !== undefined && cfg.ui.surfaceStyle !== '' && !VALID_SURFACE_STYLES.has(cfg.ui.surfaceStyle)) {
+      errors.push(`Invalid ui.surfaceStyle "${cfg.ui.surfaceStyle}".`);
+    }
     if (cfg.ui.motionPreset !== undefined && cfg.ui.motionPreset !== '' && !VALID_MOTION_PRESETS.has(cfg.ui.motionPreset)) {
       errors.push(`Invalid ui.motionPreset "${cfg.ui.motionPreset}".`);
     }
@@ -433,6 +446,9 @@ export function validateConfigObject(cfg, rootDir) {
         if (mt[k] !== undefined) {
           collectNumericBoundError(mt[k], `ui.motion.${k}`, bound, errors);
         }
+      }
+      if (mt.staggerMode !== undefined && !VALID_STAGGER_MODES.has(mt.staggerMode)) {
+        errors.push(`Invalid ui.motion.staggerMode "${mt.staggerMode}".`);
       }
       if (mt.rootMargin !== undefined && !String(mt.rootMargin).trim()) {
         errors.push('ui.motion.rootMargin cannot be empty.');
@@ -943,7 +959,12 @@ export function cleanConfigBeforeWrite(cfg) {
         delete next.brand.logo;
       }
     }
-    if (isPlainObject(next.brand.appleTouchIcon)) {
+    if (typeof next.brand.appleTouchIcon === 'string') {
+      const cleanFile = next.brand.appleTouchIcon.trim();
+      if (cleanFile) {
+        next.brand.appleTouchIcon = { file: cleanFile, size: 180 };
+      }
+    } else if (isPlainObject(next.brand.appleTouchIcon)) {
       if (typeof next.brand.appleTouchIcon.file === 'string') {
         next.brand.appleTouchIcon.file = next.brand.appleTouchIcon.file.trim();
       }
@@ -1419,6 +1440,9 @@ export function validateAndNormalizeContentType(payload, existingMergedConfig, r
         }
         viewObj.image = img;
       }
+      if (rawView.icon !== undefined && String(rawView.icon).trim() !== '') {
+        viewObj.icon = String(rawView.icon).trim();
+      }
       if (Object.keys(viewObj).length > 0) heroCfg[viewKey] = viewObj;
     }
     if (Object.keys(heroCfg).length > 0) next.hero = heroCfg;
@@ -1551,6 +1575,15 @@ export function validateAndNormalizeContentType(payload, existingMergedConfig, r
         f.showOnCard = rawField.showOnCard;
       }
       if (rawField.showOnEntry !== undefined) f.showOnEntry = Boolean(rawField.showOnEntry);
+      if (rawField.group && String(rawField.group).trim()) {
+        f.group = String(rawField.group).trim();
+      }
+      const groupLabels = sanitizeLocalizedMap(rawField.groupLabels);
+      if (groupLabels) f.groupLabels = groupLabels;
+      if (rawField.icon && String(rawField.icon).trim()) {
+        f.icon = String(rawField.icon).trim();
+      }
+      if (rawField.highlight !== undefined) f.highlight = Boolean(rawField.highlight);
 
       if (isPlainObject(rawField.filter) && rawField.filter.enabled !== false && rawField.filter.mode) {
         if (!VALID_FILTER_MODES.has(rawField.filter.mode)) {

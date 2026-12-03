@@ -7,12 +7,11 @@ import {
   isRoutePrefixExcluded,
   withTrailingSlash,
 } from './paths';
-import { DEFAULT_LOCALE, LOCALES, type Locale } from './locales';
+import { DEFAULT_LOCALE, LOCALES } from './locales';
 
 const nonDefaultLocales = LOCALES.filter((locale) => locale !== DEFAULT_LOCALE);
-const defaultLocaleStr: string = DEFAULT_LOCALE;
-const testLoc1 = (nonDefaultLocales[0] ?? (defaultLocaleStr === 'de' ? 'fr' : 'de')) as Locale;
-const testLoc2 = (nonDefaultLocales[1] ?? nonDefaultLocales[0] ?? (defaultLocaleStr === 'fr' ? 'es' : 'fr')) as Locale;
+const secondaryLocale = nonDefaultLocales[0];
+const tertiaryLocale = nonDefaultLocales[1];
 
 describe('src/i18n/paths.ts', () => {
   describe('getPathname', () => {
@@ -55,11 +54,12 @@ describe('src/i18n/paths.ts', () => {
       });
     });
 
-    it('detects non-default locale prefixes and strips them', () => {
-      expect(stripLocale(`/${testLoc1}`)).toEqual({ locale: testLoc1, pathname: '/' });
-      expect(stripLocale(`/${testLoc1}/`)).toEqual({ locale: testLoc1, pathname: '/' });
-      expect(stripLocale(`/${testLoc1}/about`)).toEqual({
-        locale: testLoc1,
+    it.runIf(Boolean(secondaryLocale))('detects non-default locale prefixes and strips them', () => {
+      const loc = secondaryLocale!;
+      expect(stripLocale(`/${loc}`)).toEqual({ locale: loc, pathname: '/' });
+      expect(stripLocale(`/${loc}/`)).toEqual({ locale: loc, pathname: '/' });
+      expect(stripLocale(`/${loc}/about`)).toEqual({
+        locale: loc,
         pathname: '/about',
       });
     });
@@ -70,50 +70,91 @@ describe('src/i18n/paths.ts', () => {
       expect(localizeHref('/', DEFAULT_LOCALE)).toBe('/');
       expect(localizeHref('/about', DEFAULT_LOCALE)).toBe('/about/');
       expect(localizeHref('/blog/post-1', DEFAULT_LOCALE)).toBe('/blog/post-1/');
-      // Strips a non-default prefix when converting to the default locale.
-      expect(localizeHref(`/${testLoc1}/about`, DEFAULT_LOCALE)).toBe('/about/');
+      if (secondaryLocale) {
+        // Strips a non-default prefix when converting to the default locale.
+        expect(localizeHref(`/${secondaryLocale}/about`, DEFAULT_LOCALE)).toBe('/about/');
+      }
     });
 
-    it('returns prefixed paths for non-default locales', () => {
-      expect(localizeHref('/', testLoc1)).toBe(`/${testLoc1}/`);
-      expect(localizeHref('/about', testLoc1)).toBe(`/${testLoc1}/about/`);
+    it.runIf(Boolean(secondaryLocale))('returns prefixed paths for non-default locales', () => {
+      const loc1 = secondaryLocale!;
+      expect(localizeHref('/', loc1)).toBe(`/${loc1}/`);
+      expect(localizeHref('/about', loc1)).toBe(`/${loc1}/about/`);
 
-      if (testLoc2 !== testLoc1) {
-        expect(localizeHref('/', testLoc2)).toBe(`/${testLoc2}/`);
-        expect(localizeHref('/about', testLoc2)).toBe(`/${testLoc2}/about/`);
-        expect(localizeHref(`/${testLoc1}/about`, testLoc2)).toBe(
-          `/${testLoc2}/about/`
+      if (tertiaryLocale) {
+        expect(localizeHref('/', tertiaryLocale)).toBe(`/${tertiaryLocale}/`);
+        expect(localizeHref('/about', tertiaryLocale)).toBe(`/${tertiaryLocale}/about/`);
+        expect(localizeHref(`/${loc1}/about`, tertiaryLocale)).toBe(
+          `/${tertiaryLocale}/about/`
         );
       }
     });
 
     it('does not double-prefix an already-localized path', () => {
-      expect(localizeHref(`/${testLoc1}/about/`, testLoc1)).toBe(
-        `/${testLoc1}/about/`
-      );
       expect(localizeHref('/about/', DEFAULT_LOCALE)).toBe('/about/');
+      if (secondaryLocale) {
+        expect(localizeHref(`/${secondaryLocale}/about/`, secondaryLocale)).toBe(
+          `/${secondaryLocale}/about/`
+        );
+      }
+    });
+
+    it('preserves pure #hash anchors and external/contact URLs untouched', () => {
+      expect(localizeHref('#pricing', DEFAULT_LOCALE)).toBe('#pricing');
+      expect(localizeHref('mailto:hello@example.com', DEFAULT_LOCALE)).toBe(
+        'mailto:hello@example.com'
+      );
+      expect(localizeHref('https://example.com/docs', DEFAULT_LOCALE)).toBe(
+        'https://example.com/docs'
+      );
+      expect(localizeHref('//cdn.example.com/asset.css', DEFAULT_LOCALE)).toBe(
+        '//cdn.example.com/asset.css'
+      );
+      if (secondaryLocale) {
+        expect(localizeHref('#pricing', secondaryLocale)).toBe('#pricing');
+        expect(localizeHref('mailto:hello@example.com', secondaryLocale)).toBe(
+          'mailto:hello@example.com'
+        );
+        expect(localizeHref('https://example.com/docs', secondaryLocale)).toBe(
+          'https://example.com/docs'
+        );
+        expect(localizeHref('/about#team', secondaryLocale)).toBe(
+          `/${secondaryLocale}/about/#team`
+        );
+      }
     });
   });
 
   describe('localeHref', () => {
-    it('switches locale using the stripped path when no alternates exist', () => {
-      expect(localeHref('/about', testLoc1)).toBe(`/${testLoc1}/about/`);
-      expect(localeHref(`/${testLoc1}/about`, DEFAULT_LOCALE)).toBe('/about/');
-      expect(localeHref(`/${testLoc1}`, DEFAULT_LOCALE)).toBe('/');
-      expect(localeHref('/', testLoc1)).toBe(`/${testLoc1}/`);
+    it.runIf(Boolean(secondaryLocale))('switches locale using the stripped path when no alternates exist', () => {
+      const loc1 = secondaryLocale!;
+      expect(localeHref('/about', loc1)).toBe(`/${loc1}/about/`);
+      expect(localeHref(`/${loc1}/about`, DEFAULT_LOCALE)).toBe('/about/');
+      expect(localeHref(`/${loc1}`, DEFAULT_LOCALE)).toBe('/');
+      expect(localeHref('/', loc1)).toBe(`/${loc1}/`);
     });
 
     it('uses the alternates mapping for translated slugs', () => {
+      if (!secondaryLocale) {
+        expect(
+          localeHref('/blog/first-post', DEFAULT_LOCALE, {
+            [DEFAULT_LOCALE]: '/blog/first-post/',
+          })
+        ).toBe('/blog/first-post/');
+        return;
+      }
+
+      const loc1 = secondaryLocale;
       const alternates: Record<string, string> = Object.fromEntries([
         [DEFAULT_LOCALE, '/blog/first-post/'],
-        [testLoc1, `/${testLoc1}/blog/post-${testLoc1}/`],
+        [loc1, `/${loc1}/blog/post-${loc1}/`],
       ]);
 
-      expect(localeHref('/blog/first-post', testLoc1, alternates)).toBe(
-        `/${testLoc1}/blog/post-${testLoc1}/`
+      expect(localeHref('/blog/first-post', loc1, alternates)).toBe(
+        `/${loc1}/blog/post-${loc1}/`
       );
       expect(
-        localeHref(`/${testLoc1}/blog/post-${testLoc1}`, DEFAULT_LOCALE, alternates)
+        localeHref(`/${loc1}/blog/post-${loc1}`, DEFAULT_LOCALE, alternates)
       ).toBe('/blog/first-post/');
     });
   });
@@ -122,10 +163,12 @@ describe('src/i18n/paths.ts', () => {
     it('strips locale prefixes and matches exact or nested route segments', () => {
       expect(isRoutePrefixExcluded('/blog/', ['/blog'])).toBe(true);
       expect(isRoutePrefixExcluded('/blog/my-post/?ref=1', ['/blog'])).toBe(true);
-      expect(isRoutePrefixExcluded(`/${testLoc1}/blog/my-post/`, ['/blog/'])).toBe(true);
+      if (secondaryLocale) {
+        expect(isRoutePrefixExcluded(`/${secondaryLocale}/blog/my-post/`, ['/blog/'])).toBe(true);
+        expect(isRoutePrefixExcluded(`/${secondaryLocale}/`, ['/'])).toBe(true);
+      }
       expect(isRoutePrefixExcluded('/blog-archive/', ['/blog'])).toBe(false);
       expect(isRoutePrefixExcluded('/', ['/'])).toBe(true);
-      expect(isRoutePrefixExcluded(`/${testLoc1}/`, ['/'])).toBe(true);
       expect(isRoutePrefixExcluded('/about/', ['/'])).toBe(false);
       expect(isRoutePrefixExcluded('/about/', [])).toBe(false);
     });

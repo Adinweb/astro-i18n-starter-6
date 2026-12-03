@@ -1,0 +1,671 @@
+---
+/**
+ * Composable authentication card (login / sign-up) inspired by PrebuiltUI login-form sections.
+ * Follows the starter's Pure-SSG contract: renders an interactive form when connected to an
+ * external auth `endpoint` or when `preview={true}` is explicitly set for UI documentation,
+ * and falls back cleanly to a `mailto:` support card when unconfigured.
+ */
+import PageSection from '@/components/PageSection.astro';
+import Button from '@/components/ui/Button.astro';
+import Divider from '@/components/ui/Divider.astro';
+import IconBox from '@/components/ui/IconBox.astro';
+import SectionHeader from '@/components/ui/SectionHeader.astro';
+import UiBadge from '@/components/ui/UiBadge.astro';
+import UiCheckbox from '@/components/ui/UiCheckbox.astro';
+import UiInput from '@/components/ui/UiInput.astro';
+import { resolveConfiguredFormEndpoint, resolveFormEndpoint, resolvePostSubmitRedirect } from '@/libs/api/client';
+import { API_CONFIG, siteConfig } from '@/libs/config/app';
+import type { Locale } from '@/i18n/locales';
+import { localizeHref } from '@/i18n/paths';
+import { resolveComponentLocale, resolveOptionalHeader } from '@/libs/ui/locale';
+import * as m from '@/paraglide/messages';
+
+interface Props {
+  id?: string;
+  locale?: Locale | string;
+  eyebrow?: string | null;
+  heading?: string | null;
+  subheading?: string | null;
+  mode?: 'login' | 'signup';
+  allowModeSwitch?: boolean;
+  showSocialButtons?: boolean;
+  /** External authentication API endpoint path or absolute URL (defaults to `api.endpoints.auth` when configured). */
+  endpoint?: string;
+  /** Optional external OAuth / SSO start URLs; social buttons only render in live mode when configured. */
+  socialEndpoints?: { github?: string; sso?: string };
+  /** Optional safe redirect URL (path or https:// URL) navigated after successful submission. */
+  redirectTo?: string;
+  /** Enables interactive UI validation demo on static documentation pages without a backend. */
+  preview?: boolean;
+  contained?: boolean;
+  surface?: 'default' | 'surface' | 'subtle';
+  spacing?: 'sm' | 'md' | 'lg';
+}
+
+const {
+  id,
+  locale,
+  eyebrow,
+  heading,
+  subheading,
+  mode = 'login',
+  allowModeSwitch = true,
+  showSocialButtons = true,
+  endpoint,
+  socialEndpoints,
+  redirectTo,
+  preview = false,
+  contained = false,
+  surface = 'surface',
+  spacing = 'md',
+} = Astro.props;
+
+const activeLocale = resolveComponentLocale(locale, Astro.url.pathname);
+const usingDefaults = heading === undefined && subheading === undefined && eyebrow === undefined;
+
+const resolvedEyebrow = resolveOptionalHeader(
+  eyebrow,
+  usingDefaults,
+  m.block_auth_eyebrow({}, { locale: activeLocale })
+);
+const resolvedHeading = resolveOptionalHeader(
+  heading,
+  usingDefaults,
+  mode === 'signup'
+    ? m.block_auth_signup_title({}, { locale: activeLocale })
+    : m.block_auth_login_title({}, { locale: activeLocale })
+);
+const resolvedSubheading = resolveOptionalHeader(
+  subheading,
+  usingDefaults,
+  mode === 'signup'
+    ? m.block_auth_signup_subtitle({}, { locale: activeLocale })
+    : m.block_auth_login_subtitle({}, { locale: activeLocale })
+);
+
+const resolveOptionalAuthUrl = (raw?: string): string | null => {
+  const clean = raw?.trim() ?? '';
+  if (!clean) return null;
+  if (clean.startsWith('/') && !clean.startsWith('//')) return clean;
+  return resolveFormEndpoint('custom', clean, API_CONFIG.baseUrl);
+};
+
+const configuredAuthEndpoint = (endpoint?.trim() || API_CONFIG.endpoints?.auth?.trim() || '').trim();
+const resolvedEndpoint = configuredAuthEndpoint
+  ? resolveConfiguredFormEndpoint(API_CONFIG, 'auth', {
+      endpoint: configuredAuthEndpoint,
+    })
+  : null;
+const hasLiveEndpoint = resolvedEndpoint !== null;
+const turnstileSiteKey = hasLiveEndpoint ? API_CONFIG.turnstileSiteKey.trim() : '';
+const resolvedGithubUrl = resolveOptionalAuthUrl(socialEndpoints?.github);
+const resolvedSsoUrl = resolveOptionalAuthUrl(socialEndpoints?.sso);
+const hasGithubSocial = preview || resolvedGithubUrl !== null;
+const hasSsoSocial = preview || resolvedSsoUrl !== null;
+const renderSocialSection = showSocialButtons && (hasGithubSocial || hasSsoSocial);
+const isInteractive = hasLiveEndpoint || preview;
+const safeRawRedirect = resolvePostSubmitRedirect(redirectTo ?? API_CONFIG.redirects?.auth);
+const resolvedRedirectTo = safeRawRedirect
+  ? safeRawRedirect.startsWith('/')
+    ? localizeHref(safeRawRedirect, activeLocale)
+    : safeRawRedirect
+  : '';
+const emailHref = siteConfig.contactEmail ? `mailto:${siteConfig.contactEmail}` : null;
+const isDev = import.meta.env.DEV;
+
+const instancePrefix = id ?? `auth-${activeLocale}-${crypto.randomUUID().slice(0, 6)}`;
+const copy = {
+  loginTab: m.block_auth_login_tab({}, { locale: activeLocale }),
+  signupTab: m.block_auth_signup_tab({}, { locale: activeLocale }),
+  loginTitle: m.block_auth_login_title({}, { locale: activeLocale }),
+  signupTitle: m.block_auth_signup_title({}, { locale: activeLocale }),
+  nameLabel: m.block_auth_name_label({}, { locale: activeLocale }),
+  namePlaceholder: m.block_auth_name_placeholder({}, { locale: activeLocale }),
+  emailLabel: m.block_auth_email_label({}, { locale: activeLocale }),
+  emailPlaceholder: m.block_auth_email_placeholder({}, { locale: activeLocale }),
+  passwordLabel: m.block_auth_password_label({}, { locale: activeLocale }),
+  passwordPlaceholder: m.block_auth_password_placeholder({}, { locale: activeLocale }),
+  remember: m.block_auth_remember({}, { locale: activeLocale }),
+  terms: m.block_auth_terms({}, { locale: activeLocale }),
+  forgot: m.block_auth_forgot({}, { locale: activeLocale }),
+  loginSubmit: m.block_auth_login_submit({}, { locale: activeLocale }),
+  signupSubmit: m.block_auth_signup_submit({}, { locale: activeLocale }),
+  submitting: m.block_auth_submitting({}, { locale: activeLocale }),
+  orContinue: m.block_auth_or_continue({}, { locale: activeLocale }),
+  socialGithub: m.block_auth_social_github({}, { locale: activeLocale }),
+  socialGoogle: m.block_auth_social_google({}, { locale: activeLocale }),
+  showPassword: m.block_auth_show_password({}, { locale: activeLocale }),
+  hidePassword: m.block_auth_hide_password({}, { locale: activeLocale }),
+  previewBadge: m.block_auth_preview_badge({}, { locale: activeLocale }),
+  previewSuccess: m.block_auth_preview_success({}, { locale: activeLocale }),
+  successMsg: m.block_auth_success({}, { locale: activeLocale }),
+  errValidation: m.block_auth_error_validation({}, { locale: activeLocale }),
+  errName: m.contact_error_name({}, { locale: activeLocale }),
+  errTurnstile: m.contact_error_turnstile({}, { locale: activeLocale }),
+  errPassword: m.block_auth_error_password({}, { locale: activeLocale }),
+  errTerms: m.block_auth_error_terms({}, { locale: activeLocale }),
+  errHttp: m.block_auth_error_http({}, { locale: activeLocale }),
+  errNetwork: m.block_auth_error_network({}, { locale: activeLocale }),
+  errTimeout: m.block_auth_error_timeout({}, { locale: activeLocale }),
+  errUnconfigured: m.block_auth_error_unconfigured({}, { locale: activeLocale }),
+  fallbackDesc: m.block_auth_fallback_desc({}, { locale: activeLocale }),
+  fallbackCta: m.block_auth_fallback_cta({}, { locale: activeLocale }),
+  unavailableDesc: m.block_auth_unavailable_desc({}, { locale: activeLocale }),
+  devNotice: m.block_auth_unconfigured_notice({}, { locale: activeLocale }),
+};
+
+const cardSurface = !contained && surface === 'surface' ? 'bg-bg' : 'bg-surface';
+---
+
+<PageSection
+  id={id}
+  surface={contained ? 'default' : surface}
+  spacing={contained ? 'none' : spacing}
+  bleed={contained}
+  class={contained ? 'not-prose my-10' : undefined}
+>
+  <div class="mx-auto max-w-xl" data-auth-card data-mode={mode}>
+    <div class="text-center">
+      <SectionHeader
+        eyebrow={resolvedEyebrow}
+        heading={resolvedHeading}
+        subheading={resolvedSubheading}
+        align="center"
+      />
+    </div>
+
+    <div
+      class:list={[
+        'mt-8 rounded-3xl border border-border p-6 shadow-sm sm:p-8',
+        cardSurface,
+      ]}
+      data-trig
+      data-trig-once="true"
+    >
+      {
+        !isInteractive ? (
+          <div class="rounded-2xl border border-dashed border-border bg-bg p-6 text-center">
+            <IconBox icon="lock" size="lg" radius="xl" tone="primary" iconSize={20} class="size-11" />
+            <p class="mt-4 text-sm leading-relaxed text-muted">
+              {emailHref ? copy.fallbackDesc : copy.unavailableDesc}
+            </p>
+            {emailHref && (
+              <Button
+                href={emailHref}
+                variant="primary"
+                size="md"
+                icon="mail"
+                iconPosition="start"
+                class="mt-5"
+              >
+                {copy.fallbackCta}
+              </Button>
+            )}
+            {isDev && (
+              <p class="mt-5 rounded-lg border border-border bg-surface p-3 text-xs leading-relaxed text-muted">
+                {copy.devNotice}
+              </p>
+            )}
+          </div>
+        ) : (
+          <div>
+            {preview && !resolvedEndpoint && (
+              <div class="mb-5 flex justify-center">
+                <UiBadge label={copy.previewBadge} variant="info" size="sm" icon="info" />
+              </div>
+            )}
+
+            {allowModeSwitch && (
+              <div
+                role="tablist"
+                aria-label={copy.loginTitle}
+                class="mb-6 grid grid-cols-2 gap-2 rounded-2xl border border-border bg-surface-hover/50 p-1.5"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  data-auth-tab="login"
+                  aria-selected={mode === 'login' ? 'true' : 'false'}
+                  class:list={[
+                    'cursor-pointer rounded-xl px-3 py-2 text-xs font-semibold transition-all sm:text-sm',
+                    mode === 'login'
+                      ? 'bg-primary text-primary-fg shadow-xs'
+                      : 'text-muted hover:text-fg',
+                  ]}
+                >
+                  {copy.loginTab}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  data-auth-tab="signup"
+                  aria-selected={mode === 'signup' ? 'true' : 'false'}
+                  class:list={[
+                    'cursor-pointer rounded-xl px-3 py-2 text-xs font-semibold transition-all sm:text-sm',
+                    mode === 'signup'
+                      ? 'bg-primary text-primary-fg shadow-xs'
+                      : 'text-muted hover:text-fg',
+                  ]}
+                >
+                  {copy.signupTab}
+                </button>
+              </div>
+            )}
+
+            {renderSocialSection && (
+              <div>
+                <div
+                  class:list={[
+                    'grid gap-2.5',
+                    hasGithubSocial && hasSsoSocial ? 'sm:grid-cols-2' : 'grid-cols-1',
+                  ]}
+                >
+                  {hasGithubSocial && (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="md"
+                      icon="brand-github"
+                      iconPosition="start"
+                      data-auth-social="github"
+                      data-auth-social-url={resolvedGithubUrl ?? ''}
+                      class="w-full"
+                    >
+                      {copy.socialGithub}
+                    </Button>
+                  )}
+                  {hasSsoSocial && (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="md"
+                      icon="shield"
+                      iconPosition="start"
+                      data-auth-social="sso"
+                      data-auth-social-url={resolvedSsoUrl ?? ''}
+                      class="w-full"
+                    >
+                      {copy.socialGoogle}
+                    </Button>
+                  )}
+                </div>
+
+                <Divider label={copy.orContinue} locale={activeLocale} class="my-6" />
+              </div>
+            )}
+
+            <form
+              data-auth-form
+              data-locale={activeLocale}
+              data-provider={hasLiveEndpoint ? API_CONFIG.provider : undefined}
+              data-base-url={hasLiveEndpoint ? API_CONFIG.baseUrl : undefined}
+              data-endpoint={hasLiveEndpoint ? configuredAuthEndpoint : undefined}
+              data-access-key={hasLiveEndpoint ? API_CONFIG.accessKey : undefined}
+              data-turnstile-site-key={turnstileSiteKey || undefined}
+              data-has-endpoint={hasLiveEndpoint ? 'true' : 'false'}
+              data-timeout-ms={String(API_CONFIG.timeoutMs)}
+              data-redirect-to={resolvedRedirectTo || undefined}
+              data-preview={preview ? 'true' : 'false'}
+              data-label-login={copy.loginSubmit}
+              data-label-signup={copy.signupSubmit}
+              data-label-submitting={copy.submitting}
+              data-msg-success={hasLiveEndpoint ? copy.successMsg : copy.previewSuccess}
+              data-err-validation={copy.errValidation}
+              data-err-name={copy.errName}
+              data-err-turnstile={copy.errTurnstile}
+              data-err-password={copy.errPassword}
+              data-err-terms={copy.errTerms}
+              data-err-http={copy.errHttp}
+              data-err-network={copy.errNetwork}
+              data-err-timeout={copy.errTimeout}
+              data-err-unconfigured={copy.errUnconfigured}
+              novalidate
+              class="relative space-y-4"
+            >
+              <div
+                aria-hidden="true"
+                class="pointer-events-none absolute -z-10 m-0! h-0 w-0 overflow-hidden opacity-0"
+              >
+                <input
+                  type="text"
+                  name="company_website"
+                  tabindex="-1"
+                  autocomplete="off"
+                />
+              </div>
+              <div data-auth-signup-only hidden={mode !== 'signup'}>
+                <UiInput
+                  id={`${instancePrefix}-name`}
+                  name="name"
+                  locale={activeLocale}
+                  type="text"
+                  icon="user"
+                  label={copy.nameLabel}
+                  placeholder={copy.namePlaceholder}
+                  helper={null}
+                  autocomplete="name"
+                />
+              </div>
+
+              <UiInput
+                id={`${instancePrefix}-email`}
+                name="email"
+                locale={activeLocale}
+                type="email"
+                icon="mail"
+                label={copy.emailLabel}
+                placeholder={copy.emailPlaceholder}
+                helper={null}
+                required
+                showRequiredMark={false}
+                autocomplete="email"
+              />
+
+              <UiInput
+                id={`${instancePrefix}-password`}
+                name="password"
+                locale={activeLocale}
+                type="password"
+                icon="lock"
+                label={copy.passwordLabel}
+                placeholder={copy.passwordPlaceholder}
+                helper={null}
+                required
+                showRequiredMark={false}
+                minlength={8}
+                autocomplete={mode === 'signup' ? 'new-password' : 'current-password'}
+              >
+                {emailHref && (
+                  <a
+                    slot="label-end"
+                    href={emailHref}
+                    data-auth-login-only
+                    hidden={mode !== 'login'}
+                    class="text-xs font-medium text-primary hover:underline"
+                  >
+                    {copy.forgot}
+                  </a>
+                )}
+              </UiInput>
+
+              <div data-auth-login-only hidden={mode !== 'login'}>
+                <UiCheckbox
+                  name="remember"
+                  locale={activeLocale}
+                  label={copy.remember}
+                  description={null}
+                  size="sm"
+                />
+              </div>
+
+              <div data-auth-signup-only hidden={mode !== 'signup'}>
+                <UiCheckbox
+                  name="terms"
+                  locale={activeLocale}
+                  label={copy.terms}
+                  description={null}
+                  size="sm"
+                />
+              </div>
+
+              {turnstileSiteKey && (
+                <div data-turnstile-container class="min-h-[65px]" />
+              )}
+
+              <div
+                data-auth-feedback
+                role="status"
+                aria-live="polite"
+                hidden
+                class="rounded-xl border p-3.5 text-xs leading-relaxed"
+              />
+
+              <Button
+                type="submit"
+                variant="primary"
+                size="lg"
+                icon="arrow-right"
+                data-auth-submit
+                class="w-full"
+              >
+                <span data-auth-submit-label>
+                  {mode === 'signup' ? copy.signupSubmit : copy.loginSubmit}
+                </span>
+              </Button>
+            </form>
+          </div>
+        )
+      }
+    </div>
+  </div>
+</PageSection>
+
+<script>
+  import {
+    dispatchFormConversion,
+    resolvePostSubmitRedirect,
+    submitExternalForm,
+  } from '@/libs/api/client';
+  import {
+    createTurnstileController,
+    readFormErrorMessages,
+    readFormRuntimeConfig,
+    setFormSubmitting,
+  } from '@/libs/api/form-dom';
+
+  function initAuthCards() {
+    const cards = document.querySelectorAll<HTMLElement>('[data-auth-card]');
+
+    cards.forEach((card) => {
+      if (card.dataset.bound === 'true') return;
+      card.dataset.bound = 'true';
+
+      const form = card.querySelector<HTMLFormElement>('[data-auth-form]');
+      if (!form) return;
+
+      const tabs = Array.from(card.querySelectorAll<HTMLButtonElement>('[data-auth-tab]'));
+      const loginOnly = Array.from(card.querySelectorAll<HTMLElement>('[data-auth-login-only]'));
+      const signupOnly = Array.from(card.querySelectorAll<HTMLElement>('[data-auth-signup-only]'));
+      const submitBtn = form.querySelector<HTMLButtonElement>('[data-auth-submit]');
+      const submitLabel = form.querySelector<HTMLElement>('[data-auth-submit-label]');
+      const feedback = form.querySelector<HTMLElement>('[data-auth-feedback]');
+      const passwordInput = form.querySelector<HTMLInputElement>('input[name="password"]');
+      const turnstile = createTurnstileController(form);
+
+      const setFeedback = (kind: 'success' | 'error', text: string) => {
+        if (!feedback) return;
+        feedback.hidden = false;
+        feedback.className =
+          kind === 'success'
+            ? 'rounded-xl border border-success/30 bg-success/10 p-3.5 text-xs leading-relaxed text-fg'
+            : 'rounded-xl border border-error/30 bg-error/10 p-3.5 text-xs leading-relaxed text-fg';
+        feedback.textContent = text;
+      };
+
+      const switchMode = (nextMode: 'login' | 'signup') => {
+        card.dataset.mode = nextMode;
+        tabs.forEach((tab) => {
+          const active = tab.dataset.authTab === nextMode;
+          tab.setAttribute('aria-selected', String(active));
+          tab.classList.toggle('bg-primary', active);
+          tab.classList.toggle('text-primary-fg', active);
+          tab.classList.toggle('shadow-xs', active);
+          tab.classList.toggle('text-muted', !active);
+          tab.classList.toggle('hover:text-fg', !active);
+        });
+        loginOnly.forEach((el) => {
+          el.hidden = nextMode !== 'login';
+        });
+        signupOnly.forEach((el) => {
+          el.hidden = nextMode !== 'signup';
+        });
+        if (submitLabel) {
+          submitLabel.textContent =
+            nextMode === 'signup'
+              ? (form.dataset.labelSignup ?? '')
+              : (form.dataset.labelLogin ?? '');
+        }
+        if (passwordInput) {
+          passwordInput.autocomplete = nextMode === 'signup' ? 'new-password' : 'current-password';
+        }
+        if (feedback) feedback.hidden = true;
+      };
+
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const next = tab.dataset.authTab === 'signup' ? 'signup' : 'login';
+          switchMode(next);
+        });
+      });
+
+      card.querySelectorAll<HTMLButtonElement>('[data-auth-social]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const socialUrl = btn.dataset.authSocialUrl?.trim() ?? '';
+          if (socialUrl) {
+            window.location.assign(socialUrl);
+            return;
+          }
+          const endpoint = form.dataset.endpoint ?? '';
+          const isPreview = form.dataset.preview === 'true';
+          if (isPreview && !endpoint) {
+            setFeedback('success', form.dataset.msgSuccess ?? '');
+          } else {
+            setFeedback('error', form.dataset.errUnconfigured ?? '');
+          }
+        });
+      });
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (!submitBtn || submitBtn.disabled) return;
+
+        const formData = new FormData(form);
+        const activeMode = card.dataset.mode === 'signup' ? 'signup' : 'login';
+        const honeypot = String(formData.get('company_website') ?? '');
+        const resolvedToken = turnstile.getToken(formData);
+        const name = String(formData.get('name') ?? '').trim();
+        const email = String(formData.get('email') ?? '').trim();
+        const password = String(formData.get('password') ?? '');
+        const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+        if (!honeypot.trim()) {
+          if (activeMode === 'signup' && name.length < 2) {
+            setFeedback('error', form.dataset.errName ?? form.dataset.errValidation ?? '');
+            return;
+          }
+          if (!emailValid) {
+            setFeedback('error', form.dataset.errValidation ?? '');
+            return;
+          }
+          if (password.length < 8) {
+            setFeedback('error', form.dataset.errPassword ?? '');
+            return;
+          }
+          if (activeMode === 'signup' && formData.get('terms') !== 'on') {
+            setFeedback('error', form.dataset.errTerms ?? form.dataset.errValidation ?? '');
+            return;
+          }
+        }
+
+        const runtime = readFormRuntimeConfig(form.dataset);
+        const isPreview = form.dataset.preview === 'true';
+        const hasLive =
+          form.dataset.hasEndpoint === 'true' &&
+          (Boolean(runtime.endpoint) || (runtime.provider === 'web3forms' && Boolean(runtime.accessKey.trim())));
+
+        if (isPreview && !hasLive) {
+          form.reset();
+          setFeedback('success', form.dataset.msgSuccess ?? '');
+          return;
+        }
+
+        if (!hasLive) {
+          setFeedback('error', form.dataset.errUnconfigured ?? '');
+          return;
+        }
+
+        const idleLabel =
+          card.dataset.mode === 'signup'
+            ? (form.dataset.labelSignup ?? '')
+            : (form.dataset.labelLogin ?? '');
+        setFormSubmitting(
+          submitBtn,
+          submitLabel,
+          true,
+          idleLabel,
+          form.dataset.labelSubmitting
+        );
+
+        const requestFields =
+          activeMode === 'signup'
+            ? {
+                mode: 'signup',
+                name,
+                email,
+                password,
+                termsAccepted: true,
+              }
+            : {
+                mode: 'login',
+                email,
+                password,
+                remember: formData.get('remember') === 'on',
+              };
+
+        const errorMessages = readFormErrorMessages(form.dataset);
+        const result = await submitExternalForm(
+          {
+            locale: runtime.locale,
+            fields: requestFields,
+            honeypot,
+            ...(resolvedToken ? { turnstileToken: resolvedToken } : {}),
+          },
+          {
+            provider: runtime.provider,
+            baseUrl: runtime.baseUrl,
+            endpoint: runtime.endpoint,
+            accessKey: runtime.accessKey,
+            requireTurnstile: turnstile.enabled,
+            timeoutMs: runtime.timeoutMs,
+            formKey: 'auth',
+          }
+        );
+
+        setFormSubmitting(
+          submitBtn,
+          submitLabel,
+          false,
+          idleLabel,
+          form.dataset.labelSubmitting
+        );
+
+        if (result.ok) {
+          setFeedback('success', form.dataset.msgSuccess ?? '');
+          form.reset();
+          turnstile.reset();
+          if (!honeypot.trim()) {
+            const redirectTarget = resolvePostSubmitRedirect(form.dataset.redirectTo);
+            dispatchFormConversion('auth', {
+              locale: runtime.locale,
+              provider: runtime.provider,
+              source: activeMode,
+              ...(redirectTarget ? { redirectTo: redirectTarget } : {}),
+            });
+            if (redirectTarget) {
+              window.location.assign(redirectTarget);
+            }
+          }
+          return;
+        }
+
+        if (result.errorCode === 'turnstile' && !turnstile.isReady()) {
+          turnstile.retry();
+        }
+        setFeedback('error', errorMessages[result.errorCode] ?? form.dataset.errNetwork ?? '');
+      });
+    });
+  }
+
+  document.addEventListener('astro:page-load', initAuthCards);
+  initAuthCards();
+</script>

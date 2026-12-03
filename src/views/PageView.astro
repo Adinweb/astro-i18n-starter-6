@@ -163,6 +163,7 @@ const hasSections = sections.length > 0;
           surface={heroConfig.surface}
           layout={heroConfig.layout}
           overlay={heroConfig.overlay}
+          icon={heroConfig.icon}
           persistKey={heroImage ? `page:${group}` : 'default'}
         >
           <HeroCopy
@@ -198,6 +199,7 @@ const hasSections = sections.length > 0;
                 breadcrumbs={breadcrumbs}
                 surface={heroConfig.surface}
                 backdrop={heroConfig.backdrop}
+                icon={heroConfig.icon}
               />
             ) : (
               <div class="layout-container pt-2">
@@ -208,6 +210,7 @@ const hasSections = sections.length > 0;
                   breadcrumbs={breadcrumbs}
                   surface={heroConfig.surface}
                   backdrop={heroConfig.backdrop}
+                  icon={heroConfig.icon}
                 />
               </div>
             ))}
@@ -233,6 +236,7 @@ const hasSections = sections.length > 0;
               breadcrumbs={breadcrumbs}
               surface={heroConfig.surface}
               backdrop={heroConfig.backdrop}
+              icon={heroConfig.icon}
             />
           )}
           {containerMode === 'contained' ? (

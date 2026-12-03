@@ -13,7 +13,7 @@ import {
   serializeCollectionEntries,
   sortCollectionEntries,
 } from './catalog-utils';
-import { DEFAULT_LOCALE, type Locale } from '@/i18n/locales';
+import { DEFAULT_LOCALE } from '@/i18n/locales';
 import { buildSyncedPagesYml } from '../../../scripts/content-sync.mjs';
 import { getKnownTypes } from '../../../scripts/lib/content-types.mjs';
 
@@ -90,7 +90,7 @@ describe('src/libs/content/schema-config.ts & collection browser integration', (
   it('sorts and serializes generic collection entries for catalog APIs', async () => {
     const entries = [
       {
-        id: 'beta/en',
+        id: `beta/${DEFAULT_LOCALE}`,
         data: {
           title: 'Beta Work',
           slug: 'beta',
@@ -102,7 +102,7 @@ describe('src/libs/content/schema-config.ts & collection browser integration', (
         },
       },
       {
-        id: 'alpha/en',
+        id: `alpha/${DEFAULT_LOCALE}`,
         data: {
           title: 'Alpha Work',
           slug: 'alpha',
@@ -119,11 +119,11 @@ describe('src/libs/content/schema-config.ts & collection browser integration', (
       key: 'projects',
       ...resolveCollectionSchema('projects'),
     };
-    const sorted = sortCollectionEntries([...entries], config, 'en' as Locale);
+    const sorted = sortCollectionEntries([...entries], config, DEFAULT_LOCALE);
     expect(sorted.map((item) => item.data.slug)).toEqual(['alpha', 'beta']);
-    expect(formatEntryFieldForDisplay('projects', 'year', 2025, config, 'en' as Locale)).toBe('2025');
+    expect(formatEntryFieldForDisplay('projects', 'year', 2025, config, DEFAULT_LOCALE)).toBe('2025');
 
-    const catalog = await serializeCollectionEntries('projects', entries, config, 'en' as Locale);
+    const catalog = await serializeCollectionEntries('projects', entries, config, DEFAULT_LOCALE);
     expect(catalog).toHaveLength(2);
     expect(catalog[0]).toMatchObject({
       title: 'Alpha Work',
@@ -280,10 +280,10 @@ describe('src/libs/content/schema-config.ts & collection browser integration', (
     // Equal publishedAt breaks ties deterministically by entry id
     const blogConfig = { key: 'blog', ...resolveCollectionSchema('blog') };
     const tied = [
-      { id: 'zeta/en', data: { slug: 'zeta', publishedAt: new Date('2026-01-01T00:00:00Z') } },
-      { id: 'alpha/en', data: { slug: 'alpha', publishedAt: new Date('2026-01-01T00:00:00Z') } },
+      { id: `zeta/${DEFAULT_LOCALE}`, data: { slug: 'zeta', publishedAt: new Date('2026-01-01T00:00:00Z') } },
+      { id: `alpha/${DEFAULT_LOCALE}`, data: { slug: 'alpha', publishedAt: new Date('2026-01-01T00:00:00Z') } },
     ];
     const sorted = sortCollectionEntries(tied, blogConfig, DEFAULT_LOCALE);
-    expect(sorted.map((item) => item.id)).toEqual(['alpha/en', 'zeta/en']);
+    expect(sorted.map((item) => item.id)).toEqual([`alpha/${DEFAULT_LOCALE}`, `zeta/${DEFAULT_LOCALE}`]);
   });
 });

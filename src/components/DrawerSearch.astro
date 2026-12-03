@@ -1,0 +1,98 @@
+---
+import * as m from '@/paraglide/messages';
+import Icon from '@/components/ui/Icon.astro';
+import IconButton from '@/components/ui/IconButton.astro';
+import type { Locale } from '@/i18n/locales';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+---
+
+<div
+  class="flex h-full flex-col overflow-hidden text-start"
+  data-drawer-search
+  data-locale={locale}
+  data-no-results={m.common_no_results({}, { locale })}
+  data-placeholder={m.common_type_to_search({}, { locale })}
+  data-results-count={m.common_search_results_count({ count: '{count}' }, { locale })}
+>
+  <div class="relative shrink-0 p-3 pb-2">
+    <Icon
+      name="search"
+      size={16}
+      class="pointer-events-none absolute start-6 top-1/2 -translate-y-1/2 text-muted"
+    />
+    <input
+      type="search"
+      data-drawer-search-input
+      placeholder={m.common_search_placeholder({}, { locale })}
+      aria-label={m.common_search_placeholder({}, { locale })}
+      class="w-full min-w-0 rounded-xl border border-border bg-bg/90 py-2.5 pe-11 ps-10 text-sm text-fg placeholder:text-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+      autocomplete="off"
+    />
+    <IconButton
+      icon="close"
+      size={14}
+      variant="ghost"
+      label={m.common_close({}, { locale })}
+      data-drawer-search-clear
+      class="absolute end-4 top-1/2 hidden h-7 w-7 -translate-y-1/2"
+    />
+  </div>
+
+  <div
+    data-drawer-search-status
+    class="sr-only"
+    role="status"
+    aria-live="polite"
+    aria-atomic="true"
+  ></div>
+
+  <div
+    data-drawer-search-results
+    data-lenis-prevent
+    class="flex-1 space-y-1.5 overflow-y-auto overscroll-contain px-3 py-2"
+  >
+    <p class="py-8 text-center text-xs text-muted" data-drawer-search-msg>
+      {m.common_type_to_search({}, { locale })}
+    </p>
+  </div>
+</div>
+
+<script>
+  import { bindSearchWidget } from '@/libs/search/widget';
+
+  function setupDrawerSearch() {
+    const root = document.querySelector<HTMLElement>('[data-drawer-search]');
+    const input = document.querySelector<HTMLInputElement>('[data-drawer-search-input]');
+    const clearBtn = document.querySelector<HTMLButtonElement>('[data-drawer-search-clear]');
+    const statusEl = document.querySelector<HTMLElement>('[data-drawer-search-status]');
+    const resultsContainer = document.querySelector<HTMLElement>('[data-drawer-search-results]');
+
+    if (!root || !input || !resultsContainer) return;
+    if (root.dataset.bound === 'true') return;
+    root.dataset.bound = 'true';
+
+    bindSearchWidget({
+      root,
+      input,
+      resultsContainer,
+      statusElement: statusEl,
+      clearButton: clearBtn,
+      maxResults: 8,
+      messageClass: 'py-8 text-center text-xs text-muted',
+      linkClass:
+        'block rounded-lg border border-transparent p-2.5 transition-colors hover:border-border hover:bg-surface-hover',
+      excerptClass: 'mt-0.5 line-clamp-2 text-xs text-muted',
+      onSelectResult: () => {
+        document.dispatchEvent(new CustomEvent('app:close-drawer'));
+      },
+    });
+  }
+
+  setupDrawerSearch();
+  document.addEventListener('astro:page-load', setupDrawerSearch);
+</script>

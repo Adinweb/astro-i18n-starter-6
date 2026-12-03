@@ -22,6 +22,7 @@ interface Props {
   steps?: readonly string[];
   currentStep?: number;
   once?: boolean;
+  nowrapLabel?: boolean;
   class?: string;
 }
 
@@ -37,6 +38,7 @@ const {
   steps,
   currentStep,
   once = true,
+  nowrapLabel = false,
   class: className,
 } = Astro.props;
 
@@ -205,9 +207,9 @@ const RING_SIZES = {
     >
       {(resolvedLabel || showValue) && (
         <div class="flex items-center justify-between gap-2 text-xs">
-          <span class="font-semibold text-fg">{resolvedLabel}</span>
+          <span class:list={['font-semibold text-fg', nowrapLabel && 'whitespace-nowrap']}>{resolvedLabel}</span>
           {showValue && (
-            <span data-ui-progress-value class="font-mono font-semibold tabular-nums text-muted">
+            <span data-ui-progress-value class:list={['font-mono font-semibold tabular-nums text-muted', nowrapLabel && 'shrink-0 whitespace-nowrap']}>
               {formattedPercent}
             </span>
           )}

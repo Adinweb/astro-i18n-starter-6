@@ -93,6 +93,9 @@ export const QUICK_CONTACT_CONFIG_DEFAULTS = {
   channels: ['phone', 'whatsapp', 'telegram'] as Array<'phone' | 'whatsapp' | 'telegram'>,
 };
 
+export type StaggerMode = 'linear' | 'wave' | 'center' | 'reverse';
+export type SurfaceStyle = 'glow' | 'editorial-flat';
+
 /** Default ChronoTrig reveal timing, travel, stagger, and Lenis smooth-scroll settings. */
 export const MOTION_CONFIG_DEFAULTS = {
   revealDelayMs: 0,
@@ -101,6 +104,7 @@ export const MOTION_CONFIG_DEFAULTS = {
   revealSmallDistancePx: 18,
   revealEasing: 'cubic-bezier(0.16, 1, 0.3, 1)',
   staggerStepMs: 80,
+  staggerMode: 'linear' as StaggerMode,
   rootMargin: '0px 0px -8% 0px',
   mobileBehavior: 'lightweight' as 'lightweight' | 'disable' | 'full',
   smoothScroll: true,
@@ -188,6 +192,7 @@ export function resolveEffectiveMotionFromLayers(
 export const UI_CONFIG_DEFAULTS = {
   ctaPage: 'pricing',
   headerVariant: 'floating' as HeaderVariant,
+  surfaceStyle: 'glow' as SurfaceStyle,
   motionPreset: 'editorial' as MotionPresetKey,
   showSearch: true,
   showThemeToggle: true,

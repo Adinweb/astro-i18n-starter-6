@@ -879,6 +879,29 @@ describe('site-init.mjs LocalBusiness/Geo flags & site-reset.mjs --clean-aistudi
       path.join(sandboxDir, 'src', 'libs', 'config', 'theme-presets.json')
     );
     fs.cpSync(path.join(process.cwd(), 'client'), path.join(sandboxDir, 'client'), { recursive: true });
+    for (const loc of ['en', 'fa']) {
+      const msgPath = path.join(sandboxDir, 'client', 'messages', `${loc}.json`);
+      if (!fs.existsSync(msgPath)) {
+        fs.mkdirSync(path.dirname(msgPath), { recursive: true });
+        fs.writeFileSync(msgPath, '{}\n', 'utf-8');
+      }
+    }
+    fs.writeFileSync(
+      path.join(sandboxDir, 'client', 'locales.json'),
+      JSON.stringify(
+        {
+          defaultLocale: 'en',
+          locales: ['en', 'fa'],
+          metadata: {
+            en: { dir: 'ltr', htmlLang: 'en', name: 'English', fontFamily: 'var(--font-sans)', calendar: 'gregorian' },
+            fa: { dir: 'rtl', htmlLang: 'fa', name: 'فارسی', fontFamily: 'var(--font-fa)', calendar: 'jalali' },
+          },
+        },
+        null,
+        2
+      ),
+      'utf-8'
+    );
     fs.cpSync(path.join(process.cwd(), 'messages'), path.join(sandboxDir, 'messages'), { recursive: true });
     fs.cpSync(path.join(process.cwd(), 'scripts'), path.join(sandboxDir, 'scripts'), { recursive: true });
     const nmSrc = path.join(process.cwd(), 'node_modules');

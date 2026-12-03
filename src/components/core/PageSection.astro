@@ -7,6 +7,7 @@
  * content to `.layout-container` (`1280px`) unless `bleed={true}` is set.
  */
 import BackdropLayer, { type BackdropVariant } from '@/components/ui/BackdropLayer.astro';
+import type { ContentImage } from '@/libs/content/media';
 import { SURFACE_BASE_CLASSES } from '@/libs/ui/hero';
 
 interface Props {
@@ -14,6 +15,10 @@ interface Props {
   surface?: 'default' | 'surface' | 'subtle' | 'hero';
   backdrop?: BackdropVariant;
   backdropScale?: 'compact' | 'wide';
+  backdropImage?: ContentImage | null;
+  backdropImageOpacity?: number;
+  backdropMask?: 'radial' | 'fade-bottom' | 'fade-top' | 'none';
+  glow?: boolean;
   spacing?: 'none' | 'sm' | 'md' | 'lg';
   bleed?: boolean;
   borderTop?: boolean;
@@ -27,6 +32,10 @@ const {
   surface = 'default',
   backdrop = 'none',
   backdropScale = 'wide',
+  backdropImage = null,
+  backdropImageOpacity,
+  backdropMask,
+  glow = true,
   spacing = 'md',
   bleed = false,
   borderTop = false,
@@ -42,7 +51,7 @@ const SPACINGS = {
   lg: 'py-16 sm:py-24',
 } as const;
 
-const hasBackdrop = backdrop !== 'none';
+const hasBackdrop = backdrop !== 'none' || Boolean(backdropImage);
 const isHeroSurface = surface === 'hero';
 ---
 
@@ -63,6 +72,10 @@ const isHeroSurface = surface === 'hero';
       backdrop={backdrop}
       surface={isHeroSurface ? 'hero' : 'default'}
       orbitalScale={backdropScale}
+      glow={glow}
+      backdropImage={backdropImage}
+      backdropImageOpacity={backdropImageOpacity}
+      backdropMask={backdropMask}
     />
   )}
   {

@@ -57,6 +57,8 @@ interface Props {
   chartBars?: readonly number[];
   layout?: 'classic' | 'spotlight' | 'mosaic' | 'showcase';
   variant?: 'default' | 'elevated' | 'tinted';
+  chartType?: 'bar' | 'line';
+  flat?: boolean;
   contained?: boolean;
   surface?: 'default' | 'surface' | 'subtle';
   backdrop?: BackdropVariant;
@@ -80,6 +82,8 @@ const {
   chartBars,
   layout = 'classic',
   variant = 'default',
+  chartType = 'bar',
+  flat = false,
   contained = false,
   surface = 'default',
   backdrop = 'none',
@@ -143,8 +147,15 @@ const resolvedCollaboration: BentoGridFeatureCard = collaborationCard ?? {
 const hasHeader = Boolean(resolvedEyebrow || resolvedHeading || resolvedSubheading);
 const isInvertedSurface = !contained && surface === 'surface';
 
-const cardVariantClass =
-  variant === 'elevated'
+const cardVariantClass = flat
+  ? variant === 'tinted'
+    ? isInvertedSurface
+      ? 'border-primary/25 bg-bg'
+      : 'border-primary/25 bg-surface'
+    : isInvertedSurface
+      ? 'border-border bg-bg'
+      : 'border-border bg-surface'
+  : variant === 'elevated'
     ? isInvertedSurface
       ? 'border-border bg-linear-to-b from-bg to-surface/75 shadow-sm'
       : 'border-border bg-linear-to-b from-surface to-bg/85 shadow-sm'
@@ -157,7 +168,7 @@ const cardVariantClass =
         : 'border-border bg-surface';
 
 const insetSurface = isInvertedSurface ? 'bg-surface/75' : 'bg-bg/75';
-const isTinted = variant === 'tinted';
+const isTinted = !flat && variant === 'tinted';
 
 const LAYOUT_CLASSES = {
   classic: {
@@ -237,12 +248,38 @@ const resolvedWorkflowRows = (workflowRows?.length ? workflowRows : DEFAULT_WORK
     };
   }
 );
+const resolvedChartSegments =
+  resolvedChartBars.length > 1
+    ? resolvedChartBars.slice(0, -1).map((fromVal, idx) => {
+        const toVal = resolvedChartBars[idx + 1];
+        const yA = 100 - fromVal;
+        const yB = 100 - toVal;
+        const topA = Math.max(0, yA - 2.5);
+        const botA = Math.min(100, yA + 2.5);
+        const topB = Math.max(0, yB - 2.5);
+        const botB = Math.min(100, yB + 2.5);
+        return {
+          isLast: idx === resolvedChartBars.length - 2,
+          areaClip: `polygon(0% ${yA}%, 100% ${yB}%, 100% 100%, 0% 100%)`,
+          lineClip: `polygon(0% ${topA}%, 100% ${topB}%, 100% ${botB}%, 0% ${botA}%)`,
+          delay: 100 + idx * 55,
+        };
+      })
+    : [];
+
+const resolvedChartPoints = resolvedChartBars.map((val, idx) => ({
+  height: val,
+  posPct: resolvedChartBars.length > 1 ? (idx / (resolvedChartBars.length - 1)) * 100 : 50,
+  isLast: idx === resolvedChartBars.length - 1,
+  delay: 110 + idx * 55,
+}));
 ---
 
 <PageSection
   id={id}
   surface={contained ? 'default' : surface}
   backdrop={contained ? 'none' : backdrop}
+  glow={!flat}
   spacing={contained ? 'none' : spacing}
   bleed={contained}
   class:list={[contained ? 'not-prose my-10' : undefined, className]}
@@ -254,10 +291,9 @@ const resolvedWorkflowRows = (workflowRows?.length ? workflowRows : DEFAULT_WORK
   />
 
   <div
+    data-flat={flat ? 'true' : undefined}
     class:list={['grid grid-cols-6 gap-4', hasHeader && 'mt-8']}
     data-trig-stagger
-    data-trig-stagger-mode="linear"
-    data-trig-stagger-delay="0.08"
     data-trig-once="true"
   >
     <!-- Card 1: Big Metric Highlight -->
@@ -273,14 +309,18 @@ const resolvedWorkflowRows = (workflowRows?.length ? workflowRows : DEFAULT_WORK
           cardVariantClass,
         ]}
       >
-      <div
-        aria-hidden="true"
-        class:list={[
-          'pointer-events-none absolute -top-16 start-1/2 size-44 -translate-x-1/2 rounded-full hero-glow-primary transition-opacity duration-500 rtl:translate-x-1/2 print:hidden',
-          isTinted ? 'opacity-65 group-hover:opacity-90' : 'opacity-45 group-hover:opacity-75',
-        ]}
-      >
-      </div>
+      {
+        !flat && (
+          <div
+            aria-hidden="true"
+            class:list={[
+              'pointer-events-none absolute -top-16 start-1/2 size-44 -translate-x-1/2 rounded-full hero-glow-primary transition-opacity duration-500 rtl:translate-x-1/2 print:hidden',
+              isTinted ? 'opacity-65 group-hover:opacity-90' : 'opacity-45 group-hover:opacity-75',
+            ]}
+          >
+          </div>
+        )
+      }
 
       <div class="relative mx-auto flex aspect-square size-32 items-center justify-center">
         <div
@@ -299,7 +339,12 @@ const resolvedWorkflowRows = (workflowRows?.length ? workflowRows : DEFAULT_WORK
           <span
             data-bento-metric
             style="--bento-delay: 150ms"
-            class="bg-linear-to-r from-primary to-accent bg-clip-text text-4xl font-extrabold tracking-tight text-transparent tabular-nums rtl:bg-linear-to-l print:bg-none print:text-fg"
+            class:list={[
+              'text-4xl font-extrabold tracking-tight tabular-nums',
+              flat
+                ? 'text-primary'
+                : 'bg-linear-to-r from-primary to-accent bg-clip-text text-transparent rtl:bg-linear-to-l print:bg-none print:text-fg',
+            ]}
           >
             {resolvedMetric.metric}
           </span>
@@ -611,24 +656,66 @@ const resolvedWorkflowRows = (workflowRows?.length ? workflowRows : DEFAULT_WORK
             />
           </div>
 
-          <div class="flex h-32 items-end gap-2">
-            {
-              resolvedChartBars.map((height, idx) => (
-                <span
-                  data-bento-bar
-                  class:list={[
-                    'flex-1 rounded-t-md transition-transform duration-300 group-hover:scale-y-105',
-                    idx === resolvedChartBars.length - 1
-                      ? 'bg-accent'
-                      : idx >= resolvedChartBars.length - 3
-                        ? 'bg-primary'
-                        : 'bg-primary/30',
-                  ]}
-                  style={`height: ${height}%; --bento-delay: ${100 + idx * 55}ms`}
-                />
-              ))
-            }
-          </div>
+          {
+            chartType === 'line' ? (
+              <div class="relative h-32 w-full" dir="ltr" data-bento-line-chart>
+                <span class="pointer-events-none absolute inset-x-0 bottom-1/4 border-t border-dashed border-border/60" />
+                <span class="pointer-events-none absolute inset-x-0 bottom-2/4 border-t border-dashed border-border/60" />
+                <span class="pointer-events-none absolute inset-x-0 bottom-3/4 border-t border-dashed border-border/60" />
+                <div class="flex h-full w-full items-stretch">
+                  {resolvedChartSegments.map((seg) => (
+                    <div class="relative h-full flex-1">
+                      <span
+                        data-bento-bar
+                        style={`clip-path: ${seg.areaClip}; --bento-delay: ${seg.delay}ms`}
+                        class:list={[
+                          'absolute inset-0 transition-transform duration-300 group-hover:scale-y-105',
+                          flat ? 'bg-primary/12' : 'bg-linear-to-b from-primary/30 to-transparent',
+                        ]}
+                      />
+                      <span
+                        style={`clip-path: ${seg.lineClip}`}
+                        class:list={[
+                          'absolute inset-0',
+                          seg.isLast ? 'bg-accent' : 'bg-primary',
+                        ]}
+                      />
+                    </div>
+                  ))}
+                </div>
+                {resolvedChartPoints.map((pt) => (
+                  <span
+                    data-bento-bar={!resolvedChartSegments.length ? '' : undefined}
+                    data-bento-point
+                    style={`inset-inline-start: ${pt.posPct}%; bottom: ${pt.height}%; transform: translate(-50%, 50%); --bento-delay: ${pt.delay}ms`}
+                    class:list={[
+                      'absolute size-2.5 rounded-full border-2 border-surface transition-transform duration-300 group-hover:scale-125',
+                      pt.isLast ? 'bg-accent ring-4 ring-accent/20' : 'bg-primary',
+                    ]}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div class="flex h-32 items-end gap-2">
+                {
+                  resolvedChartBars.map((height, idx) => (
+                    <span
+                      data-bento-bar
+                      class:list={[
+                        'flex-1 rounded-t-md transition-transform duration-300 group-hover:scale-y-105',
+                        idx === resolvedChartBars.length - 1
+                          ? 'bg-accent'
+                          : idx >= resolvedChartBars.length - 3
+                            ? 'bg-primary'
+                            : 'bg-primary/30',
+                      ]}
+                      style={`height: ${height}%; --bento-delay: ${100 + idx * 55}ms`}
+                    />
+                  ))
+                }
+              </div>
+            )
+          }
         </div>
       </div>
       </div>

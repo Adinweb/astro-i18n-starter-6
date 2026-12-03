@@ -256,6 +256,13 @@ input[type='search']::-webkit-search-results-decoration {
   display: block;
 }
 
+:root[data-theme='dark'] .brand-logo-light[data-adaptive-dark-backing='true'] {
+  background-color: color-mix(in oklch, var(--theme-hero-fg) 92%, transparent);
+  border-radius: 0.5rem;
+  padding: 0.2rem 0.45rem;
+  box-shadow: 0 1px 4px oklch(0% 0 0 / 0.28);
+}
+
 /*
  * Glass design system.
  *
@@ -330,6 +337,26 @@ input[type='search']::-webkit-search-results-decoration {
       color-mix(in oklch, var(--theme-accent) 20%, transparent),
       transparent
     );
+  }
+
+  /* Editorial flat surface mode: disables ambient radial glows and gradient chrome washes */
+  html[data-surface-style='editorial-flat'] .hero-glow-primary,
+  html[data-surface-style='editorial-flat'] .hero-glow-accent,
+  [data-flat='true'] .hero-glow-primary,
+  [data-flat='true'] .hero-glow-accent {
+    display: none;
+  }
+
+  html[data-surface-style='editorial-flat'] [data-hero-headline-accent='gradient'],
+  [data-flat='true'] [data-hero-headline-accent='gradient'] {
+    background-image: none;
+    -webkit-text-fill-color: currentColor;
+    color: var(--theme-primary);
+  }
+
+  html[data-surface-style='editorial-flat'] [data-hero-surface='hero'] [data-hero-headline-accent='gradient'],
+  [data-flat='true'][data-hero-surface='hero'] [data-hero-headline-accent='gradient'] {
+    color: var(--theme-accent);
   }
 
   /* A control sitting *inside* the glass bar: translucent, with a hairline

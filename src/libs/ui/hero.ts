@@ -21,6 +21,7 @@ export interface HeroViewConfig {
   surface?: PageHeroSurface;
   overlay?: PageHeroOverlay;
   image?: string;
+  icon?: string;
 }
 
 export interface CollectionHeroConfig {
@@ -34,6 +35,7 @@ export interface HeroFrontmatterOverrides {
   heroBackdrop?: BackdropVariant;
   heroSurface?: PageHeroSurface;
   heroOverlay?: PageHeroOverlay;
+  heroIcon?: string;
 }
 
 export type HeroViewRole =
@@ -57,6 +59,7 @@ export interface ResolvedViewHero {
   /** Surface passed to inner typography components (`HeroCopy` / `Breadcrumbs`) for contrast. */
   effectiveSurface: PageHeroSurface;
   configImage?: string;
+  icon?: string;
 }
 
 /** Shared base background + foreground classes for sections, headers, and heroes. */
@@ -146,6 +149,7 @@ export function extractHeroFrontmatter(
     heroBackdrop: data.heroBackdrop as BackdropVariant | undefined,
     heroSurface: data.heroSurface as PageHeroSurface | undefined,
     heroOverlay: data.heroOverlay as PageHeroOverlay | undefined,
+    heroIcon: typeof data.heroIcon === 'string' ? data.heroIcon : undefined,
   };
 }
 
@@ -210,7 +214,8 @@ export function resolveViewHeroConfig(options: {
   }
 
   const backdrop: BackdropVariant =
-    explicitBackdrop ?? (background === 'backdrop' ? 'glow' : 'none');
+    explicitBackdrop ??
+    (background === 'backdrop' ? 'glow' : background === 'geometric' ? 'grid' : 'none');
 
   const surface: PageHeroSurface =
     explicitSurface ?? (isMinimalHero ? 'default' : 'hero');
@@ -233,5 +238,6 @@ export function resolveViewHeroConfig(options: {
     overlay,
     effectiveSurface,
     configImage: typeHero?.image,
+    icon: frontmatter?.heroIcon ?? typeHero?.icon,
   };
 }

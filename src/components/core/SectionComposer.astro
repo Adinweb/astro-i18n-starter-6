@@ -86,10 +86,16 @@ const SECTION_COMPONENTS: Record<SectionBlockName, any> = {
   ParallaxSection,
 };
 
-const CLIENT_BLOCKS =
+const rawClientBlocks =
   (clientBlocksModule as { CLIENT_BLOCKS?: Record<string, any> }).CLIENT_BLOCKS ?? {};
-const CLIENT_HERO_BLOCKS =
-  (clientBlocksModule as { CLIENT_HERO_BLOCKS?: readonly string[] }).CLIENT_HERO_BLOCKS ?? [];
+const CLIENT_BLOCKS = Object.fromEntries(
+  Object.entries(rawClientBlocks).filter(([, value]) => typeof value === 'function')
+);
+const CLIENT_HERO_BLOCKS = Array.isArray(
+  (clientBlocksModule as { CLIENT_HERO_BLOCKS?: readonly string[] }).CLIENT_HERO_BLOCKS
+)
+  ? ((clientBlocksModule as { CLIENT_HERO_BLOCKS?: readonly string[] }).CLIENT_HERO_BLOCKS ?? [])
+  : [];
 
 const ALL_SECTION_COMPONENTS: Record<string, any> = {
   ...SECTION_COMPONENTS,

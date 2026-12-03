@@ -6,6 +6,7 @@
  */
 import BackdropLayer, { type BackdropVariant } from '@/components/ui/BackdropLayer.astro';
 import Breadcrumbs from '@/components/ui/Breadcrumbs.astro';
+import Icon from '@/components/ui/Icon.astro';
 import type { Locale } from '@/i18n/locales';
 import { HERO_TITLE_ID } from '@/libs/config/app';
 import type { BreadcrumbItem } from '@/libs/content/service';
@@ -17,6 +18,7 @@ interface Props {
   locale: Locale;
   breadcrumbs?: BreadcrumbItem[];
   kicker?: string;
+  icon?: string;
   align?: 'start' | 'center';
   headingTag?: 'h1' | 'h2';
   surface?: 'default' | 'surface' | 'subtle' | 'hero';
@@ -31,6 +33,7 @@ const {
   locale,
   breadcrumbs = [],
   kicker,
+  icon,
   align = 'start',
   headingTag = 'h1',
   surface = 'default',
@@ -42,7 +45,7 @@ const {
 const isCentered = align === 'center';
 const isHeroSurface = surface === 'hero';
 const hasBackdrop = backdrop !== 'none';
-const hasStyledBand = bleed || isHeroSurface || surface !== 'default' || hasBackdrop;
+const hasStyledBand = bleed || isHeroSurface || surface !== 'default' || hasBackdrop || Boolean(icon);
 const titleId = headingTag === 'h1' ? HERO_TITLE_ID : undefined;
 ---
 
@@ -50,12 +53,10 @@ const titleId = headingTag === 'h1' ? HERO_TITLE_ID : undefined;
   aria-labelledby={titleId}
   data-page-header
   data-trig-stagger
-  data-trig-stagger-mode="linear"
-  data-trig-stagger-delay="0.1"
   data-trig-once="true"
   class:list={[
     'relative isolate border-b border-border',
-    hasBackdrop || isHeroSurface ? 'overflow-hidden' : '',
+    hasBackdrop || isHeroSurface || Boolean(icon) ? 'overflow-hidden' : '',
     bleed
       ? 'w-full py-8 sm:py-10'
       : hasStyledBand
@@ -72,6 +73,16 @@ const titleId = headingTag === 'h1' ? HERO_TITLE_ID : undefined;
       surface={isHeroSurface ? 'hero' : 'default'}
       orbitalScale={bleed ? 'wide' : 'compact'}
     />
+  )}
+
+  {icon && (
+    <div
+      aria-hidden="true"
+      data-hero-watermark
+      class="pointer-events-none absolute inset-y-0 end-4 flex items-center opacity-[0.06] sm:end-8 print:hidden"
+    >
+      <Icon name={icon} size={150} />
+    </div>
   )}
 
   <div class:list={[bleed && 'layout-container']}>

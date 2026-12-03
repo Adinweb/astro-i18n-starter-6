@@ -31,6 +31,9 @@ interface Props {
   eyebrow?: string | null;
   titleLead?: string;
   titleAccent?: string | null;
+  accentStyle?: 'gradient' | 'highlight' | 'underline' | 'pill';
+  accentNoWrap?: boolean;
+  flat?: boolean;
   /** Page description of the entry, rendered under the headline. */
   description?: string | null;
   primaryHref?: string;
@@ -54,6 +57,9 @@ const {
   eyebrow,
   titleLead,
   titleAccent,
+  accentStyle = 'gradient',
+  accentNoWrap = false,
+  flat = false,
   description,
   primaryHref,
   secondaryHref,
@@ -145,6 +151,8 @@ const layerSurface = isHeroSurface ? 'hero' : 'default';
 <section
   id={id}
   aria-labelledby={titleId}
+  data-hero-surface={isHeroSurface ? 'hero' : 'standard'}
+  data-flat={flat ? 'true' : undefined}
   class:list={[
     'relative isolate overflow-hidden',
     getHeroBandSurfaceClasses(surface),
@@ -157,7 +165,7 @@ const layerSurface = isHeroSurface ? 'hero' : 'default';
     Astro.slots.has('backdrop') ? (
       <slot name="backdrop" />
     ) : (
-      <BackdropLayer backdrop={backdrop} surface={layerSurface} />
+      <BackdropLayer backdrop={backdrop} surface={layerSurface} glow={!flat} />
     )
   }
 
@@ -165,8 +173,6 @@ const layerSurface = isHeroSurface ? 'hero' : 'default';
     <div
       class="max-w-4xl"
       data-trig-stagger
-      data-trig-stagger-mode="linear"
-      data-trig-stagger-delay="0.05"
       data-trig-once="true"
     >
       {
@@ -191,6 +197,8 @@ const layerSurface = isHeroSurface ? 'hero' : 'default';
         id={titleId}
         lead={resolvedLead}
         accent={resolvedAccent}
+        accentStyle={accentStyle}
+        accentNoWrap={accentNoWrap}
         surface={layerSurface}
         class={resolvedEyebrow ? 'mt-6' : undefined}
       />
@@ -243,8 +251,6 @@ const layerSurface = isHeroSurface ? 'hero' : 'default';
         <ul
           class="mt-12 flex flex-col gap-6 sm:flex-row sm:items-center sm:gap-8 lg:mt-16"
           data-trig-stagger
-          data-trig-stagger-mode="linear"
-          data-trig-stagger-delay="0.05"
           data-trig-once="true"
         >
           {resolvedHighlights.map((item) => (

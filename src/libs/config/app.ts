@@ -48,9 +48,12 @@ import {
   HEX_COLOR_RE,
   HOSTNAME_RE,
   isValidSocialImagePath,
+  LOGO_DARK_BACKING_MODES,
   MOTION_PRESET_KEYS,
   SAFE_FIELD_NAME_RE,
   SAFE_MENU_ID_RE,
+  STAGGER_MODES,
+  SURFACE_STYLES,
   THEME_MODES,
   TOP_BANNER_DISMISS_MODES,
   TOP_BANNER_VARIANTS,
@@ -133,6 +136,7 @@ export const brandLogoSchema = z.object({
   width: z.number().int().positive().optional(),
   height: z.number().int().positive().optional(),
   showText: z.boolean().default(true),
+  adaptiveDarkBacking: z.enum(LOGO_DARK_BACKING_MODES).optional().default('none'),
   byLocale: z.record(z.string(), brandLogoOverrideSchema).optional().default({}),
 });
 export type BrandLogoConfig = z.infer<typeof brandLogoSchema>;
@@ -160,6 +164,7 @@ export function resolveBrandLogoForLocale(
     width,
     height,
     showText: logo?.showText ?? true,
+    adaptiveDarkBacking: logo?.adaptiveDarkBacking ?? 'none',
   };
 }
 
@@ -351,6 +356,8 @@ export const motionConfigSchema = z.object({
     .min(CONFIG_NUMERIC_BOUNDS.motion.staggerStepMs.min)
     .max(CONFIG_NUMERIC_BOUNDS.motion.staggerStepMs.max)
     .default(MOTION_CONFIG_DEFAULTS.staggerStepMs),
+  /** Default stagger mode (`linear` | `wave` | `center` | `reverse`) applied when not overridden per container. */
+  staggerMode: z.enum(STAGGER_MODES).default(MOTION_CONFIG_DEFAULTS.staggerMode),
   /** Default IntersectionObserver rootMargin applied to ChronoTrig triggers. */
   rootMargin: z.string().trim().min(1).default(MOTION_CONFIG_DEFAULTS.rootMargin),
   /** ChronoTrig behavior on mobile/tablet viewports. */
@@ -527,6 +534,7 @@ export const uiConfigSchema = z.object({
    */
   ctaPage: z.string().min(1).default('pricing'),
   headerVariant: z.enum(HEADER_VARIANTS).default(UI_CONFIG_DEFAULTS.headerVariant),
+  surfaceStyle: z.enum(SURFACE_STYLES).default(UI_CONFIG_DEFAULTS.surfaceStyle),
   motionPreset: z.enum(MOTION_PRESET_KEYS).default(UI_CONFIG_DEFAULTS.motionPreset),
   showSearch: z.boolean().default(true),
   showThemeToggle: z.boolean().default(true),
@@ -599,6 +607,10 @@ export const collectionFieldSchema = z
     searchable: z.boolean().optional(),
     showOnCard: z.union([z.boolean(), z.enum(['badge', 'meta', 'subtitle'])]).optional(),
     showOnEntry: z.boolean().optional(),
+    group: z.string().trim().min(1).optional(),
+    groupLabels: localizedStringMapSchema.optional(),
+    icon: z.string().trim().min(1).optional(),
+    highlight: z.boolean().optional(),
     cms: z.boolean().default(true),
     filter: collectionFilterSchema.optional(),
   })
@@ -647,6 +659,7 @@ const heroViewConfigSchema = z.object({
   surface: z.enum(HERO_SURFACES).optional(),
   overlay: z.enum(HERO_OVERLAYS).optional(),
   image: heroImagePathSchema.optional(),
+  icon: z.string().trim().min(1).optional(),
 });
 
 const collectionHeroConfigSchema = z.object({
@@ -954,10 +967,15 @@ export const appConfigSchema = z.object({
     themeColor: hexColor,
     darkThemeColor: hexColor.optional(),
     backgroundColor: hexColor,
-    appleTouchIcon: z.object({
-      file: z.string().min(1),
-      size: z.number().int().positive(),
-    }),
+    appleTouchIcon: z
+      .union([
+        z.string().trim().min(1),
+        z.object({
+          file: z.string().min(1),
+          size: z.number().int().positive(),
+        }),
+      ])
+      .transform((val) => (typeof val === 'string' ? { file: val.trim(), size: 180 } : val)),
     icons: z.array(brandIconSchema).min(1),
   }),
   ui: uiConfigSchema.default(defaultUiConfig),

@@ -154,6 +154,7 @@
             "width": { "type": "number", "minimum": 1 },
             "height": { "type": "number", "minimum": 1 },
             "showText": { "type": "boolean" },
+            "adaptiveDarkBacking": { "type": "string", "enum": ["none", "auto"] },
             "byLocale": {
               "type": "object",
               "additionalProperties": {
@@ -304,6 +305,10 @@
           "type": "string",
           "enum": ["floating", "bar", "minimal"]
         },
+        "surfaceStyle": {
+          "type": "string",
+          "enum": ["glow", "editorial-flat"]
+        },
         "motionPreset": {
           "type": "string",
           "enum": ["editorial", "snappy", "calm", "none"]
@@ -373,6 +378,7 @@
             "revealSmallDistancePx": { "type": "number", "minimum": 0, "maximum": 120 },
             "revealEasing": { "type": "string", "minLength": 1, "pattern": "^[^;\\n{}]+$" },
             "staggerStepMs": { "type": "number", "minimum": 0, "maximum": 1000 },
+            "staggerMode": { "type": "string", "enum": ["linear", "wave", "center", "reverse"] },
             "rootMargin": { "type": "string", "minLength": 1 },
             "mobileBehavior": { "type": "string", "enum": ["lightweight", "disable", "full"] },
             "smoothScroll": { "type": "boolean" },
@@ -538,6 +544,10 @@
                       ]
                     },
                     "showOnEntry": { "type": "boolean" },
+                    "group": { "type": "string", "minLength": 1 },
+                    "groupLabels": { "type": "object", "additionalProperties": { "type": "string" } },
+                    "icon": { "type": "string", "minLength": 1 },
+                    "highlight": { "type": "boolean" },
                     "cms": { "type": "boolean" },
                     "filter": {
                       "type": "object",
@@ -616,7 +626,7 @@
           "body": { "type": "string" },
           "bodies": { "type": "object", "additionalProperties": { "type": "string" } },
           "hero": { "type": ["string", "boolean"], "enum": ["none", "minimal", "default", "split", true, false] },
-          "heroBackground": { "type": "string", "enum": ["image-blur", "image", "backdrop", "none"] },
+          "heroBackground": { "type": "string", "enum": ["image-blur", "image", "backdrop", "geometric", "none"] },
           "heroBackdrop": { "type": "string", "enum": ["glow", "grid", "dots", "orbital", "wash", "noise", "net", "aurora", "stripes", "spotlight", "none"] },
           "heroSurface": { "type": "string", "enum": ["hero", "default", "surface", "subtle"] },
           "heroOverlay": { "type": "string", "enum": ["hero", "gradient", "dark", "subtle"] },
@@ -724,11 +734,12 @@
       "additionalProperties": false,
       "properties": {
         "mode": { "type": "string", "enum": ["default", "minimal", "split", "none"] },
-        "background": { "type": "string", "enum": ["image-blur", "image", "backdrop", "none"] },
+        "background": { "type": "string", "enum": ["image-blur", "image", "backdrop", "geometric", "none"] },
         "backdrop": { "type": "string", "enum": ["glow", "grid", "dots", "orbital", "wash", "noise", "net", "aurora", "stripes", "spotlight", "none"] },
         "surface": { "type": "string", "enum": ["hero", "default", "surface", "subtle"] },
         "overlay": { "type": "string", "enum": ["hero", "gradient", "dark", "subtle"] },
-        "image": { "type": "string", "minLength": 1 }
+        "image": { "type": "string", "minLength": 1 },
+        "icon": { "type": "string", "minLength": 1 }
       }
     },
     "sectionBlock": {

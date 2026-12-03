@@ -67,7 +67,10 @@ export const SOCIAL_CARD_MODES = /** @type {const} */ (['branded', 'artwork', 'd
 export const THEME_MODES = /** @type {const} */ (['system', 'light', 'dark']);
 export const RADIUS_PRESET_KEYS = /** @type {const} */ (['pill', 'soft', 'sharp']);
 export const HEADER_VARIANTS = /** @type {const} */ (['floating', 'bar', 'minimal']);
+export const SURFACE_STYLES = /** @type {const} */ (['glow', 'editorial-flat']);
 export const MOTION_PRESET_KEYS = /** @type {const} */ (['editorial', 'snappy', 'calm', 'none']);
+export const STAGGER_MODES = /** @type {const} */ (['linear', 'wave', 'center', 'reverse']);
+export const LOGO_DARK_BACKING_MODES = /** @type {const} */ (['none', 'auto']);
 export const BRAND_SURFACE_KEYS = /** @type {const} */ ([
   'bg',
   'surface',
@@ -152,7 +155,10 @@ export const VALID_ASPECT_RATIOS = new Set(ASPECT_RATIOS);
 export const VALID_THEME_MODES = new Set(THEME_MODES);
 export const VALID_RADIUS_PRESETS = new Set(RADIUS_PRESET_KEYS);
 export const VALID_HEADER_VARIANTS = new Set(HEADER_VARIANTS);
+export const VALID_SURFACE_STYLES = new Set(SURFACE_STYLES);
 export const VALID_MOTION_PRESETS = new Set(MOTION_PRESET_KEYS);
+export const VALID_STAGGER_MODES = new Set(STAGGER_MODES);
+export const VALID_LOGO_DARK_BACKING_MODES = new Set(LOGO_DARK_BACKING_MODES);
 export const VALID_BRAND_SURFACE_KEYS = new Set(BRAND_SURFACE_KEYS);
 export const VALID_SOCIAL_CARD_MODES = new Set(SOCIAL_CARD_MODES);
 export const VALID_BANNER_VARIANTS = new Set(TOP_BANNER_VARIANTS);
@@ -182,6 +188,7 @@ export const HERO_BACKGROUNDS = /** @type {const} */ ([
   'image-blur',
   'image',
   'backdrop',
+  'geometric',
   'none',
 ]);
 export const HERO_SURFACES = /** @type {const} */ (['hero', 'default', 'surface', 'subtle']);
@@ -262,7 +269,10 @@ export const STUDIO_ENUMS = {
   LOCALE_CALENDARS,
   RADIUS_PRESETS: RADIUS_PRESET_KEYS,
   HEADER_VARIANTS,
+  SURFACE_STYLES,
   MOTION_PRESETS: MOTION_PRESET_KEYS,
+  STAGGER_MODES,
+  LOGO_DARK_BACKING_MODES,
   BRAND_SURFACE_KEYS,
 };
 export const VALID_LOGO_EXTS = new Set(['.svg', '.png', '.webp', '.jpg', '.jpeg']);

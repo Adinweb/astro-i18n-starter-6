@@ -7,6 +7,8 @@
  * Centralizes all OKLCH pattern masks and radial glows in a single scoped stylesheet
  * instead of duplicating CSS across components.
  */
+import ResponsiveImage from '@/components/ui/ResponsiveImage.astro';
+import type { ContentImage } from '@/libs/content/media';
 import type { BackdropVariant } from '@/libs/ui/hero';
 
 export type { BackdropVariant };
@@ -16,6 +18,9 @@ interface Props {
   surface?: 'default' | 'hero';
   orbitalScale?: 'compact' | 'wide';
   glow?: boolean;
+  backdropImage?: ContentImage | null;
+  backdropImageOpacity?: number;
+  backdropMask?: 'radial' | 'fade-bottom' | 'fade-top' | 'none';
   class?: string;
 }
 
@@ -24,10 +29,16 @@ const {
   surface = 'default',
   orbitalScale = 'compact',
   glow = true,
+  backdropImage = null,
+  backdropImageOpacity = 0.14,
+  backdropMask = 'radial',
   class: className,
 } = Astro.props;
 
 const isHero = surface === 'hero';
+const hasImage = Boolean(backdropImage);
+const clampedImageOpacity = Math.max(0.02, Math.min(0.85, Number(backdropImageOpacity) || 0.14));
+const shouldRenderLayer = backdrop !== 'none' || hasImage;
 const isPattern =
   backdrop === 'grid' ||
   backdrop === 'dots' ||
@@ -37,7 +48,7 @@ const isPattern =
 ---
 
 {
-  backdrop !== 'none' && (
+  shouldRenderLayer && (
     <div
       aria-hidden="true"
       data-hero-surface={isHero ? 'hero' : 'standard'}
@@ -46,6 +57,28 @@ const isPattern =
         className,
       ]}
     >
+      {backdropImage && (
+        <div
+          class="ui-backdrop-image-wrap absolute inset-0"
+          data-backdrop-image-mask={backdropMask}
+          style={`opacity: ${clampedImageOpacity};`}
+        >
+          <ResponsiveImage
+            src={backdropImage}
+            alt=""
+            widths={[640, 1024, 1600]}
+            sizes="100vw"
+            format="webp"
+            quality={72}
+            loading="lazy"
+            decoding="async"
+            class:list={[
+              'ui-backdrop-image h-full w-full object-cover',
+              backdropMask !== 'none' && `is-mask-${backdropMask}`,
+            ]}
+          />
+        </div>
+      )}
       {isPattern && (
         <div
           class:list={[
@@ -242,5 +275,17 @@ const isPattern =
       color-mix(in oklch, var(--color-accent) 22%, transparent) 44%,
       transparent 76%
     );
+  }
+
+  .ui-backdrop-image.is-mask-radial {
+    mask-image: radial-gradient(ellipse 82% 76% at 50% 45%, black 28%, transparent 100%);
+  }
+
+  .ui-backdrop-image.is-mask-fade-bottom {
+    mask-image: linear-gradient(to bottom, black 25%, transparent 100%);
+  }
+
+  .ui-backdrop-image.is-mask-fade-top {
+    mask-image: linear-gradient(to top, black 25%, transparent 100%);
   }
 </style>

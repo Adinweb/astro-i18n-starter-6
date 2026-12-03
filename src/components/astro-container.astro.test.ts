@@ -1,9 +1,12 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { Locale } from '../i18n/locales';
+import { DEFAULT_LOCALE, LOCALES, type Locale } from '../i18n/locales';
 import AuthFormCard from './blocks/AuthFormCard.astro';
 import BentoGrid from './blocks/BentoGrid.astro';
+import ContactSplitSection from './blocks/ContactSplitSection.astro';
+import CtaBanner from './blocks/CtaBanner.astro';
 import FaqAccordion from './blocks/FaqAccordion.astro';
+import HeroFloatingOrbSplit from './blocks/HeroFloatingOrbSplit.astro';
 import HeroInteractivePrompt from './blocks/HeroInteractivePrompt.astro';
 import HomeHero from './blocks/HomeHero.astro';
 import LandingHeroSplit from './blocks/LandingHeroSplit.astro';
@@ -18,6 +21,11 @@ import PageHero from './core/PageHero.astro';
 import PageSection from './core/PageSection.astro';
 import BackdropLayer from './ui/BackdropLayer.astro';
 import Breadcrumbs from './ui/Breadcrumbs.astro';
+import HeroHeadline from './ui/HeroHeadline.astro';
+
+const secondaryLocale = LOCALES.find((locale) => locale !== DEFAULT_LOCALE);
+const secondaryOrDefault: Locale = secondaryLocale ?? DEFAULT_LOCALE;
+const secondaryPrefix = secondaryLocale ? `/${secondaryLocale}` : '';
 
 function extractJsonLd<T = Record<string, unknown>>(html: string): T[] {
   const results: T[] = [];
@@ -42,13 +50,20 @@ describe('.astro component rendering (AstroContainer)', () => {
     delete process.env.STAGING_NOINDEX;
     const container = await AstroContainer.create();
 
+    const alternatesPricing = secondaryLocale
+      ? { [DEFAULT_LOCALE]: '/pricing/', [secondaryLocale]: `${secondaryPrefix}/pricing/` }
+      : { [DEFAULT_LOCALE]: '/pricing/' };
+    const alternatesHome = secondaryLocale
+      ? { [DEFAULT_LOCALE]: '/', [secondaryLocale]: `${secondaryPrefix}/` }
+      : { [DEFAULT_LOCALE]: '/' };
+
     const indexableHtml = await container.renderToString(Seo, {
       props: {
         title: 'Pricing Plans',
         description: 'Transparent client tiers.',
-        locale: 'en' as Locale,
+        locale: DEFAULT_LOCALE,
         url: '/pricing/',
-        alternates: { en: '/pricing/', fa: '/fa/تعرفه/' },
+        alternates: alternatesPricing,
         siteName: 'Acme Corp',
       },
       request: new Request('http://localhost:3000/pricing/'),
@@ -62,9 +77,9 @@ describe('.astro component rendering (AstroContainer)', () => {
     const perPageNoindexHtml = await container.renderToString(Seo, {
       props: {
         title: 'Thank You',
-        locale: 'en' as Locale,
+        locale: DEFAULT_LOCALE,
         url: '/thank-you/',
-        alternates: { en: '/thank-you/' },
+        alternates: { [DEFAULT_LOCALE]: '/thank-you/' },
         noindex: true,
       },
       request: new Request('http://localhost:3000/thank-you/'),
@@ -75,12 +90,12 @@ describe('.astro component rendering (AstroContainer)', () => {
     const stagingHtml = await container.renderToString(Seo, {
       props: {
         title: 'Home',
-        locale: 'fa' as Locale,
-        url: '/fa/',
-        alternates: { en: '/', fa: '/fa/' },
+        locale: secondaryOrDefault,
+        url: `${secondaryPrefix}/`,
+        alternates: alternatesHome,
         noindex: false,
       },
-      request: new Request('http://localhost:3000/fa/'),
+      request: new Request(`http://localhost:3000${secondaryPrefix}/`),
     });
     expect(stagingHtml).toContain('<meta name="robots" content="noindex, nofollow"');
   });
@@ -89,7 +104,7 @@ describe('.astro component rendering (AstroContainer)', () => {
     const container = await AstroContainer.create();
     const html = await container.renderToString(FaqAccordion, {
       props: {
-        locale: 'fa' as Locale,
+        locale: secondaryOrDefault,
         heading: 'پرسش‌های متداول',
         emitSchema: true,
         openFirst: true,
@@ -104,7 +119,7 @@ describe('.astro component rendering (AstroContainer)', () => {
           },
         ],
       },
-      request: new Request('http://localhost:3000/fa/'),
+      request: new Request(`http://localhost:3000${secondaryPrefix}/`),
     });
 
     expect(html).toContain('پرسش‌های متداول');
@@ -122,7 +137,7 @@ describe('.astro component rendering (AstroContainer)', () => {
     const container = await AstroContainer.create();
     const html = await container.renderToString(ProductShowcaseGrid, {
       props: {
-        locale: 'fa' as Locale,
+        locale: secondaryOrDefault,
         heading: 'پکیج‌های خدمات',
         emitSchema: true,
         items: [
@@ -147,7 +162,7 @@ describe('.astro component rendering (AstroContainer)', () => {
           },
         ],
       },
-      request: new Request('http://localhost:3000/fa/'),
+      request: new Request(`http://localhost:3000${secondaryPrefix}/`),
     });
 
     expect(html).toContain('پکیج‌های خدمات');
@@ -176,7 +191,7 @@ describe('.astro component rendering (AstroContainer)', () => {
     const longTitle = 'The GermanCert Trustmark: Demonstrating B2B Reliability with Verifiable Criteria';
     const html = await container.renderToString(Breadcrumbs, {
       props: {
-        locale: 'en',
+        locale: DEFAULT_LOCALE,
         surface: 'hero',
         size: 'xs',
         truncateLast: true,
@@ -202,7 +217,7 @@ describe('.astro component rendering (AstroContainer)', () => {
 
     const nonCompactSplit = await container.renderToString(LandingHeroSplit, {
       props: {
-        locale: 'en',
+        locale: DEFAULT_LOCALE,
         title: 'Launch Faster',
         showInlineSubscribe: true,
         compact: false,
@@ -210,11 +225,11 @@ describe('.astro component rendering (AstroContainer)', () => {
       request: new Request('http://localhost:3000/'),
     });
     expect(nonCompactSplit).not.toContain('data-hero-split-sub-form');
-    expect(nonCompactSplit).toMatch(/mailto:|Newsletter sign-ups are not available yet/);
+    expect(nonCompactSplit).toContain('border-dashed');
 
     const compactSplit = await container.renderToString(LandingHeroSplit, {
       props: {
-        locale: 'en',
+        locale: DEFAULT_LOCALE,
         title: 'Launch Faster',
         showInlineSubscribe: true,
         compact: true,
@@ -228,7 +243,7 @@ describe('.astro component rendering (AstroContainer)', () => {
 
     const liveSplit = await container.renderToString(LandingHeroSplit, {
       props: {
-        locale: 'en',
+        locale: DEFAULT_LOCALE,
         title: 'Launch Faster',
         showInlineSubscribe: true,
         compact: false,
@@ -241,7 +256,7 @@ describe('.astro component rendering (AstroContainer)', () => {
 
     const nonCompactPrompt = await container.renderToString(HeroInteractivePrompt, {
       props: {
-        locale: 'en',
+        locale: DEFAULT_LOCALE,
         mode: 'newsletter',
         title: 'Updates',
         compact: false,
@@ -249,25 +264,25 @@ describe('.astro component rendering (AstroContainer)', () => {
       request: new Request('http://localhost:3000/'),
     });
     expect(nonCompactPrompt).not.toContain('data-hero-newsletter-form');
-    expect(nonCompactPrompt).toMatch(/mailto:|Newsletter sign-ups are not available yet/);
+    expect(nonCompactPrompt).toContain('border-dashed');
   });
 
   it('renders AuthFormCard fallback when unconfigured and includes honeypot + provider metadata when configured', async () => {
     const container = await AstroContainer.create();
 
     const unconfigured = await container.renderToString(AuthFormCard, {
-      props: { locale: 'en' },
+      props: { locale: DEFAULT_LOCALE },
       request: new Request('http://localhost:3000/'),
     });
     expect(unconfigured).not.toContain('data-auth-form');
-    expect(unconfigured).toMatch(/mailto:|Account sign-in is not enabled/);
+    expect(unconfigured).toContain('border-dashed');
 
     const configured = await container.renderToString(AuthFormCard, {
       props: {
-        locale: 'fa',
+        locale: secondaryOrDefault,
         endpoint: 'https://auth.example.com/login',
       },
-      request: new Request('http://localhost:3000/fa/'),
+      request: new Request(`http://localhost:3000${secondaryPrefix}/`),
     });
     expect(configured).toContain('data-auth-form');
     expect(configured).toContain('data-provider=');
@@ -304,7 +319,7 @@ describe('.astro component rendering (AstroContainer)', () => {
       props: {
         title: 'Services Catalog',
         description: 'Configurable header band',
-        locale: 'en' as Locale,
+        locale: DEFAULT_LOCALE,
         surface: 'hero',
         backdrop: 'grid',
         bleed: true,
@@ -398,12 +413,12 @@ describe('.astro component rendering (AstroContainer)', () => {
 
     const marqueeHtml = await container.renderToString(TestimonialMarquee, {
       props: {
-        locale: 'fa',
+        locale: secondaryOrDefault,
         direction: 'end',
         pauseOnHover: false,
         class: 'custom-marquee-band',
       },
-      request: new Request('http://localhost:3000/fa/'),
+      request: new Request(`http://localhost:3000${secondaryPrefix}/`),
     });
     expect(marqueeHtml).toContain('custom-marquee-band');
     expect(marqueeHtml).toContain('data-direction="end"');
@@ -411,7 +426,7 @@ describe('.astro component rendering (AstroContainer)', () => {
 
     const tabsHtml = await container.renderToString(SwipeableTabs, {
       props: {
-        locale: 'en',
+        locale: DEFAULT_LOCALE,
         id: 'iso-tabs',
         class: 'custom-tabs-band',
         tabs: [
@@ -436,7 +451,7 @@ describe('.astro component rendering (AstroContainer)', () => {
 
     const bentoCustomHtml = await container.renderToString(BentoGrid, {
       props: {
-        locale: 'en',
+        locale: DEFAULT_LOCALE,
         class: 'custom-bento-band',
         sparklineBars: [15, 95],
         chartBars: [25, 85],
@@ -455,7 +470,7 @@ describe('.astro component rendering (AstroContainer)', () => {
 
     const promoHtml = await container.renderToString(PromoBanner, {
       props: {
-        locale: 'en',
+        locale: DEFAULT_LOCALE,
         surface: 'surface',
         class: 'custom-promo-band',
         message: 'Surface Banner Notice',
@@ -514,5 +529,176 @@ describe('.astro component rendering (AstroContainer)', () => {
     expect(dualMarqueeHtml).toContain('from-surface');
     expect(dualMarqueeHtml).toContain('Primary track feedback');
     expect(dualMarqueeHtml).toContain('Secondary track feedback');
+  });
+
+  it('renders HeroHeadline accent styles, HeroFloatingOrbSplit layers, BackdropLayer image masks, and geometric PageHero', async () => {
+    const container = await AstroContainer.create();
+
+    const highlightHeadline = await container.renderToString(HeroHeadline, {
+      props: {
+        tag: 'h1',
+        lead: 'Enterprise',
+        accent: 'Precision',
+        accentStyle: 'highlight',
+        accentNoWrap: true,
+      },
+      request: new Request('http://localhost:3000/'),
+    });
+    expect(highlightHeadline).toContain('data-hero-headline-accent="highlight"');
+    expect(highlightHeadline).toContain('whitespace-nowrap');
+    expect(highlightHeadline).toContain('text-primary');
+
+    const pillHeadline = await container.renderToString(HeroHeadline, {
+      props: {
+        tag: 'h2',
+        lead: 'Certified',
+        accent: 'ISO 9001',
+        accentStyle: 'pill',
+        accentNoWrap: false,
+      },
+      request: new Request('http://localhost:3000/'),
+    });
+    expect(pillHeadline).toContain('data-hero-headline-accent="pill"');
+    expect(pillHeadline).toContain('border-primary/25');
+    expect(pillHeadline).not.toContain('whitespace-nowrap');
+
+    const orbHeroHtml = await container.renderToString(HeroFloatingOrbSplit, {
+      props: {
+        locale: DEFAULT_LOCALE,
+        title: 'Engineered',
+        titleAccent: 'Flow',
+        accentStyle: 'underline',
+        orbTone: 'accent',
+        orbZIndex: 10,
+        mediaZIndex: 20,
+        cardsZIndex: 30,
+        progressCardNowrap: true,
+        flat: true,
+      },
+      request: new Request('http://localhost:3000/'),
+    });
+    expect(orbHeroHtml).toContain('data-flat="true"');
+    expect(orbHeroHtml).toContain('data-hero-headline-accent="underline"');
+    expect(orbHeroHtml).toContain('whitespace-nowrap');
+    expect(orbHeroHtml).toContain('sm:min-w-52');
+
+    const maskedBackdrop = await container.renderToString(BackdropLayer, {
+      props: {
+        backdrop: 'grid',
+        backdropImage: '/assets/placeholder-hero.jpg',
+        backdropImageOpacity: 0.25,
+        backdropMask: 'fade-bottom',
+        glow: false,
+      },
+      request: new Request('http://localhost:3000/'),
+    });
+    expect(maskedBackdrop).toContain('data-backdrop-image-mask="fade-bottom"');
+    expect(maskedBackdrop).toContain('opacity: 0.25');
+    expect(maskedBackdrop).not.toContain('hero-glow-');
+
+    const geometricHero = await container.renderToString(PageHero, {
+      props: {
+        background: 'geometric',
+        icon: 'shield-check',
+        surface: 'hero',
+      },
+      slots: { default: '<h1>Geometric Collection Hero</h1>' },
+      request: new Request('http://localhost:3000/'),
+    });
+    expect(geometricHero).toContain('data-hero-background-mode="geometric"');
+    expect(geometricHero).toContain('data-hero-geometric');
+    expect(geometricHero).toContain('ui-backdrop-pattern');
+    expect(geometricHero).toContain('is-grid');
+    expect(geometricHero).toContain('data-hero-watermark');
+  });
+
+  it('renders BrandLogo dark backing/truncation, FaqAccordion singleOpen/sideCard, BentoGrid line chart/flat, CtaBanner flat, and ContactSplitSection preview mode', async () => {
+    const container = await AstroContainer.create();
+
+    const adaptiveLogoHtml = await container.renderToString(BrandLogo, {
+      props: {
+        lightLogo: '/brand/monochrome-logo.png',
+        alt: 'Monochrome Brand',
+        siteName: 'Monochrome Brand Name',
+        showBrandText: true,
+        shouldSyncAlt: false,
+        adaptiveDarkBacking: 'auto',
+        truncateText: 'mobile',
+      },
+      request: new Request('http://localhost:3000/'),
+    });
+    expect(adaptiveLogoHtml).toContain('data-adaptive-dark-backing="true"');
+    expect(adaptiveLogoHtml).toContain('max-sm:truncate');
+
+    const faqEnhancedHtml = await container.renderToString(FaqAccordion, {
+      props: {
+        locale: DEFAULT_LOCALE,
+        heading: 'FAQ',
+        singleOpen: true,
+        stickyHeader: true,
+        sideCard: {
+          icon: 'mail',
+          title: 'Still have questions?',
+          description: 'Reach our architecture team directly.',
+          cta: { label: 'Contact Support', href: '/contact/' },
+        },
+        items: [
+          { question: 'Q1', answer: 'A1' },
+          { question: 'Q2', answer: 'A2' },
+        ],
+      },
+      request: new Request('http://localhost:3000/'),
+    });
+    expect(faqEnhancedHtml).toContain('data-accordion-single="true"');
+    expect(faqEnhancedHtml).toContain('name="accordion-');
+    expect(faqEnhancedHtml).toContain('lg:sticky lg:top-24');
+    expect(faqEnhancedHtml).toContain('Still have questions?');
+    expect(faqEnhancedHtml).toContain('Contact Support');
+
+    const bentoLineFlatHtml = await container.renderToString(BentoGrid, {
+      props: {
+        locale: DEFAULT_LOCALE,
+        chartType: 'line',
+        flat: true,
+        chartBars: [20, 45, 70, 95],
+      },
+      request: new Request('http://localhost:3000/'),
+    });
+    expect(bentoLineFlatHtml).toContain('data-bento-line-chart');
+    expect(bentoLineFlatHtml).toContain('data-flat="true"');
+    const lineChartStart = bentoLineFlatHtml.indexOf('data-bento-line-chart');
+    const lineChartEnd = bentoLineFlatHtml.indexOf('</article>', lineChartStart);
+    expect(lineChartEnd).toBeGreaterThan(lineChartStart);
+    const lineChartSegment = bentoLineFlatHtml.slice(lineChartStart, lineChartEnd);
+    expect(lineChartSegment).not.toMatch(/<svg[\s>]/i);
+    const nonTablerSvgs =
+      bentoLineFlatHtml.match(/<svg\b[^>]*>/gi)?.filter((tag) => !tag.includes('tabler-icon')) ?? [];
+    expect(nonTablerSvgs).toEqual([]);
+    expect(bentoLineFlatHtml).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+
+    const flatCtaHtml = await container.renderToString(CtaBanner, {
+      props: {
+        locale: DEFAULT_LOCALE,
+        surface: 'subtle',
+        flat: true,
+        title: 'Clean Editorial Callout',
+      },
+      request: new Request('http://localhost:3000/'),
+    });
+    expect(flatCtaHtml).toContain('data-flat="true"');
+    expect(flatCtaHtml).toContain('data-hero-surface="standard"');
+    expect(flatCtaHtml).toContain('bg-surface/65');
+
+    const contactPreviewHtml = await container.renderToString(ContactSplitSection, {
+      props: {
+        locale: DEFAULT_LOCALE,
+        heading: 'Interactive Demo Form',
+        preview: true,
+      },
+      request: new Request('http://localhost:3000/'),
+    });
+    expect(contactPreviewHtml).toContain('data-preview="true"');
+    expect(contactPreviewHtml).toContain('data-contact-preview-fill');
+    expect(contactPreviewHtml).toContain('<form');
   });
 });

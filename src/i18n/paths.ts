@@ -68,7 +68,17 @@ export function stripLocale(pathname: string): { locale: Locale; pathname: strin
 }
 
 export function localizeHref(pathname: string, targetLocale: Locale): string {
-  const { pathname: barePath } = stripLocale(pathname);
+  const trimmed = pathname.trim();
+  if (!trimmed) return localizeHref('/', targetLocale);
+  if (
+    trimmed.startsWith('#') ||
+    trimmed.startsWith('//') ||
+    /^(?:https?:|mailto:|tel:|sms:)/i.test(trimmed)
+  ) {
+    return trimmed;
+  }
+
+  const { pathname: barePath } = stripLocale(trimmed);
   const href =
     targetLocale === DEFAULT_LOCALE
       ? barePath

@@ -48,21 +48,41 @@ function createSandboxWorkspace(tmpRoot: string) {
     'app.config.json',
     'client/config.json',
     'client/cms.json',
-    'client/locales.json',
     'client/navigation.ts',
     'client/content.ts',
     '.pages.yml',
     'src/libs/config/theme-presets.json',
     'messages/core/en.json',
     'messages/core/fa.json',
-    'client/messages/en.json',
-    'client/messages/fa.json',
   ]) {
     const src = path.join(repoRoot, relFile);
     const dest = path.join(tmpRoot, relFile);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     fs.copyFileSync(src, dest);
   }
+  for (const msgRel of ['client/messages/en.json', 'client/messages/fa.json']) {
+    const src = path.join(repoRoot, msgRel);
+    const dest = path.join(tmpRoot, msgRel);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    if (fs.existsSync(src)) fs.copyFileSync(src, dest);
+    else fs.writeFileSync(dest, '{}\n', 'utf-8');
+  }
+  fs.writeFileSync(
+    path.join(tmpRoot, 'client/locales.json'),
+    JSON.stringify(
+      {
+        defaultLocale: 'en',
+        locales: ['en', 'fa'],
+        metadata: {
+          en: { dir: 'ltr', htmlLang: 'en', name: 'English', fontFamily: 'var(--font-sans)', calendar: 'gregorian' },
+          fa: { dir: 'rtl', htmlLang: 'fa', name: 'فارسی', fontFamily: 'var(--font-fa)', calendar: 'jalali' },
+        },
+      },
+      null,
+      2
+    ),
+    'utf-8'
+  );
 
   // Minimal astro.png / cover fallback for artwork lookup
   const heroArt = path.join(repoRoot, 'src/assets/hero/hero-0.jpg');

@@ -563,8 +563,8 @@ describe('ChronoTrig v6.1.0 Integration & Lifecycle', () => {
     const pageHero = fs.readFileSync(path.join(rootDir, 'src/components/core/PageHero.astro'), 'utf-8');
     const minJs = fs.readFileSync(path.join(rootDir, 'public/chronotrig.min.js'), 'utf-8');
 
-    // Bottom entrance state: 56px reveal travel (parameterized via --trig-distance), 1.6s duration, and dynamic engine will-change management
-    expect(css).toContain('translate3d(0, var(--trig-distance, 56px), 0)');
+    // Bottom entrance state: 56px reveal travel (parameterized via --trig-distance), 1.6s duration, individual translate/scale to preserve element rotate transforms
+    expect(css).toContain('translate: 0 var(--trig-distance, 56px)');
     expect(css).toContain('opacity: 0');
     expect(css).toContain('--trig-duration: 1.6s');
     expect(css).toContain('--trig-ease: cubic-bezier(0.16, 1, 0.3, 1)');
@@ -575,9 +575,10 @@ describe('ChronoTrig v6.1.0 Integration & Lifecycle', () => {
     expect(css).toContain('--trig-reveal-offset: 0ms');
     expect(css).toContain('animation-delay: calc(var(--trig-reveal-delay, 0ms) + var(--trig-reveal-offset, 0ms))');
 
-    // Revealed & settled states release transforms and transition-delay so card hover remains snappy
+    // Revealed & settled states release translate/scale (keeping rotate transform intact) and reset transition-delay
     expect(css).toContain('.js [data-trig].trig');
-    expect(css).toContain('transform: none');
+    expect(css).toContain('translate: none');
+    expect(css).toContain('scale: none');
     expect(css).toContain('.trig-stagger-settled');
     expect(css).toContain('[data-trig-settled="true"]');
     expect(css).toContain('animation: none !important');

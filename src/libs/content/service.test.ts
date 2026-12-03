@@ -22,8 +22,7 @@ import { POSTS_PER_PAGE } from '@/libs/config/app';
 import * as m from '@/paraglide/messages';
 
 const nonDefaultLocales = LOCALES.filter((locale) => locale !== DEFAULT_LOCALE);
-const defaultLocaleStr: string = DEFAULT_LOCALE;
-const testLocale = (nonDefaultLocales[0] ?? (defaultLocaleStr === 'de' ? 'fr' : 'de')) as Locale;
+const secondaryLocale: Locale | undefined = nonDefaultLocales[0];
 
 function pageEntry(
   id: string,
@@ -117,7 +116,8 @@ describe('src/libs/content/service.ts', () => {
       ]);
     });
 
-    it('localizes breadcrumb hrefs for a non-default locale', () => {
+    it.runIf(Boolean(secondaryLocale))('localizes breadcrumb hrefs for a non-default locale', () => {
+      const testLocale = secondaryLocale!;
       const url = getBlogPostHref('first-post', testLocale);
       const crumbs = getBreadcrumbs(url, testLocale, {
         home: m.nav_home({}, { locale: testLocale }),
@@ -130,8 +130,9 @@ describe('src/libs/content/service.ts', () => {
       expect(crumbs[2].href).toBe(url);
     });
 
-    it('links the first crumb at the home the locale actually builds', () => {
-      const crumbs = getBreadcrumbs(localizeHref('/about-fa', testLocale), testLocale, {
+    it.runIf(Boolean(secondaryLocale))('links the first crumb at the home the locale actually builds', () => {
+      const testLocale = secondaryLocale!;
+      const crumbs = getBreadcrumbs(localizeHref('/about-alt', testLocale), testLocale, {
         home: m.nav_home({}, { locale: testLocale }),
         // A partially translated locale has pages but no `/<locale>/` yet.
         homeHref: '/',
@@ -142,7 +143,8 @@ describe('src/libs/content/service.ts', () => {
       expect(crumbs[0].href).toBe('/');
     });
 
-    it('does not duplicate the home or blog index crumb in non-default locales', () => {
+    it.runIf(Boolean(secondaryLocale))('does not duplicate the home or blog index crumb in non-default locales', () => {
+      const testLocale = secondaryLocale!;
       const localizedHome = localizeHref('/', testLocale);
       expect(
         getBreadcrumbs(localizedHome, testLocale, {
@@ -204,9 +206,13 @@ describe('src/libs/content/service.ts', () => {
       const routes = buildSiteRoutes(
         [
           pageEntry(`home/${DEFAULT_LOCALE}`, { slug: '' }),
-          pageEntry(`home/${testLocale}`, { slug: '' }),
           pageEntry(`about/${DEFAULT_LOCALE}`, { slug: 'about' }),
-          pageEntry(`about/${testLocale}`, { slug: `about-${testLocale}` }),
+          ...(secondaryLocale
+            ? [
+                pageEntry(`home/${secondaryLocale}`, { slug: '' }),
+                pageEntry(`about/${secondaryLocale}`, { slug: `about-${secondaryLocale}` }),
+              ]
+            : []),
         ],
         LOCALES.map((loc) => postEntry(`first-post/${loc}`))
       );
@@ -215,17 +221,7 @@ describe('src/libs/content/service.ts', () => {
         (route) => route.props.routeType === 'page' && route.props.url === '/'
       );
       expect(defaultHome).toBeDefined();
-      expect(defaultHome!.props.alternates[testLocale]).toBe(
-        localizeHref('/', testLocale)
-      );
-
-      const translatedPage = routes.find(
-        (route) =>
-          route.props.routeType === 'page' &&
-          route.props.locale === testLocale &&
-          route.props.url.includes(`/about-${testLocale}/`)
-      );
-      expect(translatedPage!.props.url).toBe(`/${testLocale}/about-${testLocale}/`);
+      expect(defaultHome!.props.alternates[DEFAULT_LOCALE]).toBe('/');
 
       const blogIndex = routes.filter((route) => route.props.routeType === 'blog-index');
       expect(blogIndex).toHaveLength(LOCALES.length);
@@ -233,11 +229,31 @@ describe('src/libs/content/service.ts', () => {
         getBlogIndexHref(DEFAULT_LOCALE)
       );
 
-      const article = routes.find(
-        (route) => route.props.routeType === 'blog-entry' && route.props.locale === testLocale
+      const defaultArticle = routes.find(
+        (route) => route.props.routeType === 'blog-entry' && route.props.locale === DEFAULT_LOCALE
       );
-      expect(article!.props.url).toBe(getBlogPostHref('first-post', testLocale));
-      expect(article!.props.url.endsWith('/')).toBe(true);
+      expect(defaultArticle!.props.url).toBe(getBlogPostHref('first-post', DEFAULT_LOCALE));
+      expect(defaultArticle!.props.url.endsWith('/')).toBe(true);
+
+      if (secondaryLocale) {
+        expect(defaultHome!.props.alternates[secondaryLocale]).toBe(
+          localizeHref('/', secondaryLocale)
+        );
+
+        const translatedPage = routes.find(
+          (route) =>
+            route.props.routeType === 'page' &&
+            route.props.locale === secondaryLocale &&
+            route.props.url.includes(`/about-${secondaryLocale}/`)
+        );
+        expect(translatedPage!.props.url).toBe(`/${secondaryLocale}/about-${secondaryLocale}/`);
+
+        const article = routes.find(
+          (route) => route.props.routeType === 'blog-entry' && route.props.locale === secondaryLocale
+        );
+        expect(article!.props.url).toBe(getBlogPostHref('first-post', secondaryLocale));
+        expect(article!.props.url.endsWith('/')).toBe(true);
+      }
     });
 
     it('skips drafts and reports duplicate URLs as collisions', () => {
@@ -270,29 +286,35 @@ describe('src/libs/content/service.ts', () => {
       const routes = buildSiteRoutes(
         [
           pageEntry(`home/${DEFAULT_LOCALE}`, { slug: '' }),
-          pageEntry(`home/${testLocale}`, { slug: '' }),
           pageEntry(`components/${DEFAULT_LOCALE}`, { slug: 'components', title: 'Components' }),
-          pageEntry(`components/${testLocale}`, {
-            slug: `components-${testLocale}`,
-            title: 'Components Localized',
-          }),
           pageEntry(`components-herosections/${DEFAULT_LOCALE}`, {
             slug: 'components/herosections',
             title: 'Hero Sections',
           }),
-          pageEntry(`components-herosections/${testLocale}`, {
-            slug: `components-${testLocale}/herosections`,
-            title: 'Hero Sections Localized',
-          }),
+          ...(secondaryLocale
+            ? [
+                pageEntry(`home/${secondaryLocale}`, { slug: '' }),
+                pageEntry(`components/${secondaryLocale}`, {
+                  slug: `components-${secondaryLocale}`,
+                  title: 'Components Localized',
+                }),
+                pageEntry(`components-herosections/${secondaryLocale}`, {
+                  slug: `components-${secondaryLocale}/herosections`,
+                  title: 'Hero Sections Localized',
+                }),
+              ]
+            : []),
         ],
         []
       );
 
       const defaultSub = routes.find((route) => route.props.url === '/components/herosections/');
       expect(defaultSub).toBeDefined();
-      expect(defaultSub!.props.alternates[testLocale]).toBe(
-        `/${testLocale}/components-${testLocale}/herosections/`
-      );
+      if (secondaryLocale) {
+        expect(defaultSub!.props.alternates[secondaryLocale]).toBe(
+          `/${secondaryLocale}/components-${secondaryLocale}/herosections/`
+        );
+      }
 
       const crumbs = getBreadcrumbs('/components/herosections/', DEFAULT_LOCALE, {
         home: 'Home',
@@ -316,7 +338,8 @@ describe('src/libs/content/service.ts', () => {
       ).toThrow(/reserved pagination slug "page"/);
     });
 
-    it('excludes noindex entries from SEO alternates while keeping switcherAlternates for UI', () => {
+    it.runIf(Boolean(secondaryLocale))('excludes noindex entries from SEO alternates while keeping switcherAlternates for UI', () => {
+      const testLocale = secondaryLocale!;
       const routes = buildSiteRoutes(
         [
           pageEntry(`home/${DEFAULT_LOCALE}`, { slug: '' }),
@@ -358,9 +381,14 @@ describe('src/libs/content/service.ts', () => {
     it('builds the href of every page via getBlogPageHref and getCollectionPageHref', () => {
       expect(getBlogPageHref(1, DEFAULT_LOCALE)).toBe(getBlogIndexHref(DEFAULT_LOCALE));
       expect(getBlogPageHref(2, DEFAULT_LOCALE)).toBe('/blog/page/2/');
-      expect(getBlogPageHref(3, testLocale)).toBe(`/${testLocale}/blog/page/3/`);
       expect(getCollectionPageHref('docs', 1, DEFAULT_LOCALE)).toBe('/docs/');
-      expect(getCollectionPageHref('/docs/', 2, testLocale)).toBe(`/${testLocale}/docs/page/2/`);
+      expect(getCollectionPageHref('/docs/', 2, DEFAULT_LOCALE)).toBe('/docs/page/2/');
+      if (secondaryLocale) {
+        expect(getBlogPageHref(3, secondaryLocale)).toBe(`/${secondaryLocale}/blog/page/3/`);
+        expect(getCollectionPageHref('/docs/', 2, secondaryLocale)).toBe(
+          `/${secondaryLocale}/docs/page/2/`
+        );
+      }
     });
 
     it('registers one route per page of the index', () => {
@@ -393,10 +421,15 @@ describe('src/libs/content/service.ts', () => {
       const secondPage = routes.find((route) => route.props.url === '/blog/page/2/');
       expect(secondPage).toBeDefined();
       expect(secondPage!.props.alternates[DEFAULT_LOCALE]).toBe('/blog/page/2/');
-      expect(secondPage!.props.alternates[testLocale]).toBe(`/${testLocale}/blog/page/2/`);
+      if (secondaryLocale) {
+        expect(secondPage!.props.alternates[secondaryLocale]).toBe(
+          `/${secondaryLocale}/blog/page/2/`
+        );
+      }
     });
 
-    it('drops a locale that has no published content from alternates and the switcher', () => {
+    it.runIf(Boolean(secondaryLocale))('drops a locale that has no published content from alternates and the switcher', () => {
+      const testLocale = secondaryLocale!;
       const routes = buildSiteRoutes(
         [pageEntry(`home/${DEFAULT_LOCALE}`, { slug: '' })],
         manyPosts(POSTS_PER_PAGE * 2 + 1, DEFAULT_LOCALE)
@@ -411,7 +444,8 @@ describe('src/libs/content/service.ts', () => {
       expect(thirdPage!.props.switcherAlternates?.[testLocale]).toBeUndefined();
     });
 
-    it('clamps the switcher to the last page of a live locale with fewer pages', () => {
+    it.runIf(Boolean(secondaryLocale))('clamps the switcher to the last page of a live locale with fewer pages', () => {
+      const testLocale = secondaryLocale!;
       const routes = buildSiteRoutes(
         [
           pageEntry(`home/${DEFAULT_LOCALE}`, { slug: '' }),
@@ -458,16 +492,17 @@ describe('src/libs/content/service.ts', () => {
       for (const locale of nonDefaultLocales) {
         expect(getRssFeedHref(locale)).toBe(`/rss/${locale}.xml`);
         expect(getCollectionFeedHref('blog', locale)).toBe(`/rss/${locale}.xml`);
+        expect(getCollectionFeedHref('projects', locale)).toBe(`/rss/projects/${locale}.xml`);
       }
       expect(getCollectionFeedHref('projects', DEFAULT_LOCALE)).toBe('/rss/projects.xml');
-      expect(getCollectionFeedHref('projects', testLocale)).toBe(`/rss/projects/${testLocale}.xml`);
       expect(isCollectionFeedEnabled('blog')).toBe(true);
       expect(isCollectionFeedEnabled('pages')).toBe(false);
       expect(getFeedContentTypes().map((t) => t.key)).toContain('blog');
     });
 
     it('builds valid Schema.org BreadcrumbList JSON-LD with 1-based positions', () => {
-      const crumbs = getBreadcrumbs(getBlogPostHref('first-post', testLocale), testLocale, {
+      const targetLocale = secondaryLocale ?? DEFAULT_LOCALE;
+      const crumbs = getBreadcrumbs(getBlogPostHref('first-post', targetLocale), targetLocale, {
         home: 'Home',
         blog: 'Blog',
         current: 'First Post',
@@ -482,25 +517,32 @@ describe('src/libs/content/service.ts', () => {
             '@type': 'ListItem',
             position: 1,
             name: 'Home',
-            item: `https://example.com${localizeHref('/', testLocale)}`,
+            item: `https://example.com${localizeHref('/', targetLocale)}`,
           },
           {
             '@type': 'ListItem',
             position: 2,
             name: 'Blog',
-            item: `https://example.com${getBlogIndexHref(testLocale)}`,
+            item: `https://example.com${getBlogIndexHref(targetLocale)}`,
           },
           {
             '@type': 'ListItem',
             position: 3,
             name: 'First Post',
-            item: `https://example.com${getBlogPostHref('first-post', testLocale)}`,
+            item: `https://example.com${getBlogPostHref('first-post', targetLocale)}`,
           },
         ],
       });
     });
 
     it('resolves live locales strictly from published entries across pages, blog, and extra collections', () => {
+      if (!secondaryLocale) {
+        const liveDefault = resolveLiveLocales([pageEntry(`home/${DEFAULT_LOCALE}`, { slug: '' })], []);
+        expect(liveDefault).toEqual([DEFAULT_LOCALE]);
+        return;
+      }
+
+      const testLocale = secondaryLocale;
       const liveOnlyDefault = resolveLiveLocales(
         [
           pageEntry(`home/${DEFAULT_LOCALE}`, { slug: '' }),

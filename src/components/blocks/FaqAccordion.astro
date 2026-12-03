@@ -7,11 +7,29 @@
 import PageSection from '@/components/core/PageSection.astro';
 import type { BackdropVariant } from '@/components/ui/BackdropLayer.astro';
 import Accordion from '@/components/ui/Accordion.astro';
+import Button from '@/components/ui/Button.astro';
+import Card from '@/components/ui/Card.astro';
+import IconBox from '@/components/ui/IconBox.astro';
+import ResponsiveImage from '@/components/ui/ResponsiveImage.astro';
 import SectionHeader from '@/components/ui/SectionHeader.astro';
 import type { Locale } from '@/i18n/locales';
 import { buildFaqSchema, type FaqItem } from '@/libs/content/faq';
+import type { ContentImage } from '@/libs/content/media';
 import { resolveComponentLocale, resolveOptionalHeader } from '@/libs/ui/locale';
 import * as m from '@/paraglide/messages';
+
+export interface FaqSideCard {
+  eyebrow?: string;
+  title: string;
+  description?: string;
+  icon?: string;
+  cta?: {
+    label: string;
+    href: string;
+    icon?: string;
+    external?: boolean;
+  };
+}
 
 interface Props {
   id?: string;
@@ -21,6 +39,11 @@ interface Props {
   subheading?: string | null;
   items?: readonly FaqItem[];
   openFirst?: boolean;
+  singleOpen?: boolean;
+  stickyHeader?: boolean;
+  sideImage?: ContentImage | null;
+  sideImageAlt?: string;
+  sideCard?: FaqSideCard | null;
   emitSchema?: boolean;
   contained?: boolean;
   surface?: 'default' | 'surface' | 'subtle';
@@ -37,6 +60,11 @@ const {
   subheading,
   items,
   openFirst = false,
+  singleOpen = false,
+  stickyHeader = false,
+  sideImage = null,
+  sideImageAlt,
+  sideCard = null,
   emitSchema = false,
   contained = false,
   surface = 'default',
@@ -80,6 +108,8 @@ const resolvedItems: readonly FaqItem[] = items ?? [
 ];
 
 const hasHeader = Boolean(resolvedEyebrow || resolvedHeading || resolvedSubheading);
+const hasStartColumn = hasHeader || Boolean(sideImage) || Boolean(sideCard);
+const cardVariant = !contained && surface === 'surface' ? 'default' : 'surface';
 const faqJsonLd =
   emitSchema && resolvedItems.length > 0
     ? JSON.stringify(buildFaqSchema(resolvedItems)).replace(/</g, '\\u003c')
@@ -96,29 +126,97 @@ const faqJsonLd =
 >
   <div class="grid gap-10 lg:grid-cols-12 lg:items-start">
     {
-      hasHeader && (
-        <div class="lg:col-span-5">
-          <SectionHeader
-            eyebrow={resolvedEyebrow}
-            heading={resolvedHeading}
-            subheading={resolvedSubheading}
-          />
+      hasStartColumn && (
+        <div class:list={['lg:col-span-5', stickyHeader && 'lg:sticky lg:top-24']}>
+          {hasHeader && (
+            <SectionHeader
+              eyebrow={resolvedEyebrow}
+              heading={resolvedHeading}
+              subheading={resolvedSubheading}
+            />
+          )}
+
+          {sideImage && (
+            <div
+              class:list={[
+                'overflow-hidden rounded-2xl border border-border bg-bg shadow-xs',
+                hasHeader && 'mt-6',
+              ]}
+            >
+              <ResponsiveImage
+                src={sideImage}
+                alt={sideImageAlt ?? resolvedHeading ?? ''}
+                widths={[480, 768]}
+                sizes="(min-width: 1024px) 38vw, 92vw"
+                loading="lazy"
+                class="aspect-[16/10] w-full object-cover"
+              />
+            </div>
+          )}
+
+          {sideCard && (
+            <Card
+              variant={cardVariant}
+              padding="md"
+              radius="2xl"
+              class:list={[(hasHeader || sideImage) && 'mt-6']}
+            >
+              <div class="flex items-start gap-3.5 text-start">
+                {sideCard.icon && (
+                  <IconBox
+                    icon={sideCard.icon}
+                    size="md"
+                    radius="xl"
+                    tone="primary"
+                    iconSize={18}
+                  />
+                )}
+                <div class="min-w-0 flex-1">
+                  {sideCard.eyebrow && (
+                    <p class="text-xs font-semibold uppercase tracking-wider text-primary rtl:tracking-normal">
+                      {sideCard.eyebrow}
+                    </p>
+                  )}
+                  <h3 class:list={['text-base font-bold text-fg', sideCard.eyebrow && 'mt-1']}>
+                    {sideCard.title}
+                  </h3>
+                  {sideCard.description && (
+                    <p class="mt-1.5 text-sm leading-relaxed text-muted text-pretty">
+                      {sideCard.description}
+                    </p>
+                  )}
+                  {sideCard.cta && (
+                    <div class="mt-4 print:hidden">
+                      <Button
+                        href={sideCard.cta.href}
+                        variant="secondary"
+                        size="sm"
+                        icon={sideCard.cta.icon ?? 'arrow-right'}
+                        external={sideCard.cta.external}
+                      >
+                        {sideCard.cta.label}
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </Card>
+          )}
         </div>
       )
     }
 
     <div
       class:list={[
-        hasHeader ? 'lg:col-span-7' : 'max-w-3xl lg:col-span-12',
+        hasStartColumn ? 'lg:col-span-7' : 'max-w-3xl lg:col-span-12',
       ]}
       data-trig-stagger
-      data-trig-stagger-mode="linear"
-      data-trig-stagger-delay="0.06"
       data-trig-once="true"
     >
       <Accordion
         items={resolvedItems.map((item) => ({ title: item.question, content: item.answer }))}
         openFirst={openFirst}
+        singleOpen={singleOpen}
         surface={!contained && surface === 'surface' ? 'surface' : 'default'}
         locale={activeLocale}
       />

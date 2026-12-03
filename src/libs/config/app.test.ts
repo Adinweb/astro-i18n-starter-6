@@ -191,6 +191,7 @@ describe('src/libs/config/app.ts', () => {
         revealSmallDistancePx: 18,
         revealEasing: 'cubic-bezier(0.16, 1, 0.3, 1)',
         staggerStepMs: 80,
+        staggerMode: 'linear',
         rootMargin: '0px 0px -8% 0px',
         mobileBehavior: 'lightweight',
         smoothScroll: true,
@@ -473,6 +474,7 @@ describe('src/libs/config/app.ts', () => {
         width: 140,
         height: 32,
         showText: false,
+        adaptiveDarkBacking: 'none',
       });
 
       // Unconfigured locale falls back cleanly to base light/dark logos
@@ -483,6 +485,7 @@ describe('src/libs/config/app.ts', () => {
         width: 120,
         height: 32,
         showText: false,
+        adaptiveDarkBacking: 'none',
       });
     });
 

@@ -73,6 +73,9 @@ interface Props {
   eyebrow?: string | null;
   title?: string;
   titleAccent?: string | null;
+  accentStyle?: 'gradient' | 'highlight' | 'underline' | 'pill';
+  accentNoWrap?: boolean;
+  flat?: boolean;
   description?: string | null;
   primaryCta?: HeroCtaAction | null;
   secondaryCta?: HeroCtaAction | null;
@@ -117,6 +120,9 @@ const {
   eyebrow,
   title,
   titleAccent = null,
+  accentStyle = 'gradient',
+  accentNoWrap = false,
+  flat = false,
   description,
   primaryCta,
   secondaryCta,
@@ -247,6 +253,7 @@ const subInputId = showInlineSubscribe ? `${id ?? 'hero-split'}-sub-${crypto.ran
     className,
   ]}
   data-hero-surface={isHeroSurface ? 'hero' : 'standard'}
+  data-flat={flat ? 'true' : undefined}
 >
   {
     parallaxImage && (
@@ -265,7 +272,11 @@ const subInputId = showInlineSubscribe ? `${id ?? 'hero-split'}-sub-${crypto.ran
     Astro.slots.has('backdrop') ? (
       <slot name="backdrop" />
     ) : (
-      <BackdropLayer backdrop={resolvedBackdrop} surface={isHeroSurface ? 'hero' : 'default'} />
+      <BackdropLayer
+        backdrop={resolvedBackdrop}
+        surface={isHeroSurface ? 'hero' : 'default'}
+        glow={!flat}
+      />
     )
   }
 
@@ -302,8 +313,6 @@ const subInputId = showInlineSubscribe ? `${id ?? 'hero-split'}-sub-${crypto.ran
       <div
         class:list={[hasMedia && 'lg:col-span-6', hasMedia && flipColumns && 'lg:order-last']}
         data-trig-stagger
-        data-trig-stagger-mode="linear"
-        data-trig-stagger-delay="0.05"
         data-trig-once="true"
       >
         {
@@ -361,6 +370,8 @@ const subInputId = showInlineSubscribe ? `${id ?? 'hero-split'}-sub-${crypto.ran
           headingTag={headingTag}
           lead={resolvedTitle}
           accent={resolvedTitleAccent}
+          accentStyle={accentStyle}
+          accentNoWrap={accentNoWrap}
           size="split"
           surface={isHeroSurface ? 'hero' : 'default'}
           class="mt-3"

@@ -8,6 +8,8 @@ interface Props {
   id?: string;
   lead: string;
   accent?: string;
+  accentStyle?: 'gradient' | 'highlight' | 'underline' | 'pill';
+  accentNoWrap?: boolean;
   highlight?: string;
   secondary?: string;
   size?: 'editorial' | 'split' | 'compact';
@@ -21,6 +23,8 @@ const {
   id,
   lead,
   accent,
+  accentStyle = 'gradient',
+  accentNoWrap = false,
   highlight,
   secondary,
   size = 'editorial',
@@ -44,6 +48,31 @@ const SIZE_CLASS =
       : headingTag === 'h1'
         ? 'text-4xl sm:text-5xl lg:text-6xl'
         : 'text-3xl sm:text-4xl lg:text-5xl';
+
+const ACCENT_STYLE_CLASSES =
+  accentStyle === 'highlight'
+    ? [
+        'mt-1 inline-block rounded-xl px-2.5 py-0.5 text-[0.94em] shadow-xs print:border print:border-border print:bg-surface print:text-fg',
+        isHero ? 'bg-accent text-accent-fg' : 'bg-primary text-primary-fg',
+      ]
+    : accentStyle === 'underline'
+      ? [
+          'inline-block underline decoration-4 underline-offset-[0.18em]',
+          isHero ? 'text-accent decoration-accent/55 print:text-fg' : 'text-primary decoration-primary/45',
+        ]
+      : accentStyle === 'pill'
+        ? [
+            'inline-flex items-center rounded-full border px-3 py-0.5 text-[0.86em] align-middle print:border-border print:bg-surface print:text-fg',
+            isHero
+              ? 'border-accent/40 bg-accent/15 text-accent'
+              : 'border-primary/25 bg-primary/10 text-primary',
+          ]
+        : [
+            'bg-clip-text text-transparent print:bg-none print:text-fg',
+            isHero
+              ? 'bg-linear-to-r from-accent to-hero-fg rtl:bg-linear-l'
+              : 'bg-linear-to-r from-primary to-secondary rtl:bg-linear-l',
+          ];
 ---
 
 <HeadingTag
@@ -60,11 +89,10 @@ const SIZE_CLASS =
       <>
         {' '}
         <span
+          data-hero-headline-accent={accentStyle}
           class:list={[
-            'bg-clip-text text-transparent print:bg-none print:text-fg',
-            isHero
-              ? 'bg-linear-to-r from-accent to-hero-fg rtl:bg-linear-to-l'
-              : 'bg-linear-to-r from-primary to-secondary rtl:bg-linear-to-l',
+            ...ACCENT_STYLE_CLASSES,
+            accentNoWrap && 'whitespace-nowrap',
           ]}
         >
           {accent}

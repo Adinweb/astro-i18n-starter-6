@@ -68,6 +68,9 @@ interface Props {
   eyebrow?: string | null;
   titleLead?: string;
   titleAccent?: string | null;
+  accentStyle?: 'gradient' | 'highlight' | 'underline' | 'pill';
+  accentNoWrap?: boolean;
+  flat?: boolean;
   description?: string | null;
   primaryCta?: HeroCtaAction | null;
   secondaryCta?: HeroCtaAction | null;
@@ -107,6 +110,9 @@ const {
   eyebrow,
   titleLead,
   titleAccent,
+  accentStyle = 'gradient',
+  accentNoWrap = false,
+  flat = false,
   description,
   primaryCta,
   secondaryCta,
@@ -231,6 +237,7 @@ const isBottomCroppedArch = Boolean(bottomImage && bottomImageStyle === 'arch');
   ]}
   data-backdrop={resolvedBackdrop}
   data-hero-surface={isHeroSurface ? 'hero' : 'standard'}
+  data-flat={flat ? 'true' : undefined}
 >
   {
     parallaxImage && (
@@ -253,6 +260,7 @@ const isBottomCroppedArch = Boolean(bottomImage && bottomImageStyle === 'arch');
         backdrop={resolvedBackdrop}
         surface={isHeroSurface ? 'hero' : 'default'}
         orbitalScale="wide"
+        glow={!flat}
       />
     )
   }
@@ -304,8 +312,6 @@ const isBottomCroppedArch = Boolean(bottomImage && bottomImageStyle === 'arch');
       <div
         class="mx-auto max-w-3xl text-center"
         data-trig-stagger
-        data-trig-stagger-mode="linear"
-        data-trig-stagger-delay="0.05"
         data-trig-once="true"
       >
         {
@@ -365,6 +371,8 @@ const isBottomCroppedArch = Boolean(bottomImage && bottomImageStyle === 'arch');
           headingTag={headingTag}
           lead={resolvedTitleLead}
           accent={resolvedTitleAccent}
+          accentStyle={accentStyle}
+          accentNoWrap={accentNoWrap}
           surface={isHeroSurface ? 'hero' : 'default'}
           class="mt-2"
         />
@@ -431,8 +439,6 @@ const isBottomCroppedArch = Boolean(bottomImage && bottomImageStyle === 'arch');
           <ul
             class="mx-auto mt-12 grid max-w-5xl gap-4 sm:grid-cols-3"
             data-trig-stagger
-            data-trig-stagger-mode="linear"
-            data-trig-stagger-delay="0.05"
             data-trig-once="true"
           >
             {resolvedFeatureCards.map((card) => (

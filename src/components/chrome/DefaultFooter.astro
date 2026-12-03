@@ -22,7 +22,7 @@ export interface Props {
   legalAriaLabel?: string;
   showCookies?: boolean;
   cookieTriggerLabel?: string;
-  brandLogo: { width?: number; height?: number };
+  brandLogo: { width?: number; height?: number; adaptiveDarkBacking?: 'none' | 'auto' };
   lightLogo?: ContentImage;
   darkLogo?: ContentImage;
   logoAlt: string;
@@ -80,6 +80,7 @@ const resolvedCookieLabel = cookieTriggerLabel ?? m.cookie_settings_trigger({}, 
             shouldSyncAlt={shouldSyncAlt}
             width={brandLogo.width}
             height={brandLogo.height}
+            adaptiveDarkBacking={brandLogo.adaptiveDarkBacking}
             truncateText={false}
           />
         </a>

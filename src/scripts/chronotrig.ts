@@ -266,14 +266,20 @@ export function setupChronoTrig(): void {
         CLIENT_MOTION_CONFIG.staggerStepMs <= 0
           ? '0.0001'
           : (CLIENT_MOTION_CONFIG.staggerStepMs / 1000).toFixed(3);
+      const defaultStaggerMode = CLIENT_MOTION_CONFIG.staggerMode || 'linear';
       staggers.forEach((container) => {
         if (typeof container.getAttribute !== 'function' || typeof container.querySelectorAll !== 'function') return;
         if (
-          CLIENT_MOTION_CONFIG.staggerStepMs !== 80 &&
           typeof container.hasAttribute === 'function' &&
           !container.hasAttribute('data-trig-stagger-delay')
         ) {
           container.setAttribute('data-trig-stagger-delay', defaultStepSec);
+        }
+        if (
+          typeof container.hasAttribute === 'function' &&
+          !container.hasAttribute('data-trig-stagger-mode')
+        ) {
+          container.setAttribute('data-trig-stagger-mode', defaultStaggerMode);
         }
         const inheritOnce = container.getAttribute('data-trig-once') === 'true';
         const containerRootMargin = container.getAttribute('data-trig-root-margin');

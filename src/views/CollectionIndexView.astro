@@ -167,6 +167,7 @@ const heroImage = heroConfig.configImage ? await resolveAssetImage(heroConfig.co
       surface={heroConfig.surface}
       layout={heroConfig.layout}
       overlay={heroConfig.overlay}
+      icon={heroConfig.icon}
       persistKey={heroImage ? `${contentType}:index` : 'default'}
     >
       <HeroCopy title={baseTitle} description={description} surface={heroConfig.effectiveSurface}>
@@ -192,6 +193,7 @@ const heroImage = heroConfig.configImage ? await resolveAssetImage(heroConfig.co
       breadcrumbs={breadcrumbs}
       surface={heroConfig.surface}
       backdrop={heroConfig.backdrop}
+      icon={heroConfig.icon}
     />
   )}
 

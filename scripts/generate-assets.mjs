@@ -706,7 +706,12 @@ fs.mkdirSync(publicDir, { recursive: true });
 const logoSourcePath = resolveLogoSourcePath();
 const darkLogoSourcePath = resolveDarkLogoSourcePath();
 const effectiveLightLogoPath = logoSourcePath ?? darkLogoSourcePath;
-const { appleTouchIcon, icons } = appConfig.brand;
+const rawAppleTouchIcon = appConfig.brand.appleTouchIcon;
+const appleTouchIcon =
+  typeof rawAppleTouchIcon === 'string'
+    ? { file: rawAppleTouchIcon.trim() || 'apple-touch-icon.png', size: 180 }
+    : rawAppleTouchIcon;
+const { icons } = appConfig.brand;
 const { socialImage } = appConfig.site;
 
 const resolveOgTargetRel = () => {

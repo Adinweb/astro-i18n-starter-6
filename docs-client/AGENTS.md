@@ -10,13 +10,13 @@
 | Need | Edit / Run |
 | :--- | :--- |
 | **Reset starter demo** | `npm run site:reset -- --clean-starter --yes` (`--keep-client-code` preserves `client/blocks/`, `client/templates/`, `content.ts`, `icons.ts`; add `--clean-uploads --clean-messages` for a blank slate) |
-| **Brand, theme, palette, fonts, logos (`byLocale`), SEO, analytics, motion, banner, navbar** | Sparse JSON in `client/config.json` (`brand.preset`, `primaryColor`, `accentColor`, `defaultTheme`, `fontPreset`, `rtlFontPreset`) + `:root`/`:root[data-theme='dark']` in `client/styles.css` |
+| **Brand, theme, palette, fonts, logos (`byLocale`, `adaptiveDarkBacking`), SEO, analytics, motion, banner, navbar** | Sparse JSON in `client/config.json` (`brand.preset`, `primaryColor`, `accentColor`, `defaultTheme`, `fontPreset`, `rtlFontPreset`, `ui.surfaceStyle`) + `:root`/`:root[data-theme='dark']` in `client/styles.css` |
 | **Menus, header/drawer/footer/legal & CTA** | `ui.navigation` & `ui.ctaPage` in `client/config.json`, or `client/navigation.ts` |
 | **Default header / drawer / footer design override** | Export `CLIENT_LAYOUT_TEMPLATES: { header, mobileDrawer, footer }` in `client/templates/index.ts` (see `references/page-composition.md`) |
-| **Home page, default page template & custom page layouts** | `ui.homeSections` (`client/config.json`), MDX `sections:` (`docs/BLOCKS-REFERENCE.md`, with `surface` & `backdrop` presets), or `CLIENT_PAGE_TEMPLATES` (`default`, `home`, `<name>`) in `client/templates/index.ts` |
-| **Top hero & backdrops of pages/collections** | `content.types.<key>.hero.{index,entry}` (`mode: "default"\|"minimal"\|"split"\|"none"`, `background`, `backdrop`, `surface`, `overlay`, `image`) in `client/config.json`, or entry frontmatter `hero`, `heroBackground`, `heroBackdrop`, `heroSurface`, `heroOverlay` |
-| **Custom or overridden section blocks** | Author `.astro` blocks in `client/blocks/` and register `CLIENT_BLOCKS` / `CLIENT_HERO_BLOCKS` in `client/blocks/index.ts` (works in `sections:`, `ui.homeSections`, & `site:apply`) |
-| **Custom collections, fields, filters & views** | `content.types.<key>` in `client/config.json` → `npm run content:sync` → `npm run content:new`; optional `client/content.ts` & `CLIENT_COLLECTION_TEMPLATES` |
+| **Home page, default page template & custom page layouts** | `ui.homeSections` (`client/config.json`), MDX `sections:` (`docs/BLOCKS-REFERENCE.md`, with `surface`, `flat`, & `backdrop` presets), or `CLIENT_PAGE_TEMPLATES` (`default`, `home`, `<name>`) in `client/templates/index.ts` |
+| **Top hero & backdrops of pages/collections** | `content.types.<key>.hero.{index,entry}` (`mode: "default"\|"minimal"\|"split"\|"none"`, `background` incl. `"geometric"`, `backdrop`, `surface`, `overlay`, `image`, `icon`) in `client/config.json`, or entry frontmatter `hero`, `heroBackground`, `heroBackdrop`, `heroSurface`, `heroOverlay` |
+| **Custom or overridden section blocks** | Run `npm run block:override -- <BlockName>` or author `.astro` blocks in `client/blocks/`, registered in `client/blocks/index.ts` (`CLIENT_BLOCKS` / `CLIENT_HERO_BLOCKS`); track updates via `npm run upstream:diff` |
+| **Custom collections, fields, filters & views** | `content.types.<key>` in `client/config.json` (incl. `fields[].{group, groupLabels, icon, highlight}` dashboard cards) → `npm run content:sync` → `npm run content:new`; optional `client/content.ts` & `CLIENT_COLLECTION_TEMPLATES` |
 | **Shared layout or post/collection slot injections** | `client/LayoutHooks.astro` & `client/CollectionHooks.astro` |
 | **UI strings, locales & calendars** | `npm run i18n:sync-keys`, `npm run i18n:add-batch` (`client/messages/*.json`); `i18n:add-lang`, `i18n:set-default`, `ui.showLanguageSwitcher: false` (`client/locales.json`) |
 | **Custom CSS, light/dark surfaces, Persian `@font-face` & extra icons** | `client/styles.css`; register icons in `client/icons.ts` + per-icon `@tabler/icons-astro/dist/esm/icons/<name>.mjs` in `client/ClientIcons.astro` |
@@ -47,6 +47,6 @@ Always resolve client requirements in strict order: **1) Config First (`client/c
 ## 4. Commands & References
 
 - **Provision**: `site:reset -- --clean-starter --yes` · `site:apply -- --spec=site-spec.json [--dry-run]` · `client:bootstrap` · `site:init` · `studio` (`/__studio/` in `dev`)
-- **Content, Design & i18n**: `new:page` · `new:post` · `content:new` · `content:sync` · `content:enable|disable` · `block:adapt` · `i18n:extract` · `i18n:sync-keys` · `i18n:add-batch` · `i18n:set-default` · `i18n:add-lang|remove-lang|solo`
+- **Content, Design & i18n**: `new:page` · `new:post` · `content:new` · `content:sync` · `content:enable|disable` · `block:adapt` · `block:override` · `upstream:diff` · `i18n:extract` · `i18n:sync-keys` · `i18n:add-batch` · `i18n:set-default` · `i18n:add-lang|remove-lang|solo`
 - **Verify & Ship**: `check:client` · `check:quick` · `upstream:check` · `content:sync -- --check` · `audit:i18n -- --quiet` · `doctor:handoff` · `handoff:report` · `build` · `smoke -- --quiet` · `link:check -- --quiet`
 - **References**: `docs/BLOCKS-REFERENCE.md` (blocks & props) · `.agents/skills/client-site-builder/SKILL.md` (workflow & references) · `docs/GUIDE-FA.md` (human Persian guide)

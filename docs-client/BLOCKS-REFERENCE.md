@@ -14,7 +14,7 @@
 
 ### HeroCenteredEditorial
 Centered editorial hero with optional feature cards, partner strip, and bottom showcase image.
-- **Props**: `announcement?: HeroAnnouncement`, `showAvatarPill?: boolean = false`, `avatarItems?: AvatarItem[]`, `avatarCount?: number`, `avatarLabel?: string`, `eyebrow?: string`, `titleLead?: string`, `titleAccent?: string`, `description?: string`, `primaryCta?: HeroCtaAction`, `secondaryCta?: HeroCtaAction`, `trustNote?: string`, `featureCards?: HeroFeatureCard[]`, `partnerPills?: HeroPartnerPill[]`, `partnerLogos?: HeroPartnerPill[]`, `bottomImage?: Image`, `bottomImageAlt?: string`, `bottomImageStyle?: 'rounded'|'arch' = 'rounded'`, `headingTag?: 'h1'|'h2' = 'h1'`
+- **Props**: `announcement?: HeroAnnouncement`, `showAvatarPill?: boolean = false`, `avatarItems?: AvatarItem[]`, `avatarCount?: number`, `avatarLabel?: string`, `eyebrow?: string`, `titleLead?: string`, `titleAccent?: string`, `accentStyle?: 'gradient'|'highlight'|'underline'|'pill' = 'gradient'`, `accentNoWrap?: boolean = false`, `flat?: boolean = false`, `description?: string`, `primaryCta?: HeroCtaAction`, `secondaryCta?: HeroCtaAction`, `trustNote?: string`, `featureCards?: HeroFeatureCard[]`, `partnerPills?: HeroPartnerPill[]`, `partnerLogos?: HeroPartnerPill[]`, `bottomImage?: Image`, `bottomImageAlt?: string`, `bottomImageStyle?: 'rounded'|'arch' = 'rounded'`, `headingTag?: 'h1'|'h2' = 'h1'`
 - **`featureCards` items**: `icon?`: `string` (icon) · `title`: `string` · `description`: `string`
 ```yaml
   - block: HeroCenteredEditorial
@@ -71,7 +71,7 @@ Product/SaaS hero featuring a framed dashboard screenshot, live status bar, and 
 
 ### HeroFloatingOrbSplit
 Split hero with orbital photo frame, floating feature/progress cards, and partner bar.
-- **Props**: `rating?: number = 5`, `eyebrow?: string`, `titleHighlight?: string`, `titleLead?: string`, `titleSecondary?: string`, `description?: string`, `primaryCta?: HeroCtaAction`, `secondaryCta?: HeroCtaAction`, `image?: Image`, `imageAlt?: string`, `playBadgeIcon?: string = 'player-play'`, `playBadgeHref?: string`, `playBadgeAriaLabel?: string`, `topCard?: HeroFloatingFeatureCard`, `progressCard?: HeroFloatingProgressCard`, `bottomCard?: HeroFloatingFeatureCard`, `partnerLogos?: HeroPartnerPill[]`, `partnerBarTone?: 'accent'|'primary'|'surface' = 'accent'`, `flipColumns?: boolean = false`, `headingTag?: 'h1'|'h2' = 'h1'`
+- **Props**: `rating?: number = 5`, `eyebrow?: string`, `titleHighlight?: string`, `titleLead?: string`, `titleAccent?: string`, `accentStyle?: 'gradient'|'highlight'|'underline'|'pill' = 'gradient'`, `accentNoWrap?: boolean = false`, `titleSecondary?: string`, `description?: string`, `primaryCta?: HeroCtaAction`, `secondaryCta?: HeroCtaAction`, `image?: Image`, `imageAlt?: string`, `playBadgeIcon?: string = 'player-play'`, `playBadgeHref?: string`, `playBadgeAriaLabel?: string`, `topCard?: HeroFloatingFeatureCard`, `progressCard?: HeroFloatingProgressCard`, `progressCardNowrap?: boolean = true`, `bottomCard?: HeroFloatingFeatureCard`, `partnerLogos?: HeroPartnerPill[]`, `partnerBarTone?: 'accent'|'primary'|'surface' = 'accent'`, `orbTone?: 'primary'|'accent'|'surface'|'none' = 'primary'`, `orbZIndex?: number = 1`, `mediaZIndex?: number = 2`, `cardsZIndex?: number = 5`, `flat?: boolean = false`, `flipColumns?: boolean = false`, `headingTag?: 'h1'|'h2' = 'h1'`
 - **`topCard` items**: `icon?`: `string` (icon) · `eyebrow?`: `string` · `title`: `string` · `subtitle?`: `string`
 - **`progressCard` items**: `title`: `string` · `label`: `string` · `percent?`: `number`
 - **`bottomCard` items**: `icon?`: `string` (icon) · `eyebrow?`: `string` · `title`: `string` · `subtitle?`: `string`
@@ -126,7 +126,7 @@ Social-proof hero with avatar stack, star summary, and auto-scrolling partner ma
 
 ### HomeHero
 High-contrast hero band with kicker pill, accent headline, primary/secondary CTAs, and 3 proof highlights.
-- **Props**: `eyebrow?: string`, `titleLead?: string`, `titleAccent?: string`, `description?: string`, `primaryHref?: string`, `secondaryHref?: string`, `primaryCta?: HeroCtaAction`, `secondaryCta?: HeroCtaAction`, `highlights?: HomeHeroHighlight[]`, `headingTag?: 'h1'|'h2' = 'h1'`
+- **Props**: `eyebrow?: string`, `titleLead?: string`, `titleAccent?: string`, `accentStyle?: 'gradient'|'highlight'|'underline'|'pill' = 'gradient'`, `accentNoWrap?: boolean = false`, `flat?: boolean = false`, `description?: string`, `primaryHref?: string`, `secondaryHref?: string`, `primaryCta?: HeroCtaAction`, `secondaryCta?: HeroCtaAction`, `highlights?: HomeHeroHighlight[]`, `headingTag?: 'h1'|'h2' = 'h1'`
 - **`highlights` items**: `key?`: `string` · `icon?`: `string` (icon) · `title`: `string` · `description?`: `string`
 ```yaml
   - block: HomeHero
@@ -144,7 +144,7 @@ High-contrast hero band with kicker pill, accent headline, primary/secondary CTA
 
 ### LandingHeroSplit
 Two-column hero with headline, CTAs, optional inline subscribe, feature strip, and media.
-- **Props**: `announcement?: HeroSplitAnnouncement`, `showAvatarPill?: boolean = false`, `avatarItems?: AvatarItem[]`, `avatarCount?: number`, `avatarLabel?: string`, `showAvatarGroup?: boolean = false`, `avatarRating?: number = 5`, `eyebrow?: string`, `title?: string`, `titleAccent?: string`, `description?: string`, `primaryCta?: HeroCtaAction`, `secondaryCta?: HeroCtaAction`, `showInlineSubscribe?: boolean = false`, `subscribeEndpoint?: string`, `subscribePlaceholder?: string`, `subscribeSubmitLabel?: string`, `featuresRow?: HeroSplitFeature[]`, `trustNote?: string`, `image?: Image`, `imageAlt?: string`, `mediaStatsOverlay?: HeroSplitMediaStat[]`, `flipColumns?: boolean = false`, `edgeBleedFrame?: boolean = false`, `headingTag?: 'h1'|'h2' = 'h1'`
+- **Props**: `announcement?: HeroSplitAnnouncement`, `showAvatarPill?: boolean = false`, `avatarItems?: AvatarItem[]`, `avatarCount?: number`, `avatarLabel?: string`, `showAvatarGroup?: boolean = false`, `avatarRating?: number = 5`, `eyebrow?: string`, `title?: string`, `titleAccent?: string`, `accentStyle?: 'gradient'|'highlight'|'underline'|'pill' = 'gradient'`, `accentNoWrap?: boolean = false`, `flat?: boolean = false`, `description?: string`, `primaryCta?: HeroCtaAction`, `secondaryCta?: HeroCtaAction`, `showInlineSubscribe?: boolean = false`, `subscribeEndpoint?: string`, `subscribePlaceholder?: string`, `subscribeSubmitLabel?: string`, `featuresRow?: HeroSplitFeature[]`, `trustNote?: string`, `image?: Image`, `imageAlt?: string`, `mediaStatsOverlay?: HeroSplitMediaStat[]`, `flipColumns?: boolean = false`, `edgeBleedFrame?: boolean = false`, `headingTag?: 'h1'|'h2' = 'h1'`
 - **`featuresRow` items**: `icon?`: `string` (icon) · `label`: `string`
 - **`mediaStatsOverlay` items**: `value`: `string` · `label`: `string` · `icon?`: `string` (icon)
 ```yaml
@@ -215,7 +215,7 @@ Asymmetric numbered bento grid highlighting core product or service capabilities
 
 ### BentoGrid
 Asymmetric 5-card feature showcase grid with metric orbital, radar icon, sparkline, chart window, and workflow stack.
-- **Props**: `eyebrow?: string`, `heading?: string`, `subheading?: string`, `metricCard?: BentoGridMetricCard`, `securityCard?: BentoGridFeatureCard`, `speedCard?: BentoGridFeatureCard`, `analyticsCard?: BentoGridFeatureCard`, `collaborationCard?: BentoGridFeatureCard`, `workflowRows?: BentoGridWorkflowRow[]`, `sparklineBars?: number[]`, `chartBars?: number[]`, `layout?: 'classic'|'spotlight'|'mosaic'|'showcase' = 'classic'`, `variant?: 'default'|'elevated'|'tinted' = 'default'`
+- **Props**: `eyebrow?: string`, `heading?: string`, `subheading?: string`, `metricCard?: BentoGridMetricCard`, `securityCard?: BentoGridFeatureCard`, `speedCard?: BentoGridFeatureCard`, `analyticsCard?: BentoGridFeatureCard`, `collaborationCard?: BentoGridFeatureCard`, `workflowRows?: BentoGridWorkflowRow[]`, `sparklineBars?: number[]`, `chartBars?: number[]`, `layout?: 'classic'|'spotlight'|'mosaic'|'showcase' = 'classic'`, `variant?: 'default'|'elevated'|'tinted' = 'default'`, `chartType?: 'bar'|'line' = 'bar'`, `flat?: boolean = false`
 - **`metricCard` items**: `metric`: `string` · `title`: `string` · `description?`: `string` · `badge?`: `string` · `href?`: `string`
 - **`securityCard` items**: `title`: `string` · `description`: `string` · `icon?`: `string` (icon) · `badge?`: `string` · `href?`: `string`
 - **`speedCard` items**: `title`: `string` · `description`: `string` · `icon?`: `string` (icon) · `badge?`: `string` · `href?`: `string`
@@ -270,7 +270,7 @@ Feature-by-plan comparison matrix supporting boolean ticks and text cells.
 
 ### ContactSplitSection
 Split inquiry section pairing direct contact channels + lazy map with ContactForm.
-- **Props**: `eyebrow?: string`, `heading?: string`, `subheading?: string`, `channels?: ContactChannel[]`, `phone?: string`, `whatsapp?: string`, `telegram?: string`, `mapEmbedUrl?: string`, `showQuickActions?: boolean = true`, `showMap?: boolean = true`, `formKey?: string`, `source?: string`, `endpoint?: string`, `showTopic?: boolean`, `showPhone?: boolean`, `showCompany?: boolean`, `showBudget?: boolean`, `submitLabel?: string`, `successTitle?: string`, `successDescription?: string`, `redirectTo?: string`, `requirePrivacyConsent?: boolean`, `privacyHref?: string`
+- **Props**: `eyebrow?: string`, `heading?: string`, `subheading?: string`, `channels?: ContactChannel[]`, `phone?: string`, `whatsapp?: string`, `telegram?: string`, `mapEmbedUrl?: string`, `showQuickActions?: boolean = true`, `showMap?: boolean = true`, `formKey?: string`, `source?: string`, `endpoint?: string`, `showTopic?: boolean`, `showPhone?: boolean`, `showCompany?: boolean`, `showBudget?: boolean`, `submitLabel?: string`, `successTitle?: string`, `successDescription?: string`, `redirectTo?: string`, `requirePrivacyConsent?: boolean`, `privacyHref?: string`, `preview?: boolean = false`
 - **`channels` items**: `label`: `string` · `value`: `string` · `href?`: `string` · `icon?`: `string` (icon)
 ```yaml
   - block: ContactSplitSection
@@ -285,7 +285,7 @@ Split inquiry section pairing direct contact channels + lazy map with ContactFor
 
 ### CtaBanner
 High-contrast conversion banner with eyebrow, headline, description, and dual CTAs.
-- **Props**: `eyebrow?: string`, `title?: string`, `description?: string`, `primaryCta?: CtaAction`, `secondaryCta?: CtaAction`
+- **Props**: `eyebrow?: string`, `title?: string`, `description?: string`, `primaryCta?: CtaAction`, `secondaryCta?: CtaAction`, `flat?: boolean = false`
 ```yaml
   - block: CtaBanner
     props:
@@ -298,8 +298,9 @@ High-contrast conversion banner with eyebrow, headline, description, and dual CT
 
 ### FaqAccordion
 Expandable FAQ list with optional FAQPage JSON-LD schema output (`emitSchema: true`).
-- **Props**: `eyebrow?: string`, `heading?: string`, `subheading?: string`, `items?: FaqItem[]`, `openFirst?: boolean = false`, `emitSchema?: boolean = false`
+- **Props**: `eyebrow?: string`, `heading?: string`, `subheading?: string`, `items?: FaqItem[]`, `openFirst?: boolean = false`, `singleOpen?: boolean = false`, `stickyHeader?: boolean = false`, `sideImage?: Image`, `sideImageAlt?: string`, `sideCard?: FaqSideCard`, `emitSchema?: boolean = false`
 - **`items` items**: `question`: `string` · `answer`: `string`
+- **`sideCard` items**: `eyebrow?`: `string` · `title`: `string` · `description?`: `string` · `icon?`: `string` (icon) · `cta?`: `ActionLink`
 ```yaml
   - block: FaqAccordion
     props:

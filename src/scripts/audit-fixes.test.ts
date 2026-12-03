@@ -8,6 +8,7 @@ import {
   inspectStarterTopBanner,
 } from '../../scripts/lib/client-readiness.mjs';
 import { buildAllowListedCommand } from '../../scripts/lib/studio/handlers-ops.mjs';
+import { DEFAULT_LOCALE } from '@/i18n/locales';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '../..');
@@ -424,7 +425,7 @@ describe('Template Audit Fixes & Agency CLI Guards', () => {
         JSON.stringify({ hash, compiledAt: new Date().toISOString() }),
         'utf-8'
       );
-      fs.utimesSync(path.join(tmpRoot, 'client/messages/en.json'), newerTime, newerTime);
+      fs.utimesSync(path.join(tmpRoot, `client/messages/${DEFAULT_LOCALE}.json`), newerTime, newerTime);
 
       const staleMsg = 'Message dictionaries or client/locales.json changed after src/paraglide/ was compiled.';
       const freshRun = spawnSync(
@@ -444,10 +445,10 @@ describe('Template Audit Fixes & Agency CLI Guards', () => {
       ).toBe(true);
 
       // Mutate message JSON without updating stamp -> must detect stale compiled messages
-      const clientEnPath = path.join(tmpRoot, 'client/messages/en.json');
-      const clientEn = JSON.parse(fs.readFileSync(clientEnPath, 'utf-8'));
-      clientEn.__doctor_stamp_probe = 'Changed';
-      fs.writeFileSync(clientEnPath, JSON.stringify(clientEn), 'utf-8');
+      const clientDefaultPath = path.join(tmpRoot, `client/messages/${DEFAULT_LOCALE}.json`);
+      const clientDefault = JSON.parse(fs.readFileSync(clientDefaultPath, 'utf-8'));
+      clientDefault.__doctor_stamp_probe = 'Changed';
+      fs.writeFileSync(clientDefaultPath, JSON.stringify(clientDefault), 'utf-8');
 
       const staleRun = spawnSync(
         process.execPath,
@@ -714,7 +715,7 @@ describe('Template Audit Fixes & Agency CLI Guards', () => {
         { cwd: tmpRoot, encoding: 'utf-8' }
       );
 
-      const mdxPath = path.join(tmpRoot, 'src/content/pages/impressum/en.mdx');
+      const mdxPath = path.join(tmpRoot, `src/content/pages/impressum/${DEFAULT_LOCALE}.mdx`);
       expect(fs.existsSync(mdxPath)).toBe(true);
       const mdx = fs.readFileSync(mdxPath, 'utf-8');
       expect(mdx).toMatch(/^hero:\s*["']?minimal["']?$/m);

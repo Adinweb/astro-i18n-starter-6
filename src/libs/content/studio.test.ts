@@ -37,6 +37,29 @@ function createSandbox(tmpRoot: string) {
   }
 
   copyDirRecursive(path.join(repoRoot, 'client'), path.join(tmpRoot, 'client'));
+  for (const loc of ['en', 'fa']) {
+    const msgPath = path.join(tmpRoot, 'client', 'messages', `${loc}.json`);
+    if (!fs.existsSync(msgPath)) {
+      fs.mkdirSync(path.dirname(msgPath), { recursive: true });
+      fs.writeFileSync(msgPath, '{}\n', 'utf-8');
+    }
+  }
+  fs.writeFileSync(
+    path.join(tmpRoot, 'client', 'locales.json'),
+    JSON.stringify(
+      {
+        defaultLocale: 'en',
+        locales: ['en', 'fa'],
+        metadata: {
+          en: { dir: 'ltr', htmlLang: 'en', name: 'English', fontFamily: 'var(--font-sans)', calendar: 'gregorian' },
+          fa: { dir: 'rtl', htmlLang: 'fa', name: 'فارسی', fontFamily: 'var(--font-fa)', calendar: 'jalali' },
+        },
+      },
+      null,
+      2
+    ),
+    'utf-8'
+  );
   copyDirRecursive(path.join(repoRoot, 'messages'), path.join(tmpRoot, 'messages'));
   copyDirRecursive(path.join(repoRoot, 'src/content/pages/home'), path.join(tmpRoot, 'src/content/pages/home'));
   if (fs.existsSync(path.join(repoRoot, 'src/assets/content/pages/home'))) {

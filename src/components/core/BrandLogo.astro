@@ -17,7 +17,8 @@ interface Props {
   width?: number;
   height?: number;
   imgClass?: string;
-  truncateText?: boolean;
+  truncateText?: boolean | 'mobile';
+  adaptiveDarkBacking?: 'none' | 'auto';
 }
 
 const {
@@ -31,11 +32,19 @@ const {
   height,
   imgClass = 'h-7 w-auto shrink-0 object-contain',
   truncateText = true,
+  adaptiveDarkBacking = 'none',
 } = Astro.props;
 
 const hasLightLogo = Boolean(lightLogo);
 const hasDarkLogo = Boolean(darkLogo);
 const resolvedAlt = showBrandText ? '' : alt;
+const useAdaptiveBacking = adaptiveDarkBacking === 'auto' && hasLightLogo && !hasDarkLogo ? 'true' : undefined;
+const brandTextClass =
+  truncateText === 'mobile'
+    ? 'max-sm:truncate sm:whitespace-nowrap'
+    : truncateText
+      ? 'truncate'
+      : undefined;
 const LightSvgComponent = typeof lightLogo === 'function' ? (lightLogo as any) : null;
 const DarkSvgComponent = typeof darkLogo === 'function' ? (darkLogo as any) : null;
 ---
@@ -49,6 +58,7 @@ const DarkSvgComponent = typeof darkLogo === 'function' ? (darkLogo as any) : nu
         class:list={['brand-logo-light', imgClass]}
         data-brand-logo={shouldSyncAlt ? 'true' : undefined}
         data-has-dark={hasDarkLogo ? 'true' : undefined}
+        data-adaptive-dark-backing={useAdaptiveBacking}
         role={resolvedAlt ? 'img' : undefined}
         aria-label={resolvedAlt || undefined}
         aria-hidden={resolvedAlt ? undefined : 'true'}
@@ -66,6 +76,7 @@ const DarkSvgComponent = typeof darkLogo === 'function' ? (darkLogo as any) : nu
         class:list={['brand-logo-light', imgClass]}
         data-brand-logo={shouldSyncAlt ? 'true' : undefined}
         data-has-dark={hasDarkLogo ? 'true' : undefined}
+        data-adaptive-dark-backing={useAdaptiveBacking}
         decoding="async"
       />
     ) : (
@@ -77,6 +88,7 @@ const DarkSvgComponent = typeof darkLogo === 'function' ? (darkLogo as any) : nu
         class:list={['brand-logo-light', imgClass]}
         data-brand-logo={shouldSyncAlt ? 'true' : undefined}
         data-has-dark={hasDarkLogo ? 'true' : undefined}
+        data-adaptive-dark-backing={useAdaptiveBacking}
         decoding="async"
       />
     )
@@ -121,4 +133,4 @@ const DarkSvgComponent = typeof darkLogo === 'function' ? (darkLogo as any) : nu
     )
   )
 }
-{showBrandText && <span data-brand-text class={truncateText ? 'truncate' : undefined}>{siteName}</span>}
+{showBrandText && <span data-brand-text class={brandTextClass}>{siteName}</span>}

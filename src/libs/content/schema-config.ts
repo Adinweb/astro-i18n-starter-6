@@ -48,6 +48,10 @@ export interface CollectionFieldConfig {
   showOnCard?: boolean | 'badge' | 'meta' | 'subtitle';
   showOnEntry?: boolean;
   cms?: boolean;
+  group?: string;
+  groupLabels?: Record<string, string>;
+  icon?: string;
+  highlight?: boolean;
   filter?: CollectionFilterConfig;
 }
 

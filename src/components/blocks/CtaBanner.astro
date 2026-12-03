@@ -28,8 +28,9 @@ interface Props {
   primaryCta?: CtaAction | null;
   secondaryCta?: CtaAction | null;
   contained?: boolean;
-  surface?: 'hero' | 'surface';
+  surface?: 'hero' | 'surface' | 'default' | 'subtle';
   backdrop?: BackdropVariant;
+  flat?: boolean;
   spacing?: 'sm' | 'md' | 'lg';
   class?: string;
 }
@@ -45,6 +46,7 @@ const {
   contained = false,
   surface = 'hero',
   backdrop,
+  flat = false,
   spacing = 'md',
   class: className,
 } = Astro.props;
@@ -91,7 +93,13 @@ const resolvedSecondaryCta =
         : undefined));
 
 const isHero = surface === 'hero';
-const resolvedBackdrop: BackdropVariant = backdrop ?? (isHero ? 'glow' : 'none');
+const resolvedBackdrop: BackdropVariant = backdrop ?? (isHero && !flat ? 'glow' : 'none');
+const SURFACE_BOX_CLASSES = {
+  hero: 'border-hero-fg/15 bg-hero-base text-hero-fg print:border-border print:bg-bg print:text-fg',
+  surface: 'border-border bg-surface text-fg',
+  default: 'border-border bg-bg text-fg',
+  subtle: 'border-border bg-surface/65 text-fg',
+} as const;
 ---
 
 <PageSection
@@ -103,15 +111,15 @@ const resolvedBackdrop: BackdropVariant = backdrop ?? (isHero ? 'glow' : 'none')
   <div
     data-trig
     data-trig-once="true"
+    data-hero-surface={isHero ? 'hero' : 'standard'}
+    data-flat={flat ? 'true' : undefined}
     class:list={[
       'zoomIn relative isolate overflow-hidden rounded-3xl border px-6 py-10 sm:px-10 sm:py-14 lg:px-14',
-      isHero
-        ? 'border-hero-fg/15 bg-hero-base text-hero-fg print:border-border print:bg-bg print:text-fg'
-        : 'border-border bg-surface text-fg',
+      SURFACE_BOX_CLASSES[surface],
     ]}
   >
-    {resolvedBackdrop !== 'none' && (
-      <BackdropLayer backdrop={resolvedBackdrop} surface={isHero ? 'hero' : 'default'} />
+    {(resolvedBackdrop !== 'none') && (
+      <BackdropLayer backdrop={resolvedBackdrop} surface={isHero ? 'hero' : 'default'} glow={!flat} />
     )}
 
     <div class="flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">

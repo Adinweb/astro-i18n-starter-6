@@ -55,6 +55,7 @@ interface Props {
   redirectTo?: string;
   requirePrivacyConsent?: boolean;
   privacyHref?: string;
+  preview?: boolean;
   contained?: boolean;
   surface?: 'default' | 'surface' | 'subtle';
   backdrop?: BackdropVariant;
@@ -88,6 +89,7 @@ const {
   redirectTo,
   requirePrivacyConsent,
   privacyHref,
+  preview = false,
   contained = false,
   surface = 'default',
   backdrop = 'none',
@@ -429,6 +431,7 @@ const cardSurface = !contained && surface === 'surface' ? 'bg-bg' : 'bg-surface'
         redirectTo={redirectTo}
         requirePrivacyConsent={requirePrivacyConsent}
         privacyHref={privacyHref}
+        preview={preview}
       />
     </div>
   </div>

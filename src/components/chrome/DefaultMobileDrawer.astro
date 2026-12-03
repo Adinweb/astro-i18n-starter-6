@@ -24,7 +24,7 @@ export interface Props {
   ctaHref?: string | null;
   ctaLabel?: string;
   preserveCtaSlot?: boolean;
-  brandLogo: { width?: number; height?: number };
+  brandLogo: { width?: number; height?: number; adaptiveDarkBacking?: 'none' | 'auto' };
   lightLogo?: ContentImage;
   darkLogo?: ContentImage;
   logoAlt: string;
@@ -106,6 +106,7 @@ const resolvedCtaLabel = ctaLabel ?? m.common_get_started({}, { locale });
         shouldSyncAlt={shouldSyncAlt}
         width={brandLogo.width}
         height={brandLogo.height}
+        adaptiveDarkBacking={brandLogo.adaptiveDarkBacking}
       />
     </a>
     <IconButton

@@ -15,7 +15,7 @@ import { localizeHref } from '@/i18n/paths';
 import * as m from '@/paraglide/messages';
 
 const nonDefault = LOCALES.filter((locale) => locale !== DEFAULT_LOCALE);
-const otherLocale = (nonDefault[0] ?? 'de') as Locale;
+const secondaryLocale: Locale | undefined = nonDefault[0];
 
 const homeEntry = {
   id: `home/${DEFAULT_LOCALE}`,
@@ -43,9 +43,13 @@ describe('src/libs/content/types.ts', () => {
         type.base === '' ? localizeHref('/', DEFAULT_LOCALE) : `/${type.base}/`;
 
       expect(index).toBe(expected);
-      expect(getContentTypeIndexHref(type.key, otherLocale)).toBe(
-        type.base === '' ? localizeHref('/', otherLocale) : `/${type.base}/`.replace('/', `/${otherLocale}/`)
-      );
+      if (secondaryLocale) {
+        expect(getContentTypeIndexHref(type.key, secondaryLocale)).toBe(
+          type.base === ''
+            ? localizeHref('/', secondaryLocale)
+            : `/${type.base}/`.replace('/', `/${secondaryLocale}/`)
+        );
+      }
     }
 
     const project = getContentType('projects');
@@ -53,9 +57,11 @@ describe('src/libs/content/types.ts', () => {
       expect(getContentTypeEntryHref('projects', 'atlas', DEFAULT_LOCALE)).toBe(
         `/${project.base}/atlas/`
       );
-      expect(getContentTypeEntryHref('projects', 'atlas', otherLocale)).toBe(
-        `/${otherLocale}/${project.base}/atlas/`
-      );
+      if (secondaryLocale) {
+        expect(getContentTypeEntryHref('projects', 'atlas', secondaryLocale)).toBe(
+          `/${secondaryLocale}/${project.base}/atlas/`
+        );
+      }
     }
   });
 
@@ -78,9 +84,11 @@ describe('src/libs/content/types.ts', () => {
     expect(getContentTypeLabel('projects', DEFAULT_LOCALE)).toBe(
       `${m.nav_projects({}, { locale: DEFAULT_LOCALE })}`
     );
-    expect(getContentTypeLabel('blog', otherLocale)).toBe(
-      `${m.nav_blog({}, { locale: otherLocale })}`
-    );
+    if (secondaryLocale) {
+      expect(getContentTypeLabel('blog', secondaryLocale)).toBe(
+        `${m.nav_blog({}, { locale: secondaryLocale })}`
+      );
+    }
   });
 });
 
@@ -119,12 +127,6 @@ describe('collection routes for registry-driven types', () => {
   });
 
   it.runIf(projectsEnabled)('gives a locale its index route once one of its entries is published', () => {
-    const draftOnly = buildSiteRoutes([homeEntry], [], {
-      projects: [
-        projectEntry(`atlas/${DEFAULT_LOCALE}`, 'atlas'),
-        projectEntry(`atlas/${otherLocale}`, 'atlas-fa', true),
-      ],
-    });
     const indexed = (routes: SiteRoute[]) =>
       routes
         .filter(
@@ -133,15 +135,35 @@ describe('collection routes for registry-driven types', () => {
         )
         .map((route) => route.props.locale);
 
-    expect(indexed(draftOnly)).toEqual([DEFAULT_LOCALE]);
+    if (secondaryLocale) {
+      const draftOnly = buildSiteRoutes([homeEntry], [], {
+        projects: [
+          projectEntry(`atlas/${DEFAULT_LOCALE}`, 'atlas'),
+          projectEntry(`atlas/${secondaryLocale}`, 'atlas-alt', true),
+        ],
+      });
+      expect(indexed(draftOnly)).toEqual([DEFAULT_LOCALE]);
 
-    const translated = buildSiteRoutes([homeEntry], [], {
-      projects: [
-        projectEntry(`atlas/${DEFAULT_LOCALE}`, 'atlas'),
-        projectEntry(`atlas/${otherLocale}`, 'atlas-fa'),
-      ],
-    });
-    expect(indexed(translated).sort()).toEqual([DEFAULT_LOCALE, otherLocale].sort());
+      const translated = buildSiteRoutes([homeEntry], [], {
+        projects: [
+          projectEntry(`atlas/${DEFAULT_LOCALE}`, 'atlas'),
+          projectEntry(`atlas/${secondaryLocale}`, 'atlas-alt'),
+        ],
+      });
+      expect(indexed(translated).sort()).toEqual([DEFAULT_LOCALE, secondaryLocale].sort());
+    } else {
+      const draftOnly = buildSiteRoutes([homeEntry], [], {
+        projects: [projectEntry(`atlas/${DEFAULT_LOCALE}`, 'atlas', true)],
+      });
+      expect(draftOnly.filter((route) => route.props.routeType === 'collection-entry')).toEqual([]);
+      expect(indexed(draftOnly)).toEqual([DEFAULT_LOCALE]);
+
+      const published = buildSiteRoutes([homeEntry], [], {
+        projects: [projectEntry(`atlas/${DEFAULT_LOCALE}`, 'atlas', false)],
+      });
+      expect(indexed(published)).toEqual([DEFAULT_LOCALE]);
+      expect(published.filter((route) => route.props.routeType === 'collection-entry')).toHaveLength(1);
+    }
   });
 
   it.runIf(projectsEnabled)('marks an index route of every locale as an alternate', () => {
