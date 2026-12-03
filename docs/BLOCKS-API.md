@@ -7,7 +7,7 @@
 HeroCenteredEditorial: titleLead?,titleAccent?,description?,eyebrow?,+18
 HeroCommandCli: titleLead?,titleAccent?,description?,eyebrow?,+7
 HeroDashboardShowcase: titleLead?,titleAccent?,description?,primaryCta?,+19
-HeroFloatingOrbSplit: titleLead?,titleAccent?,titleHighlight?,titleSecondary?,+25
+HeroFloatingOrbSplit: titleLead?,titleAccent?,titleHighlight?,titleSecondary?,+33
 HeroInteractivePrompt: title?,description?,mode?,announcement?,+12
 HeroProofMarquee: titleLead?,titleAccent?,description?,primaryCta?,+10
 HomeHero: titleLead?,titleAccent?,description?,eyebrow?,+9
@@ -21,7 +21,7 @@ BentoGrid: eyebrow?,heading?,subheading?,metricCard?,+11
 CarouselSection: eyebrow?,heading?,subheading?,slides?,+2
 ComparisonTable: eyebrow?,heading?,subheading?,featureColumnLabel?,+2
 ContactSplitSection: eyebrow?,heading?,subheading?,channels?,+20
-CtaBanner: eyebrow?,title?,description?,primaryCta?,+2
+CtaBanner: variant?,accentBar?,eyebrow?,title?,+4
 FaqAccordion: eyebrow?,heading?,subheading?,items?,+7
 FeatureCardGrid: eyebrow?,heading?,subheading?,items?,+2
 FeatureTabsSection: eyebrow?,heading?,subheading?,tabs?,+1
@@ -45,8 +45,8 @@ TestimonialMarquee: eyebrow?,heading?,subheading?,items?,+6
 ## Chrome (3)
 DefaultFooter(url,+17),DefaultHeader(url,+24),DefaultMobileDrawer(url,+27)
 
-## Core (27)
-AnalyticsScripts,BlogPostHeroContent(title,+8),BrandLogo(lightLogo?,+10),CollectionBrowser(collection,+13),ComponentDoc(name,+7),ContactForm(embedded?,+17),CookieConsent(privacyHref?,+1),DevThemePreview,DrawerMenuNode(item,+1),DrawerNavLink(item,+1),DrawerSearch,FooterMenuNode(item,+1),HeaderMenuBranch(item,+1),HeroCopy(title,+3),HorizontalNavItem(item,+1),LanguageSwitcher(currentLocale,+6),NavMenu(menuId,+4),PageHeader(title,+7),PageHero(image?,+8),PageSection(backdropScale?,+8),PostCard(post,+6),QuickContactWidget,SearchModal,Seo(title,+15),SiteTopBanner(url?),ThemeToggle(variant?,+1),TopLoadingBar
+## Core (28)
+AnalyticsScripts,BlogPostHeroContent(title,+8),BrandLogo(lightLogo?,+10),CollectionBrowser(collection,+13),ComponentDoc(name,+7),ContactForm(embedded?,+17),CookieConsent(privacyHref?,+1),DevThemePreview,DrawerMenuNode(item,+1),DrawerNavLink(item,+1),DrawerSearch,ExecutiveFooter(url?,+33),FooterMenuNode(item,+1),HeaderMenuBranch(item,+1),HeroCopy(title,+3),HorizontalNavItem(item,+1),LanguageSwitcher(currentLocale,+6),NavMenu(menuId,+4),PageHeader(title,+7),PageHero(image?,+8),PageSection(backdropScale?,+8),PostCard(post,+6),QuickContactWidget,SearchModal,Seo(title,+15),SiteTopBanner(url?),ThemeToggle(variant?,+1),TopLoadingBar
 
 ## UI (38)
-Accordion(items?,+10),AnnouncementPill(badge?,+9),AvatarGroup(locale?,+6),BackdropLayer(backdrop?,+7),Breadcrumbs(items?,+10),Button(href?,+11),Card(as?,+7),ChipGroup(items,+9),CodeBlock(title?,+9),Divider(orientation?,+6),FormFallbackCard(emailHref,+6),FormFeedbackBox(kind,+1),HeroHeadline(headingTag?,+11),HeroParallaxLayer(locale?,+5),HeroPreviewNav(locale?,+10),HeroShowcaseCard(id,+8),Icon(name,+4),IconBox(icon,+6),IconButton(icon?,+4),Kbd(as?,+4),PartnerStrip(items,+4),RatingStars(rating?,+7),ResponsiveImage(src,+12),SectionHeader(eyebrow?,+4),Skeleton(variant?,+5),SocialLinks(locale?,+5),StatTile(label?,+11),TopBanner(badge?,+6),UiAlert(id?,+8),UiBadge(label?,+7),UiCheckbox(id?,+11),UiDropdown(id?,+7),UiInput(id?,+19),UiModal(id?,+10),UiPagination(locale?,+9),UiProgress(locale?,+12),UiSwitch(id?,+8),UiTooltip(id?,+7)
+Accordion(items?,+10),AnnouncementPill(badge?,+9),AvatarGroup(locale?,+6),BackdropLayer(backdrop?,+7),Breadcrumbs(items?,+10),Button(href?,+11),Card(as?,+7),ChipGroup(items,+9),CodeBlock(title?,+9),Divider(orientation?,+6),FormFallbackCard(emailHref,+6),FormFeedbackBox(kind,+1),HeroHeadline(headingTag?,+12),HeroParallaxLayer(locale?,+5),HeroPreviewNav(locale?,+10),HeroShowcaseCard(id,+8),Icon(name,+4),IconBox(icon,+6),IconButton(icon?,+4),Kbd(as?,+4),PartnerStrip(items,+4),RatingStars(rating?,+7),ResponsiveImage(src,+12),SectionHeader(eyebrow?,+4),Skeleton(variant?,+5),SocialLinks(locale?,+5),StatTile(label?,+11),TopBanner(badge?,+6),UiAlert(id?,+8),UiBadge(label?,+7),UiCheckbox(id?,+11),UiDropdown(id?,+7),UiInput(id?,+19),UiModal(id?,+10),UiPagination(locale?,+9),UiProgress(locale?,+12),UiSwitch(id?,+8),UiTooltip(id?,+7)

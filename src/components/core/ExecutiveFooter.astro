@@ -1,0 +1,584 @@
+---
+/**
+ * Multi-band Executive Site Footer featuring an optional top gradient accent bar,
+ * subtle grid BackdropLayer, identity & dual-CTA header band, 12-column directory
+ * (legal entity + structured contact channels, localized navigation columns via
+ * `FooterMenuNode`, and monospaced standards/highlights), and legal/cookie bar.
+ *
+ * Works both as a top-level layout footer (`CLIENT_LAYOUT_TEMPLATES.footer`) and
+ * as a standalone `preview` region inside component showcase pages.
+ */
+import BrandLogo from '@/components/core/BrandLogo.astro';
+import FooterMenuNode from '@/components/core/FooterMenuNode.astro';
+import BackdropLayer, { type BackdropVariant } from '@/components/ui/BackdropLayer.astro';
+import Button from '@/components/ui/Button.astro';
+import Icon from '@/components/ui/Icon.astro';
+import type { Locale } from '@/i18n/locales';
+import { formatYear } from '@/i18n/format';
+import {
+  BUSINESS_CONFIG,
+  SOCIAL_CONFIG,
+  resolveBrandLogoForLocale,
+  siteConfig,
+} from '@/libs/config/app';
+import { getNavigationSlots, type FooterColumn, type NavItem } from '@/libs/config/navigation';
+import { resolveAssetImage } from '@/libs/content/assets';
+import type { ContentImage } from '@/libs/content/media';
+import { resolveLocalizedSiteName } from '@/libs/content/seo';
+import { getHomeHref, getPageUrl } from '@/libs/content/service';
+import { resolveComponentLocale } from '@/libs/ui/locale';
+import * as m from '@/paraglide/messages';
+import LayoutHooks from '@client/LayoutHooks.astro';
+
+export interface ExecutiveFooterAction {
+  label: string;
+  href: string;
+  icon?: string;
+  variant?: 'primary' | 'secondary' | 'hero' | 'ghost' | 'glass';
+  external?: boolean;
+}
+
+export interface ExecutiveFooterHighlight {
+  code?: string;
+  label: string;
+  href: string;
+  external?: boolean;
+}
+
+export interface ExecutiveFooterSocialLink {
+  label: string;
+  href: string;
+  icon?: string;
+}
+
+interface Props {
+  locale?: Locale | string;
+  url?: string;
+  homeHref?: string;
+  siteName?: string;
+  siteDescription?: string;
+  footerNav?: FooterColumn[];
+  legalNav?: NavItem[];
+  currentYear?: number;
+  formattedYear?: string;
+  rightsLabel?: string;
+  legalAriaLabel?: string;
+  showCookies?: boolean;
+  cookieTriggerLabel?: string;
+  brandLogo?: { width?: number; height?: number; adaptiveDarkBacking?: 'none' | 'auto' };
+  lightLogo?: ContentImage;
+  darkLogo?: ContentImage;
+  logoAlt?: string;
+  showBrandText?: boolean;
+  shouldSyncAlt?: boolean;
+  /** Renders inside `<main>` as `<div role="region">` instead of a top-level `<footer>` landmark. */
+  preview?: boolean;
+  backdrop?: BackdropVariant;
+  accentBar?: boolean;
+  ctaEyebrow?: string | null;
+  primaryCta?: ExecutiveFooterAction | null;
+  secondaryCta?: ExecutiveFooterAction | null;
+  contactTitle?: string;
+  entityName?: string | null;
+  address?: string | null;
+  hours?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  whatsapp?: string | null;
+  whatsappLabel?: string;
+  socialLink?: ExecutiveFooterSocialLink | null;
+  highlightsTitle?: string;
+  highlights?: readonly ExecutiveFooterHighlight[] | null;
+  class?: string;
+}
+
+const {
+  locale,
+  url,
+  homeHref,
+  siteName,
+  siteDescription,
+  footerNav,
+  legalNav,
+  currentYear,
+  formattedYear,
+  rightsLabel,
+  legalAriaLabel,
+  showCookies,
+  cookieTriggerLabel,
+  brandLogo,
+  lightLogo,
+  darkLogo,
+  logoAlt,
+  showBrandText,
+  shouldSyncAlt,
+  preview = false,
+  backdrop = 'grid',
+  accentBar = true,
+  ctaEyebrow,
+  primaryCta,
+  secondaryCta,
+  contactTitle,
+  entityName,
+  address,
+  hours,
+  email,
+  phone,
+  whatsapp,
+  whatsappLabel,
+  socialLink,
+  highlightsTitle,
+  highlights,
+  class: className,
+} = Astro.props;
+
+const activeLocale = resolveComponentLocale(locale, Astro.url.pathname);
+const resolvedUrl = url ?? Astro.url.pathname;
+const resolvedSiteName =
+  siteName ?? resolveLocalizedSiteName(siteConfig, activeLocale, m.site_name({}, { locale: activeLocale }));
+const resolvedSiteDescription = siteDescription ?? m.site_description({}, { locale: activeLocale });
+const resolvedYearNum = currentYear ?? new Date().getFullYear();
+const resolvedYear = formattedYear ?? formatYear(resolvedYearNum, activeLocale);
+const resolvedRightsLabel = rightsLabel ?? m.common_all_rights_reserved({}, { locale: activeLocale });
+const resolvedLegalLabel = legalAriaLabel ?? m.footer_col_legal({}, { locale: activeLocale });
+const resolvedShowCookies = showCookies ?? siteConfig.cookies.enabled;
+const resolvedCookieLabel = cookieTriggerLabel ?? m.cookie_settings_trigger({}, { locale: activeLocale });
+
+const resolvedHomeHref = homeHref ?? (await getHomeHref(activeLocale));
+const navSlots =
+  footerNav === undefined || legalNav === undefined
+    ? await getNavigationSlots(activeLocale, resolvedUrl)
+    : null;
+const resolvedFooterNav = footerNav ?? navSlots?.footer ?? [];
+const resolvedLegalNav = legalNav ?? navSlots?.legal ?? [];
+
+const logoCfg = resolveBrandLogoForLocale(siteConfig.logo, activeLocale);
+const resolvedBrandLogo = brandLogo ?? {
+  width: logoCfg.width,
+  height: logoCfg.height,
+  adaptiveDarkBacking: logoCfg.adaptiveDarkBacking,
+};
+const resolvedLightLogo =
+  lightLogo !== undefined
+    ? lightLogo
+    : logoCfg.light
+      ? ((await resolveAssetImage(logoCfg.light)) ?? logoCfg.light)
+      : undefined;
+const resolvedDarkLogo =
+  darkLogo !== undefined
+    ? darkLogo
+    : logoCfg.dark
+      ? ((await resolveAssetImage(logoCfg.dark)) ?? logoCfg.dark)
+      : undefined;
+const hasAnyLogo = Boolean(resolvedLightLogo || resolvedDarkLogo);
+const resolvedLogoAlt = logoAlt ?? (logoCfg.alt || resolvedSiteName);
+const resolvedShowBrandText = showBrandText ?? (!hasAnyLogo || logoCfg.showText);
+const resolvedShouldSyncAlt = shouldSyncAlt ?? (!resolvedShowBrandText && !logoCfg.alt);
+
+const [contactHref, featuresHref, componentsHref, herosectionsHref] =
+  primaryCta === undefined || secondaryCta === undefined || highlights === undefined
+    ? await Promise.all([
+        getPageUrl('contact', activeLocale),
+        getPageUrl('features', activeLocale),
+        getPageUrl('components', activeLocale),
+        getPageUrl('components-herosections', activeLocale),
+      ])
+    : [null, null, null, null];
+
+const resolvedCtaEyebrow =
+  ctaEyebrow === null
+    ? undefined
+    : (ctaEyebrow ?? m.footer_exec_cta_eyebrow({}, { locale: activeLocale }));
+
+const resolvedPrimaryCta: ExecutiveFooterAction | undefined =
+  primaryCta === null
+    ? undefined
+    : (primaryCta ?? {
+        label: m.footer_exec_primary_cta({}, { locale: activeLocale }),
+        href: contactHref ?? resolvedHomeHref,
+        icon: 'arrow-right',
+        variant: 'primary',
+      });
+
+const resolvedSecondaryCta: ExecutiveFooterAction | undefined =
+  secondaryCta === null
+    ? undefined
+    : (secondaryCta ?? {
+        label: m.footer_exec_secondary_cta({}, { locale: activeLocale }),
+        href: featuresHref ?? resolvedHomeHref,
+        icon: 'shield',
+        variant: 'secondary',
+      });
+
+const configuredAddress = [
+  BUSINESS_CONFIG.address?.trim(),
+  BUSINESS_CONFIG.city?.trim(),
+  BUSINESS_CONFIG.country?.trim(),
+]
+  .filter(Boolean)
+  .join(', ');
+
+const resolvedContactTitle =
+  contactTitle ?? m.footer_exec_col_contact({}, { locale: activeLocale });
+const resolvedEntityName =
+  entityName === null
+    ? undefined
+    : (entityName ?? (BUSINESS_CONFIG.legalName?.trim() || resolvedSiteName));
+const resolvedAddress =
+  address === null
+    ? undefined
+    : (address ?? (configuredAddress || m.block_contact_location_value({}, { locale: activeLocale })));
+const resolvedHours =
+  hours === null
+    ? undefined
+    : (hours ?? (BUSINESS_CONFIG.workingHours?.trim() || m.block_contact_hours_value({}, { locale: activeLocale })));
+const resolvedEmail =
+  email === null
+    ? undefined
+    : (email ?? (siteConfig.contactEmail?.trim() || undefined));
+const resolvedPhone =
+  phone === null
+    ? undefined
+    : (phone ?? (BUSINESS_CONFIG.phone?.trim() || undefined));
+const resolvedWhatsapp =
+  whatsapp === null
+    ? undefined
+    : (whatsapp ?? (BUSINESS_CONFIG.whatsapp?.trim() || undefined));
+const resolvedWhatsappLabel =
+  whatsappLabel ?? m.block_contact_whatsapp_label({}, { locale: activeLocale });
+
+const defaultSocialHref =
+  SOCIAL_CONFIG.linkedin?.trim() ||
+  SOCIAL_CONFIG.github?.trim() ||
+  SOCIAL_CONFIG.twitter?.trim() ||
+  '';
+const defaultSocialLabel = SOCIAL_CONFIG.linkedin?.trim()
+  ? 'LinkedIn'
+  : SOCIAL_CONFIG.github?.trim()
+    ? 'GitHub'
+    : SOCIAL_CONFIG.twitter?.trim()
+      ? 'X / Twitter'
+      : '';
+
+const resolvedSocialLink: ExecutiveFooterSocialLink | undefined =
+  socialLink === null
+    ? undefined
+    : (socialLink ??
+        (defaultSocialHref
+          ? { label: defaultSocialLabel, href: defaultSocialHref, icon: 'globe' }
+          : undefined));
+
+const visibleNavColumns = resolvedFooterNav.filter((col) => (col.items?.length ?? 0) > 0).slice(0, 2);
+
+const resolvedHighlightsTitle =
+  highlightsTitle ?? m.footer_exec_col_highlights({}, { locale: activeLocale });
+const resolvedHighlights: readonly ExecutiveFooterHighlight[] | undefined =
+  highlights === null
+    ? undefined
+    : (highlights ?? [
+        {
+          code: m.footer_exec_spec_1_code({}, { locale: activeLocale }),
+          label: m.footer_exec_spec_1_label({}, { locale: activeLocale }),
+          href: featuresHref ?? resolvedHomeHref,
+        },
+        {
+          code: m.footer_exec_spec_2_code({}, { locale: activeLocale }),
+          label: m.footer_exec_spec_2_label({}, { locale: activeLocale }),
+          href: componentsHref ?? resolvedHomeHref,
+        },
+        {
+          code: m.footer_exec_spec_3_code({}, { locale: activeLocale }),
+          label: m.footer_exec_spec_3_label({}, { locale: activeLocale }),
+          href: herosectionsHref ?? resolvedHomeHref,
+        },
+        {
+          code: m.footer_exec_spec_4_code({}, { locale: activeLocale }),
+          label: m.footer_exec_spec_4_label({}, { locale: activeLocale }),
+          href: componentsHref ?? resolvedHomeHref,
+        },
+      ]);
+
+const sanitizedPhone = resolvedPhone ? resolvedPhone.replace(/[^+\d]/g, '') : '';
+const sanitizedWhatsapp = resolvedWhatsapp ? resolvedWhatsapp.replace(/\D/g, '') : '';
+
+const WrapperTag = preview ? 'div' : 'footer';
+---
+
+<WrapperTag
+  role={preview ? 'region' : undefined}
+  aria-label={preview ? resolvedSiteName : undefined}
+  data-executive-footer={preview ? 'preview' : 'landmark'}
+  class:list={[
+    'relative isolate overflow-x-clip border-t border-border bg-surface text-fg print:bg-bg print:text-fg',
+    preview ? 'rounded-2xl border' : 'mt-auto',
+    className,
+  ]}
+>
+  {
+    accentBar && (
+      <div
+        aria-hidden="true"
+        dir="ltr"
+        class="pointer-events-none absolute inset-x-0 top-0 z-20 h-1 bg-linear-to-r from-primary via-accent to-secondary rtl:bg-linear-l"
+      />
+    )
+  }
+
+  {backdrop !== 'none' && <BackdropLayer backdrop={backdrop} surface="default" glow={false} class="opacity-65 print:hidden" />}
+
+  <div class="layout-container relative z-10 pt-12 pb-8 sm:pt-14">
+    {!preview && <LayoutHooks slot="footer-top" locale={activeLocale} url={resolvedUrl} />}
+
+    {/* Top Executive Identity & Direct Action Band */}
+    <div class="grid grid-cols-1 gap-8 border-b border-border/80 pb-9 lg:grid-cols-12 lg:items-center">
+      <div class="min-w-0 text-start lg:col-span-7">
+        <a
+          href={resolvedHomeHref}
+          data-brand-link={!preview ? true : undefined}
+          class="inline-flex max-w-full items-center gap-3 text-xl font-extrabold tracking-tight text-fg transition-colors hover:text-primary"
+        >
+          <BrandLogo
+            lightLogo={resolvedLightLogo}
+            darkLogo={resolvedDarkLogo}
+            alt={resolvedLogoAlt}
+            siteName={resolvedSiteName}
+            showBrandText={resolvedShowBrandText}
+            shouldSyncAlt={resolvedShouldSyncAlt}
+            width={resolvedBrandLogo.width}
+            height={resolvedBrandLogo.height}
+            adaptiveDarkBacking={resolvedBrandLogo.adaptiveDarkBacking}
+            truncateText={false}
+          />
+        </a>
+        {
+          resolvedSiteDescription && (
+            <p
+              data-footer-tagline={!preview ? true : undefined}
+              class="text-safe mt-3.5 max-w-xl text-sm leading-relaxed text-muted"
+            >
+              {resolvedSiteDescription}
+            </p>
+          )
+        }
+      </div>
+
+      {
+        (resolvedPrimaryCta || resolvedSecondaryCta) && (
+          <div class="flex flex-col items-start gap-3 lg:col-span-5 lg:items-end print:hidden">
+            {resolvedCtaEyebrow && (
+              <span class="text-safe text-[11px] font-bold uppercase tracking-[0.14em] text-primary rtl:tracking-normal">
+                {resolvedCtaEyebrow}
+              </span>
+            )}
+            <div class="flex flex-wrap items-center gap-3">
+              {resolvedPrimaryCta && (
+                <Button
+                  href={resolvedPrimaryCta.href}
+                  variant={resolvedPrimaryCta.variant ?? 'primary'}
+                  size="md"
+                  icon={resolvedPrimaryCta.icon ?? 'arrow-right'}
+                  external={resolvedPrimaryCta.external}
+                  class="rounded-xl!"
+                >
+                  {resolvedPrimaryCta.label}
+                </Button>
+              )}
+              {resolvedSecondaryCta && (
+                <Button
+                  href={resolvedSecondaryCta.href}
+                  variant={resolvedSecondaryCta.variant ?? 'secondary'}
+                  size="md"
+                  icon={resolvedSecondaryCta.icon ?? 'shield'}
+                  iconPosition="start"
+                  external={resolvedSecondaryCta.external}
+                  class="rounded-xl!"
+                >
+                  {resolvedSecondaryCta.label}
+                </Button>
+              )}
+            </div>
+          </div>
+        )
+      }
+    </div>
+
+    {/* Main 12-Column Directory */}
+    <div class="grid grid-cols-1 gap-10 py-10 md:grid-cols-12 lg:gap-12">
+      {/* Column 1: Entity & Direct Contact Channels */}
+      <div class="min-w-0 space-y-4 text-start md:col-span-5 lg:col-span-4">
+        <span class="text-safe block text-xs font-bold uppercase tracking-[0.14em] text-primary rtl:tracking-normal">
+          {resolvedContactTitle}
+        </span>
+
+        {resolvedEntityName && (
+          <p class="text-safe text-sm font-semibold text-fg">{resolvedEntityName}</p>
+        )}
+
+        <ul class="space-y-2.5 text-sm text-muted">
+          {resolvedAddress && (
+            <li class="flex items-start gap-2.5">
+              <Icon name="map-pin" size={16} class="mt-0.5 shrink-0 opacity-75" />
+              <span class="text-safe">{resolvedAddress}</span>
+            </li>
+          )}
+          {resolvedHours && (
+            <li class="flex items-start gap-2.5">
+              <Icon name="clock" size={16} class="mt-0.5 shrink-0 opacity-75" />
+              <span class="text-safe">{resolvedHours}</span>
+            </li>
+          )}
+          {resolvedEmail && (
+            <li class="flex items-center gap-2.5">
+              <Icon name="mail" size={16} class="shrink-0 opacity-75" />
+              <a
+                href={`mailto:${resolvedEmail}`}
+                class="text-safe font-medium text-fg/90 transition-colors hover:text-primary hover:underline underline-offset-4"
+              >
+                <bdi dir="ltr">{resolvedEmail}</bdi>
+              </a>
+            </li>
+          )}
+          {resolvedPhone && sanitizedPhone && (
+            <li class="flex items-center gap-2.5">
+              <Icon name="phone" size={16} class="shrink-0 opacity-75" />
+              <a
+                href={`tel:${sanitizedPhone}`}
+                class="font-medium text-fg/90 transition-colors hover:text-primary hover:underline underline-offset-4"
+              >
+                <bdi dir="ltr">{resolvedPhone}</bdi>
+              </a>
+            </li>
+          )}
+          {resolvedWhatsapp && sanitizedWhatsapp && (
+            <li class="flex items-center gap-2.5">
+              <Icon name="brand-whatsapp" size={16} class="shrink-0 opacity-75" />
+              <a
+                href={`https://wa.me/${sanitizedWhatsapp}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex flex-wrap items-center gap-1.5 font-medium text-fg/90 transition-colors hover:text-primary hover:underline underline-offset-4"
+              >
+                <bdi dir="ltr">{resolvedWhatsapp}</bdi>
+                <span class="text-xs text-muted">· {resolvedWhatsappLabel}</span>
+              </a>
+            </li>
+          )}
+          {resolvedSocialLink && (
+            <li class="flex items-center gap-2.5 pt-1">
+              <Icon name={resolvedSocialLink.icon ?? 'globe'} size={16} class="shrink-0 opacity-75" />
+              <a
+                href={resolvedSocialLink.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-safe inline-flex items-center gap-1.5 font-medium text-fg/90 transition-colors hover:text-primary hover:underline underline-offset-4"
+              >
+                <span>{resolvedSocialLink.label}</span>
+                <Icon name="external-link" size={12} class="shrink-0 opacity-70" />
+              </a>
+            </li>
+          )}
+        </ul>
+      </div>
+
+      {/* Columns 2–4: Dynamic Navigation Columns + Monospace Standards/Highlights */}
+      <div class="grid grid-cols-2 gap-8 sm:grid-cols-3 md:col-span-7 lg:col-span-8">
+        {
+          visibleNavColumns.map((col) => (
+            <div class="min-w-0 space-y-4 text-start">
+              <span
+                data-footer-col={!preview ? col.key : undefined}
+                class="text-safe block text-xs font-bold uppercase tracking-[0.14em] text-primary rtl:tracking-normal"
+              >
+                {col.title}
+              </span>
+              <ul class="space-y-2.5 text-sm">
+                {col.items.map((item) => (
+                  <FooterMenuNode item={item} />
+                ))}
+              </ul>
+            </div>
+          ))
+        }
+
+        {
+          resolvedHighlights && resolvedHighlights.length > 0 && (
+            <div class="col-span-2 min-w-0 space-y-4 text-start sm:col-span-1">
+              <span
+                data-footer-col={!preview ? 'standards' : undefined}
+                class="text-safe block text-xs font-bold uppercase tracking-[0.14em] text-primary rtl:tracking-normal"
+              >
+                {resolvedHighlightsTitle}
+              </span>
+              <ul class="space-y-2.5 text-sm">
+                {resolvedHighlights.map((item) => (
+                  <li>
+                    <a
+                      href={item.href}
+                      target={item.external ? '_blank' : undefined}
+                      rel={item.external ? 'noopener noreferrer' : undefined}
+                      class="group inline-flex flex-wrap items-baseline gap-x-2 text-muted transition-colors hover:text-fg"
+                    >
+                      {item.code && (
+                        <bdi
+                          dir="ltr"
+                          class="font-mono text-xs font-bold text-primary transition-colors group-hover:underline underline-offset-4"
+                        >
+                          {item.code}
+                        </bdi>
+                      )}
+                      <span class="text-safe text-xs text-muted transition-colors group-hover:text-fg">
+                        {item.label}
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )
+        }
+      </div>
+    </div>
+
+    {/* Bottom Rights & Legal Compliance Bar */}
+    <div class="flex flex-col items-start justify-between gap-4 border-t border-border/80 pt-6 text-xs text-muted sm:flex-row sm:items-center">
+      <div id={!preview ? 'footer-rights' : undefined} class="text-safe text-start">
+        © <span data-current-year data-locale={activeLocale}>{resolvedYear}</span> {resolvedSiteName}.{' '}
+        <span data-footer-rights>{resolvedRightsLabel}</span>
+      </div>
+
+      {
+        (resolvedLegalNav.length > 0 || resolvedShowCookies) && (
+          <nav
+            class="flex flex-wrap items-center gap-x-5 gap-y-2 print:hidden"
+            aria-label={resolvedLegalLabel}
+          >
+            {resolvedLegalNav.map((item) => (
+              <a
+                href={item.href}
+                data-nav-link={!preview ? item.key : undefined}
+                target={item.external ? '_blank' : undefined}
+                rel={item.external ? 'noopener noreferrer' : undefined}
+                class="inline-flex items-center gap-1 transition-colors hover:text-fg hover:underline underline-offset-4"
+              >
+                {item.icon && <Icon name={item.icon} size={13} class="shrink-0 opacity-75" />}
+                <span>{item.label}</span>
+              </a>
+            ))}
+            {resolvedShowCookies && (
+              <button
+                type="button"
+                data-open-cookie-settings
+                aria-haspopup="dialog"
+                class="cursor-pointer transition-colors hover:text-fg hover:underline underline-offset-4"
+              >
+                <span data-cookie-trigger-label>{resolvedCookieLabel}</span>
+              </button>
+            )}
+          </nav>
+        )
+      }
+    </div>
+
+    {!preview && <LayoutHooks slot="footer-bottom" locale={activeLocale} url={resolvedUrl} />}
+  </div>
+</WrapperTag>

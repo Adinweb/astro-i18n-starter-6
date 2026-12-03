@@ -17,6 +17,7 @@ import TestimonialMarquee from './blocks/TestimonialMarquee.astro';
 import DefaultHeader from './chrome/DefaultHeader.astro';
 import DefaultMobileDrawer from './chrome/DefaultMobileDrawer.astro';
 import BrandLogo from './core/BrandLogo.astro';
+import ExecutiveFooter from './core/ExecutiveFooter.astro';
 import FooterMenuNode from './core/FooterMenuNode.astro';
 import HeaderMenuBranch from './core/HeaderMenuBranch.astro';
 import HeroCopy from './core/HeroCopy.astro';
@@ -1035,5 +1036,104 @@ describe('.astro component rendering (AstroContainer)', () => {
     });
     expect(capSevenHtml).not.toContain('data-nav-item="more"');
     expect(capSevenHtml).toContain('data-nav-link="contact"');
+  });
+
+  it('renders HeroFloatingOrbSplit cutout/floating mode, CtaBanner compact variant, and ExecutiveFooter across landmark & preview modes', async () => {
+    const container = await AstroContainer.create();
+
+    const orbCutoutHtml = await container.renderToString(HeroFloatingOrbSplit, {
+      props: {
+        locale: secondaryOrDefault,
+        surface: 'hero',
+        mediaStyle: 'cutout',
+        partnerLayout: 'floating',
+        partnerBarTone: 'accent',
+        accentBar: true,
+        orbZIndex: 1,
+        ringZIndex: 2,
+        imageZIndex: 10,
+        playBadgeZIndex: 20,
+        titleHighlight: 'German Quality Assurance',
+        highlightTone: 'accent',
+        titleLead: 'ISO Management Systems,',
+        titleSecondary: 'Audited Locally.\nRecognized Globally.',
+        partnerLogos: [
+          { name: 'DAkkS', tag: 'Accredited', icon: 'shield' },
+          { name: 'IAF MLA', tag: 'Mutual Recognition', icon: 'globe' },
+          { name: 'TÜV', tag: 'Audit Network', icon: 'award' },
+          { name: 'ISO', tag: '9001 · 14001 · 45001', icon: 'lock' },
+        ],
+      },
+      request: new Request(`http://localhost:3000${secondaryPrefix || '/'}`),
+    });
+
+    expect(orbCutoutHtml).toContain('lg:ltr:translate-x-1/12 lg:rtl:-translate-x-1/12');
+    expect(orbCutoutHtml).toContain('hero-orb-floating-bar');
+    expect(orbCutoutHtml).toContain('Mutual Recognition');
+    expect(orbCutoutHtml).toContain('Recognized Globally.');
+    expect(orbCutoutHtml).toContain('rtl:bg-linear-l');
+    expect(orbCutoutHtml).toContain('z-10');
+    expect(orbCutoutHtml).toContain('z-20');
+    expect(orbCutoutHtml).toContain('text-safe');
+
+    const ctaCompactHtml = await container.renderToString(CtaBanner, {
+      props: {
+        locale: DEFAULT_LOCALE,
+        variant: 'compact',
+        accentBar: true,
+        surface: 'hero',
+        eyebrow: 'Take The Next Step',
+        title: 'Ready to certify your standards?',
+        description: 'Request a tailored audit roadmap and transparent fee structure.',
+        primaryCta: { label: 'Apply Now', href: '/contact', icon: 'arrow-right' },
+        secondaryCta: { label: 'Call Us', href: 'tel:+4930123456', icon: 'phone', variant: 'secondary' },
+      },
+      request: new Request('http://localhost:3000/'),
+    });
+
+    expect(ctaCompactHtml).toContain('data-cta-variant="compact"');
+    expect(ctaCompactHtml).toContain('max-w-2xl');
+    expect(ctaCompactHtml).toContain('rtl:bg-linear-l');
+    expect(ctaCompactHtml).toContain('text-safe');
+    expect(ctaCompactHtml).toContain('Apply Now');
+
+    const footerLandmarkHtml = await container.renderToString(ExecutiveFooter, {
+      props: {
+        locale: DEFAULT_LOCALE,
+        url: '/',
+        homeHref: '/',
+        siteName: 'Northstar Systems',
+        email: 'hello@northstar.example',
+        phone: '+49 30 901820',
+        whatsapp: '+49 170 5550199',
+        highlights: [
+          { code: 'ISO 9001', label: 'Quality Management', href: '/features' },
+        ],
+      },
+      request: new Request('http://localhost:3000/'),
+    });
+
+    expect(footerLandmarkHtml).toContain('<footer');
+    expect(footerLandmarkHtml).toContain('data-executive-footer="landmark"');
+    expect(footerLandmarkHtml).toContain('id="footer-rights"');
+    expect(footerLandmarkHtml).toMatch(/<bdi\b[^>]*dir="ltr"[^>]*>\s*ISO 9001\s*<\/bdi>/);
+    expect(footerLandmarkHtml).toMatch(/<bdi\b[^>]*dir="ltr"[^>]*>\s*hello@northstar\.example\s*<\/bdi>/);
+
+    const footerPreviewHtml = await container.renderToString(ExecutiveFooter, {
+      props: {
+        locale: secondaryOrDefault,
+        url: `${secondaryPrefix || '/'}`,
+        preview: true,
+        accentBar: true,
+        backdrop: 'grid',
+      },
+      request: new Request(`http://localhost:3000${secondaryPrefix || '/'}`),
+    });
+
+    expect(footerPreviewHtml).not.toContain('<footer');
+    expect(footerPreviewHtml).toContain('role="region"');
+    expect(footerPreviewHtml).toContain('data-executive-footer="preview"');
+    expect(footerPreviewHtml).not.toContain('id="footer-rights"');
+    expect(footerPreviewHtml).toContain('text-safe');
   });
 });

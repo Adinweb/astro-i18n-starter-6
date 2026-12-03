@@ -1,7 +1,7 @@
 ---
 title: "Hero Sections"
 slug: "components/herosections"
-description: "Complete showcase of all 43 PrebuiltUI & custom RTL Hero Section patterns adapted to Astro v7 SSG, OKLCH semantic themes, scroll-driven ChronoTrig parallax backgrounds, and bidirectional RTL/LTR layouts."
+description: "Complete showcase of all 44 PrebuiltUI & custom RTL Hero Section patterns, compact conversion CTA banner, and executive footer adapted to Astro v7 SSG, OKLCH semantic themes, scroll-driven ChronoTrig parallax backgrounds, and bidirectional RTL/LTR layouts."
 image: "src/assets/content/pages/components-herosections/herosections.jpg"
 hero: "none"
 container: "canvas"
@@ -14,6 +14,7 @@ import Button from '@/components/ui/Button.astro';
 import ChipGroup from '@/components/ui/ChipGroup.astro';
 import ComponentDoc from '@/components/core/ComponentDoc.astro';
 import CtaBanner from '@/components/blocks/CtaBanner.astro';
+import ExecutiveFooter from '@/components/core/ExecutiveFooter.astro';
 import HeroCenteredEditorial from '@/components/blocks/HeroCenteredEditorial.astro';
 import HeroCommandCli from '@/components/blocks/HeroCommandCli.astro';
 import HeroDashboardShowcase from '@/components/blocks/HeroDashboardShowcase.astro';
@@ -40,17 +41,17 @@ import trustVisual from '@/assets/germancert/trustmark.jpg';
   parallaxOverlay="hero"
   backdrop="orbital"
   announcement={{
-    badge: "Complete 43/43",
-    label: "All 43 Hero Sections + Floating Orb RTL + Parallax BGs",
+    badge: "Complete 44/44",
+    label: "All 44 Hero Sections + Floating Orb Cutout + Compact CTA & Executive Footer",
     href: "/components/",
     pulse: true
   }}
-  titleLead="All 43 Hero Sections,"
+  titleLead="All 44 Hero Sections,"
   titleAccent="Adapted for Astro v7"
-  description="Every PrebuiltUI hero archetype plus custom floating-orb RTL layouts rebuilt with OKLCH semantic theme roles, CSS logical properties, accessible <Button>, <Icon>, and <HeroPreviewNav> primitives, ChronoTrig scroll-driven parallax backgrounds, and Paraglide i18n."
-  primaryCta={{ label: "Browse All 43 Heroes", href: "#hero-showcase-list", icon: "arrow-right" }}
+  description="Every PrebuiltUI hero archetype plus custom floating-orb RTL layouts, compact conversion cards, and executive footer bands rebuilt with OKLCH semantic theme roles, CSS logical properties, accessible primitives, ChronoTrig parallax, and Paraglide i18n."
+  primaryCta={{ label: "Browse All 44 Heroes", href: "#hero-showcase-list", icon: "arrow-right" }}
   secondaryCta={{ label: "All Components", href: "/components/" }}
-  trustNote="43 numbered agent-ready hero templates · 9 GPU parallax backdrop demos · Zero hardcoded hex colors"
+  trustNote="44 numbered agent-ready hero templates · 9 GPU parallax backdrop demos · Compact CTA & Executive Footer"
   partnerPills={[
     { icon: "palette", name: "OKLCH Theme Engine" },
     { icon: "photo", name: "ChronoTrig Parallax BG" },
@@ -86,7 +87,8 @@ import trustVisual from '@/assets/germancert/trustmark.jpg';
           { label: "Dashboards & Metrics (10)", href: "#doc-dashboard-hero", highlight: true },
           { label: "Asymmetric Splits (10)", href: "#doc-split-hero", highlight: true },
           { label: "AI Prompt, Search, Code, CLI & Marquee (10)", href: "#doc-interactive-prompt", highlight: true },
-          { label: "Floating Orb & Cards (1)", href: "#doc-floating-orb-hero", highlight: true }
+          { label: "Floating Orb & Cards (2)", href: "#doc-floating-orb-hero", highlight: true },
+          { label: "Compact CTA & Footer (2)", href: "#doc-cta-banner-compact", highlight: true }
         ]}
       />
       <Button href="/components/" variant="ghost" size="sm" icon="arrow-right">
@@ -141,14 +143,15 @@ import trustVisual from '@/assets/germancert/trustmark.jpg';
         { label: "40", href: "#hero-40" },
         { label: "41", href: "#hero-41" },
         { label: "42 Parallax", href: "#hero-42", highlight: true },
-        { label: "43 Orb Split", href: "#hero-43", highlight: true }
+        { label: "43 Orb Split", href: "#hero-43", highlight: true },
+        { label: "44 Orb Cutout", href: "#hero-44", highlight: true }
       ]}
     />
     <Accordion
       locale="en"
-      badge="43 Heroes"
+      badge="44 Heroes"
       badgeVariant="primary"
-      title="Quick Agent Reference Index (#hero-01 to #hero-43 · Component Handles & Key Props)"
+      title="Quick Agent Reference Index (#hero-01 to #hero-44 · Component Handles & Key Props)"
     >
       <div class="overflow-x-auto">
         <table class="w-full border-collapse text-start text-xs">
@@ -419,6 +422,12 @@ import trustVisual from '@/assets/germancert/trustmark.jpg';
             <td class="px-3 py-2 text-fg">43 — Floating Orb Split with Service Telemetry Cards, Rating & Partner Strip</td>
             <td class="px-3 py-2 font-mono text-[11px] text-muted" dir="ltr">backdrop="dots" · topCard · progressCard · bottomCard · partnerLogos</td>
           </tr>
+          <tr class="hover:bg-surface-hover/40">
+            <td class="whitespace-nowrap px-3 py-2 font-mono font-bold"><a href="#hero-44" dir="ltr" class="text-primary hover:underline">#hero-44</a></td>
+            <td class="whitespace-nowrap px-3 py-2 font-mono text-fg" dir="ltr">&lt;HeroFloatingOrbSplit /&gt;</td>
+            <td class="px-3 py-2 text-fg">44 — Floating Orb Cutout Stage, Layer Controls &amp; Overlapping 4-Col Partner Bar</td>
+            <td class="px-3 py-2 font-mono text-[11px] text-muted" dir="ltr">mediaStyle="cutout" · partnerLayout="floating" · orbZIndex/ringZIndex/imageZIndex · accentBar</td>
+          </tr>
           </tbody>
         </table>
       </div>
@@ -456,7 +465,7 @@ import heroPhoto from '@/assets/content/pages/components-herosections/herosectio
       <HeroShowcaseCard
         id="hero-01"
         index="01"
-        total="43"
+        total="44"
         locale="en"
         title="01 — Light Hero Section with Grid Effect"
         component="HeroCenteredEditorial"
@@ -486,7 +495,7 @@ import heroPhoto from '@/assets/content/pages/components-herosections/herosectio
       <HeroShowcaseCard
         id="hero-07"
         index="07"
-        total="43"
+        total="44"
         locale="en"
         title="07 — Modern Hero Section With Feature Cards (Dashed Rails)"
         component="HeroCenteredEditorial"
@@ -522,7 +531,7 @@ import heroPhoto from '@/assets/content/pages/components-herosections/herosectio
       <HeroShowcaseCard
         id="hero-08"
         index="08"
-        total="43"
+        total="44"
         locale="en"
         title="08 — Hero Section with Rounded Pill Navbar &amp; Arch Showcase"
         component="HeroCenteredEditorial"
@@ -557,7 +566,7 @@ import heroPhoto from '@/assets/content/pages/components-herosections/herosectio
       <HeroShowcaseCard
         id="hero-09"
         index="09"
-        total="43"
+        total="44"
         locale="en"
         title="09 — Hero Section with Embedded Nav, Tag &amp; Gradient Wash"
         component="HeroCenteredEditorial"
@@ -590,7 +599,7 @@ import heroPhoto from '@/assets/content/pages/components-herosections/herosectio
       <HeroShowcaseCard
         id="hero-14"
         index="14"
-        total="43"
+        total="44"
         locale="en"
         title="14 — Hero with Pill Navbar &amp; Parallax Photo Backdrop"
         component="HeroCenteredEditorial"
@@ -626,7 +635,7 @@ import heroPhoto from '@/assets/content/pages/components-herosections/herosectio
       <HeroShowcaseCard
         id="hero-15"
         index="15"
-        total="43"
+        total="44"
         locale="en"
         title="15 — Trusted Brand Gradient Hero with Monochrome Partner Logos"
         component="HeroCenteredEditorial"
@@ -658,7 +667,7 @@ import heroPhoto from '@/assets/content/pages/components-herosections/herosectio
       <HeroShowcaseCard
         id="hero-16"
         index="16"
-        total="43"
+        total="44"
         locale="en"
         title="16 — Dark Orbital Gradient AI Hero"
         component="HeroCenteredEditorial"
@@ -688,7 +697,7 @@ import heroPhoto from '@/assets/content/pages/components-herosections/herosectio
       <HeroShowcaseCard
         id="hero-17"
         index="17"
-        total="43"
+        total="44"
         locale="en"
         title="17 — Light Orbital Studio Hero with Dashed Top Navigation"
         component="HeroCenteredEditorial"
@@ -716,7 +725,7 @@ import heroPhoto from '@/assets/content/pages/components-herosections/herosectio
       <HeroShowcaseCard
         id="hero-18"
         index="18"
-        total="43"
+        total="44"
         locale="en"
         title="18 — Fine Noise Texture Editorial &amp; Rounded Capture"
         component="HeroCenteredEditorial"
@@ -748,7 +757,7 @@ import heroPhoto from '@/assets/content/pages/components-herosections/herosectio
       <HeroShowcaseCard
         id="hero-19"
         index="19"
-        total="43"
+        total="44"
         locale="en"
         title="19 — Architectural Net Grid with Dual Actions &amp; Partner Strip"
         component="HeroCenteredEditorial"
@@ -779,7 +788,7 @@ import heroPhoto from '@/assets/content/pages/components-herosections/herosectio
       <HeroShowcaseCard
         id="hero-20"
         index="20"
-        total="43"
+        total="44"
         locale="en"
         title="20 — Top Launch Promo Banner with Deep Parallax Photography"
         component="HeroCenteredEditorial"
@@ -812,7 +821,7 @@ import heroPhoto from '@/assets/content/pages/components-herosections/herosectio
       <HeroShowcaseCard
         id="hero-21"
         index="21"
-        total="43"
+        total="44"
         locale="en"
         title="21 — Dark Grid Editorial Hero with Avatar Pill &amp; Arch Preview"
         component="HeroCenteredEditorial"
@@ -873,7 +882,7 @@ import bgPhoto from '@/assets/germancert/hero-audit.jpg';
       <HeroShowcaseCard
         id="hero-02"
         index="02"
-        total="43"
+        total="44"
         locale="en"
         title="02 — Hero Section for AI Agent Website"
         component="HeroDashboardShowcase"
@@ -905,7 +914,7 @@ import bgPhoto from '@/assets/germancert/hero-audit.jpg';
       <HeroShowcaseCard
         id="hero-05"
         index="05"
-        total="43"
+        total="44"
         locale="en"
         title="05 — Modern SaaS Hero Section With Dark Gradient"
         component="HeroDashboardShowcase"
@@ -937,7 +946,7 @@ import bgPhoto from '@/assets/germancert/hero-audit.jpg';
       <HeroShowcaseCard
         id="hero-10"
         index="10"
-        total="43"
+        total="44"
         locale="en"
         title="10 — Hero Section with Minimal Nav &amp; Gradient Dashboard"
         component="HeroDashboardShowcase"
@@ -970,7 +979,7 @@ import bgPhoto from '@/assets/germancert/hero-audit.jpg';
       <HeroShowcaseCard
         id="hero-11"
         index="11"
-        total="43"
+        total="44"
         locale="en"
         title="11 — Modern Platform Hero With Dropdown Navigation"
         component="HeroDashboardShowcase"
@@ -1007,7 +1016,7 @@ import bgPhoto from '@/assets/germancert/hero-audit.jpg';
       <HeroShowcaseCard
         id="hero-13"
         index="13"
-        total="43"
+        total="44"
         locale="en"
         title="13 — Modern Hero Section with Dashboard Preview &amp; Framed Rails"
         component="HeroDashboardShowcase"
@@ -1042,7 +1051,7 @@ import bgPhoto from '@/assets/germancert/hero-audit.jpg';
       <HeroShowcaseCard
         id="hero-22"
         index="22"
-        total="43"
+        total="44"
         locale="en"
         title="22 — Modern Interface Dashboard with Dark Parallax Backdrop"
         component="HeroDashboardShowcase"
@@ -1072,7 +1081,7 @@ import bgPhoto from '@/assets/germancert/hero-audit.jpg';
       <HeroShowcaseCard
         id="hero-23"
         index="23"
-        total="43"
+        total="44"
         locale="en"
         title="23 — Verified 5-Star Reviews &amp; Noise Texture Product Stage"
         component="HeroDashboardShowcase"
@@ -1104,7 +1113,7 @@ import bgPhoto from '@/assets/germancert/hero-audit.jpg';
       <HeroShowcaseCard
         id="hero-24"
         index="24"
-        total="43"
+        total="44"
         locale="en"
         title="24 — Website Performance Hero with KPI Strip &amp; Orbital Glow"
         component="HeroDashboardShowcase"
@@ -1136,7 +1145,7 @@ import bgPhoto from '@/assets/germancert/hero-audit.jpg';
       <HeroShowcaseCard
         id="hero-25"
         index="25"
-        total="43"
+        total="44"
         locale="en"
         title="25 — Lightning Interface Hero with Net-Grid &amp; Pill Nav"
         component="HeroDashboardShowcase"
@@ -1172,7 +1181,7 @@ import bgPhoto from '@/assets/germancert/hero-audit.jpg';
       <HeroShowcaseCard
         id="hero-26"
         index="26"
-        total="43"
+        total="44"
         locale="en"
         title="26 — Promo Banner SaaS Dashboard with Subtle Photo Parallax"
         component="HeroDashboardShowcase"
@@ -1234,7 +1243,7 @@ import showcaseImg from '@/assets/content/pages/components-herosections/herosect
       <HeroShowcaseCard
         id="hero-03"
         index="03"
-        total="43"
+        total="44"
         locale="en"
         title="03 — Hero Section with Grid, Gradient &amp; 5-Star Rating Group"
         component="LandingHeroSplit"
@@ -1265,7 +1274,7 @@ import showcaseImg from '@/assets/content/pages/components-herosections/herosect
       <HeroShowcaseCard
         id="hero-04"
         index="04"
-        total="43"
+        total="44"
         locale="en"
         title="04 — Hero Section Dark Theme with Community Pill"
         component="LandingHeroSplit"
@@ -1296,7 +1305,7 @@ import showcaseImg from '@/assets/content/pages/components-herosections/herosect
       <HeroShowcaseCard
         id="hero-06"
         index="06"
-        total="43"
+        total="44"
         locale="en"
         title="06 — Modern SaaS Split Hero With Nav &amp; Edge-Bleed Preview"
         component="LandingHeroSplit"
@@ -1338,7 +1347,7 @@ import showcaseImg from '@/assets/content/pages/components-herosections/herosect
       <HeroShowcaseCard
         id="hero-27"
         index="27"
-        total="43"
+        total="44"
         locale="en"
         title="27 — Editorial Gradient Split with Parallax Background"
         component="LandingHeroSplit"
@@ -1372,7 +1381,7 @@ import showcaseImg from '@/assets/content/pages/components-herosections/herosect
       <HeroShowcaseCard
         id="hero-28"
         index="28"
-        total="43"
+        total="44"
         locale="en"
         title="28 — Mortgage &amp; Advisory Split with Floating Stats Overlay"
         component="LandingHeroSplit"
@@ -1404,7 +1413,7 @@ import showcaseImg from '@/assets/content/pages/components-herosections/herosect
       <HeroShowcaseCard
         id="hero-29"
         index="29"
-        total="43"
+        total="44"
         locale="en"
         title="29 — Mirrored Split Hero with Flipped Columns &amp; Net Grid"
         component="LandingHeroSplit"
@@ -1436,7 +1445,7 @@ import showcaseImg from '@/assets/content/pages/components-herosections/herosect
       <HeroShowcaseCard
         id="hero-30"
         index="30"
-        total="43"
+        total="44"
         locale="en"
         title="30 — Newsletter Capture &amp; Portrait Split with Deep Parallax"
         component="LandingHeroSplit"
@@ -1466,7 +1475,7 @@ import showcaseImg from '@/assets/content/pages/components-herosections/herosect
       <HeroShowcaseCard
         id="hero-31"
         index="31"
-        total="43"
+        total="44"
         locale="en"
         title="31 — Grid Gradient Split with Inline Lead Capture &amp; Edge Bleed"
         component="LandingHeroSplit"
@@ -1494,7 +1503,7 @@ import showcaseImg from '@/assets/content/pages/components-herosections/herosect
       <HeroShowcaseCard
         id="hero-32"
         index="32"
-        total="43"
+        total="44"
         locale="en"
         title="32 — Dark Creator Profile Split with Flipped Glass Overlays"
         component="LandingHeroSplit"
@@ -1527,7 +1536,7 @@ import showcaseImg from '@/assets/content/pages/components-herosections/herosect
       <HeroShowcaseCard
         id="hero-33"
         index="33"
-        total="43"
+        total="44"
         locale="en"
         title="33 — Enterprise Solutions Split with Dashed Nav &amp; Highlights"
         component="LandingHeroSplit"
@@ -1592,7 +1601,7 @@ import HeroProofMarquee from '@/components/blocks/HeroProofMarquee.astro';
       <HeroShowcaseCard
         id="hero-12"
         index="12"
-        total="43"
+        total="44"
         locale="en"
         title="12 — Hero Section with AI Prompt Input &amp; Divided Suggestions"
         component="HeroInteractivePrompt"
@@ -1618,7 +1627,7 @@ import HeroProofMarquee from '@/components/blocks/HeroProofMarquee.astro';
       <HeroShowcaseCard
         id="hero-34"
         index="34"
-        total="43"
+        total="44"
         locale="en"
         title="34 — AI Workspace Prompt Composer with Dashed Rails"
         component="HeroInteractivePrompt"
@@ -1649,7 +1658,7 @@ import HeroProofMarquee from '@/components/blocks/HeroProofMarquee.astro';
       <HeroShowcaseCard
         id="hero-35"
         index="35"
-        total="43"
+        total="44"
         locale="en"
         title="35 — Dark AI Message Prompt with Atmospheric Parallax BG"
         component="HeroInteractivePrompt"
@@ -1680,7 +1689,7 @@ import HeroProofMarquee from '@/components/blocks/HeroProofMarquee.astro';
       <HeroShowcaseCard
         id="hero-36"
         index="36"
-        total="43"
+        total="44"
         locale="en"
         title="36 — Search Box Hero with Noise Backdrop &amp; Bordered Nav"
         component="HeroInteractivePrompt"
@@ -1708,7 +1717,7 @@ import HeroProofMarquee from '@/components/blocks/HeroProofMarquee.astro';
       <HeroShowcaseCard
         id="hero-37"
         index="37"
-        total="43"
+        total="44"
         locale="en"
         title="37 — Orbital Directory Search Hero with Partner Logo Strip"
         component="HeroInteractivePrompt"
@@ -1739,7 +1748,7 @@ import HeroProofMarquee from '@/components/blocks/HeroProofMarquee.astro';
       <HeroShowcaseCard
         id="hero-38"
         index="38"
-        total="43"
+        total="44"
         locale="en"
         title="38 — Code Prompt Composer with Stack Selector Tabs"
         component="HeroInteractivePrompt"
@@ -1770,7 +1779,7 @@ import HeroProofMarquee from '@/components/blocks/HeroProofMarquee.astro';
       <HeroShowcaseCard
         id="hero-39"
         index="39"
-        total="43"
+        total="44"
         locale="en"
         title="39 — Dark CLI Copy Command Hero with Photo Parallax BG"
         component="HeroCommandCli"
@@ -1801,7 +1810,7 @@ import HeroProofMarquee from '@/components/blocks/HeroProofMarquee.astro';
       <HeroShowcaseCard
         id="hero-40"
         index="40"
-        total="43"
+        total="44"
         locale="en"
         title="40 — Rounded Newsletter &amp; Launch Waitlist Capsule"
         component="HeroInteractivePrompt"
@@ -1825,7 +1834,7 @@ import HeroProofMarquee from '@/components/blocks/HeroProofMarquee.astro';
       <HeroShowcaseCard
         id="hero-41"
         index="41"
-        total="43"
+        total="44"
         locale="en"
         title="41 — 5-Star Social Proof &amp; RTL-Aware Embla Partner Marquee"
         component="HeroProofMarquee"
@@ -1845,7 +1854,7 @@ import HeroProofMarquee from '@/components/blocks/HeroProofMarquee.astro';
       <HeroShowcaseCard
         id="hero-42"
         index="42"
-        total="43"
+        total="44"
         locale="en"
         title="42 — Automate Faster Partner Marquee with Parallax BG &amp; Dashed Rails"
         component="HeroProofMarquee"
@@ -1879,33 +1888,40 @@ import HeroProofMarquee from '@/components/blocks/HeroProofMarquee.astro';
     id="doc-floating-orb-hero"
     name="HeroFloatingOrbSplit"
     category="Orbital Split & Telemetry Cards"
-    title="HeroFloatingOrbSplit (1 Variation · #43)"
-    summary="Converts an agency RTL/LTR hero into an Astro v7 orbital split featuring a 5-star rating strip, angled marker-highlighted brand heading, phone/WhatsApp action buttons, glowing circular backdrop orb, play badge, three floating telemetry/service glass cards, and an accent partner logo strip."
+    title="HeroFloatingOrbSplit (2 Variations · #43–#44)"
+    summary="Converts an agency RTL/LTR hero into an Astro v7 orbital split featuring a 5-star rating strip, angled marker-highlighted brand heading, phone/WhatsApp action buttons, glowing circular backdrop orb with dashed orbital markers, play badge, fine-grained z-index layering, card or cutout portrait alignment, floating glass telemetry cards, and an inline or overlapping 4-column partner bar."
     propsList={[
-      { name: "titleHighlight / titleLead / titleSecondary", type: "string", description: "Split display typography pairing an angled marker highlight with brand suffix and secondary tagline." },
-      { name: "topCard / progressCard / bottomCard", type: "HeroFloatingFeatureCard / HeroFloatingProgressCard", description: "Three glass-surface cards floating around the orbital showcase (automatically stacked cleanly on mobile)." },
-      { name: "partnerLogos / partnerBarTone", type: "HeroMarqueePartner[] / 'accent' | 'primary' | 'surface'", defaultVal: "'accent'", description: "Full-width rounded partner bar anchored directly underneath the 12-column hero stage." },
-      { name: "parallaxImage / flipColumns", type: "ImageMetadata / boolean", defaultVal: "null / false", description: "Optional GPU parallax backdrop and logical desktop column reversal." }
+      { name: "mediaStyle / accentBar", type: "'card' | 'cutout' / boolean", defaultVal: "'card' / false", description: "Switch between framed card imagery (#43) and bottom-aligned cutout portrait + orbital dots + bottom accent strip (#44)." },
+      { name: "orbZIndex / ringZIndex / imageZIndex / playBadgeZIndex", type: "number", defaultVal: "1 / orbZIndex / 3 / 4", description: "Granular Tailwind z-index layer ordering across orb, dashed ring, cutout portrait, play badge, and per-card zIndex." },
+      { name: "partnerLogos / partnerLayout / partnerBarTone", type: "HeroPartnerPill[] / 'inline' | 'floating' / 'accent' | 'primary' | 'surface'", defaultVal: "'inline' / 'accent'", description: "Supports inline partner strips or a 4-column overlapping partner card with icon + name + tag." },
+      { name: "titleHighlight / titleLead / titleSecondary", type: "string", description: "Split display typography supporting highlightTone='accent' and multi-line secondary subtitles via \\n." }
     ]}
     usage={`import HeroFloatingOrbSplit from '@/components/blocks/HeroFloatingOrbSplit.astro';
-import showcaseImg from '@/assets/germancert/hero-audit.jpg';
+import showcaseImg from '@/assets/germancert/hq-tuntenhausen.jpg';
 
 <HeroFloatingOrbSplit
   locale="en"
+  surface="hero"
+  backdrop="grid"
+  mediaStyle="cutout"
+  orbTone="accent"
+  highlightTone="accent"
+  accentBar
+  partnerLayout="floating"
   image={showcaseImg}
-  titleHighlight="NIK AVA"
-  titleLead="IDEATION"
-  titleSecondary="Enterprise Cloud & Network Security"
-  topCard={{ icon: "cloud-computing", eyebrow: "Cloud Computing", title: "Network & Security" }}
-  progressCard={{ title: "Software Delivery", label: "Workflow Progress", percent: 84 }}
-  bottomCard={{ icon: "headset", title: "24/7 Support", subtitle: "Engineering Desk" }}
+  titleHighlight="CERTIFIED"
+  titleLead="SYSTEMS"
+  titleSecondary={"Quality Management\\n& Global Compliance"}
+  topCard={{ icon: "shield", eyebrow: "Accredited", title: "ISO 9001 Audit", zIndex: 5 }}
+  progressCard={{ title: "Compliance Score", label: "Verified Readiness", percent: 94, zIndex: 6 }}
+  bottomCard={{ icon: "headset", title: "24/7 Advisory", subtitle: "Senior Auditors", zIndex: 5 }}
 />`}
   >
     <div class="space-y-12">
       <HeroShowcaseCard
         id="hero-43"
         index="43"
-        total="43"
+        total="44"
         locale="en"
         title="43 — Floating Orb Split with Service Telemetry Cards, Rating &amp; Partner Strip"
         component="HeroFloatingOrbSplit"
@@ -1938,7 +1954,128 @@ import showcaseImg from '@/assets/germancert/hero-audit.jpg';
           ]}
         />
       </HeroShowcaseCard>
+
+      <HeroShowcaseCard
+        id="hero-44"
+        index="44"
+        total="44"
+        locale="en"
+        title="44 — Orbital Cutout Stage, Z-Layer Controls &amp; Floating 4-Column Partner Bar"
+        component="HeroFloatingOrbSplit"
+        propsSummary={'surface="hero" · backdrop="grid" · mediaStyle="cutout" · partnerLayout="floating" · accentBar'}
+        agentRef={'Hero #44 (#hero-44) — <HeroFloatingOrbSplit surface="hero" backdrop="grid" mediaStyle="cutout" partnerLayout="floating" accentBar />'}
+      >
+        <HeroFloatingOrbSplit
+          locale="en"
+          surface="hero"
+          backdrop="grid"
+          compact
+          headingTag="h2"
+          eyebrow="Accredited Assurance"
+          image={hqVisual}
+          imageAlt="Executive advisory headquarters and compliance audit studio"
+          mediaStyle="cutout"
+          orbTone="accent"
+          orbZIndex={1}
+          ringZIndex={1}
+          imageZIndex={3}
+          playBadgeZIndex={4}
+          highlightTone="accent"
+          accentBar
+          titleLead="PRECISION"
+          titleHighlight="AUDIT &amp; TRUST"
+          titleSecondary={"Management Systems\n& Global Verification"}
+          description="Layered orbital stage supporting cutout imagery alignment, fine-grained z-index ordering per element, and an overlapping 4-column partner bar."
+          primaryCta={{ label: "Book Consultation", href: "/contact/", icon: "arrow-right", variant: "primary" }}
+          secondaryCta={{ label: "Explore Standards", href: "/features/", icon: "shield", variant: "hero" }}
+          topCard={{ icon: "shield", eyebrow: "Quality", title: "ISO 9001 Desk", subtitle: "Lead Auditors", zIndex: 5 }}
+          progressCard={{ title: "Compliance Index", label: "Verification Rate", percent: 94, zIndex: 6 }}
+          bottomCard={{ icon: "headset", title: "Direct Desk", subtitle: "Same-Day Reply", zIndex: 5 }}
+          partnerLayout="floating"
+          partnerBarTone="accent"
+          partnerLogos={[
+            { icon: "shield", name: "ISO 9001", tag: "Quality Systems" },
+            { icon: "globe", name: "ISO 14001", tag: "Environment" },
+            { icon: "heart", name: "ISO 45001", tag: "Safety & Health" },
+            { icon: "lock", name: "ISO/IEC 27001", tag: "Info Security" }
+          ]}
+        />
+      </HeroShowcaseCard>
     </div>
+  </ComponentDoc>
+
+  <ComponentDoc
+    id="doc-cta-banner-compact"
+    name="CtaBanner"
+    category="Conversion Banner · Compact Card"
+    title="CtaBanner (Compact Conversion Variant · CTA-05)"
+    summary="High-contrast rounded-3xl conversion card with optional top accent gradient strip, compact vertical rhythm, overflow-safe typography (.text-safe), and dual compact action buttons matching the CTA Banner 05 pattern."
+    propsList={[
+      { name: "variant", type: "'default' | 'compact'", defaultVal: "'default'", description: "Selects editorial wide scale ('default') or dense rounded-3xl conversion card proportions ('compact')." },
+      { name: "accentBar", type: "boolean", defaultVal: "false", description: "Adds a top OKLCH primary-accent-secondary horizontal indicator bar." },
+      { name: "surface / backdrop", type: "'hero' | 'surface' | 'default' | 'subtle' / BackdropVariant", defaultVal: "'hero' / 'glow'", description: "Full dark/light semantic surface and backdrop support with WCAG focus contrast." }
+    ]}
+    usage={`import CtaBanner from '@/components/blocks/CtaBanner.astro';
+
+<CtaBanner
+  locale="en"
+  variant="compact"
+  accentBar
+  surface="hero"
+  backdrop="glow"
+  contained
+  eyebrow="Start Today"
+  title="Ready to elevate your compliance workflow?"
+  description="Schedule a focused technical briefing or browse verified system standards."
+  primaryCta={{ label: "Request Quote", href: "/contact/", icon: "arrow-right" }}
+  secondaryCta={{ label: "View Pricing", href: "/pricing/" }}
+/>`}
+  >
+    <CtaBanner
+      locale="en"
+      variant="compact"
+      accentBar
+      surface="hero"
+      backdrop="glow"
+      contained
+      class="my-0!"
+      eyebrow="Compact Conversion Card · CTA-05"
+      title="Streamline bilingual audits and digital delivery"
+      description="Compact dark-surface card pairing high-contrast OKLCH actions, optional top gradient strip, and overflow-safe responsive copy."
+      primaryCta={{ label: "Request Consultation", href: "/contact/", icon: "arrow-right" }}
+      secondaryCta={{ label: "Browse Features", href: "/features/" }}
+    />
+  </ComponentDoc>
+
+  <ComponentDoc
+    id="doc-executive-footer"
+    name="ExecutiveFooter"
+    category="Layout Chrome & Site Footer"
+    title="ExecutiveFooter (Multi-Band Directory & Action Footer)"
+    summary="Multi-band site footer featuring an OKLCH accent bar, grid BackdropLayer, identity & dual-CTA top row, 12-column contact/navigation/standards directory with RTL-safe <bdi dir='ltr'> technical codes, and legal/cookie compliance bar."
+    propsList={[
+      { name: "preview", type: "boolean", defaultVal: "false", description: "Renders as <div role='region'> when embedded inside page showcases to keep single-<footer> landmark hygiene." },
+      { name: "accentBar / backdrop", type: "boolean / BackdropVariant", defaultVal: "true / 'grid'", description: "Controls the top gradient accent bar and subtle grid pattern background." },
+      { name: "highlightsTitle / highlights", type: "string / ExecutiveFooterHighlight[]", description: "Dedicated monospace code + label specification column powered by Paraglide defaults." },
+      { name: "email / phone / whatsapp / address / hours", type: "string | null", description: "Direct contact channels automatically backed by BUSINESS_CONFIG and site.contactEmail." }
+    ]}
+    usage={`// 1) Use as site-wide footer in client/templates/index.ts:
+import ExecutiveFooter from '@/components/core/ExecutiveFooter.astro';
+export const CLIENT_LAYOUT_TEMPLATES = { footer: ExecutiveFooter };
+
+// 2) Or embed directly in showcase mode:
+<ExecutiveFooter locale="en" preview accentBar backdrop="grid" />`}
+  >
+    <ExecutiveFooter
+      locale="en"
+      preview
+      accentBar
+      backdrop="grid"
+      email="contact@example.com"
+      phone="+1 (555) 240-8810"
+      whatsapp="+15552408810"
+      socialLink={{ label: "LinkedIn", href: "/contact/", icon: "globe" }}
+    />
   </ComponentDoc>
 
   <PageSection surface="subtle" spacing="md" borderTop>

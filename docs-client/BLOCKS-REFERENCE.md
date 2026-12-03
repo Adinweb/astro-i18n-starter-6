@@ -71,10 +71,10 @@ Product/SaaS hero featuring a framed dashboard screenshot, live status bar, and 
 
 ### HeroFloatingOrbSplit
 Split hero with orbital photo frame, floating feature/progress cards, and partner bar.
-- **Props**: `rating?: number = 5`, `eyebrow?: string`, `titleHighlight?: string`, `titleLead?: string`, `titleAccent?: string`, `accentStyle?: 'gradient'|'highlight'|'underline'|'pill' = 'gradient'`, `accentNoWrap?: boolean = false`, `titleSecondary?: string`, `description?: string`, `primaryCta?: HeroCtaAction`, `secondaryCta?: HeroCtaAction`, `image?: Image`, `imageAlt?: string`, `playBadgeIcon?: string = 'player-play'`, `playBadgeHref?: string`, `playBadgeAriaLabel?: string`, `topCard?: HeroFloatingFeatureCard`, `progressCard?: HeroFloatingProgressCard`, `progressCardNowrap?: boolean = true`, `bottomCard?: HeroFloatingFeatureCard`, `partnerLogos?: HeroPartnerPill[]`, `partnerBarTone?: 'accent'|'primary'|'surface' = 'accent'`, `orbTone?: 'primary'|'accent'|'surface'|'none' = 'primary'`, `orbZIndex?: number = 1`, `mediaZIndex?: number = 2`, `cardsZIndex?: number = 5`, `flat?: boolean = false`, `flipColumns?: boolean = false`, `headingTag?: 'h1'|'h2' = 'h1'`
-- **`topCard` items**: `icon?`: `string` (icon) · `eyebrow?`: `string` · `title`: `string` · `subtitle?`: `string`
-- **`progressCard` items**: `title`: `string` · `label`: `string` · `percent?`: `number`
-- **`bottomCard` items**: `icon?`: `string` (icon) · `eyebrow?`: `string` · `title`: `string` · `subtitle?`: `string`
+- **Props**: `rating?: number = 5`, `eyebrow?: string`, `titleHighlight?: string`, `highlightTone?: 'auto'|'accent' = 'auto'`, `titleLead?: string`, `titleAccent?: string`, `accentStyle?: 'gradient'|'highlight'|'underline'|'pill' = 'gradient'`, `accentNoWrap?: boolean = false`, `titleSecondary?: string`, `description?: string`, `primaryCta?: HeroCtaAction`, `secondaryCta?: HeroCtaAction`, `image?: Image`, `imageAlt?: string`, `mediaStyle?: 'card'|'cutout' = 'card'`, `playBadgeIcon?: string = 'player-play'`, `playBadgeHref?: string`, `playBadgeAriaLabel?: string`, `topCard?: HeroFloatingFeatureCard`, `progressCard?: HeroFloatingProgressCard`, `progressCardNowrap?: boolean = true`, `bottomCard?: HeroFloatingFeatureCard`, `partnerLogos?: HeroPartnerPill[]`, `partnerBarTone?: 'accent'|'primary'|'surface' = 'accent'`, `partnerLayout?: 'inline'|'floating' = 'inline'`, `orbTone?: 'primary'|'accent'|'surface'|'none' = 'primary'`, `orbZIndex?: number = 1`, `ringZIndex?: number`, `imageZIndex?: number`, `mediaZIndex?: number = 2`, `playBadgeZIndex?: number = 4`, `cardsZIndex?: number = 5`, `orbitalMarkers?: boolean`, `accentBar?: boolean = false`, `flat?: boolean = false`, `flipColumns?: boolean = false`, `headingTag?: 'h1'|'h2' = 'h1'`
+- **`topCard` items**: `icon?`: `string` (icon) · `eyebrow?`: `string` · `title`: `string` · `subtitle?`: `string` · `zIndex?`: `number` · `class?`: `string`
+- **`progressCard` items**: `title`: `string` · `label`: `string` · `percent?`: `number` · `zIndex?`: `number` · `class?`: `string`
+- **`bottomCard` items**: `icon?`: `string` (icon) · `eyebrow?`: `string` · `title`: `string` · `subtitle?`: `string` · `zIndex?`: `number` · `class?`: `string`
 ```yaml
   - block: HeroFloatingOrbSplit
     props:
@@ -285,7 +285,7 @@ Split inquiry section pairing direct contact channels + lazy map with ContactFor
 
 ### CtaBanner
 High-contrast conversion banner with eyebrow, headline, description, and dual CTAs.
-- **Props**: `eyebrow?: string`, `title?: string`, `description?: string`, `primaryCta?: CtaAction`, `secondaryCta?: CtaAction`, `flat?: boolean = false`
+- **Props**: `variant?: 'default'|'compact' = 'default'`, `accentBar?: boolean = false`, `eyebrow?: string`, `title?: string`, `description?: string`, `primaryCta?: CtaAction`, `secondaryCta?: CtaAction`, `flat?: boolean = false`
 ```yaml
   - block: CtaBanner
     props:

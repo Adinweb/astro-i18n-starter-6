@@ -1,7 +1,7 @@
 ---
 title: "بخش‌های هیرو (Hero Sections)"
 slug: "کامپوننت‌ها/herosections"
-description: "نمایش کامل هر ۴۳ الگوی Hero Section از PrebuiltUI، هماهنگ‌شده با پالت رنگی OKLCH، پس‌زمینه‌های پارالاکس ChronoTrig و پشتیبانی بومی از RTL/LTR در Astro v7."
+description: "نمایش کامل هر ۴۴ الگوی Hero Section، کارت دعوت‌به‌اقدام فشرده و فوتر چندستونه سازمانی، هماهنگ‌شده با پالت رنگی OKLCH، پس‌زمینه‌های پارالاکس ChronoTrig و پشتیبانی بومی از RTL/LTR در Astro v7."
 image: "src/assets/content/pages/components-herosections/herosections.jpg"
 hero: "none"
 container: "canvas"
@@ -14,6 +14,7 @@ import Button from '@/components/ui/Button.astro';
 import ChipGroup from '@/components/ui/ChipGroup.astro';
 import ComponentDoc from '@/components/core/ComponentDoc.astro';
 import CtaBanner from '@/components/blocks/CtaBanner.astro';
+import ExecutiveFooter from '@/components/core/ExecutiveFooter.astro';
 import HeroCenteredEditorial from '@/components/blocks/HeroCenteredEditorial.astro';
 import HeroCommandCli from '@/components/blocks/HeroCommandCli.astro';
 import HeroDashboardShowcase from '@/components/blocks/HeroDashboardShowcase.astro';
@@ -40,17 +41,17 @@ import trustVisual from '@/assets/germancert/trustmark.jpg';
   parallaxOverlay="hero"
   backdrop="orbital"
   announcement={{
-    badge: "کامل · ۴۳ از ۴۳",
-    label: "هر ۴۳ الگوی بخش هیرو (PrebuiltUI + سکشن اختصاصی مداری RTL) و پارالاکس ChronoTrig",
+    badge: "کامل · ۴۴ از ۴۴",
+    label: "هر ۴۴ الگوی بخش هیرو، کارت دعوت‌به‌اقدام فشرده و فوتر چندستونه RTL",
     href: "/fa/کامپوننت‌ها/",
     pulse: true
   }}
-  titleLead="هر ۴۳ الگوی بخش هیرو،"
+  titleLead="هر ۴۴ الگوی بخش هیرو،"
   titleAccent="بومی برای تم و RTL"
-  description="تمامی ۴۳ الگوی هیروی مدرن شامل مجموعه PrebuiltUI و الگوی اختصاصی کارت‌های شناور RTL با متغیرهای معنایی OKLCH، ویژگی‌های منطقی CSS، اجزای دسترس‌پذیر <Button> و <HeroPreviewNav>، پس‌زمینه‌های پارالاکس اسکرولی ChronoTrig و فرهنگ‌لغت Paraglide پیاده‌سازی شده‌اند."
-  primaryCta={{ label: "مشاهده هر ۴۳ نمونه هیرو", href: "#hero-showcase-list", icon: "arrow-right" }}
+  description="تمامی ۴۴ الگوی هیروی مدرن شامل مجموعه PrebuiltUI و الگوی اختصاصی کارت‌های شناور RTL در کنار کارت CTA-05 و فوتر سازمانی با متغیرهای معنایی OKLCH، ویژگی‌های منطقی CSS، پس‌زمینه‌های پارالاکس اسکرولی ChronoTrig و فرهنگ‌لغت Paraglide پیاده‌سازی شده‌اند."
+  primaryCta={{ label: "مشاهده هر ۴۴ نمونه هیرو", href: "#hero-showcase-list", icon: "arrow-right" }}
   secondaryCta={{ label: "همه کامپوننت‌ها", href: "/fa/کامپوننت‌ها/" }}
-  trustNote="۴۳ الگوی شماره‌گذاری‌شده و قابل ارجاع به ایجنت · ۹ نمونه مجهز به پس‌زمینه پارالاکس GPU · بدون کد رنگ هگز"
+  trustNote="۴۴ الگوی شماره‌گذاری‌شده و قابل ارجاع به ایجنت · ۹ نمونه پارالاکس GPU · کارت CTA-05 و فوتر سازمانی"
   partnerPills={[
     { icon: "palette", name: "موتور تم OKLCH" },
     { icon: "photo", name: "پس‌زمینه پارالاکس ChronoTrig" },
@@ -86,7 +87,8 @@ import trustVisual from '@/assets/germancert/trustmark.jpg';
           { label: "داشبورد و آمار (۱۰)", href: "#doc-dashboard-hero", highlight: true },
           { label: "دوستونه نامتقارن (۱۰)", href: "#doc-split-hero", highlight: true },
           { label: "پرامپت، جستجو، کد، CLI و مارکی (۱۰)", href: "#doc-interactive-prompt", highlight: true },
-          { label: "مداری و کارت‌های شناور RTL (۱)", href: "#doc-floating-orb-hero", highlight: true }
+          { label: "مداری و کارت‌های شناور RTL (۲)", href: "#doc-floating-orb-hero", highlight: true },
+          { label: "کارت CTA-05 و فوتر سازمانی (۲)", href: "#doc-cta-banner-compact", highlight: true }
         ]}
       />
       <Button href="/fa/کامپوننت‌ها/" variant="ghost" size="sm" icon="arrow-right">
@@ -141,14 +143,15 @@ import trustVisual from '@/assets/germancert/trustmark.jpg';
         { label: "۴۰", href: "#hero-40" },
         { label: "۴۱", href: "#hero-41" },
         { label: "۴۲ پارالاکس", href: "#hero-42", highlight: true },
-        { label: "۴۳ مداری RTL", href: "#hero-43", highlight: true }
+        { label: "۴۳ مداری RTL", href: "#hero-43", highlight: true },
+        { label: "۴۴ مداری برش‌خورده", href: "#hero-44", highlight: true }
       ]}
     />
     <Accordion
       locale="fa"
-      badge="۴۳ هیرو"
+      badge="۴۴ هیرو"
       badgeVariant="primary"
-      title="فهرست ارجاع سریع برای ایجنت هوش مصنوعی (#hero-01 تا #hero-43 · نام کامپوننت و پراپ‌ها)"
+      title="فهرست ارجاع سریع برای ایجنت هوش مصنوعی (#hero-01 تا #hero-44 · نام کامپوننت و پراپ‌ها)"
     >
       <div class="overflow-x-auto">
         <table class="w-full border-collapse text-start text-xs">
@@ -416,8 +419,14 @@ import trustVisual from '@/assets/germancert/trustmark.jpg';
           <tr class="hover:bg-surface-hover/40">
             <td class="whitespace-nowrap px-3 py-2 font-mono font-bold"><a href="#hero-43" dir="ltr" class="text-primary hover:underline">#hero-43</a></td>
             <td class="whitespace-nowrap px-3 py-2 font-mono text-fg" dir="ltr">&lt;HeroFloatingOrbSplit /&gt;</td>
-            <td class="px-3 py-2 text-fg">۴۳ — هیروی مداری دو‌ستونه با کارت‌های شناور، امتیاز ستاره و نوار همکاران (الگوی ایده پردازان نیک آوا)</td>
+            <td class="px-3 py-2 text-fg">۴۳ — هیروی مداری دو‌ستونه با کارت‌های شناور، امتیاز ستاره و نوار همکاران</td>
             <td class="px-3 py-2 font-mono text-[11px] text-muted" dir="ltr">backdrop="dots" · topCard · progressCard · bottomCard · partnerLogos</td>
+          </tr>
+          <tr class="hover:bg-surface-hover/40">
+            <td class="whitespace-nowrap px-3 py-2 font-mono font-bold"><a href="#hero-44" dir="ltr" class="text-primary hover:underline">#hero-44</a></td>
+            <td class="whitespace-nowrap px-3 py-2 font-mono text-fg" dir="ltr">&lt;HeroFloatingOrbSplit /&gt;</td>
+            <td class="px-3 py-2 text-fg">۴۴ — هیروی مداری با تصویر هم‌تراز کف، کنترل لایه Z و نوار همکاران ۴ ستونه شناور</td>
+            <td class="px-3 py-2 font-mono text-[11px] text-muted" dir="ltr">mediaStyle="cutout" · partnerLayout="floating" · orbZIndex/ringZIndex/imageZIndex · accentBar</td>
           </tr>
           </tbody>
         </table>
@@ -456,7 +465,7 @@ import heroPhoto from '@/assets/content/pages/components-herosections/herosectio
       <HeroShowcaseCard
         id="hero-01"
         index="۰۱"
-        total="۴۳"
+        total="۴۴"
         locale="fa"
         title="۰۱ — هیروی روشن همراه با پس‌زمینه شبکه‌ای (Grid)"
         component="HeroCenteredEditorial"
@@ -486,7 +495,7 @@ import heroPhoto from '@/assets/content/pages/components-herosections/herosectio
       <HeroShowcaseCard
         id="hero-07"
         index="۰۷"
-        total="۴۳"
+        total="۴۴"
         locale="fa"
         title="۰۷ — هیروی مدرن با کادر خط‌چین و ۳ کارت ویژگی"
         component="HeroCenteredEditorial"
@@ -522,7 +531,7 @@ import heroPhoto from '@/assets/content/pages/components-herosections/herosectio
       <HeroShowcaseCard
         id="hero-08"
         index="۰۸"
-        total="۴۳"
+        total="۴۴"
         locale="fa"
         title="۰۸ — هیرو با نوار ناوبری کپسولی و تصویر قوس‌دار"
         component="HeroCenteredEditorial"
@@ -557,7 +566,7 @@ import heroPhoto from '@/assets/content/pages/components-herosections/herosectio
       <HeroShowcaseCard
         id="hero-09"
         index="۰۹"
-        total="۴۳"
+        total="۴۴"
         locale="fa"
         title="۰۹ — هیرو با منوی خط‌دار، برچسب تعاملی و پس‌زمینه گرادیان"
         component="HeroCenteredEditorial"
@@ -590,7 +599,7 @@ import heroPhoto from '@/assets/content/pages/components-herosections/herosectio
       <HeroShowcaseCard
         id="hero-14"
         index="۱۴"
-        total="۴۳"
+        total="۴۴"
         locale="fa"
         title="۱۴ — هیرو با منوی کپسولی و تصویر پس‌زمینه پارالاکس"
         component="HeroCenteredEditorial"
@@ -626,7 +635,7 @@ import heroPhoto from '@/assets/content/pages/components-herosections/herosectio
       <HeroShowcaseCard
         id="hero-15"
         index="۱۵"
-        total="۴۳"
+        total="۴۴"
         locale="fa"
         title="۱۵ — هیروی گرادیانی برندهای معتبر با ردیف لوگوها"
         component="HeroCenteredEditorial"
@@ -658,7 +667,7 @@ import heroPhoto from '@/assets/content/pages/components-herosections/herosectio
       <HeroShowcaseCard
         id="hero-16"
         index="۱۶"
-        total="۴۳"
+        total="۴۴"
         locale="fa"
         title="۱۶ — هیروی هوش مصنوعی با حلقه‌های مداری تیره (Orbital)"
         component="HeroCenteredEditorial"
@@ -688,7 +697,7 @@ import heroPhoto from '@/assets/content/pages/components-herosections/herosectio
       <HeroShowcaseCard
         id="hero-17"
         index="۱۷"
-        total="۴۳"
+        total="۴۴"
         locale="fa"
         title="۱۷ — هیروی مداری روشن همراه با منوی خط‌چین بالایی"
         component="HeroCenteredEditorial"
@@ -716,7 +725,7 @@ import heroPhoto from '@/assets/content/pages/components-herosections/herosectio
       <HeroShowcaseCard
         id="hero-18"
         index="۱۸"
-        total="۴۳"
+        total="۴۴"
         locale="fa"
         title="۱۸ — بافت نویز ملایم (Noise) و تصویر نمایشی گوشه‌گرد"
         component="HeroCenteredEditorial"
@@ -748,7 +757,7 @@ import heroPhoto from '@/assets/content/pages/components-herosections/herosectio
       <HeroShowcaseCard
         id="hero-19"
         index="۱۹"
-        total="۴۳"
+        total="۴۴"
         locale="fa"
         title="۱۹ — شبکه مورب مهندسی (Net Grid) و نوار برندها"
         component="HeroCenteredEditorial"
@@ -779,7 +788,7 @@ import heroPhoto from '@/assets/content/pages/components-herosections/herosectio
       <HeroShowcaseCard
         id="hero-20"
         index="۲۰"
-        total="۴۳"
+        total="۴۴"
         locale="fa"
         title="۲۰ — هیرو با بنر پروموشن بالا و پارالاکس عمیق عکس"
         component="HeroCenteredEditorial"
@@ -812,7 +821,7 @@ import heroPhoto from '@/assets/content/pages/components-herosections/herosectio
       <HeroShowcaseCard
         id="hero-21"
         index="۲۱"
-        total="۴۳"
+        total="۴۴"
         locale="fa"
         title="۲۱ — هیروی تیره شبکه‌ای با کپسول آواتار و قاب قوس‌دار"
         component="HeroCenteredEditorial"
@@ -873,7 +882,7 @@ import bgPhoto from '@/assets/germancert/hero-audit.jpg';
       <HeroShowcaseCard
         id="hero-02"
         index="۰۲"
-        total="۴۳"
+        total="۴۴"
         locale="fa"
         title="۰۲ — هیروی تیره مخصوص معرفی عامل‌های هوش مصنوعی"
         component="HeroDashboardShowcase"
@@ -905,7 +914,7 @@ import bgPhoto from '@/assets/germancert/hero-audit.jpg';
       <HeroShowcaseCard
         id="hero-05"
         index="۰۵"
-        total="۴۳"
+        total="۴۴"
         locale="fa"
         title="۰۵ — هیروی مدرن SaaS با گرادیان تیره و داشبورد هاله‌دار"
         component="HeroDashboardShowcase"
@@ -937,7 +946,7 @@ import bgPhoto from '@/assets/germancert/hero-audit.jpg';
       <HeroShowcaseCard
         id="hero-10"
         index="۱۰"
-        total="۴۳"
+        total="۴۴"
         locale="fa"
         title="۱۰ — هیرو با منوی مینیمال، تیتر گرادیانی و داشبورد"
         component="HeroDashboardShowcase"
@@ -970,7 +979,7 @@ import bgPhoto from '@/assets/germancert/hero-audit.jpg';
       <HeroShowcaseCard
         id="hero-11"
         index="۱۱"
-        total="۴۳"
+        total="۴۴"
         locale="fa"
         title="۱۱ — هیروی مدرن پلتفرم با منوی کشویی و تصویر تمام‌عرض"
         component="HeroDashboardShowcase"
@@ -1007,7 +1016,7 @@ import bgPhoto from '@/assets/germancert/hero-audit.jpg';
       <HeroShowcaseCard
         id="hero-13"
         index="۱۳"
-        total="۴۳"
+        total="۴۴"
         locale="fa"
         title="۱۳ — هیروی قاب‌دار با دکمه انیمیشنی و پیش‌نمایش داشبورد"
         component="HeroDashboardShowcase"
@@ -1042,7 +1051,7 @@ import bgPhoto from '@/assets/germancert/hero-audit.jpg';
       <HeroShowcaseCard
         id="hero-22"
         index="۲۲"
-        total="۴۳"
+        total="۴۴"
         locale="fa"
         title="۲۲ — داشبورد مدرن روی پس‌زمینه تیره پارالاکس"
         component="HeroDashboardShowcase"
@@ -1072,7 +1081,7 @@ import bgPhoto from '@/assets/germancert/hero-audit.jpg';
       <HeroShowcaseCard
         id="hero-23"
         index="۲۳"
-        total="۴۳"
+        total="۴۴"
         locale="fa"
         title="۲۳ — نمایش نظرات ۵ ستاره کاربران روی بافت نویز"
         component="HeroDashboardShowcase"
@@ -1104,7 +1113,7 @@ import bgPhoto from '@/assets/germancert/hero-audit.jpg';
       <HeroShowcaseCard
         id="hero-24"
         index="۲۴"
-        total="۴۳"
+        total="۴۴"
         locale="fa"
         title="۲۴ — هیروی عملکرد وب‌سایت با نوار شاخص‌های کلیدی (KPI)"
         component="HeroDashboardShowcase"
@@ -1136,7 +1145,7 @@ import bgPhoto from '@/assets/germancert/hero-audit.jpg';
       <HeroShowcaseCard
         id="hero-25"
         index="۲۵"
-        total="۴۳"
+        total="۴۴"
         locale="fa"
         title="۲۵ — رابط پرسرعت با شبکه مورب و نوار ناوبری کپسولی"
         component="HeroDashboardShowcase"
@@ -1172,7 +1181,7 @@ import bgPhoto from '@/assets/germancert/hero-audit.jpg';
       <HeroShowcaseCard
         id="hero-26"
         index="۲۶"
-        total="۴۳"
+        total="۴۴"
         locale="fa"
         title="۲۶ — داشبورد SaaS با بنر بالا و پارالاکس ملایم تصویر"
         component="HeroDashboardShowcase"
@@ -1234,7 +1243,7 @@ import showcaseImg from '@/assets/content/pages/components-herosections/herosect
       <HeroShowcaseCard
         id="hero-03"
         index="۰۳"
-        total="۴۳"
+        total="۴۴"
         locale="fa"
         title="۰۳ — هیروی دوستونه با شبکه، گرادیان و امتیاز ۵ ستاره"
         component="LandingHeroSplit"
@@ -1265,7 +1274,7 @@ import showcaseImg from '@/assets/content/pages/components-herosections/herosect
       <HeroShowcaseCard
         id="hero-04"
         index="۰۴"
-        total="۴۳"
+        total="۴۴"
         locale="fa"
         title="۰۴ — هیروی دوستونه با تم تیره و کپسول جامعه کاربران"
         component="LandingHeroSplit"
@@ -1296,7 +1305,7 @@ import showcaseImg from '@/assets/content/pages/components-herosections/herosect
       <HeroShowcaseCard
         id="hero-06"
         index="۰۶"
-        total="۴۳"
+        total="۴۴"
         locale="fa"
         title="۰۶ — هیروی دوستونه SaaS همراه با منو و تصویر چسبیده به لبه"
         component="LandingHeroSplit"
@@ -1338,7 +1347,7 @@ import showcaseImg from '@/assets/content/pages/components-herosections/herosect
       <HeroShowcaseCard
         id="hero-27"
         index="۲۷"
-        total="۴۳"
+        total="۴۴"
         locale="fa"
         title="۲۷ — هیروی دوستونه گرادیانی با پس‌زمینه پارالاکس"
         component="LandingHeroSplit"
@@ -1372,7 +1381,7 @@ import showcaseImg from '@/assets/content/pages/components-herosections/herosect
       <HeroShowcaseCard
         id="hero-28"
         index="۲۸"
-        total="۴۳"
+        total="۴۴"
         locale="fa"
         title="۲۸ — هیروی مشاوره و مالی با کارت‌های آمار شناور روی عکس"
         component="LandingHeroSplit"
@@ -1404,7 +1413,7 @@ import showcaseImg from '@/assets/content/pages/components-herosections/herosect
       <HeroShowcaseCard
         id="hero-29"
         index="۲۹"
-        total="۴۳"
+        total="۴۴"
         locale="fa"
         title="۲۹ — چیدمان معکوس منطقی (ستون تصویر در ابتدا) با شبکه مورب"
         component="LandingHeroSplit"
@@ -1436,7 +1445,7 @@ import showcaseImg from '@/assets/content/pages/components-herosections/herosect
       <HeroShowcaseCard
         id="hero-30"
         index="۳۰"
-        total="۴۳"
+        total="۴۴"
         locale="fa"
         title="۳۰ — خبرنامه و تصویر عمودی با پارالاکس عمیق پس‌زمینه"
         component="LandingHeroSplit"
@@ -1466,7 +1475,7 @@ import showcaseImg from '@/assets/content/pages/components-herosections/herosect
       <HeroShowcaseCard
         id="hero-31"
         index="۳۱"
-        total="۴۳"
+        total="۴۴"
         locale="fa"
         title="۳۱ — هیروی شبکه‌ای با فرم اشتراک درون‌خطی و تصویر چسبیده به لبه"
         component="LandingHeroSplit"
@@ -1494,7 +1503,7 @@ import showcaseImg from '@/assets/content/pages/components-herosections/herosect
       <HeroShowcaseCard
         id="hero-32"
         index="۳۲"
-        total="۴۳"
+        total="۴۴"
         locale="fa"
         title="۳۲ — هیروی تیره پروفایل و تولیدکنندگان محتوا با نشان‌های شناور"
         component="LandingHeroSplit"
@@ -1527,7 +1536,7 @@ import showcaseImg from '@/assets/content/pages/components-herosections/herosect
       <HeroShowcaseCard
         id="hero-33"
         index="۳۳"
-        total="۴۳"
+        total="۴۴"
         locale="fa"
         title="۳۳ — هیروی راهکارهای سازمانی با منوی خط‌چین و ۳ شاخص"
         component="LandingHeroSplit"
@@ -1592,7 +1601,7 @@ import HeroProofMarquee from '@/components/blocks/HeroProofMarquee.astro';
       <HeroShowcaseCard
         id="hero-12"
         index="۱۲"
-        total="۴۳"
+        total="۴۴"
         locale="fa"
         title="۱۲ — هیرو با باکس پرامپت هوش مصنوعی و ردیف‌های پیشنهادی"
         component="HeroInteractivePrompt"
@@ -1618,7 +1627,7 @@ import HeroProofMarquee from '@/components/blocks/HeroProofMarquee.astro';
       <HeroShowcaseCard
         id="hero-34"
         index="۳۴"
-        total="۴۳"
+        total="۴۴"
         locale="fa"
         title="۳۴ — باکس فضای کاری هوشمند با کادر خط‌چین و چیپ‌های کپسولی"
         component="HeroInteractivePrompt"
@@ -1649,7 +1658,7 @@ import HeroProofMarquee from '@/components/blocks/HeroProofMarquee.astro';
       <HeroShowcaseCard
         id="hero-35"
         index="۳۵"
-        total="۴۳"
+        total="۴۴"
         locale="fa"
         title="۳۵ — هیروی پیام هوشمند تیره روی پس‌زمینه پارالاکس"
         component="HeroInteractivePrompt"
@@ -1680,7 +1689,7 @@ import HeroProofMarquee from '@/components/blocks/HeroProofMarquee.astro';
       <HeroShowcaseCard
         id="hero-36"
         index="۳۶"
-        total="۴۳"
+        total="۴۴"
         locale="fa"
         title="۳۶ — باکس جستجوی کپسولی با بافت نویز و منوی خط‌دار"
         component="HeroInteractivePrompt"
@@ -1708,7 +1717,7 @@ import HeroProofMarquee from '@/components/blocks/HeroProofMarquee.astro';
       <HeroShowcaseCard
         id="hero-37"
         index="۳۷"
-        total="۴۳"
+        total="۴۴"
         locale="fa"
         title="۳۷ — جستجوی دایرکتوری مداری (Orbital) همراه با نوار لوگوها"
         component="HeroInteractivePrompt"
@@ -1739,7 +1748,7 @@ import HeroProofMarquee from '@/components/blocks/HeroProofMarquee.astro';
       <HeroShowcaseCard
         id="hero-38"
         index="۳۸"
-        total="۴۳"
+        total="۴۴"
         locale="fa"
         title="۳۸ — باکس تولید کد با تب‌های انتخاب استک فنی"
         component="HeroInteractivePrompt"
@@ -1770,7 +1779,7 @@ import HeroProofMarquee from '@/components/blocks/HeroProofMarquee.astro';
       <HeroShowcaseCard
         id="hero-39"
         index="۳۹"
-        total="۴۳"
+        total="۴۴"
         locale="fa"
         title="۳۹ — ترمینال CLI و کپی دستور روی پس‌زمینه پارالاکس عمیق"
         component="HeroCommandCli"
@@ -1801,7 +1810,7 @@ import HeroProofMarquee from '@/components/blocks/HeroProofMarquee.astro';
       <HeroShowcaseCard
         id="hero-40"
         index="۴۰"
-        total="۴۳"
+        total="۴۴"
         locale="fa"
         title="۴۰ — کپسول عضویت خبرنامه و لیست انتظار انتشار"
         component="HeroInteractivePrompt"
@@ -1825,7 +1834,7 @@ import HeroProofMarquee from '@/components/blocks/HeroProofMarquee.astro';
       <HeroShowcaseCard
         id="hero-41"
         index="۴۱"
-        total="۴۳"
+        total="۴۴"
         locale="fa"
         title="۴۱ — امتیاز ۵ ستاره و کاروسل پیوسته همکاران با Embla"
         component="HeroProofMarquee"
@@ -1845,7 +1854,7 @@ import HeroProofMarquee from '@/components/blocks/HeroProofMarquee.astro';
       <HeroShowcaseCard
         id="hero-42"
         index="۴۲"
-        total="۴۳"
+        total="۴۴"
         locale="fa"
         title="۴۲ — نوار متحرک برندها با کادر خط‌چین و پس‌زمینه پارالاکس"
         component="HeroProofMarquee"
@@ -1879,33 +1888,40 @@ import HeroProofMarquee from '@/components/blocks/HeroProofMarquee.astro';
     id="doc-floating-orb-hero"
     name="HeroFloatingOrbSplit"
     category="چیدمان مداری و کارت‌های شناور"
-    title="HeroFloatingOrbSplit (۱ نوع · نمونه ۴۳)"
-    summary="الگوی هیروی اختصاصی RTL/LTR برگرفته از بخش معرفی شرکتی فارسی: شامل امتیاز ۵ ستاره، تیتر دوخطی با هایلایت خط‌کش اریب زیر برند، دکمه‌های تماس و واتساپ، مدار دایره‌ای گرادیانی، نشان پخش ویدئو، سه کارت شناور شیشه‌ای و نوار لوگوی همکاران در پایین هیرو."
+    title="HeroFloatingOrbSplit (۲ نوع · نمونه‌های ۴۳ و ۴۴)"
+    summary="الگوی هیروی مداری RTL/LTR با امتیاز ۵ ستاره، تیتر دوخطی همراه با خط زیرین رنگی، دکمه‌های اقدام، مدار دایره‌ای و نقاط مداری، نشان پخش ویدئو، کنترل دقیق ترتیب لایه‌های Z، پشتیبانی از تصویر کادربندی‌شده یا برش‌خورده کف (Cutout)، سه کارت شناور شیشه‌ای و نوار همکاران خطی یا شناور ۴ ستونه."
     propsList={[
-      { name: "titleHighlight / titleLead / titleSecondary", type: "string", description: "تیتر ترکیبی برند همراه با خط زیرین کج و زیرتیتر فارسی." },
-      { name: "topCard / progressCard / bottomCard", type: "HeroFloatingFeatureCard / HeroFloatingProgressCard", description: "سه کارت شیشه‌ای شناور در اطراف تصویر مداری (در موبایل به‌صورت ریسپانسیو و بدون هم‌پوشانی چیده می‌شوند)." },
-      { name: "partnerLogos / partnerBarTone", type: "HeroMarqueePartner[] / 'accent' | 'primary' | 'surface'", defaultVal: "'accent'", description: "نوار تمام‌عرض نشان‌های همکاران تجاری دقیقاً زیر گرید دو‌ستونه هیرو." },
-      { name: "parallaxImage / flipColumns", type: "ImageMetadata / boolean", defaultVal: "null / false", description: "پشتیبانی اختیاری از پس‌زمینه پارالاکس ChronoTrig و جابه‌جایی ستون‌ها." }
+      { name: "mediaStyle / accentBar", type: "'card' | 'cutout' / boolean", defaultVal: "'card' / false", description: "انتخاب بین قاب تصویر کارت‌مانند (#۴۳) و تصویر هم‌تراز کف همراه با نقاط مداری و نوار رنگی پایین (#۴۴)." },
+      { name: "orbZIndex / ringZIndex / imageZIndex / playBadgeZIndex", type: "number", defaultVal: "1 / orbZIndex / 3 / 4", description: "کنترل دقیق z-index برای کره پس‌زمینه، حلقه خط‌چین، تصویر، دکمه پخش و کارت‌های شناور." },
+      { name: "partnerLogos / partnerLayout / partnerBarTone", type: "HeroPartnerPill[] / 'inline' | 'floating' / 'accent' | 'primary' | 'surface'", defaultVal: "'inline' / 'accent'", description: "پشتیبانی از ردیف همکاران درون هیرو یا کادر ۴ ستونه شناور روی لبه پایینی همراه با آیکون، نام و برچسب." },
+      { name: "titleHighlight / titleLead / titleSecondary", type: "string", description: "تیتر ترکیبی همراه با highlightTone='accent' و زیرتیتر چندخطی با کاراکتر خط جدید." }
     ]}
     usage={`import HeroFloatingOrbSplit from '@/components/blocks/HeroFloatingOrbSplit.astro';
-import showcaseImg from '@/assets/germancert/hero-audit.jpg';
+import showcaseImg from '@/assets/germancert/hq-tuntenhausen.jpg';
 
 <HeroFloatingOrbSplit
   locale="fa"
+  surface="hero"
+  backdrop="grid"
+  mediaStyle="cutout"
+  orbTone="accent"
+  highlightTone="accent"
+  accentBar
+  partnerLayout="floating"
   image={showcaseImg}
-  titleHighlight="NIK AVA"
-  titleLead="IDEATION"
-  titleSecondary="ایده پردازان نیک آوا"
-  topCard={{ icon: "cloud-computing", eyebrow: "رایانش ابری", title: "شبکه و امنیت" }}
-  progressCard={{ title: "مدیریت نرم‌افزاری", label: "روند کاری", percent: 84 }}
-  bottomCard={{ icon: "headset", title: "پشتیبانی 24/7", subtitle: "دپارتمان" }}
+  titleHighlight="تضمین کیفیت"
+  titleLead="استاندارد"
+  titleSecondary={"ممیزی و ارزیابی سیستم‌ها\\nدر تراز بین‌المللی"}
+  topCard={{ icon: "shield", eyebrow: "اعتبارسنجی", title: "ممیزی ISO 9001", zIndex: 5 }}
+  progressCard={{ title: "شاخص انطباق", label: "آمادگی ممیزی", percent: 94, zIndex: 6 }}
+  bottomCard={{ icon: "headset", title: "پشتیبانی تخصصی", subtitle: "میز مشاوره", zIndex: 5 }}
 />`}
   >
     <div class="space-y-12">
       <HeroShowcaseCard
         id="hero-43"
         index="۴۳"
-        total="۴۳"
+        total="۴۴"
         locale="fa"
         title="۴۳ — هیروی مداری دو‌ستونه با کارت‌های شناور، امتیاز ستاره و نوار همکاران (الگوی ایده پردازان نیک آوا)"
         component="HeroFloatingOrbSplit"
@@ -1938,7 +1954,128 @@ import showcaseImg from '@/assets/germancert/hero-audit.jpg';
           ]}
         />
       </HeroShowcaseCard>
+
+      <HeroShowcaseCard
+        id="hero-44"
+        index="۴۴"
+        total="۴۴"
+        locale="fa"
+        title="۴۴ — هیروی مداری با تصویر هم‌تراز کف، کنترل لایه Z و نوار همکاران ۴ ستونه شناور"
+        component="HeroFloatingOrbSplit"
+        propsSummary={'surface="hero" · backdrop="grid" · mediaStyle="cutout" · partnerLayout="floating" · accentBar'}
+        agentRef={'Hero #44 (#hero-44) — <HeroFloatingOrbSplit surface="hero" backdrop="grid" mediaStyle="cutout" partnerLayout="floating" accentBar />'}
+      >
+        <HeroFloatingOrbSplit
+          locale="fa"
+          surface="hero"
+          backdrop="grid"
+          compact
+          headingTag="h2"
+          eyebrow="ارزیابی و اعتباربخشی"
+          image={hqVisual}
+          imageAlt="دفتر مرکزی و تیم تخصصی ارزیابی سیستم‌های مدیریت"
+          mediaStyle="cutout"
+          orbTone="accent"
+          orbZIndex={1}
+          ringZIndex={1}
+          imageZIndex={3}
+          playBadgeZIndex={4}
+          highlightTone="accent"
+          accentBar
+          titleLead="ممیزی دقیق"
+          titleHighlight="سیستم‌های مدیریت"
+          titleSecondary={"ارزیابی استانداردهای کیفیت\nو صدور گواهینامه معتبر"}
+          description="چیدمان چندلایه با هم‌ترازی تصویر به کف مدار، کنترل z-index برای هر المان، نوار رنگی پایین هیرو و کارت ۴ ستونه همکاران شناور روی لبه."
+          primaryCta={{ label: "درخواست مشاوره", href: "/fa/تماس/", icon: "arrow-right", variant: "primary" }}
+          secondaryCta={{ label: "مرور استانداردها", href: "/fa/ویژگی‌ها/", icon: "shield", variant: "hero" }}
+          topCard={{ icon: "shield", eyebrow: "تضمین کیفیت", title: "ممیزی ISO 9001", subtitle: "سرممیزان ارشد", zIndex: 5 }}
+          progressCard={{ title: "شاخص انطباق", label: "میزان آمادگی", percent: 94, zIndex: 6 }}
+          bottomCard={{ icon: "headset", title: "پاسخ‌گویی سریع", subtitle: "میز کارشناسان", zIndex: 5 }}
+          partnerLayout="floating"
+          partnerBarTone="accent"
+          partnerLogos={[
+            { icon: "shield", name: "ISO 9001", tag: "مدیریت کیفیت" },
+            { icon: "globe", name: "ISO 14001", tag: "محیط زیست" },
+            { icon: "heart", name: "ISO 45001", tag: "ایمنی و سلامت" },
+            { icon: "lock", name: "ISO/IEC 27001", tag: "امنیت اطلاعات" }
+          ]}
+        />
+      </HeroShowcaseCard>
     </div>
+  </ComponentDoc>
+
+  <ComponentDoc
+    id="doc-cta-banner-compact"
+    name="CtaBanner"
+    category="بنر تبدیل فشرده · CTA-05"
+    title="CtaBanner (نسخه کارت تبدیل فشرده · CTA-05)"
+    summary="کارت دعوت‌به‌اقدام جمع‌وجور با حاشیه‌های rounded-3xl، نوار گرادیانی بالایی اختیاری، تایپوگرافی ایمن در برابر سرریز موبایل (.text-safe) و دکمه‌های دوتایی هماهنگ با تم روشن و تیره."
+    propsList={[
+      { name: "variant", type: "'default' | 'compact'", defaultVal: "'default'", description: "انتخاب بین بنر عریض استاندارد یا کارت تبدیل فشرده مطابق الگوی CTA Banner 05." },
+      { name: "accentBar", type: "boolean", defaultVal: "false", description: "افزودن نوار رنگی گرادیانی primary-accent-secondary در لبه بالایی کارت." },
+      { name: "surface / backdrop", type: "'hero' | 'surface' | 'default' | 'subtle' / BackdropVariant", defaultVal: "'hero' / 'glow'", description: "پشتیبانی از پس‌زمینه تیره یا روشن همراه با کنتراست دسترس‌پذیر." }
+    ]}
+    usage={`import CtaBanner from '@/components/blocks/CtaBanner.astro';
+
+<CtaBanner
+  locale="fa"
+  variant="compact"
+  accentBar
+  surface="hero"
+  backdrop="glow"
+  contained
+  eyebrow="آغاز همکاری"
+  title="آماده ارتقای فرآیندهای سازمانی هستید؟"
+  description="جلسه مشاوره تخصصی را رزرو کنید یا استانداردهای ما را بررسی نمایید."
+  primaryCta={{ label: "ثبت درخواست", href: "/fa/تماس/", icon: "arrow-right" }}
+  secondaryCta={{ label: "مشاهده تعرفه‌ها", href: "/fa/تعرفه/" }}
+/>`}
+  >
+    <CtaBanner
+      locale="fa"
+      variant="compact"
+      accentBar
+      surface="hero"
+      backdrop="glow"
+      contained
+      class="my-0!"
+      eyebrow="کارت تبدیل فشرده · CTA-05"
+      title="ممیزی شفاف و تحویل دیجیتال سریع‌تر"
+      description="کارت تیره جمع‌وجور با دکمه‌های باکنتراست OKLCH، نوار رنگی بالایی و متن‌های ایمن در برابر سرریز موبایل."
+      primaryCta={{ label: "درخواست مشاوره", href: "/fa/تماس/", icon: "arrow-right" }}
+      secondaryCta={{ label: "مشاهده قابلیت‌ها", href: "/fa/ویژگی‌ها/" }}
+    />
+  </ComponentDoc>
+
+  <ComponentDoc
+    id="doc-executive-footer"
+    name="ExecutiveFooter"
+    category="کروم چیدمان و فوتر سایت"
+    title="ExecutiveFooter (فوتر چندبخشی سازمانی)"
+    summary="فوتر کامل سایت شامل نوار گرادیانی بالا، بافت شبکه‌ای BackdropLayer، ردیف معرفی برند همراه با دو دکمه اقدام، شبکه ۱۲ ستونه شامل اطلاعات تماس حقوقی، ستون‌های ناوبری پویا و جدول استانداردها با کدهای تک‌عرض <bdi dir='ltr'> و نوار حقوقی پایین صفحه."
+    propsList={[
+      { name: "preview", type: "boolean", defaultVal: "false", description: "در صفحات نمایش کامپوننت به‌صورت <div role='region'> رندر می‌شود تا تنها یک تگ <footer> در صفحه باشد." },
+      { name: "accentBar / backdrop", type: "boolean / BackdropVariant", defaultVal: "true / 'grid'", description: "کنترل نوار گرادیانی لبه بالایی و لایه پس‌زمینه شبکه‌ای." },
+      { name: "highlightsTitle / highlights", type: "string / ExecutiveFooterHighlight[]", description: "ستون اختصاصی فهرست استانداردها یا شاخص‌ها همراه با پیش‌فرض‌های Paraglide." },
+      { name: "email / phone / whatsapp / address / hours", type: "string | null", description: "کانال‌های ارتباط مستقیم با خوانش خودکار از BUSINESS_CONFIG و site.contactEmail." }
+    ]}
+    usage={`// ۱) جایگزینی فوتر سراسری در client/templates/index.ts:
+import ExecutiveFooter from '@/components/core/ExecutiveFooter.astro';
+export const CLIENT_LAYOUT_TEMPLATES = { footer: ExecutiveFooter };
+
+// ۲) یا نمایش درون‌صفحه‌ای در حالت پیش‌نمایش:
+<ExecutiveFooter locale="fa" preview accentBar backdrop="grid" />`}
+  >
+    <ExecutiveFooter
+      locale="fa"
+      preview
+      accentBar
+      backdrop="grid"
+      email="contact@example.com"
+      phone="+98 21 8280 6316"
+      whatsapp="+982182806316"
+      socialLink={{ label: "لینکدین", href: "/fa/تماس/", icon: "globe" }}
+    />
   </ComponentDoc>
 
   <PageSection surface="subtle" spacing="md" borderTop>
