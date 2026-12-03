@@ -154,3 +154,40 @@ export function saveLocaleMeta(rootDir, payload) {
   compileMessages(rootDir);
   return { ok: true, locale, meta: currentMeta };
 }
+
+export function saveLocaleOrder(rootDir, payload) {
+  if (!isPlainObject(payload)) throw new Error('Locale order payload must be an object.');
+  if (!Array.isArray(payload.locales) || payload.locales.length === 0) {
+    throw new Error('locales must be a non-empty array.');
+  }
+  const localeConfig = readLocaleConfig(rootDir);
+  const currentSet = new Set(localeConfig.locales);
+  const nextLocales = [];
+  const seen = new Set();
+
+  for (const raw of payload.locales) {
+    const loc = assertSafeLocale(raw);
+    if (!currentSet.has(loc)) {
+      throw new Error(`Locale "${loc}" is not registered in client/locales.json.`);
+    }
+    if (seen.has(loc)) {
+      throw new Error(`Duplicate locale "${loc}" in locale order.`);
+    }
+    seen.add(loc);
+    nextLocales.push(loc);
+  }
+
+  if (nextLocales.length !== localeConfig.locales.length) {
+    throw new Error('Locale order must include every active locale from client/locales.json.');
+  }
+
+  localeConfig.locales = nextLocales;
+  writeLocaleConfig(localeConfig, rootDir);
+  compileMessages(rootDir);
+  return {
+    ok: true,
+    locales: nextLocales,
+    defaultLocale: localeConfig.defaultLocale,
+    compiled: true,
+  };
+}

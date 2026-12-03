@@ -34,9 +34,9 @@ export interface NavItem {
   active: boolean;
   external?: boolean;
   /**
-   * Icon name of the row, from `src/libs/ui/icons.ts`. The mobile drawer renders
-   * it; the desktop header stays text-only, so an item without an icon is normal
-   * and falls back to `file`.
+   * Icon name of the row, from `src/libs/ui/icons.ts`. Rendered in the desktop
+   * header, dropdown branches, mobile drawer, and footer menus when present
+   * (the drawer falls back to `file` when omitted).
    */
   icon?: string;
   /**
@@ -498,6 +498,7 @@ export async function getFooterNavigation(
       key: item.group,
       label: item.label(locale),
       href,
+      icon: item.icon,
       active: isActive(href, currentUrl),
     });
   }
@@ -515,16 +516,16 @@ export async function getFooterNavigation(
   };
 
   const SOCIAL_CHANNELS = [
-    ['github', 'GitHub'],
-    ['twitter', 'X'],
-    ['linkedin', 'LinkedIn'],
-    ['instagram', 'Instagram'],
-    ['telegram', 'Telegram'],
+    ['github', 'GitHub', 'brand-github'],
+    ['twitter', 'X', 'brand-x'],
+    ['linkedin', 'LinkedIn', 'brand-linkedin'],
+    ['instagram', 'Instagram', 'brand-instagram'],
+    ['telegram', 'Telegram', 'brand-telegram'],
   ] as const;
 
-  const socialItems: NavItem[] = SOCIAL_CHANNELS.flatMap(([key, label]) => {
+  const socialItems: NavItem[] = SOCIAL_CHANNELS.flatMap(([key, label, icon]) => {
     const href = siteConfig.social[key];
-    return href ? [{ key, label, href, external: true, active: false }] : [];
+    return href ? [{ key, label, href, icon, external: true, active: false }] : [];
   });
 
   const companyColumn: FooterColumn = {

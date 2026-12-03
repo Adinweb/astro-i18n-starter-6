@@ -29,7 +29,7 @@ import {
   saveContentType,
   savePageSections,
 } from './studio/handlers-content.mjs';
-import { saveLocaleMeta, saveMessagesUpdates } from './studio/handlers-i18n.mjs';
+import { saveLocaleMeta, saveLocaleOrder, saveMessagesUpdates } from './studio/handlers-i18n.mjs';
 import {
   deleteStudioAsset,
   listStudioAssets,
@@ -183,6 +183,13 @@ export function createStudioHandler({ rootDir = defaultRootDir, previewUrl = '' 
       if (req.method === 'POST' && pathname === '/api/locale-meta') {
         const body = await readJsonBody(req);
         const result = await withWriteLock(() => saveLocaleMeta(rootDir, body));
+        sendJson(res, 200, result);
+        return;
+      }
+
+      if (req.method === 'POST' && pathname === '/api/locale-order') {
+        const body = await readJsonBody(req);
+        const result = await withWriteLock(() => saveLocaleOrder(rootDir, body));
         sendJson(res, 200, result);
         return;
       }

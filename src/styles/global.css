@@ -415,6 +415,14 @@ input[type='search']::-webkit-search-results-decoration {
   .section-kicker {
     @apply text-xs font-semibold uppercase tracking-[0.14em] text-primary rtl:tracking-normal;
   }
+
+  /* Overflow-safe typography for headings, subtitles, and long phrases on mobile & flex/grid layouts. */
+  .text-safe {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: normal;
+  }
 }
 
 /*

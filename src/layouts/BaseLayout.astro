@@ -7,7 +7,13 @@ import {
   isSvgMetadata,
   type ContentImage,
 } from '@/libs/content/media';
-import { getLocaleMeta, LOCALES, LOCALE_METADATA, type Locale } from '@/i18n/locales';
+import {
+  getLocaleMeta,
+  LOCALES,
+  LOCALE_METADATA,
+  resolveLocaleOrder,
+  type Locale,
+} from '@/i18n/locales';
 import { formatYear } from '@/i18n/format';
 import { getHomeHref, getPageUrl } from '@/libs/content/service';
 import { getNavigationSlots } from '@/libs/config/navigation';
@@ -141,6 +147,7 @@ const meta = getLocaleMeta(locale);
 const siteName = resolveLocalizedSiteName(siteConfig, locale, m.site_name({}, { locale }));
 const brandThemeCss = buildBrandThemeCss(siteConfig);
 const showLanguageSwitcher = siteConfig.ui.showLanguageSwitcher && LOCALES.length > 1;
+const switcherLocales = resolveLocaleOrder(LOCALES, siteConfig.ui.languageSwitcherOrder);
 const { header: headerNav, drawer: drawerNav, footer: footerNav, legal: legalNav } =
   await getNavigationSlots(locale, activeUrl === undefined ? url : (activeUrl ?? ''));
 const homeHref = await getHomeHref(locale);
@@ -446,6 +453,7 @@ const structuredData = schema ?? [
           menuLabel={m.common_menu({}, { locale })}
           showThemeToggle={siteConfig.ui.showThemeToggle}
           showLanguageSwitcher={showLanguageSwitcher}
+          locales={switcherLocales}
           alternates={alternates}
           switcherAlternates={switcherAlternates ?? alternates}
           stickyHeader={stickyHeaderEnabled}
@@ -475,7 +483,7 @@ const structuredData = schema ?? [
         url={url}
         homeHref={homeHref}
         siteName={siteName}
-        locales={LOCALES}
+        locales={switcherLocales}
         localeMetadata={LOCALE_METADATA}
         drawerNav={drawerNav}
         alternates={alternates}

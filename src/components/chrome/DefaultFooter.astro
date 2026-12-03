@@ -6,6 +6,7 @@ import type { FooterColumn, NavItem } from '@/libs/config/navigation';
 import * as m from '@/paraglide/messages';
 import BrandLogo from '@/components/core/BrandLogo.astro';
 import FooterMenuNode from '@/components/core/FooterMenuNode.astro';
+import Icon from '@/components/ui/Icon.astro';
 import LayoutHooks from '@client/LayoutHooks.astro';
 
 export interface Props {
@@ -125,9 +126,10 @@ const resolvedCookieLabel = cookieTriggerLabel ?? m.cookie_settings_trigger({}, 
                 data-nav-link={item.key}
                 target={item.external ? '_blank' : undefined}
                 rel={item.external ? 'noopener noreferrer' : undefined}
-                class="hover:underline transition-colors hover:text-fg"
+                class="inline-flex items-center gap-1 hover:underline transition-colors hover:text-fg"
               >
-                {item.label}
+                {item.icon && <Icon name={item.icon} size={13} class="shrink-0 opacity-75" />}
+                <span data-nav-label>{item.label}</span>
               </a>
             ))}
             {showCookies && (

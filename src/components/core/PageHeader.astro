@@ -105,7 +105,7 @@ const titleId = headingTag === 'h1' ? HERO_TITLE_ID : undefined;
       kicker && (
         <p
           class:list={[
-            'section-kicker mb-3',
+            'section-kicker text-safe mb-3',
             isHeroSurface && 'text-accent print:text-primary',
           ]}
         >
@@ -118,7 +118,7 @@ const titleId = headingTag === 'h1' ? HERO_TITLE_ID : undefined;
       headingTag === 'h2' ? (
         <h2
           class:list={[
-            'text-balance text-3xl font-extrabold leading-[1.12] tracking-tight sm:text-4xl lg:text-5xl',
+            'text-safe text-balance text-3xl font-extrabold leading-[1.12] tracking-tight sm:text-4xl lg:text-5xl',
             isHeroSurface ? 'text-hero-fg print:text-fg' : 'text-fg',
           ]}
         >
@@ -128,7 +128,7 @@ const titleId = headingTag === 'h1' ? HERO_TITLE_ID : undefined;
         <h1
           id={titleId}
           class:list={[
-            'text-balance text-3xl font-extrabold leading-[1.12] tracking-tight sm:text-4xl lg:text-5xl',
+            'text-safe text-balance text-3xl font-extrabold leading-[1.12] tracking-tight sm:text-4xl lg:text-5xl',
             isHeroSurface ? 'text-hero-fg print:text-fg' : 'text-fg',
           ]}
         >
@@ -141,7 +141,7 @@ const titleId = headingTag === 'h1' ? HERO_TITLE_ID : undefined;
       description && (
         <p
           class:list={[
-            'mt-4 max-w-4xl text-pretty text-base leading-relaxed sm:text-lg',
+            'text-safe mt-4 max-w-4xl text-pretty text-base leading-relaxed sm:text-lg',
             isHeroSurface ? 'text-hero-fg/85 print:text-muted' : 'text-muted',
             isCentered && 'mx-auto',
           ]}

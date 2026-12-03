@@ -409,6 +409,23 @@ export function validateConfigObject(cfg, rootDir) {
     if (cfg.ui.motionPreset !== undefined && cfg.ui.motionPreset !== '' && !VALID_MOTION_PRESETS.has(cfg.ui.motionPreset)) {
       errors.push(`Invalid ui.motionPreset "${cfg.ui.motionPreset}".`);
     }
+    if (cfg.ui.languageSwitcherOrder !== undefined) {
+      if (!Array.isArray(cfg.ui.languageSwitcherOrder)) {
+        errors.push('ui.languageSwitcherOrder must be an array.');
+      } else {
+        cfg.ui.languageSwitcherOrder.forEach((loc, idx) => {
+          if (typeof loc !== 'string' || !loc.trim()) {
+            errors.push(`ui.languageSwitcherOrder[${idx}] must be a non-empty locale code.`);
+          } else {
+            try {
+              assertSafeLocale(loc.trim());
+            } catch (err) {
+              errors.push(`ui.languageSwitcherOrder[${idx}]: ${err.message}`);
+            }
+          }
+        });
+      }
+    }
     if (isPlainObject(cfg.ui.navbar)) {
       const nb = cfg.ui.navbar;
       for (const [k, bound] of Object.entries(CONFIG_NUMERIC_BOUNDS.navbar)) {
@@ -1039,6 +1056,22 @@ export function cleanConfigBeforeWrite(cfg) {
     }
     if (next.ui.motionPreset === '' || next.ui.motionPreset === 'editorial') {
       delete next.ui.motionPreset;
+    }
+    if (Array.isArray(next.ui.languageSwitcherOrder)) {
+      const seenLangs = new Set();
+      const cleanedLangs = [];
+      for (const rawLoc of next.ui.languageSwitcherOrder) {
+        const loc = typeof rawLoc === 'string' ? rawLoc.trim() : '';
+        if (loc && !seenLangs.has(loc)) {
+          seenLangs.add(loc);
+          cleanedLangs.push(loc);
+        }
+      }
+      if (cleanedLangs.length === 0) {
+        delete next.ui.languageSwitcherOrder;
+      } else {
+        next.ui.languageSwitcherOrder = cleanedLangs;
+      }
     }
     if (isPlainObject(next.ui.navigation)) {
       if (Array.isArray(next.ui.navigation.pages)) {

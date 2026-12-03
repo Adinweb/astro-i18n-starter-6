@@ -78,7 +78,7 @@ const ACCENT_STYLE_CLASSES =
 <HeadingTag
   id={id}
   class:list={[
-    'font-extrabold leading-[1.1] tracking-tight text-balance',
+    'text-safe font-extrabold leading-[1.1] tracking-tight text-balance',
     SIZE_CLASS,
     className,
   ]}
@@ -92,7 +92,7 @@ const ACCENT_STYLE_CLASSES =
           data-hero-headline-accent={accentStyle}
           class:list={[
             ...ACCENT_STYLE_CLASSES,
-            accentNoWrap && 'whitespace-nowrap',
+            accentNoWrap && 'sm:whitespace-nowrap',
           ]}
         >
           {accent}

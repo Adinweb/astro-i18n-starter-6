@@ -539,6 +539,7 @@ export const uiConfigSchema = z.object({
   showSearch: z.boolean().default(true),
   showThemeToggle: z.boolean().default(true),
   showLanguageSwitcher: z.boolean().default(true),
+  languageSwitcherOrder: z.array(z.string().trim().min(1)).optional().default([]),
   showTopLoadingBar: z.boolean().default(true),
   stickyHeader: z.boolean().default(true),
   navbar: navbarConfigSchema.default(NAVBAR_CONFIG_DEFAULTS),

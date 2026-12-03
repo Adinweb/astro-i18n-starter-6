@@ -27,11 +27,11 @@ const hasContent = Boolean(eyebrow || heading || subheading);
       data-trig-stagger-delay="0.05"
       data-trig-once="true"
     >
-      {eyebrow && <p class="section-kicker">{eyebrow}</p>}
+      {eyebrow && <p class="section-kicker text-safe">{eyebrow}</p>}
       {heading && (
         <h2
           class:list={[
-            'text-2xl font-bold tracking-tight text-fg sm:text-3xl text-balance',
+            'text-safe text-2xl font-bold tracking-tight text-fg sm:text-3xl text-balance',
             eyebrow && 'mt-2',
           ]}
         >
@@ -39,7 +39,7 @@ const hasContent = Boolean(eyebrow || heading || subheading);
         </h2>
       )}
       {subheading && (
-        <p class="mt-3 text-base leading-relaxed text-muted text-pretty">
+        <p class="text-safe mt-3 text-base leading-relaxed text-muted text-pretty">
           {subheading}
         </p>
       )}

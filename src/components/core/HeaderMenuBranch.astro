@@ -28,12 +28,16 @@ const isListGroup = hasChildren && item.displayMode === 'list';
               item.active ? 'bg-primary/10 text-primary' : 'text-fg',
             ]}
           >
-            <span>{item.label}</span>
+            <span class="flex min-w-0 items-center gap-2">
+              {item.icon && <Icon name={item.icon} size={14} class="shrink-0 opacity-75" />}
+              <span data-nav-label class="truncate">{item.label}</span>
+            </span>
             {item.external && <Icon name="external-link" size={12} class="shrink-0 opacity-60" />}
           </a>
         ) : (
-          <div data-dropdown-label={item.key} class="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted">
-            {item.label}
+          <div class="flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted">
+            {item.icon && <Icon name={item.icon} size={13} class="shrink-0 opacity-75" />}
+            <span data-dropdown-label={item.key} class="truncate">{item.label}</span>
           </div>
         )}
         <div class="mt-0.5 ms-2.5 ps-2 border-s border-border/60 space-y-0.5" role="group">
@@ -55,11 +59,12 @@ const isListGroup = hasChildren && item.displayMode === 'list';
                 rel={item.external ? 'noopener noreferrer' : undefined}
                 aria-current={item.active ? 'page' : undefined}
                 class:list={[
-                  'flex-1 truncate px-2.5 py-1.5 text-xs transition-colors hover:text-primary',
+                  'flex flex-1 min-w-0 items-center gap-2 px-2.5 py-1.5 text-xs transition-colors hover:text-primary',
                   item.active ? 'font-semibold text-primary' : 'text-fg',
                 ]}
               >
-                {item.label}
+                {item.icon && <Icon name={item.icon} size={14} class="shrink-0 opacity-75" />}
+                <span data-nav-label class="truncate">{item.label}</span>
               </a>
               <button
                 type="button"
@@ -83,7 +88,10 @@ const isListGroup = hasChildren && item.displayMode === 'list';
               aria-haspopup="true"
               data-subdropdown-trigger
             >
-              <span data-dropdown-label={item.key} class="truncate">{item.label}</span>
+              <span class="flex min-w-0 items-center gap-2">
+                {item.icon && <Icon name={item.icon} size={14} class="shrink-0 opacity-75" />}
+                <span data-dropdown-label={item.key} class="truncate">{item.label}</span>
+              </span>
               <Icon name="chevron-right" size={13} class="shrink-0 rtl:rotate-180 opacity-75" />
             </button>
           )}
@@ -114,7 +122,10 @@ const isListGroup = hasChildren && item.displayMode === 'list';
         item.active ? 'bg-primary/10 font-semibold text-primary' : 'text-fg',
       ]}
     >
-      <span class="truncate">{item.label}</span>
+      <span class="flex min-w-0 items-center gap-2">
+        {item.icon && <Icon name={item.icon} size={14} class="shrink-0 opacity-75" />}
+        <span data-nav-label class="truncate">{item.label}</span>
+      </span>
       {item.external && <Icon name="external-link" size={12} class="shrink-0 opacity-60" />}
     </a>
   )

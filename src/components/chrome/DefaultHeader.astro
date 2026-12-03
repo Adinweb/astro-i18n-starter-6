@@ -32,6 +32,7 @@ export interface Props {
   menuLabel?: string;
   showThemeToggle?: boolean;
   showLanguageSwitcher?: boolean;
+  locales?: readonly Locale[];
   alternates: Partial<Record<Locale, string>>;
   switcherAlternates?: Partial<Record<Locale, string>>;
   stickyHeader?: boolean;
@@ -58,6 +59,7 @@ const {
   menuLabel,
   showThemeToggle = true,
   showLanguageSwitcher = false,
+  locales,
   alternates,
   switcherAlternates,
   headerVariant = 'floating',
@@ -140,6 +142,7 @@ const barInnerClass = isFloating
           showLanguageSwitcher && (
             <LanguageSwitcher
               currentLocale={locale}
+              locales={locales}
               alternates={switcherAlternates ?? alternates}
             />
           )

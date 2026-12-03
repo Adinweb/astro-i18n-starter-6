@@ -10,6 +10,39 @@ export function isLocale(value: string): value is Locale {
   return (LOCALES as readonly string[]).includes(value);
 }
 
+/**
+ * Resolves the display order of active locales given an optional preferred
+ * sequence (e.g. `siteConfig.ui.languageSwitcherOrder`). Any configured
+ * unknown or duplicate codes are ignored, and any remaining active locales not
+ * explicitly listed are appended in their `LOCALES` order.
+ */
+export function resolveLocaleOrder(
+  locales: readonly Locale[] = LOCALES,
+  preferredOrder?: readonly string[]
+): Locale[] {
+  if (!preferredOrder || preferredOrder.length === 0) return [...locales];
+  const availableSet = new Set<string>(locales);
+  const seen = new Set<string>();
+  const ordered: Locale[] = [];
+
+  for (const raw of preferredOrder) {
+    const code = typeof raw === 'string' ? raw.trim() : '';
+    if (code && availableSet.has(code) && !seen.has(code)) {
+      seen.add(code);
+      ordered.push(code as Locale);
+    }
+  }
+
+  for (const loc of locales) {
+    if (!seen.has(loc)) {
+      seen.add(loc);
+      ordered.push(loc);
+    }
+  }
+
+  return ordered;
+}
+
 type LocaleCalendar = 'persian' | 'gregorian' | 'islamic' | 'islamic-umalqura';
 
 export interface LocaleMeta {

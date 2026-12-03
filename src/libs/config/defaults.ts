@@ -197,6 +197,7 @@ export const UI_CONFIG_DEFAULTS = {
   showSearch: true,
   showThemeToggle: true,
   showLanguageSwitcher: true,
+  languageSwitcherOrder: [] as string[],
   showTopLoadingBar: true,
   stickyHeader: true,
   navbar: NAVBAR_CONFIG_DEFAULTS,

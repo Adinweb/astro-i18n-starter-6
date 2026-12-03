@@ -14,7 +14,13 @@ import ProductShowcaseGrid from './blocks/ProductShowcaseGrid.astro';
 import PromoBanner from './blocks/PromoBanner.astro';
 import SwipeableTabs from './blocks/SwipeableTabs.astro';
 import TestimonialMarquee from './blocks/TestimonialMarquee.astro';
+import DefaultMobileDrawer from './chrome/DefaultMobileDrawer.astro';
 import BrandLogo from './core/BrandLogo.astro';
+import FooterMenuNode from './core/FooterMenuNode.astro';
+import HeaderMenuBranch from './core/HeaderMenuBranch.astro';
+import HeroCopy from './core/HeroCopy.astro';
+import HorizontalNavItem from './core/HorizontalNavItem.astro';
+import LanguageSwitcher from './core/LanguageSwitcher.astro';
 import Seo from './core/Seo.astro';
 import PageHeader from './core/PageHeader.astro';
 import PageHero from './core/PageHero.astro';
@@ -22,6 +28,7 @@ import PageSection from './core/PageSection.astro';
 import BackdropLayer from './ui/BackdropLayer.astro';
 import Breadcrumbs from './ui/Breadcrumbs.astro';
 import HeroHeadline from './ui/HeroHeadline.astro';
+import SectionHeader from './ui/SectionHeader.astro';
 
 const secondaryLocale = LOCALES.find((locale) => locale !== DEFAULT_LOCALE);
 const secondaryOrDefault: Locale = secondaryLocale ?? DEFAULT_LOCALE;
@@ -700,5 +707,157 @@ describe('.astro component rendering (AstroContainer)', () => {
     expect(contactPreviewHtml).toContain('data-preview="true"');
     expect(contactPreviewHtml).toContain('data-contact-preview-fill');
     expect(contactPreviewHtml).toContain('<form');
+  });
+
+  it('renders custom language switcher & drawer locale ordering, menu item icons with data-nav-label, and mobile-safe .text-safe typography', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const container = await AstroContainer.create();
+
+    if (secondaryLocale) {
+      const customOrder = [secondaryLocale, DEFAULT_LOCALE] as readonly Locale[];
+      const alternates: Partial<Record<Locale, string>> = {
+        [DEFAULT_LOCALE]: '/',
+        [secondaryLocale]: `${secondaryPrefix}/`,
+      };
+
+      const switcherHtml = await container.renderToString(LanguageSwitcher, {
+        props: {
+          currentLocale: DEFAULT_LOCALE,
+          alternates,
+          locales: customOrder,
+        },
+        request: new Request('http://localhost:3000/'),
+      });
+      const firstIdx = switcherHtml.indexOf(`data-target="${secondaryPrefix}/"`);
+      const secondIdx = switcherHtml.indexOf('data-target="/"');
+      expect(firstIdx).toBeGreaterThan(-1);
+      expect(secondIdx).toBeGreaterThan(firstIdx);
+
+      const drawerHtml = await container.renderToString(DefaultMobileDrawer, {
+        props: {
+          locale: DEFAULT_LOCALE,
+          url: '/',
+          homeHref: '/',
+          siteName: 'Test Site',
+          locales: customOrder,
+          drawerNav: [],
+          alternates,
+          brandLogo: {},
+          logoAlt: 'Logo',
+          showBrandText: true,
+          shouldSyncAlt: false,
+          showSearch: false,
+          showLanguageSwitcher: true,
+        },
+        request: new Request('http://localhost:3000/'),
+      });
+      const langSectionStart = drawerHtml.indexOf('data-drawer-language-section');
+      const drawerLangHtml = drawerHtml.slice(langSectionStart);
+      const dFirstIdx = drawerLangHtml.indexOf(`data-target="${secondaryPrefix}/"`);
+      const dSecondIdx = drawerLangHtml.indexOf('data-target="/"');
+      expect(dFirstIdx).toBeGreaterThan(-1);
+      expect(dSecondIdx).toBeGreaterThan(dFirstIdx);
+    }
+
+    const leafNavHtml = await container.renderToString(HorizontalNavItem, {
+      props: {
+        item: {
+          key: 'features',
+          label: 'Features',
+          href: '/features/',
+          icon: 'sparkles',
+          active: false,
+        },
+      },
+      request: new Request('http://localhost:3000/'),
+    });
+    expect(leafNavHtml).toContain('<svg');
+    expect(leafNavHtml).toContain('data-nav-label');
+    expect(leafNavHtml).toContain('Features');
+
+    const branchNavHtml = await container.renderToString(HeaderMenuBranch, {
+      props: {
+        item: {
+          key: 'docs',
+          label: 'Documentation',
+          href: '/docs/',
+          icon: 'book-open',
+          active: false,
+        },
+      },
+      request: new Request('http://localhost:3000/'),
+    });
+    expect(branchNavHtml).toContain('<svg');
+    expect(branchNavHtml).toContain('data-nav-label');
+    expect(branchNavHtml).toContain('Documentation');
+
+    const footerNavHtml = await container.renderToString(FooterMenuNode, {
+      props: {
+        item: {
+          key: 'github',
+          label: 'GitHub',
+          href: 'https://github.com/acme',
+          icon: 'brand-github',
+          external: true,
+          active: false,
+        },
+      },
+      request: new Request('http://localhost:3000/'),
+    });
+    expect(footerNavHtml).toContain('<svg');
+    expect(footerNavHtml).toContain('data-nav-label');
+    expect(footerNavHtml).toContain('GitHub');
+
+    const headlineHtml = await container.renderToString(HeroHeadline, {
+      props: {
+        tag: 'h1',
+        lead: 'SuperLongUnbrokenHeadlineTokenForMobileOverflowPrevention',
+        accent: 'SubAccentToken',
+        accentNoWrap: true,
+      },
+      request: new Request('http://localhost:3000/'),
+    });
+    expect(headlineHtml).toContain('text-safe');
+    expect(headlineHtml).toContain('sm:whitespace-nowrap');
+
+    const sectionHeaderHtml = await container.renderToString(SectionHeader, {
+      props: {
+        eyebrow: 'Capabilities',
+        heading: 'Responsive Section Title',
+        subheading: 'Responsive Section Subtitle',
+      },
+      request: new Request('http://localhost:3000/'),
+    });
+    expect(sectionHeaderHtml).toContain('text-safe');
+
+    const heroCopyHtml = await container.renderToString(HeroCopy, {
+      props: {
+        title: 'Hero Title',
+        description: 'Hero Description',
+      },
+      request: new Request('http://localhost:3000/'),
+    });
+    expect(heroCopyHtml).toContain('text-safe');
+
+    const pageHeaderHtml = await container.renderToString(PageHeader, {
+      props: {
+        title: 'Page Title',
+        description: 'Page Description',
+        kicker: 'Overview',
+        locale: DEFAULT_LOCALE,
+      },
+      request: new Request('http://localhost:3000/'),
+    });
+    expect(pageHeaderHtml).toContain('text-safe');
+
+    const globalCss = fs.readFileSync(path.resolve(process.cwd(), 'src/styles/global.css'), 'utf-8');
+    const textSafeMatch = globalCss.match(/\.text-safe\s*\{([^}]*)\}/);
+    expect(textSafeMatch).not.toBeNull();
+    expect(textSafeMatch![1]).toContain('min-width: 0');
+    expect(textSafeMatch![1]).toContain('max-width: 100%');
+    expect(textSafeMatch![1]).toContain('overflow-wrap: anywhere');
+    expect(textSafeMatch![1]).toContain('word-break: normal');
+    expect(textSafeMatch![1]).not.toContain('break-all');
   });
 });

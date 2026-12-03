@@ -2696,6 +2696,80 @@ export const CLIENT_HERO_BLOCKS: Record<string, AstroComponentFactory> = {};
     });
     expect(badCfg.status).toBe(400);
   }, 20000);
+
+  it('reorders locales via /api/locale-order, validates ui.languageSwitcherOrder, and renders Studio switcher/icon controls', async () => {
+    const handler = createStudioHandler({ rootDir: tmpRoot });
+
+    // 1. POST /api/locale-order persists exact permutation of registered locales in client/locales.json
+    const reorderRes = await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/locale-order',
+      body: { locales: ['fa', 'en'] },
+    });
+    expect(reorderRes.status).toBe(200);
+    expect(reorderRes.json.locales).toEqual(['fa', 'en']);
+    const savedLocales = JSON.parse(fs.readFileSync(path.join(tmpRoot, 'client', 'locales.json'), 'utf-8'));
+    expect(savedLocales.locales).toEqual(['fa', 'en']);
+
+    // Reject missing/extra/duplicate locale lists
+    for (const badLocales of [['fa'], ['fa', 'en', 'de'], ['fa', 'fa'], ['fr', 'en']]) {
+      const badOrder = await invokeStudio(handler, {
+        method: 'POST',
+        url: '/api/locale-order',
+        body: { locales: badLocales },
+      });
+      expect(badOrder.status).toBe(400);
+    }
+
+    // 2. /api/config-save persists valid ui.languageSwitcherOrder, deduplicates, strips empty arrays, and rejects unsafe codes
+    const saveOrderCfg = await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/config-save',
+      body: {
+        patch: {
+          ui: { languageSwitcherOrder: ['fa', 'en', 'fa'] },
+        },
+      },
+    });
+    expect(saveOrderCfg.status).toBe(200);
+    expect(saveOrderCfg.json.clientOverrides.ui.languageSwitcherOrder).toEqual(['fa', 'en']);
+
+    const clearOrderCfg = await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/config-save',
+      body: {
+        replace: true,
+        patch: {
+          ui: { languageSwitcherOrder: [] },
+        },
+      },
+    });
+    expect(clearOrderCfg.status).toBe(200);
+    expect(clearOrderCfg.json.clientOverrides.ui?.languageSwitcherOrder).toBeUndefined();
+
+    const badOrderCfg = await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/config-save',
+      body: {
+        patch: {
+          ui: { languageSwitcherOrder: ['../bad'] },
+        },
+      },
+    });
+    expect(badOrderCfg.status).toBe(400);
+
+    // 3. Studio HTML/JS compiles and exposes languageSwitcherOrder, data-loc-move, and menu icon badge preview
+    const htmlRes = await invokeStudio(handler, { method: 'GET', url: '/', originalUrl: '/__studio/' });
+    expect(htmlRes.status).toBe(200);
+    const script = htmlRes.text!.match(/<script\b[^>]*>([\s\S]*?)<\/script>/)![1];
+    expect(() => new Function(script)).not.toThrow();
+    expect(script).toContain('ui.languageSwitcherOrder');
+    expect(script).toContain('data-cfg-move-lang');
+    expect(script).toContain('cfg-reset-lang-order');
+    expect(script).toContain('data-loc-move');
+    expect(script).toContain('api/locale-order');
+    expect(script).toContain('icon:');
+  }, 20000);
 });
 
 

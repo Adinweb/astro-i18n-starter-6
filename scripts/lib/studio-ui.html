@@ -1512,6 +1512,7 @@
             { file: 'icon-512.png', size: 512, purpose: 'any' },
           ];
       cfg.ui = cfg.ui || {};
+      cfg.ui.languageSwitcherOrder = Array.isArray(cfg.ui.languageSwitcherOrder) ? cfg.ui.languageSwitcherOrder : [];
       cfg.ui.navbar = cfg.ui.navbar || {};
       cfg.ui.motion = cfg.ui.motion || {};
       cfg.ui.topBanner = cfg.ui.topBanner || { enabled: false, items: [] };
@@ -1551,6 +1552,29 @@
       cfg.redirects = cfg.redirects || [];
       cfg.server = cfg.server || { host: '0.0.0.0', port: 3000 };
       return cfg;
+    }
+
+    function resolveUiLocaleOrder(cfg) {
+      const available = state.locales?.locales || [];
+      const preferred = Array.isArray(cfg?.ui?.languageSwitcherOrder) ? cfg.ui.languageSwitcherOrder : [];
+      if (!preferred.length) return [...available];
+      const availSet = new Set(available);
+      const seen = new Set();
+      const ordered = [];
+      for (const raw of preferred) {
+        const code = String(raw || '').trim();
+        if (code && availSet.has(code) && !seen.has(code)) {
+          seen.add(code);
+          ordered.push(code);
+        }
+      }
+      for (const loc of available) {
+        if (!seen.has(loc)) {
+          seen.add(loc);
+          ordered.push(loc);
+        }
+      }
+      return ordered;
     }
 
     function buildCmsDraft(s) {
@@ -3567,6 +3591,41 @@
               <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.showLanguageSwitcher" ${cfg.ui.showLanguageSwitcher !== false ? 'checked' : ''} /><span>showLanguageSwitcher</span></label>
               <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.showTopLoadingBar" ${cfg.ui.showTopLoadingBar !== false ? 'checked' : ''} /><span>showTopLoadingBar</span></label>
             </div>
+            ${(() => {
+              const langOrder = resolveUiLocaleOrder(cfg);
+              const metaMap = state.locales?.metadata || {};
+              const defaultLoc = state.locales?.defaultLocale;
+              const hasCustomOrder = Array.isArray(cfg.ui.languageSwitcherOrder) && cfg.ui.languageSwitcherOrder.length > 0;
+              return `
+                <div class="sec-item" style="margin-top:8px; margin-bottom:10px;">
+                  <div class="between" style="margin-bottom:6px;">
+                    <div>
+                      <strong style="font-size:13px;">ui.languageSwitcherOrder</strong>
+                      <span class="badge ${hasCustomOrder ? 'ok' : ''}" style="margin-inline-start:6px;">${hasCustomOrder ? L('ترتیب سفارشی', 'Custom order') : L('پیش‌فرض (locales.json)', 'Default (locales.json)')}</span>
+                    </div>
+                    ${hasCustomOrder ? `<button type="button" class="btn btn-sm" data-action="cfg-reset-lang-order">${L('بازگشت به پیش‌فرض', 'Reset Order')}</button>` : ''}
+                  </div>
+                  <p class="muted" style="margin:0 0 8px; font-size:12px;">${L('ترتیب نمایش زبان‌ها در منوی تغییر زبان (هدر دسکتاپ و کشوی موبایل).', 'Display order of languages inside the Language Switcher (header dropdown and mobile drawer).')}</p>
+                  <div class="row" style="gap:8px; flex-wrap:wrap;">
+                    ${langOrder.map((loc, li) => {
+                      const lMeta = metaMap[loc] || {};
+                      return `
+                        <div class="row" style="gap:6px; padding:4px 8px; border:1px solid var(--border); border-radius:8px; background:var(--surface);">
+                          <span class="mono" style="font-size:11px; opacity:0.65;">${li + 1}.</span>
+                          <strong>${esc(lMeta.name || loc)}</strong>
+                          <span class="badge mono">${esc(loc)}</span>
+                          ${loc === defaultLoc ? `<span class="badge ok">default</span>` : ''}
+                          ${langOrder.length > 1 ? `
+                            <button type="button" class="btn btn-sm" data-cfg-move-lang="${li}:-1" ${li === 0 ? 'disabled' : ''} title="${L('انتقال به قبل', 'Move up')}">↑</button>
+                            <button type="button" class="btn btn-sm" data-cfg-move-lang="${li}:1" ${li === langOrder.length - 1 ? 'disabled' : ''} title="${L('انتقال به بعد', 'Move down')}">↓</button>
+                          ` : ''}
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              `;
+            })()}
             <div class="divider"></div>
             <h4 style="margin:0 0 8px; font-size:13.5px;">ui.navbar</h4>
             <div class="grid grid-4">
@@ -3992,6 +4051,7 @@
                 <div class="row" style="gap:6px;">
                   <strong>${esc(label)}</strong>
                   <span class="muted mono" style="font-size:11px;">(${esc(targetBadge)})</span>
+                  ${node.icon ? `<span class="badge mono" style="font-size:10px;">icon:${esc(node.icon)}</span>` : ''}
                   ${badge}
                 </div>
                 ${hasChildren ? renderMenuTreePreview(node.children, menuDisplayMode) : ''}
@@ -4718,7 +4778,7 @@
       const clientByLoc = state.messages.clientByLocale || {};
       const mergedByLoc = state.messages.mergedByLocale || {};
 
-      const locRows = locs.map((loc) => {
+      const locRows = locs.map((loc, li) => {
         const meta = metaMap[loc] || {};
         const isDef = loc === defaultLoc;
         const missing = state.messages.missingByLocale?.[loc] || 0;
@@ -4739,6 +4799,10 @@
             </td>
             <td>
               <div class="row">
+                ${locs.length > 1 ? `
+                  <button type="button" class="btn btn-sm" data-loc-move="${li}:-1" ${li === 0 ? 'disabled' : ''} title="${L('انتقال به بالا در ترتیب نمایش', 'Move up in display order')}">↑</button>
+                  <button type="button" class="btn btn-sm" data-loc-move="${li}:1" ${li === locs.length - 1 ? 'disabled' : ''} title="${L('انتقال به پایین در ترتیب نمایش', 'Move down in display order')}">↓</button>
+                ` : ''}
                 <button type="button" class="btn btn-sm" data-loc-edit="${esc(loc)}">${L('ویرایش متادیتا', 'Edit Meta')}</button>
                 ${!isDef ? `<button type="button" class="btn btn-sm" data-cli="i18n:set-default" data-cli-code="${esc(loc)}">${L('پیش‌فرض', 'Set Default')}</button>` : ''}
                 ${locs.length > 1 ? `<button type="button" class="btn btn-sm" data-cli="i18n:solo" data-cli-code="${esc(loc)}">${L('حالت تک‌زبان', 'Solo')}</button>` : ''}
@@ -7049,6 +7113,19 @@
         }
         return;
       }
+      if (btn.dataset.cfgMoveLang) {
+        const [i, d] = btn.dataset.cfgMoveLang.split(':').map(Number);
+        const ordered = resolveUiLocaleOrder(configDraft);
+        const j = i + d;
+        if (j >= 0 && j < ordered.length) {
+          [ordered[i], ordered[j]] = [ordered[j], ordered[i]];
+          configDraft.ui = configDraft.ui || {};
+          configDraft.ui.languageSwitcherOrder = ordered;
+          render();
+          updateDirtyUi();
+        }
+        return;
+      }
       if (btn.dataset.cfgMoveNavpage) {
         const [i, d] = btn.dataset.cfgMoveNavpage.split(':').map(Number);
         const arr = configDraft.ui?.navigation?.pages;
@@ -7226,6 +7303,26 @@
         });
         return;
       }
+      if (btn.dataset.locMove) {
+        const [i, d] = btn.dataset.locMove.split(':').map(Number);
+        const nextLocales = [...(state.locales?.locales || [])];
+        const j = i + d;
+        if (j >= 0 && j < nextLocales.length) {
+          [nextLocales[i], nextLocales[j]] = [nextLocales[j], nextLocales[i]];
+          await withBusy('locale-order', async () => {
+            try {
+              const res = await apiPost('api/locale-order', { locales: nextLocales });
+              logConsole('locale-order', JSON.stringify(res.locales), true);
+              showToast(L('ترتیب نمایش زبان‌ها ذخیره شد', 'Locale display order saved'));
+              await refreshState();
+            } catch (err) {
+              showToast(err.message);
+              logConsole('locale-order', err.message, false);
+            }
+          });
+        }
+        return;
+      }
       if (btn.dataset.locDelExec) {
         confirmTarget = '';
         await runCliAction('i18n:remove-lang', { code: btn.dataset.locDelExec, deleteContent: i18nDeleteContent }, 'i18n:remove-lang ' + btn.dataset.locDelExec);
@@ -7314,6 +7411,12 @@
         configDraft.ui.homeSections = configDraft.ui.homeSections || [];
         configDraft.ui.homeSections.push({ block, props: deepClone(DEFAULT_BLOCK_PROPS[block] || {}) });
         render();
+      } else if (act === 'cfg-reset-lang-order') {
+        if (configDraft.ui) {
+          configDraft.ui.languageSwitcherOrder = [];
+          render();
+          updateDirtyUi();
+        }
       } else if (act === 'cfg-sync-preset') {
         const pal = state.themePresets?.palettes?.[configDraft.brand?.preset];
         if (pal) {

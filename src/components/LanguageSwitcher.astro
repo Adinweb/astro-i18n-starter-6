@@ -1,5 +1,6 @@
 ---
-import { LOCALES, LOCALE_METADATA, type Locale } from '@/i18n/locales';
+import { LOCALES, LOCALE_METADATA, resolveLocaleOrder, type Locale } from '@/i18n/locales';
+import { siteConfig } from '@/libs/config/app';
 import Icon from '@/components/ui/Icon.astro';
 import Button from '@/components/ui/Button.astro';
 import * as m from '@/paraglide/messages';
@@ -7,9 +8,13 @@ import * as m from '@/paraglide/messages';
 interface Props {
   currentLocale: Locale;
   alternates: Partial<Record<Locale, string>>;
+  locales?: readonly Locale[];
 }
 
-const { currentLocale, alternates } = Astro.props;
+const { currentLocale, alternates, locales } = Astro.props;
+const orderedLocales = locales
+  ? resolveLocaleOrder(locales)
+  : resolveLocaleOrder(LOCALES, siteConfig.ui.languageSwitcherOrder);
 ---
 
 <div class="relative inline-block text-start" data-language-switcher>
@@ -33,7 +38,7 @@ const { currentLocale, alternates } = Astro.props;
     class="absolute end-0 top-[calc(100%+6px)] z-50 hidden min-w-36 rounded-lg border border-border bg-surface p-1 shadow-lg"
   >
     {
-      LOCALES.map((loc) => {
+      orderedLocales.map((loc) => {
         const meta = LOCALE_METADATA[loc];
         const targetUrl = alternates[loc];
         const isCurrent = loc === currentLocale;

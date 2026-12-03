@@ -18,7 +18,7 @@ import {
 } from './navigation';
 import * as service from '@/libs/content/service';
 import { siteConfig } from '@/libs/config/app';
-import { DEFAULT_LOCALE, isLocale, type Locale } from '@/i18n/locales';
+import { DEFAULT_LOCALE, isLocale, resolveLocaleOrder, type Locale } from '@/i18n/locales';
 import * as m from '@/paraglide/messages';
 
 const demoPageItems = [
@@ -630,6 +630,35 @@ describe('src/libs/config/navigation.ts', () => {
       expect(listMenu?.displayMode).toBe('list');
       expect(listMenu?.items[0]?.displayMode).toBe('list');
       expect(listMenu?.items[0]?.children?.[0]?.displayMode).toBe('list');
+    });
+  });
+
+  describe('footer icons & resolveLocaleOrder()', () => {
+    it('preserves page and social channel icons in getFooterNavigation()', async () => {
+      const originalSocial = { ...siteConfig.social };
+      try {
+        siteConfig.social.github = 'https://github.com/acme';
+        siteConfig.social.telegram = 'https://t.me/acme';
+
+        const footer = await getFooterNavigation(DEFAULT_LOCALE, '/', sampleNavOptions);
+        const productCol = footer.find((col) => col.key === 'product');
+        const companyCol = footer.find((col) => col.key === 'company');
+
+        expect(productCol?.items.find((i) => i.key === 'home')?.icon).toBe('home');
+        expect(productCol?.items.find((i) => i.key === 'features')?.icon).toBe('sparkles');
+        expect(companyCol?.items.find((i) => i.key === 'github')?.icon).toBe('brand-github');
+        expect(companyCol?.items.find((i) => i.key === 'telegram')?.icon).toBe('brand-telegram');
+      } finally {
+        Object.assign(siteConfig.social, originalSocial);
+      }
+    });
+
+    it('orders locales by preferredOrder, ignoring unknowns/duplicates and appending remaining locales', () => {
+      const active = ['en', 'fa', 'ar'] as unknown as readonly Locale[];
+      expect(resolveLocaleOrder(active)).toEqual(['en', 'fa', 'ar']);
+      expect(resolveLocaleOrder(active, [])).toEqual(['en', 'fa', 'ar']);
+      expect(resolveLocaleOrder(active, ['fa', 'fa', 'xx', 'en'])).toEqual(['fa', 'en', 'ar']);
+      expect(resolveLocaleOrder(active, ['ar'])).toEqual(['ar', 'en', 'fa']);
     });
   });
 });

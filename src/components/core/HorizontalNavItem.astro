@@ -40,14 +40,18 @@ const topActiveClass = activeUnderline
             rel={item.external ? 'noopener noreferrer' : undefined}
             aria-current={item.active ? 'page' : undefined}
             class:list={[
-              'shrink-0 whitespace-nowrap font-semibold transition-colors hover:text-primary',
+              'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap font-semibold transition-colors hover:text-primary',
               item.active ? 'text-primary' : 'text-fg',
             ]}
           >
-            {item.label}
+            {item.icon && <Icon name={item.icon} size={14} class="shrink-0 opacity-80" />}
+            <span data-nav-label>{item.label}</span>
           </a>
         ) : (
-          <span data-dropdown-label={item.key} class="shrink-0 whitespace-nowrap font-semibold text-fg">{item.label}</span>
+          <span class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap font-semibold text-fg">
+            {item.icon && <Icon name={item.icon} size={14} class="shrink-0 opacity-80" />}
+            <span data-dropdown-label={item.key}>{item.label}</span>
+          </span>
         )}
         <span aria-hidden="true" class="text-border">|</span>
         <div class="flex flex-wrap items-center gap-2.5">
@@ -63,15 +67,17 @@ const topActiveClass = activeUnderline
                       rel={child.external ? 'noopener noreferrer' : undefined}
                       aria-current={child.active ? 'page' : undefined}
                       class:list={[
-                        'shrink-0 whitespace-nowrap font-medium transition-colors hover:text-primary',
+                        'inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-medium transition-colors hover:text-primary',
                         child.active ? 'text-primary' : 'text-fg/85',
                       ]}
                     >
-                      {child.label}:
+                      {child.icon && <Icon name={child.icon} size={13} class="shrink-0 opacity-80" />}
+                      <span><span data-nav-label>{child.label}</span>:</span>
                     </a>
                   ) : (
-                    <span data-dropdown-label={child.key} class="shrink-0 whitespace-nowrap font-medium text-muted">
-                      {child.label}:
+                    <span class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-medium text-muted">
+                      {child.icon && <Icon name={child.icon} size={13} class="shrink-0 opacity-80" />}
+                      <span><span data-dropdown-label={child.key}>{child.label}</span>:</span>
                     </span>
                   )}
                   {flattenInlineLeaves(child.children).map((sub) => (
@@ -82,11 +88,12 @@ const topActiveClass = activeUnderline
                       rel={sub.external ? 'noopener noreferrer' : undefined}
                       aria-current={sub.active ? 'page' : undefined}
                       class:list={[
-                        'shrink-0 whitespace-nowrap transition-colors hover:text-primary',
+                        'inline-flex shrink-0 items-center gap-1 whitespace-nowrap transition-colors hover:text-primary',
                         sub.active ? 'font-semibold text-primary' : 'text-fg/80',
                       ]}
                     >
-                      {sub.label}
+                      {sub.icon && <Icon name={sub.icon} size={13} class="shrink-0 opacity-80" />}
+                      <span data-nav-label>{sub.label}</span>
                     </a>
                   ))}
                 </div>
@@ -101,11 +108,12 @@ const topActiveClass = activeUnderline
                         rel={child.external ? 'noopener noreferrer' : undefined}
                         aria-current={child.active ? 'page' : undefined}
                         class:list={[
-                          'inline-flex shrink-0 items-center whitespace-nowrap transition-colors hover:text-primary',
+                          'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap transition-colors hover:text-primary',
                           child.active ? 'font-semibold text-primary' : 'text-fg/80',
                         ]}
                       >
-                        <span data-dropdown-label={child.key}>{child.label}</span>
+                        {child.icon && <Icon name={child.icon} size={13} class="shrink-0 opacity-80" />}
+                        <span data-nav-label data-dropdown-label={child.key}>{child.label}</span>
                       </a>
                     )}
                     <button
@@ -119,6 +127,9 @@ const topActiveClass = activeUnderline
                       aria-label={child.href ? child.label : undefined}
                       data-dropdown-trigger
                     >
+                      {!child.href && child.icon && (
+                        <Icon name={child.icon} size={13} class="shrink-0 opacity-80" />
+                      )}
                       {!child.href && <span data-dropdown-label={child.key}>{child.label}</span>}
                       <Icon name="chevron-down" size={12} class="shrink-0 opacity-70" />
                     </button>
@@ -143,11 +154,12 @@ const topActiveClass = activeUnderline
                 rel={child.external ? 'noopener noreferrer' : undefined}
                 aria-current={child.active ? 'page' : undefined}
                 class:list={[
-                  'shrink-0 whitespace-nowrap transition-colors hover:text-primary',
+                  'inline-flex shrink-0 items-center gap-1 whitespace-nowrap transition-colors hover:text-primary',
                   child.active ? 'font-semibold text-primary' : 'text-fg/80',
                 ]}
               >
-                {child.label}
+                {child.icon && <Icon name={child.icon} size={13} class="shrink-0 opacity-80" />}
+                <span data-nav-label>{child.label}</span>
               </a>
             )
           )}
@@ -164,11 +176,12 @@ const topActiveClass = activeUnderline
               rel={item.external ? 'noopener noreferrer' : undefined}
               aria-current={item.active ? 'page' : undefined}
               class:list={[
-                'inline-flex shrink-0 items-center whitespace-nowrap transition-colors hover:text-primary py-1',
+                'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap transition-colors hover:text-primary py-1',
                 item.active ? topActiveClass : 'text-fg',
               ]}
             >
-              <span data-dropdown-label={item.key}>{item.label}</span>
+              {item.icon && <Icon name={item.icon} size={15} class="shrink-0 opacity-80" />}
+              <span data-nav-label data-dropdown-label={item.key}>{item.label}</span>
             </a>
           ) : null}
           <button
@@ -182,6 +195,9 @@ const topActiveClass = activeUnderline
             aria-label={item.href ? item.label : undefined}
             data-dropdown-trigger
           >
+            {!item.href && item.icon && (
+              <Icon name={item.icon} size={15} class="shrink-0 opacity-80" />
+            )}
             {!item.href && <span data-dropdown-label={item.key}>{item.label}</span>}
             <Icon
               name="chevron-down"
@@ -211,11 +227,12 @@ const topActiveClass = activeUnderline
       rel={item.external ? 'noopener noreferrer' : undefined}
       aria-current={item.active ? 'page' : undefined}
       class:list={[
-        'shrink-0 whitespace-nowrap transition-colors hover:text-primary',
+        'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap transition-colors hover:text-primary',
         item.active ? topActiveClass : 'text-fg',
       ]}
     >
-      {item.label}
+      {item.icon && <Icon name={item.icon} size={15} class="shrink-0 opacity-80" />}
+      <span data-nav-label>{item.label}</span>
     </a>
   )
 }
