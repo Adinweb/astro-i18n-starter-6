@@ -14,6 +14,7 @@ import ProductShowcaseGrid from './blocks/ProductShowcaseGrid.astro';
 import PromoBanner from './blocks/PromoBanner.astro';
 import SwipeableTabs from './blocks/SwipeableTabs.astro';
 import TestimonialMarquee from './blocks/TestimonialMarquee.astro';
+import DefaultHeader from './chrome/DefaultHeader.astro';
 import DefaultMobileDrawer from './chrome/DefaultMobileDrawer.astro';
 import BrandLogo from './core/BrandLogo.astro';
 import FooterMenuNode from './core/FooterMenuNode.astro';
@@ -859,5 +860,180 @@ describe('.astro component rendering (AstroContainer)', () => {
     expect(textSafeMatch![1]).toContain('overflow-wrap: anywhere');
     expect(textSafeMatch![1]).toContain('word-break: normal');
     expect(textSafeMatch![1]).not.toContain('break-all');
+  });
+
+  it('collapses >5 header nav items into More dropdown on DefaultHeader while keeping DefaultMobileDrawer flat', async () => {
+    const container = await AstroContainer.create();
+    const makeItems = (count: number) =>
+      Array.from({ length: count }, (_, idx) => ({
+        key: `nav-${idx + 1}`,
+        label: `Section ${idx + 1}`,
+        href: `/section-${idx + 1}/`,
+        icon: 'sparkles',
+        active: false,
+      }));
+
+    const fiveItems = makeItems(5);
+    const fiveHeaderHtml = await container.renderToString(DefaultHeader, {
+      props: {
+        locale: DEFAULT_LOCALE,
+        url: '/',
+        homeHref: '/',
+        siteName: 'Test Site',
+        headerNav: fiveItems,
+        brandLogo: {},
+        logoAlt: 'Logo',
+        showBrandText: true,
+        shouldSyncAlt: false,
+        showSearch: false,
+        alternates: { [DEFAULT_LOCALE]: '/' },
+      },
+      request: new Request('http://localhost:3000/'),
+    });
+    expect(fiveHeaderHtml).not.toContain('data-nav-item="more"');
+    expect(fiveHeaderHtml).toContain('data-nav-link="nav-5"');
+
+    const sevenItems = [
+      ...makeItems(5),
+      {
+        key: 'resources',
+        label: 'Resources',
+        icon: 'layers',
+        active: false,
+        displayMode: 'dropdown' as const,
+        children: [
+          {
+            key: 'guides',
+            label: 'Guides',
+            href: '/guides/',
+            icon: 'book-open',
+            active: false,
+          },
+        ],
+      },
+      {
+        key: 'contact',
+        label: 'Contact',
+        href: '/contact/',
+        icon: 'mail',
+        active: false,
+      },
+    ];
+
+    const overflowHeaderHtml = await container.renderToString(DefaultHeader, {
+      props: {
+        locale: DEFAULT_LOCALE,
+        url: '/',
+        homeHref: '/',
+        siteName: 'Test Site',
+        headerNav: sevenItems,
+        brandLogo: {},
+        logoAlt: 'Logo',
+        showBrandText: true,
+        shouldSyncAlt: false,
+        showSearch: false,
+        alternates: { [DEFAULT_LOCALE]: '/' },
+      },
+      request: new Request('http://localhost:3000/'),
+    });
+
+    const moreIdx = overflowHeaderHtml.indexOf('data-nav-item="more"');
+    expect(moreIdx).toBeGreaterThan(-1);
+    const beforeMoreHtml = overflowHeaderHtml.slice(0, moreIdx);
+    const moreSubtreeHtml = overflowHeaderHtml.slice(moreIdx);
+
+    expect(beforeMoreHtml).toContain('data-nav-link="nav-1"');
+    expect(beforeMoreHtml).toContain('data-nav-link="nav-4"');
+    expect(beforeMoreHtml).not.toContain('data-nav-link="nav-5"');
+    expect(moreSubtreeHtml).toContain('data-dropdown-label="more"');
+    expect(moreSubtreeHtml).toContain('More');
+    expect(moreSubtreeHtml).toContain('data-nav-link="nav-5"');
+    expect(moreSubtreeHtml).toContain('data-nav-link="guides"');
+    expect(moreSubtreeHtml).toContain('data-nav-link="contact"');
+
+    if (secondaryLocale === 'fa') {
+      const faOverflowHeaderHtml = await container.renderToString(DefaultHeader, {
+        props: {
+          locale: secondaryLocale,
+          url: '/fa/',
+          homeHref: '/fa/',
+          siteName: 'سایت تست',
+          headerNav: sevenItems,
+          brandLogo: {},
+          logoAlt: 'لوگو',
+          showBrandText: true,
+          shouldSyncAlt: false,
+          showSearch: false,
+          alternates: { [DEFAULT_LOCALE]: '/', fa: '/fa/' },
+        },
+        request: new Request('http://localhost:3000/fa/'),
+      });
+      expect(faOverflowHeaderHtml).toContain('data-dropdown-label="more"');
+      expect(faOverflowHeaderHtml).toContain('بیشتر');
+    }
+
+    const drawerHtml = await container.renderToString(DefaultMobileDrawer, {
+      props: {
+        locale: DEFAULT_LOCALE,
+        url: '/',
+        homeHref: '/',
+        siteName: 'Test Site',
+        drawerNav: sevenItems,
+        alternates: { [DEFAULT_LOCALE]: '/' },
+        brandLogo: {},
+        logoAlt: 'Logo',
+        showBrandText: true,
+        shouldSyncAlt: false,
+        showSearch: false,
+      },
+      request: new Request('http://localhost:3000/'),
+    });
+    expect(drawerHtml).not.toContain('data-nav-item="more"');
+    expect(drawerHtml).not.toContain('data-dropdown-label="more"');
+    expect(drawerHtml).toContain('data-nav-link="nav-5"');
+    expect(drawerHtml).toContain('data-nav-link="contact"');
+
+    const capThreeHtml = await container.renderToString(DefaultHeader, {
+      props: {
+        locale: DEFAULT_LOCALE,
+        url: '/',
+        homeHref: '/',
+        siteName: 'Test Site',
+        headerNav: fiveItems,
+        maxHeaderItems: 3,
+        brandLogo: {},
+        logoAlt: 'Logo',
+        showBrandText: true,
+        shouldSyncAlt: false,
+        showSearch: false,
+        alternates: { [DEFAULT_LOCALE]: '/' },
+      },
+      request: new Request('http://localhost:3000/'),
+    });
+    const capThreeMoreIdx = capThreeHtml.indexOf('data-nav-item="more"');
+    expect(capThreeMoreIdx).toBeGreaterThan(-1);
+    expect(capThreeHtml.slice(0, capThreeMoreIdx)).toContain('data-nav-link="nav-2"');
+    expect(capThreeHtml.slice(0, capThreeMoreIdx)).not.toContain('data-nav-link="nav-3"');
+    expect(capThreeHtml.slice(capThreeMoreIdx)).toContain('data-nav-link="nav-3"');
+
+    const capSevenHtml = await container.renderToString(DefaultHeader, {
+      props: {
+        locale: DEFAULT_LOCALE,
+        url: '/',
+        homeHref: '/',
+        siteName: 'Test Site',
+        headerNav: sevenItems,
+        maxHeaderItems: 7,
+        brandLogo: {},
+        logoAlt: 'Logo',
+        showBrandText: true,
+        shouldSyncAlt: false,
+        showSearch: false,
+        alternates: { [DEFAULT_LOCALE]: '/' },
+      },
+      request: new Request('http://localhost:3000/'),
+    });
+    expect(capSevenHtml).not.toContain('data-nav-item="more"');
+    expect(capSevenHtml).toContain('data-nav-link="contact"');
   });
 });

@@ -43,7 +43,7 @@ TestimonialGrid: eyebrow?,heading?,subheading?,items?
 TestimonialMarquee: eyebrow?,heading?,subheading?,items?,+6
 
 ## Chrome (3)
-DefaultFooter(url,+17),DefaultHeader(url,+23),DefaultMobileDrawer(url,+27)
+DefaultFooter(url,+17),DefaultHeader(url,+24),DefaultMobileDrawer(url,+27)
 
 ## Core (27)
 AnalyticsScripts,BlogPostHeroContent(title,+8),BrandLogo(lightLogo?,+10),CollectionBrowser(collection,+13),ComponentDoc(name,+7),ContactForm(embedded?,+17),CookieConsent(privacyHref?,+1),DevThemePreview,DrawerMenuNode(item,+1),DrawerNavLink(item,+1),DrawerSearch,FooterMenuNode(item,+1),HeaderMenuBranch(item,+1),HeroCopy(title,+3),HorizontalNavItem(item,+1),LanguageSwitcher(currentLocale,+6),NavMenu(menuId,+4),PageHeader(title,+7),PageHero(image?,+8),PageSection(backdropScale?,+8),PostCard(post,+6),QuickContactWidget,SearchModal,Seo(title,+15),SiteTopBanner(url?),ThemeToggle(variant?,+1),TopLoadingBar

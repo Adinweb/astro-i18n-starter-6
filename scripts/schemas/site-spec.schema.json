@@ -355,7 +355,8 @@
             "stickyScrollThreshold": { "type": "number", "minimum": 0, "maximum": 2000 },
             "stickyTopOffset": { "type": "number", "minimum": 0, "maximum": 400 },
             "autoBannerOffset": { "type": "boolean" },
-            "manualBannerOffset": { "type": "number", "minimum": 0, "maximum": 600 }
+            "manualBannerOffset": { "type": "number", "minimum": 0, "maximum": 600 },
+            "maxItems": { "type": "integer", "minimum": 2, "maximum": 20 }
           }
         },
         "quickContact": {

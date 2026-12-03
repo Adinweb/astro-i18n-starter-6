@@ -3,7 +3,11 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import Button from '@/components/ui/Button.astro';
 import { DEFAULT_LOCALE, LOCALES, LOCALE_METADATA, type Locale } from '@/i18n/locales';
 import { formatNumber, formatYear } from '@/i18n/format';
-import { getNavigationSlots, type NavItem } from '@/libs/config/navigation';
+import {
+  collapseHeaderOverflowNav,
+  getNavigationSlots,
+  type NavItem,
+} from '@/libs/config/navigation';
 import { getHomeHref, getPageUrl } from '@/libs/content/service';
 import { siteConfig } from '@/libs/config/app';
 import { resolveLocalizedSiteName } from '@/libs/content/seo';
@@ -74,7 +78,11 @@ const i18nData = Object.fromEntries(
       const linksMap = new Map<string, { key: string; label: string; href: string }>();
       const groupsMap = new Map<string, string>();
 
-      flattenNavItems(slots.header, linksMap, groupsMap);
+      flattenNavItems(
+        collapseHeaderOverflowNav(slots.header, loc, siteConfig.ui.navbar.maxItems),
+        linksMap,
+        groupsMap
+      );
       flattenNavItems(slots.drawer, linksMap, groupsMap);
       for (const col of slots.footer) {
         flattenNavItems(col.items, linksMap, groupsMap);

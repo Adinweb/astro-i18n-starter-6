@@ -1,7 +1,7 @@
 ---
 import type { Locale } from '@/i18n/locales';
 import type { ContentImage } from '@/libs/content/media';
-import type { NavItem } from '@/libs/config/navigation';
+import { collapseHeaderOverflowNav, type NavItem } from '@/libs/config/navigation';
 import * as m from '@/paraglide/messages';
 import BrandLogo from '@/components/core/BrandLogo.astro';
 import HorizontalNavItem from '@/components/core/HorizontalNavItem.astro';
@@ -37,6 +37,7 @@ export interface Props {
   switcherAlternates?: Partial<Record<Locale, string>>;
   stickyHeader?: boolean;
   headerVariant?: 'floating' | 'bar' | 'minimal';
+  maxHeaderItems?: number;
 }
 
 const {
@@ -63,11 +64,13 @@ const {
   alternates,
   switcherAlternates,
   headerVariant = 'floating',
+  maxHeaderItems,
 } = Astro.props;
 
 const resolvedCtaLabel = ctaLabel ?? m.common_get_started({}, { locale });
 const resolvedSearchLabel = searchLabel ?? m.common_search_placeholder({}, { locale });
 const resolvedMenuLabel = menuLabel ?? m.common_menu({}, { locale });
+const visibleHeaderNav = collapseHeaderOverflowNav(headerNav, locale, maxHeaderItems);
 const isFloating = headerVariant === 'floating';
 const barWrapperClass =
   headerVariant === 'bar'
@@ -108,7 +111,7 @@ const barInnerClass = isFloating
       class="hidden min-w-0 items-center gap-2.5 text-xs font-medium lg:flex xl:gap-5 xl:text-sm"
       aria-label={resolvedMenuLabel}
     >
-      {headerNav.map((item) => <HorizontalNavItem item={item} activeUnderline />)}
+      {visibleHeaderNav.map((item) => <HorizontalNavItem item={item} activeUnderline />)}
     </nav>
 
     <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">

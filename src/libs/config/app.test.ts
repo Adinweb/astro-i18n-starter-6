@@ -97,7 +97,7 @@ describe('src/libs/config/app.ts', () => {
       expect(() => uiConfigSchema.parse({ ctaPage: '' })).toThrow();
     });
 
-    it('validates navbar offset, scroll threshold, and banner offset defaults and overrides', () => {
+    it('validates navbar offset, scroll threshold, banner offset, and maxItems defaults and overrides', () => {
       const defaults = navbarConfigSchema.parse({});
       expect(defaults).toEqual({
         initialTopOffset: 16,
@@ -105,6 +105,7 @@ describe('src/libs/config/app.ts', () => {
         stickyTopOffset: 12,
         autoBannerOffset: true,
         manualBannerOffset: 0,
+        maxItems: 5,
       });
 
       const custom = navbarConfigSchema.parse({
@@ -113,15 +114,20 @@ describe('src/libs/config/app.ts', () => {
         stickyTopOffset: 8,
         autoBannerOffset: false,
         manualBannerOffset: 48,
+        maxItems: 7,
       });
       expect(custom.initialTopOffset).toBe(28);
       expect(custom.stickyScrollThreshold).toBe(140);
       expect(custom.stickyTopOffset).toBe(8);
       expect(custom.autoBannerOffset).toBe(false);
       expect(custom.manualBannerOffset).toBe(48);
+      expect(custom.maxItems).toBe(7);
 
       expect(() => navbarConfigSchema.parse({ initialTopOffset: -4 })).toThrow();
       expect(() => navbarConfigSchema.parse({ stickyScrollThreshold: -1 })).toThrow();
+      expect(() => navbarConfigSchema.parse({ maxItems: 1 })).toThrow();
+      expect(() => navbarConfigSchema.parse({ maxItems: 21 })).toThrow();
+      expect(() => navbarConfigSchema.parse({ maxItems: 4.5 })).toThrow();
     });
 
     it('validates site topBanner defaults, localized copy, heightPx bounds, and stacked items', () => {

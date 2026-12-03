@@ -18,6 +18,7 @@ import {
   type UiNavigationMenu,
   type UiNavigationMenuItem,
 } from '@/libs/config/app';
+import { NAVBAR_CONFIG_DEFAULTS } from '@/libs/config/defaults';
 import { CLIENT_CONTENT_TYPES } from '@client/content';
 import {
   CLIENT_PAGE_ITEMS,
@@ -426,6 +427,39 @@ async function buildPrimaryNavigation(
   items.push(...extras);
 
   return items;
+}
+
+export const HEADER_MAX_TOP_LEVEL_ITEMS = NAVBAR_CONFIG_DEFAULTS.maxItems;
+
+/**
+ * Collapses overflow items when a navigation list is rendered directly on the
+ * desktop header bar (`items.length > maxItems`). Keeps the first `maxItems - 1`
+ * entries at the top level and places the overflow items inside a localized
+ * `"More"` dropdown (`m.nav_more`), leaving the drawer and footer menus intact.
+ */
+export function collapseHeaderOverflowNav(
+  items: readonly NavItem[],
+  locale: Locale,
+  maxItems = siteConfig.ui.navbar.maxItems
+): NavItem[] {
+  if (maxItems < 2 || items.length <= maxItems) return [...items];
+
+  const visibleCount = maxItems - 1;
+  const visible = items.slice(0, visibleCount);
+  const overflow = items.slice(visibleCount);
+  const existingKeys = new Set(items.map((item) => item.key));
+  const moreKey = !existingKeys.has('more') ? 'more' : 'nav-more';
+
+  const moreItem: NavItem = {
+    key: moreKey,
+    label: m.nav_more({}, { locale }),
+    icon: 'dots-vertical',
+    active: overflow.some((item) => hasActiveNavDescendant(item)),
+    displayMode: 'dropdown',
+    children: overflow,
+  };
+
+  return [...visible, moreItem];
 }
 
 /**

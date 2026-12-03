@@ -198,6 +198,13 @@ export const navbarConfigSchema = z.object({
     .min(CONFIG_NUMERIC_BOUNDS.navbar.manualBannerOffset.min)
     .max(CONFIG_NUMERIC_BOUNDS.navbar.manualBannerOffset.max)
     .default(NAVBAR_CONFIG_DEFAULTS.manualBannerOffset),
+  /** Maximum top-level items rendered directly on the desktop header bar before collapsing extras into "More". */
+  maxItems: z
+    .number()
+    .int()
+    .min(CONFIG_NUMERIC_BOUNDS.navbar.maxItems.min)
+    .max(CONFIG_NUMERIC_BOUNDS.navbar.maxItems.max)
+    .default(NAVBAR_CONFIG_DEFAULTS.maxItems),
 });
 export type NavbarConfig = z.infer<typeof navbarConfigSchema>;
 

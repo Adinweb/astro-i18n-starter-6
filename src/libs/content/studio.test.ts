@@ -2769,6 +2769,45 @@ export const CLIENT_HERO_BLOCKS: Record<string, AstroComponentFactory> = {};
     expect(script).toContain('data-loc-move');
     expect(script).toContain('api/locale-order');
     expect(script).toContain('icon:');
+    expect(script).toContain('data-cfg-num="ui.navbar.maxItems"');
+
+    // 4. /api/config-save validates and persists ui.navbar.maxItems (integer 2-20)
+    const saveMaxNav = await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/config-save',
+      body: {
+        patch: {
+          ui: { navbar: { maxItems: 7 } },
+        },
+      },
+    });
+    expect(saveMaxNav.status).toBe(200);
+    expect(saveMaxNav.json.clientOverrides.ui.navbar.maxItems).toBe(7);
+
+    const saveStrMaxNav = await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/config-save',
+      body: {
+        patch: {
+          ui: { navbar: { maxItems: '4' } },
+        },
+      },
+    });
+    expect(saveStrMaxNav.status).toBe(200);
+    expect(saveStrMaxNav.json.clientOverrides.ui.navbar.maxItems).toBe(4);
+
+    for (const invalidMax of [1, 21, 3.5, '']) {
+      const badMaxNav = await invokeStudio(handler, {
+        method: 'POST',
+        url: '/api/config-save',
+        body: {
+          patch: {
+            ui: { navbar: { maxItems: invalidMax } },
+          },
+        },
+      });
+      expect(badMaxNav.status).toBe(400);
+    }
   }, 20000);
 });
 

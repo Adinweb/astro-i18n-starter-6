@@ -464,6 +464,7 @@ export const CONFIG_NUMERIC_BOUNDS = /** @type {const} */ ({
     stickyScrollThreshold: { min: 0, max: 2000 },
     stickyTopOffset: { min: 0, max: 400 },
     manualBannerOffset: { min: 0, max: 600 },
+    maxItems: { min: 2, max: 20, int: true },
   },
   topBanner: {
     heightPx: { min: 24, max: 160, int: true },

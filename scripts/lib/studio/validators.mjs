@@ -1073,6 +1073,14 @@ export function cleanConfigBeforeWrite(cfg) {
         next.ui.languageSwitcherOrder = cleanedLangs;
       }
     }
+    if (isPlainObject(next.ui.navbar)) {
+      for (const k of Object.keys(CONFIG_NUMERIC_BOUNDS.navbar)) {
+        const rawVal = next.ui.navbar[k];
+        if (typeof rawVal === 'string' && rawVal.trim() !== '' && Number.isFinite(Number(rawVal))) {
+          next.ui.navbar[k] = Number(rawVal);
+        }
+      }
+    }
     if (isPlainObject(next.ui.navigation)) {
       if (Array.isArray(next.ui.navigation.pages)) {
         next.ui.navigation.pages = next.ui.navigation.pages.map((p) => {

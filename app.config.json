@@ -49,7 +49,8 @@
       "stickyScrollThreshold": 0,
       "stickyTopOffset": 12,
       "autoBannerOffset": true,
-      "manualBannerOffset": 0
+      "manualBannerOffset": 0,
+      "maxItems": 5
     },
     "topBanner": {
       "enabled": false,

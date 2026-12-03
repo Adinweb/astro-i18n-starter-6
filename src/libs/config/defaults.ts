@@ -40,6 +40,7 @@ export const NAVBAR_CONFIG_DEFAULTS = {
   stickyTopOffset: 12,
   autoBannerOffset: true,
   manualBannerOffset: 0,
+  maxItems: 5,
 };
 
 /** Default site-wide top announcement banner configuration. */

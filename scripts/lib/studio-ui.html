@@ -3628,13 +3628,18 @@
             })()}
             <div class="divider"></div>
             <h4 style="margin:0 0 8px; font-size:13.5px;">ui.navbar</h4>
-            <div class="grid grid-4">
+            <div class="grid grid-3">
               <div class="field"><label>initialTopOffset</label><input type="number" min="0" max="400" class="mono" data-cfg-num="ui.navbar.initialTopOffset" value="${esc(cfg.ui.navbar.initialTopOffset ?? 16)}" /></div>
               <div class="field"><label>stickyScrollThreshold</label><input type="number" min="0" max="2000" class="mono" data-cfg-num="ui.navbar.stickyScrollThreshold" value="${esc(cfg.ui.navbar.stickyScrollThreshold ?? 0)}" /></div>
               <div class="field"><label>stickyTopOffset</label><input type="number" min="0" max="400" class="mono" data-cfg-num="ui.navbar.stickyTopOffset" value="${esc(cfg.ui.navbar.stickyTopOffset ?? 12)}" /></div>
-              <div class="field"><label>manualBannerOffset</label><input type="number" min="0" max="600" class="mono" data-cfg-num="ui.navbar.manualBannerOffset" value="${esc(cfg.ui.navbar.manualBannerOffset ?? 0)}" /></div>
             </div>
-            <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.navbar.autoBannerOffset" ${cfg.ui.navbar.autoBannerOffset !== false ? 'checked' : ''} /><span>autoBannerOffset (ResizeObserver)</span></label>
+            <div class="grid grid-3">
+              <div class="field"><label>manualBannerOffset</label><input type="number" min="0" max="600" class="mono" data-cfg-num="ui.navbar.manualBannerOffset" value="${esc(cfg.ui.navbar.manualBannerOffset ?? 0)}" /></div>
+              <div class="field"><label>${L('حداکثر آیتم منوی اصلی (maxItems · 2-20)', 'Max Header Items (maxItems · 2-20)')}</label><input type="number" min="2" max="20" step="1" class="mono" data-cfg-num="ui.navbar.maxItems" value="${esc(cfg.ui.navbar.maxItems ?? 5)}" /></div>
+              <div class="field" style="justify-content:flex-end;">
+                <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.navbar.autoBannerOffset" ${cfg.ui.navbar.autoBannerOffset !== false ? 'checked' : ''} /><span>autoBannerOffset (ResizeObserver)</span></label>
+              </div>
+            </div>
 
             <div class="divider"></div>
             <h4 style="margin:0 0 8px; font-size:13.5px;">ui.motion (ChronoTrig & Lenis Overrides)</h4>
@@ -4175,13 +4180,17 @@
                     ${menus.map((m) => `<option value="${esc(m.id)}" ${slots.header === m.id ? 'selected' : ''}>#${esc(m.id)} ${m.title ? `(${esc(m.title)})` : ''}</option>`).join('')}
                   </select>
                 </div>
-                <div class="field" style="margin:0;">
+                <div class="field" style="margin:0 0 8px;">
                   <label>${L('نحوه نمایش زیرمنوها در هدر', 'Header Submenu Display')}</label>
                   <select data-cfg="ui.navigation.slots.headerDisplayMode">
                     <option value="inherit" ${(slots.headerDisplayMode || 'inherit') === 'inherit' ? 'selected' : ''}>${L('پیروی از تنظیمات منو', 'Inherit Menu Default')}</option>
                     <option value="dropdown" ${slots.headerDisplayMode === 'dropdown' ? 'selected' : ''}>${L('کشویی (Dropdown)', 'Dropdown')}</option>
                     <option value="list" ${slots.headerDisplayMode === 'list' ? 'selected' : ''}>${L('لیست باز (List)', 'Expanded List')}</option>
                   </select>
+                </div>
+                <div class="field" style="margin:0;">
+                  <label>${L('حداکثر آیتم مستقیم هدر (ui.navbar.maxItems)', 'Max Header Items (ui.navbar.maxItems)')}</label>
+                  <input type="number" min="2" max="20" step="1" class="mono" data-cfg-num="ui.navbar.maxItems" value="${esc(configDraft.ui?.navbar?.maxItems ?? 5)}" />
                 </div>
               </div>
 

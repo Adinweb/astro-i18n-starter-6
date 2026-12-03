@@ -10,9 +10,12 @@ import {
   getMenuById,
   getAllMenus,
   hasActiveNavDescendant,
+  collapseHeaderOverflowNav,
+  HEADER_MAX_TOP_LEVEL_ITEMS,
   PAGE_ITEMS,
   BLOG_ITEM,
   getContentTypeIcon,
+  type NavItem,
   type NavItemConfig,
   type NavigationBuildOptions,
 } from './navigation';
@@ -659,6 +662,93 @@ describe('src/libs/config/navigation.ts', () => {
       expect(resolveLocaleOrder(active, [])).toEqual(['en', 'fa', 'ar']);
       expect(resolveLocaleOrder(active, ['fa', 'fa', 'xx', 'en'])).toEqual(['fa', 'en', 'ar']);
       expect(resolveLocaleOrder(active, ['ar'])).toEqual(['ar', 'en', 'fa']);
+    });
+  });
+
+  describe('collapseHeaderOverflowNav()', () => {
+    const buildItems = (count: number, activeIndex?: number): NavItem[] =>
+      Array.from({ length: count }, (_, idx) => ({
+        key: `item-${idx + 1}`,
+        label: `Item ${idx + 1}`,
+        href: `/item-${idx + 1}/`,
+        icon: 'sparkles',
+        active: activeIndex === idx,
+      }));
+
+    it('keeps 5 or fewer top-level items unchanged', () => {
+      expect(HEADER_MAX_TOP_LEVEL_ITEMS).toBe(5);
+      const five = buildItems(5);
+      const collapsed = collapseHeaderOverflowNav(five, DEFAULT_LOCALE);
+      expect(collapsed).toHaveLength(5);
+      expect(collapsed.map((i) => i.key)).toEqual(['item-1', 'item-2', 'item-3', 'item-4', 'item-5']);
+      expect(collapsed.some((i) => i.key === 'more')).toBe(false);
+    });
+
+    it('replaces the 5th slot with a localized More dropdown when items exceed 5', () => {
+      const seven = buildItems(7);
+      const collapsedDefault = collapseHeaderOverflowNav(seven, DEFAULT_LOCALE);
+      expect(collapsedDefault).toHaveLength(5);
+      expect(collapsedDefault.slice(0, 4).map((i) => i.key)).toEqual([
+        'item-1',
+        'item-2',
+        'item-3',
+        'item-4',
+      ]);
+
+      const moreDefault = collapsedDefault[4];
+      expect(moreDefault).toMatchObject({
+        key: 'more',
+        label: m.nav_more({}, { locale: DEFAULT_LOCALE }),
+        icon: 'dots-vertical',
+        displayMode: 'dropdown',
+        active: false,
+      });
+      expect(moreDefault?.children?.map((c) => c.key)).toEqual(['item-5', 'item-6', 'item-7']);
+
+      if (isLocale('fa') && (DEFAULT_LOCALE as string) !== 'fa') {
+        const collapsedFa = collapseHeaderOverflowNav(seven, 'fa' as Locale);
+        expect(collapsedFa[4]?.label).toBe('بیشتر');
+      }
+    });
+
+    it('propagates active state from overflow items or nested descendants to the More dropdown', () => {
+      const sixWithActiveOverflow = buildItems(6, 5);
+      expect(collapseHeaderOverflowNav(sixWithActiveOverflow, DEFAULT_LOCALE)[4]?.active).toBe(true);
+
+      const nestedActiveItems: NavItem[] = [
+        ...buildItems(4),
+        {
+          key: 'solutions',
+          label: 'Solutions',
+          active: false,
+          children: [
+            { key: 'nested-active', label: 'Nested', href: '/nested/', active: true },
+          ],
+        },
+        { key: 'contact', label: 'Contact', href: '/contact/', active: false },
+      ];
+      expect(collapseHeaderOverflowNav(nestedActiveItems, DEFAULT_LOCALE)[4]?.active).toBe(true);
+    });
+
+    it('falls back to nav-more key if an existing item already uses key more', () => {
+      const itemsWithMore: NavItem[] = [
+        ...buildItems(5),
+        { key: 'more', label: 'Existing More', href: '/more/', active: false },
+      ];
+      const collapsed = collapseHeaderOverflowNav(itemsWithMore, DEFAULT_LOCALE);
+      expect(collapsed[4]?.key).toBe('nav-more');
+      expect(collapsed[4]?.children?.map((c) => c.key)).toEqual(['item-5', 'more']);
+    });
+
+    it('honors custom maxItems thresholds above or below 5', () => {
+      const six = buildItems(6);
+
+      const capThree = collapseHeaderOverflowNav(six, DEFAULT_LOCALE, 3);
+      expect(capThree.map((i) => i.key)).toEqual(['item-1', 'item-2', 'more']);
+      expect(capThree[2]?.children?.map((c) => c.key)).toEqual(['item-3', 'item-4', 'item-5', 'item-6']);
+
+      const capSeven = collapseHeaderOverflowNav(six, DEFAULT_LOCALE, 7);
+      expect(capSeven.map((i) => i.key)).toEqual(['item-1', 'item-2', 'item-3', 'item-4', 'item-5', 'item-6']);
     });
   });
 });
