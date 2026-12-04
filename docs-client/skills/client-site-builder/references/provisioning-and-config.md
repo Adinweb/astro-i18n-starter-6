@@ -58,16 +58,16 @@ Or run interactive/CLI alternatives: `npm run client:bootstrap`, `npm run site:w
 Valid fields & enums (no need to read core schema files):
 - `blueprint`: `"corporate" | "agency" | "portfolio" | "medical" | "catalog" | "legal"` (auto-configures theme preset, fonts, blog/projects toggles, and domain `content.types`).
 - `site`: `name`, `localizedNames`, `shortName`, `description`, `author`, `authors` (`{ [id]: { name, jobTitle?, description?, url?, sameAs?, image? } }`), `contactEmail`, `robotsPolicy` (`"index" | "staging-noindex"`), `socialImage` (string `"src/assets/..."` or `"/..."` or `{ path, width, height }`), `socialImageWidth`/`socialImageHeight` (`site:apply` shorthand), `url` (optional validation-only field in `site-spec.json`; omit in `client/config.json` — canonical origin comes from `SITE_URL` in `.env`).
-- `brand`: `preset` (`"indigo"|"cobalt"|"emerald"|"amber"|"slate"|"rose"`), `fontPreset` (`"system"|"jakarta"|"manrope"|"outfit"|"editorial"`), `rtlFontPreset` (`"vazirmatn"|"noto-arabic"|"iransans"|"yekan-bakh"|"peyda"`), `radiusPreset` (`"pill"|"soft"|"sharp"`), `strictBrandColor` (`boolean`, keeps exact light-mode brand lightness while auto-selecting contrast-safe `-fg` ink), `surfaces` (`{ light?: SurfaceMap, dark?: SurfaceMap }` overriding `bg`, `surface`, `surfaceHover`, `fg`, `muted`, `border`, `heroBase` with auto-matched `--theme-glass*`), `socialCardMode` (`"branded"|"artwork"|"default"`), `defaultTheme` (`"system"|"light"|"dark"`), `primaryColor`, `accentColor`, `themeColor`, `darkThemeColor`, `backgroundColor` (`#RRGGBB`), `ogFontPath`, `ogRtlFontPath`, `appleTouchIcon` (`"file.png"` or `{ file, size }`), `icons` (`[{ file, size, purpose? }]`), `logo` (`{ light, dark?, alt?, width?, height?, showText?, byLocale?: { [loc]: { light?, dark?, alt?, width?, height? } } }`). Setting `primaryColor`/`accentColor` automatically generates light & dark OKLCH CSS variables and WCAG-accessible foreground tokens (`*-fg`) in `BaseLayout`—do **not** duplicate manual palette math. Run `npm run assets:generate -- --brand-only` after changing logo/colors to regenerate favicons, PWA icons & OG defaults.
+- `brand`: `preset` (`"indigo"|"cobalt"|"emerald"|"amber"|"slate"|"rose"`), `fontPreset` (`"system"|"jakarta"|"manrope"|"outfit"|"editorial"`), `rtlFontPreset` (`"vazirmatn"|"noto-arabic"|"iransans"|"yekan-bakh"|"peyda"`), `radiusPreset` (`"pill"|"soft"|"sharp"`), `strictBrandColor` (`boolean`, keeps exact light-mode brand lightness while auto-selecting contrast-safe `-fg` ink), `surfaces` (`{ light?: SurfaceMap, dark?: SurfaceMap }` overriding `bg`, `surface`, `surfaceHover`, `fg`, `muted`, `border`, `heroBase` with auto-matched `--theme-glass*`), `socialCardMode` (`"branded"|"artwork"|"default"`), `defaultTheme` (`"system"|"light"|"dark"`), `primaryColor`, `accentColor`, `themeColor`, `darkThemeColor`, `backgroundColor` (`#RRGGBB`), `ogFontPath`, `ogRtlFontPath`, `appleTouchIcon` (`"file.png"` or `{ file, size }`), `icons` (`[{ file, size, purpose? }]`), `logo` (`{ light, dark?, alt?, width?, height?, showText?, adaptiveDarkBacking?: "none"|"auto", byLocale?: { [loc]: { light?, dark?, alt?, width?, height? } } }`). Setting `primaryColor`/`accentColor` automatically generates light & dark OKLCH CSS variables and WCAG-accessible foreground tokens (`*-fg`) in `BaseLayout`—do **not** duplicate manual palette math. Production builds bundle only the configured `fontPreset`/`rtlFontPreset` (pass `DEV_ALL_FONTS=true` in `dev` if live-previewing all font presets; `bunfig.toml` configures `linker = "hoisted"` for Bun users). Run `npm run assets:generate -- --brand-only` after changing logo/colors to regenerate favicons, PWA icons & OG defaults.
 - `business`: `type` (`"Organization"|"LocalBusiness"|"ProfessionalService"|"MedicalBusiness"|"Store"`), `legalName`, `phone`, `whatsapp`, `telegram`, `address`, `city`, `country`, `workingHours`, `mapEmbedUrl`, `geo` (`{ lat, lng }`).
 - `social`: `github`, `twitter`, `linkedin`, `instagram`, `telegram`.
-- `ui`: `ctaPage`, `headerVariant` (`"floating"|"bar"|"minimal"`), `motionPreset` (`"editorial"|"snappy"|"calm"|"none"`), `showSearch`, `showThemeToggle`, `showLanguageSwitcher`, `showTopLoadingBar`, `stickyHeader`, `topBanner`, `navbar`, `quickContact`, `motion`, `navigation`, `homeSections` (accepts built-in block names + any custom keys exported in `CLIENT_BLOCKS` inside `client/blocks/index.ts`).
+- `ui`: `ctaPage`, `headerVariant` (`"floating"|"bar"|"minimal"`), `surfaceStyle` (`"glow"|"editorial-flat"`), `motionPreset` (`"editorial"|"snappy"|"calm"|"none"`), `showSearch`, `showThemeToggle`, `showLanguageSwitcher`, `showTopLoadingBar`, `stickyHeader`, `topBanner`, `navbar`, `quickContact`, `motion`, `navigation`, `homeSections` (accepts built-in block names + any custom keys exported in `CLIENT_BLOCKS` inside `client/blocks/index.ts`).
 - `blog`: `{ postsPerPage, showReadingTime, showTableOfContents, showRelatedPosts }`.
 - `analytics`: `ga4Id`, `gtmId`, `plausibleDomain`, `plausibleSrc`, `umamiWebsiteId`, `umamiSrc`, `clarityId`, `requireConsent`, `consentMode`, `allowCookielessWithoutBanner`.
 - `cookies`: `enabled`, `consentVersion` (int), `storageKey`, `expirationDays` (1–400).
 - `api`: `provider` (`"custom"|"web3forms"|"formspree"|"basin"|"webhook"`), `baseUrl`, `accessKey`, `turnstileSiteKey`, `timeoutMs` (1000–60000), `requirePrivacyConsent`, `endpoints` (`{ contact, newsletter, [formKey]: string }`), `redirects` (`{ contact, newsletter, [formKey]: string }`), `topics` (`[{ value, label?, labels? }]`).
 - `redirects`: `[{ from: "/old/*", to: "/new/:splat", status: 301 | 302 }]`.
-- `content`: `{ types: { pages?, blog?, projects?, [customKey]: ... } }` (built-in `blog`/`projects` can be toggled via `enabled: false`, extended with extra `fields`, or customized via `hero: { index?: HeroSlot, entry?: HeroSlot }` where each slot configures `mode: "default"|"minimal"|"split"|"none"`, `background: "image-blur"|"image"|"backdrop"|"none"`, `backdrop: "glow"|"grid"|"dots"|"orbital"|"wash"|"noise"|"net"|"aurora"|"stripes"|"spotlight"|"none"`, `surface: "hero"|"default"|"surface"|"subtle"`, `overlay: "hero"|"gradient"|"dark"|"subtle"`, and `image`).
+- `content`: `{ types: { pages?, blog?, projects?, [customKey]: ... } }` (built-in `blog`/`projects` can be toggled via `enabled: false`, extended with extra `fields` including `{ group?, groupLabels?, icon?, highlight? }` for `<CollectionBrowser>`/`CollectionEntryView` dashboard cards, or customized via `hero: { index?: HeroSlot, entry?: HeroSlot }` where each slot configures `mode: "default"|"minimal"|"split"|"none"`, `background: "image-blur"|"image"|"backdrop"|"geometric"|"none"`, `backdrop: "glow"|"grid"|"dots"|"orbital"|"wash"|"noise"|"net"|"aurora"|"stripes"|"spotlight"|"none"`, `surface: "hero"|"default"|"surface"|"subtle"`, `overlay: "hero"|"gradient"|"dark"|"subtle"`, `icon`, and `image`).
   Example — override default top-band backdrop & fallback photo globally in `client/config.json` without editing `src/`:
   ```json
   "content": {
@@ -123,19 +123,20 @@ Declare pages, footer columns, and multi-level menus in `client/config.json`:
   "ui": {
     "motion": {
       "revealDelayMs": 0,
-      "revealDurationMs": 1200,
+      "revealDurationMs": 1600,
       "revealDistancePx": 56,
       "revealSmallDistancePx": 18,
       "revealEasing": "cubic-bezier(0.16, 1, 0.3, 1)",
       "staggerStepMs": 80,
+      "staggerMode": "linear",
       "rootMargin": "0px 0px -8% 0px",
       "mobileBehavior": "lightweight",
-      "smoothScroll": true,
-      "smoothScrollLerp": 0.1
+      "smoothScroll": false,
+      "smoothScrollLerp": 0.125
     }
   }
   ```
-  `mobileBehavior` supports `"lightweight"` (replaces heavy blur filters on phones while keeping reveals crisp), `"disable"` (flattens reveals on mobile), or `"full"`. Setting `smoothScroll: false` disables Lenis cleanly while honoring `prefers-reduced-motion` automatically.
+  `mobileBehavior` supports `"lightweight"` (replaces heavy blur filters on phones while keeping reveals crisp), `"disable"` (flattens reveals on mobile), or `"full"`. `smoothScroll` defaults to `false` for peak desktop Lighthouse TBT (set `true` to enable desktop-only lazy Lenis smooth scrolling), and `prefers-reduced-motion` is honored automatically.
 
 ## 4. Serverless Forms, Analytics & `.env`
 

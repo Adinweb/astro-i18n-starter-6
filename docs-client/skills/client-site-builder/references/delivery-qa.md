@@ -15,6 +15,7 @@ npm run blocks:catalog -- --check --quiet
 
 ```bash
 npm run upstream:check     # verifies 3-tier config, client/ hooks & message parity
+npm run upstream:sync -- --source=<dir|tar|git> --dry-run # preview conflict-free core template updates without touching client/
 npm run content:sync -- --check
 npm run audit:i18n -- --quiet
 ```
@@ -23,7 +24,7 @@ npm run audit:i18n -- --quiet
 
 Ensure `.env` sets the production `SITE_URL=https://client-domain.com` and does NOT set `STAGING_NOINDEX=true`:
 ```bash
-npm run build              # compiles messages + audit:i18n + astro build + Pagefind index + dist/_headers
+npm run build              # compiles messages + audit:i18n + astro build + Pagefind index + dist/_headers + categorized dist/ size report
 npm run smoke -- --quiet   # validates HTML, SEO tags, feeds, redirects, security headers & pagination
 npm run link:check -- --quiet
 ```
@@ -51,7 +52,7 @@ npm run preflight:full     # preflight + Playwright CLS/WCAG QA + Lighthouse aud
 ## Blockers Caught by `doctor:handoff`
 - Residual `starter-kit/` demo posts, placeholder brand name/author, placeholder social links, or default starter favicons/`og-default.png`.
 - Missing `SITE_URL` in `.env`, `STAGING_NOINDEX=true`, or `site.robotsPolicy: "staging-noindex"`.
-- Pages with `hero: "none"` (and no `template`) missing a Hero section (`src/components/blocks/` or `CLIENT_HERO_BLOCKS`) or `<h1>` in body.
+- Pages with `hero: "none"` (and no `template`) missing a Hero section (`src/components/blocks/` or `CLIENT_HERO_BLOCKS`) or `<h1>` in body, plus custom `CLIENT_BLOCKS` heroes rendering `<h1>`/`<HeroHeadline>` missing from `CLIENT_HERO_BLOCKS`.
 - Unoptimized `public/uploads/*.png|jpg` images, broken `src/assets/...` paths, or images placed inside `src/content/` instead of `src/assets/`.
 - Placeholder slugs (`-fa`, `-en`), missing `description`, missing `imageAlt`, or `[TODO: ...]` untranslated strings.
 - Missing `client/messages/*.json` keys, mismatched `site.description` vs `site_description`, or stale `src/paraglide/` (`npm run messages:compile`).

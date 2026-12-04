@@ -6,7 +6,7 @@ This reference documents the automated developer CLI suite in `scripts/` used to
 
 ## 1. Package Manager Flexibility
 
-All CLI commands can be invoked using either `npm run <command>` or `pnpm run <command>`.
+All CLI commands can be invoked using `npm run <command>`, `pnpm run <command>`, or `bun run <command>` (`bunfig.toml` configures `linker = "hoisted"` so Astro/Vite/Bun resolve workspace dependencies cleanly).
 When passing arguments to script flags, use the standard `--` delimiter:
 ```bash
 npm run <command> -- [options]
@@ -198,12 +198,13 @@ npm run media:optimize [-- --dry-run] [--quiet] [--json]
 * `assets:generate`: When `--from-logo[=<path>]` is provided or `brand.logo.light` resolves to a file in `src/assets/` or `public/`, uses `sharp` to derive `apple-touch-icon.png` (180×180), PWA `icon-192.png`/`icon-512.png`, multi-size `favicon.ico` (16×16 + 32×32 PNG-in-ICO), `favicon.svg` (when SVG source without `<script>`), and logo-badged `src/assets/og-default.png`, alongside all per-group hero/cover artwork (`src/assets/content/<type>/<group>/<group>.png`). Without a logo, falls back deterministically to pure PNG generation.
 * `media:optimize`: Migrates images in `public/uploads/` into `src/assets/uploads/` (converting PNG/JPG/JPEG to WebP) and updates references across `client/` and `src/content/` so Astro optimizes them at build time.
 
-### 5.5 Post-Build Pagefind Indexing (`scripts/index-pagefind.mjs`)
+### 5.5 Post-Build Pagefind Indexing & Asset Breakdown (`scripts/index-pagefind.mjs`)
 ```bash
 node scripts/index-pagefind.mjs [--site=dist]
 ```
 * Runs automatically as the final step of `npm run build`.
 * Feeds built HTML from `dist/` into Pagefind's Node API in memory, normalizing Perso-Arabic character variants (`ي`/`ك` → `ی`/`ک`) and isolating Perso-Arabic punctuation (`«»،؛؟٪٬`) so Persian tokens index cleanly without modifying `dist/*.html` on disk.
+* Prints a categorized `dist/` bundle & asset size breakdown (`HTML`, `JS`, `CSS`, `Fonts`, `Images`, `Pagefind`, `Other`) computed by `scripts/lib/dist-assets.mjs`.
 
 ---
 
@@ -228,11 +229,13 @@ npm run content:enable projects
 * `pages` is refused (it owns the home page); unknown keys are refused with the list of known types.
 * When `blog` is disabled, `/api/blog-posts.json` and `/api/blog-posts/<locale>.json` emit empty `[]` arrays, `/rss.xml` returns `404`, and `/rss/<locale>.xml` generates no locale feeds (re-enabling `blog` restores all entries and feeds).
 
-### 6.3 Starter Demo Package (`starter:seed`) & Upstream Check (`upstream:check`)
+### 6.3 Starter Demo Package (`starter:seed`) & Upstream Tools (`upstream:check`, `upstream:diff`, `upstream:sync`)
 ```bash
 npm run starter:seed [-- --blueprint=corporate|agency|portfolio|medical|catalog|legal] # Seed optional starter-kit/ pages, posts, projects & blueprint config
-npm run starter:seed -- --clean --yes # Remove seeded demo items and return to clean minimal base state
-npm run upstream:check               # Verify 3-tier config/CMS, messages, locales, and core/client hooks
+npm run starter:seed -- --clean --yes     # Remove seeded demo items and return to clean minimal base state
+npm run upstream:check                    # Verify 3-tier config/CMS, messages, locales, and core/client hooks
+npm run upstream:diff [-- --ref=<git>]    # Diff local client overrides against upstream core defaults
+npm run upstream:sync -- --source=<dir|tar|git> [--dry-run] [--yes] # Conflict-free update of core files preserving client/, src/content/, src/assets/, public/, .pages.yml & .env*
 ```
 
 ### 6.4 Scaffold any type (`content:new`)
@@ -266,7 +269,7 @@ npm run doctor:handoff       # same as `npm run doctor -- --handoff` (or `--stri
 npm run doctor -- --json     # exit 1 only when a real error is found
 npm run handoff:report       # writes HANDOFF-REPORT.md (--stdout to print, --json for machine summary)
 ```
-Checks Node against `engines`, the pinned package manager and lockfile (`package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `bun.lock`/`bun.lockb`), `app.config.json` / `client/config.json` / `client/cms.json` parsing, `analytics` provider ID formats (`ga4Id`, `gtmId`, `clarityId`) and GDPR compliance warnings when consent-required analytics run with `cookies.enabled: false` (unless `analytics.requireConsent: false` or cookieless opt-out is set), `redirects` validity (including wildcard `/*` and `:splat`), content-type bases (empty, duplicate, reserved by the router or equal to a locale prefix), active staging noindex (`STAGING_NOINDEX=true` / `site.robotsPolicy: "staging-noindex"`), custom OG font paths (`brand.ogFontPath`, `brand.ogRtlFontPath`), commercial Persian font `@font-face` / `public/fonts/` setup (`iransans`, `yekan-bakh`, `peyda`), template branding/author defaults still in place, valid non-placeholder `SITE_URL`, dictionary parity and `[TODO: …]` values, `src/paraglide` freshness (compared against `src/paraglide/messages/_index.js`), missing group/locale files, broken `brand.logo` or frontmatter image references, and the presence of `dist/`. In `--handoff` / `--strict` mode every readiness warning (including staging noindex) escalates into a blocking `error`. Each finding prints the command that fixes it.
+Checks Node against `engines`, the pinned package manager and lockfile (`package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `bun.lock`/`bun.lockb`), `app.config.json` / `client/config.json` / `client/cms.json` parsing, `analytics` provider ID formats (`ga4Id`, `gtmId`, `clarityId`) and GDPR compliance warnings when consent-required analytics run with `cookies.enabled: false` (unless `analytics.requireConsent: false` or cookieless opt-out is set), `redirects` validity (including wildcard `/*` and `:splat`), content-type bases (empty, duplicate, reserved by the router or equal to a locale prefix), active staging noindex (`STAGING_NOINDEX=true` / `site.robotsPolicy: "staging-noindex"`), unregistered custom hero blocks in `CLIENT_BLOCKS` missing from `CLIENT_HERO_BLOCKS`, custom OG font paths (`brand.ogFontPath`, `brand.ogRtlFontPath`), commercial Persian font `@font-face` / `public/fonts/` setup (`iransans`, `yekan-bakh`, `peyda`), template branding/author defaults still in place, valid non-placeholder `SITE_URL`, dictionary parity and `[TODO: …]` values, `src/paraglide` freshness (compared against `src/paraglide/messages/_index.js`), missing group/locale files, broken `brand.logo` or frontmatter image references, and the presence of `dist/`. In `--handoff` / `--strict` mode every readiness warning (including staging noindex) escalates into a blocking `error`. Each finding prints the command that fixes it.
 
 ### 7.2 `content:status` (readiness matrix)
 ```bash
