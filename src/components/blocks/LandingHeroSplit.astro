@@ -313,8 +313,6 @@ const subInputId = showInlineSubscribe ? `${id ?? 'hero-split'}-sub-${crypto.ran
     <div class:list={[hasMedia ? 'grid items-center gap-10 lg:grid-cols-12 lg:gap-12' : 'max-w-3xl']}>
       <div
         class:list={[hasMedia && 'lg:col-span-6', hasMedia && flipColumns && 'lg:order-last']}
-        data-trig-stagger
-        data-trig-once="true"
       >
         {
           showAvatarPill && (
@@ -358,7 +356,7 @@ const subInputId = showInlineSubscribe ? `${id ?? 'hero-split'}-sub-${crypto.ran
           resolvedEyebrow && (
             <p
               class:list={[
-                'text-safe text-xs font-semibold uppercase tracking-[0.14em] rtl:tracking-normal',
+                'hero-enter text-safe text-xs font-semibold uppercase tracking-[0.14em] rtl:tracking-normal',
                 isHeroSurface ? 'text-accent print:text-primary' : 'text-primary',
               ]}
             >
@@ -382,7 +380,7 @@ const subInputId = showInlineSubscribe ? `${id ?? 'hero-split'}-sub-${crypto.ran
           resolvedDescription && (
             <p
               class:list={[
-                'text-safe mt-5 max-w-xl text-base leading-relaxed text-pretty sm:text-lg',
+                'hero-enter-lcp text-safe mt-5 max-w-xl text-base leading-relaxed text-pretty sm:text-lg',
                 isHeroSurface ? 'text-hero-fg/88 print:text-muted' : 'text-muted',
               ]}
             >
@@ -490,7 +488,7 @@ const subInputId = showInlineSubscribe ? `${id ?? 'hero-split'}-sub-${crypto.ran
             )
           ) : (
             (resolvedPrimaryCta || resolvedSecondaryCta) && (
-              <div class="mt-8 flex flex-wrap items-center gap-3 print:hidden">
+              <div class="hero-enter hero-delay-100 mt-8 flex flex-wrap items-center gap-3 print:hidden">
                 {resolvedPrimaryCta && (
                   <Button
                     href={resolvedPrimaryCta.href}
@@ -577,10 +575,7 @@ const subInputId = showInlineSubscribe ? `${id ?? 'hero-split'}-sub-${crypto.ran
       {
         hasMedia && (
           <div
-            class:list={['lg:col-span-6 trig-delay-100', flipColumns && 'lg:order-first']}
-            data-trig
-            data-trig-direction={flipColumns ? 'start' : 'end'}
-            data-trig-once="true"
+            class:list={['hero-enter hero-delay-100 lg:col-span-6', flipColumns && 'lg:order-first']}
           >
             {Astro.slots.has('media') ? (
               <slot name="media" />

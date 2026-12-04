@@ -50,18 +50,13 @@ const titleId = headingTag === 'h1' ? HERO_TITLE_ID : undefined;
 const HeadingTag = headingTag;
 ---
 
-<div
-  class="w-full min-w-0 max-w-4xl"
-  data-hero-immediate
-  data-trig-stagger
-  data-trig-once="true"
->
+<div class="w-full min-w-0 max-w-4xl">
   <slot name="prelude" />
 
   <HeadingTag
     id={titleId}
     class:list={[
-      'text-safe text-balance font-extrabold leading-[1.1] tracking-tight',
+      'hero-enter-lcp text-safe text-balance font-extrabold leading-[1.1] tracking-tight',
       isHeroSurface ? 'text-hero-fg' : 'text-fg',
       scale.title,
       hasPrelude && 'mt-5',
@@ -74,7 +69,7 @@ const HeadingTag = headingTag;
     description && (
       <p
         class:list={[
-          'text-safe mt-5 text-pretty text-base leading-relaxed sm:text-lg',
+          'hero-enter-lcp text-safe mt-5 text-pretty text-base leading-relaxed sm:text-lg',
           isHeroSurface ? 'text-hero-fg/90' : 'text-muted',
           scale.description,
         ]}

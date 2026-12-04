@@ -350,16 +350,62 @@ export function refreshChronoTrig(): void {
   setupChronoTrig();
 }
 
+let pendingSetupId: number | null = null;
+let pendingSetupUsesIdle = false;
+
+function cancelPendingChronoSetup(): void {
+  if (pendingSetupId === null || typeof window === 'undefined') return;
+  const idleWin = window as Window & { cancelIdleCallback?: (id: number) => void };
+  if (pendingSetupUsesIdle && typeof idleWin.cancelIdleCallback === 'function') {
+    idleWin.cancelIdleCallback(pendingSetupId);
+  } else {
+    window.clearTimeout(pendingSetupId);
+  }
+  pendingSetupId = null;
+  pendingSetupUsesIdle = false;
+}
+
+function scheduleSetupChronoTrig(): void {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  if (!window.chronoTrig) {
+    document.documentElement?.classList?.remove('js');
+    return;
+  }
+
+  cancelPendingChronoSetup();
+  const idleWin = window as Window & {
+    requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+  };
+  if (typeof idleWin.requestIdleCallback === 'function') {
+    pendingSetupUsesIdle = true;
+    pendingSetupId = idleWin.requestIdleCallback(
+      () => {
+        pendingSetupId = null;
+        pendingSetupUsesIdle = false;
+        setupChronoTrig();
+      },
+      { timeout: 600 }
+    );
+  } else {
+    pendingSetupUsesIdle = false;
+    pendingSetupId = window.setTimeout(() => {
+      pendingSetupId = null;
+      setupChronoTrig();
+    }, 1);
+  }
+}
+
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   if (!lifecycleBound) {
     lifecycleBound = true;
-    document.addEventListener('astro:page-load', setupChronoTrig);
+    document.addEventListener('astro:before-swap', cancelPendingChronoSetup);
+    document.addEventListener('astro:page-load', scheduleSetupChronoTrig);
   }
 
   // Initial trigger for standard page execution
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', setupChronoTrig, { once: true });
+    document.addEventListener('DOMContentLoaded', scheduleSetupChronoTrig, { once: true });
   } else {
-    setupChronoTrig();
+    scheduleSetupChronoTrig();
   }
 }

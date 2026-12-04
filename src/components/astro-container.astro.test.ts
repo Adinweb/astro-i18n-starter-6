@@ -499,7 +499,8 @@ describe('.astro component rendering (AstroContainer)', () => {
       request: new Request('http://localhost:3000/'),
     });
     expect(defaultHeroHtml).toContain('<h1');
-    expect(defaultHeroHtml).toContain('data-trig-stagger');
+    expect(defaultHeroHtml).not.toContain('data-trig');
+    expect(defaultHeroHtml).toContain('hero-enter-lcp');
 
     const customHeroHtml = await container.renderToString(HomeHero, {
       props: {

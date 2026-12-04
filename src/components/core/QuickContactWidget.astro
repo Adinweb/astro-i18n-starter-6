@@ -269,9 +269,26 @@ const panelId = 'quick-contact-panel';
     syncOverlapVisibility();
   }
 
+  let pendingQuickContactIdle: number | null = null;
+  let pendingQuickContactIdleNative = false;
+
+  function cancelQuickContactIdle() {
+    if (pendingQuickContactIdle === null || typeof window === 'undefined') return;
+    const idleApi = window as Window & { cancelIdleCallback?: (id: number) => void };
+    if (pendingQuickContactIdleNative && typeof idleApi.cancelIdleCallback === 'function') {
+      idleApi.cancelIdleCallback(pendingQuickContactIdle);
+    } else {
+      window.clearTimeout(pendingQuickContactIdle);
+    }
+    pendingQuickContactIdle = null;
+    pendingQuickContactIdleNative = false;
+  }
+
   function scheduleQuickContactBind() {
     const widget = document.querySelector<HTMLElement>('[data-quick-contact-widget]');
     if (!widget) return;
+
+    cancelQuickContactIdle();
 
     // Hide immediately when cookie banner is undecided so initial paint never overlaps
     const cookieBanner = document.querySelector<HTMLElement>('[data-cookie-banner]');
@@ -283,20 +300,28 @@ const panelId = 'quick-contact-panel';
       widget.hidden = true;
     }
 
+    const triggerBind = () => {
+      cancelQuickContactIdle();
+      bindQuickContactWidget();
+    };
+
     const toggleBtn = widget.querySelector<HTMLButtonElement>('[data-quick-contact-toggle]');
-    toggleBtn?.addEventListener('pointerdown', bindQuickContactWidget, { once: true });
-    toggleBtn?.addEventListener('focus', bindQuickContactWidget, { once: true });
+    toggleBtn?.addEventListener('pointerdown', triggerBind, { once: true });
+    toggleBtn?.addEventListener('focus', triggerBind, { once: true });
 
     const idleApi = window as Window & {
       requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
     };
     if (typeof idleApi.requestIdleCallback === 'function') {
-      idleApi.requestIdleCallback(bindQuickContactWidget, { timeout: 1200 });
+      pendingQuickContactIdleNative = true;
+      pendingQuickContactIdle = idleApi.requestIdleCallback(triggerBind, { timeout: 2000 });
     } else {
-      window.setTimeout(bindQuickContactWidget, 1);
+      pendingQuickContactIdleNative = false;
+      pendingQuickContactIdle = window.setTimeout(triggerBind, 150);
     }
   }
 
+  document.addEventListener('astro:before-swap', cancelQuickContactIdle);
   document.addEventListener('astro:page-load', scheduleQuickContactBind);
   scheduleQuickContactBind();
 </script>

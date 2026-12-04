@@ -23,6 +23,7 @@ interface Props {
   bleed?: boolean;
   borderTop?: boolean;
   borderBottom?: boolean;
+  contentAuto?: boolean;
   class?: string;
   containerClass?: string;
 }
@@ -40,6 +41,7 @@ const {
   bleed = false,
   borderTop = false,
   borderBottom = false,
+  contentAuto = true,
   class: className,
   containerClass,
 } = Astro.props;
@@ -59,6 +61,7 @@ const isHeroSurface = surface === 'hero';
   id={id}
   class:list={[
     'relative isolate w-full overflow-x-clip',
+    contentAuto && !bleed && 'content-auto',
     id && 'scroll-mt-28',
     SURFACE_BASE_CLASSES[surface],
     SPACINGS[spacing],

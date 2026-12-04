@@ -312,10 +312,7 @@ export default defineConfig({
     format: 'directory',
   },
   compressHTML: true,
-  prefetch: {
-    prefetchAll: false,
-    defaultStrategy: 'hover',
-  },
+  prefetch: false,
   integrations: [mdx(), agencyRedirectsIntegration()],
   vite: {
     plugins: [

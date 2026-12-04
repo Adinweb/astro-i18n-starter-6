@@ -180,7 +180,7 @@ const clarityInitSnippet = clarityId
 }
 
 <script>
-  import { CONSENT_CHANGE_EVENT } from '@/libs/cookies/manager';
+  import { CONSENT_CHANGE_EVENT } from '@/libs/cookies/model';
 
   let lastTrackedUrl = '';
 
@@ -191,15 +191,17 @@ const clarityInitSnippet = clarityId
     clarity?: (...args: unknown[]) => void;
     plausible?: (eventName: string, opts?: Record<string, unknown>) => void;
     umami?: { track?: () => void };
+    requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
   };
 
   function syncRuntimeConsentFlags() {
     const gatekeeper = document.querySelector<HTMLElement>('[data-analytics-gatekeeper]');
-    const directOpen = gatekeeper?.dataset.requireConsent === 'false';
+    if (!gatekeeper) return;
+    const directOpen = gatekeeper.dataset.requireConsent === 'false';
     const analyticsAllowed = directOpen || document.documentElement.dataset.consentAnalytics === 'true';
     const win = window as AnalyticsWindow;
 
-    const ga4Id = gatekeeper?.dataset.ga4Id;
+    const ga4Id = gatekeeper.dataset.ga4Id;
     if (ga4Id) {
       (win as unknown as Record<string, unknown>)[`ga-disable-${ga4Id}`] = !analyticsAllowed;
     }
@@ -208,7 +210,7 @@ const clarityInitSnippet = clarityId
       win.clarity('consent', analyticsAllowed);
     }
 
-    if (gatekeeper?.dataset.consentMode !== 'true') return;
+    if (gatekeeper.dataset.consentMode !== 'true') return;
     if (typeof win.gtag !== 'function') return;
 
     const rootData = document.documentElement.dataset;
@@ -226,12 +228,16 @@ const clarityInitSnippet = clarityId
   }
 
   function trackSoftNavigation() {
+    const gatekeeper = document.querySelector<HTMLElement>('[data-analytics-gatekeeper]');
+    if (!gatekeeper) {
+      lastTrackedUrl = '';
+      return;
+    }
     syncRuntimeConsentFlags();
 
-    const gatekeeper = document.querySelector<HTMLElement>('[data-analytics-gatekeeper]');
-    const directOpen = gatekeeper?.dataset.requireConsent === 'false';
+    const directOpen = gatekeeper.dataset.requireConsent === 'false';
     const analyticsAllowed = directOpen || document.documentElement.dataset.consentAnalytics === 'true';
-    const cookielessOpen = directOpen || gatekeeper?.dataset.cookielessOpen === 'true';
+    const cookielessOpen = directOpen || gatekeeper.dataset.cookielessOpen === 'true';
 
     if (!analyticsAllowed && !cookielessOpen) {
       lastTrackedUrl = '';
@@ -247,8 +253,8 @@ const clarityInitSnippet = clarityId
     if (currentUrl === lastTrackedUrl) return;
     lastTrackedUrl = currentUrl;
 
-    const ga4Id = gatekeeper?.dataset.ga4Id;
-    const gtmId = gatekeeper?.dataset.gtmId;
+    const ga4Id = gatekeeper.dataset.ga4Id;
+    const gtmId = gatekeeper.dataset.gtmId;
     const win = window as AnalyticsWindow;
 
     if (analyticsAllowed) {
@@ -278,15 +284,29 @@ const clarityInitSnippet = clarityId
     }
   }
 
+  function scheduleInitialAnalytics() {
+    if (!document.querySelector('[data-analytics-gatekeeper]')) return;
+    const win = window as AnalyticsWindow;
+    if (typeof win.requestIdleCallback === 'function') {
+      win.requestIdleCallback(trackSoftNavigation, { timeout: 1000 });
+    } else {
+      window.setTimeout(trackSoftNavigation, 1);
+    }
+  }
+
   const analyticsWin = window as AnalyticsWindow;
   if (!analyticsWin.__analyticsSpaBound) {
     analyticsWin.__analyticsSpaBound = true;
-    document.addEventListener('astro:page-load', trackSoftNavigation);
+    document.addEventListener('astro:page-load', scheduleInitialAnalytics);
     document.addEventListener(CONSENT_CHANGE_EVENT, () => {
       syncRuntimeConsentFlags();
       const gatekeeper = document.querySelector<HTMLElement>('[data-analytics-gatekeeper]');
-      const directOpen = gatekeeper?.dataset.requireConsent === 'false';
-      const cookielessOpen = directOpen || gatekeeper?.dataset.cookielessOpen === 'true';
+      if (!gatekeeper) {
+        lastTrackedUrl = '';
+        return;
+      }
+      const directOpen = gatekeeper.dataset.requireConsent === 'false';
+      const cookielessOpen = directOpen || gatekeeper.dataset.cookielessOpen === 'true';
       const analyticsAllowed = directOpen || document.documentElement.dataset.consentAnalytics === 'true';
       if (!analyticsAllowed && !cookielessOpen) {
         lastTrackedUrl = '';
@@ -296,5 +316,5 @@ const clarityInitSnippet = clarityId
     });
   }
 
-  trackSoftNavigation();
+  scheduleInitialAnalytics();
 </script>

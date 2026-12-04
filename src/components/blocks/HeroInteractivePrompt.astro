@@ -271,11 +271,7 @@ const promptOkMsg =
         )
       }
 
-      <div
-        class="mx-auto max-w-3xl text-center"
-        data-trig-stagger
-        data-trig-once="true"
-      >
+      <div class="mx-auto max-w-3xl text-center">
         {
           announcement && (
             <AnnouncementPill
@@ -285,14 +281,14 @@ const promptOkMsg =
               surface={isHeroSurface ? 'hero' : 'default'}
               align="center"
               locale={activeLocale}
-              class="mb-5"
+              class="hero-enter mb-5"
             />
           )
         }
 
         {
           resolvedBadge && (
-            <div class="mb-4 flex justify-center">
+            <div class="hero-enter mb-4 flex justify-center">
               <UiBadge
                 label={resolvedBadge}
                 variant={isHeroSurface ? 'accent' : 'primary'}
@@ -321,7 +317,7 @@ const promptOkMsg =
           resolvedDescription && (
             <p
               class:list={[
-                'text-safe mx-auto mt-4 max-w-xl text-base leading-relaxed text-pretty sm:text-lg',
+                'hero-enter-lcp text-safe mx-auto mt-4 max-w-xl text-base leading-relaxed text-pretty sm:text-lg',
                 isHeroSurface ? 'text-hero-fg/88 print:text-muted' : 'text-muted',
               ]}
             >
@@ -332,7 +328,7 @@ const promptOkMsg =
 
         {
           mode === 'prompt' || mode === 'code' ? (
-            <div data-hero-prompt-root class="mx-auto mt-8 max-w-2xl">
+            <div data-hero-prompt-root class="hero-enter hero-delay-100 mx-auto mt-8 max-w-2xl">
               <form
                 data-hero-prompt-form
                 novalidate
@@ -480,7 +476,7 @@ const promptOkMsg =
               </div>
             </div>
           ) : mode === 'search' ? (
-            <div data-hero-prompt-root class="mx-auto mt-8 max-w-2xl">
+            <div data-hero-prompt-root class="hero-enter hero-delay-100 mx-auto mt-8 max-w-2xl">
               <form
                 data-hero-prompt-form
                 novalidate
@@ -548,7 +544,7 @@ const promptOkMsg =
               </div>
             </div>
           ) : newsletterFallback ? (
-            <div class="mx-auto mt-8 max-w-lg text-start">
+            <div class="hero-enter hero-delay-100 mx-auto mt-8 max-w-lg text-start">
               <FormFallbackCard
                 emailHref={newsletterEmailHref}
                 fallbackDesc={newsletterFallbackDesc}
@@ -560,7 +556,7 @@ const promptOkMsg =
               />
             </div>
           ) : (
-            <div data-hero-newsletter-root class="mx-auto mt-8 max-w-lg">
+            <div data-hero-newsletter-root class="hero-enter hero-delay-100 mx-auto mt-8 max-w-lg">
               <form
                 data-hero-newsletter-form
                 data-locale={activeLocale}

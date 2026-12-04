@@ -453,8 +453,6 @@ const hasPartners = Boolean(resolvedPartnerLogos && resolvedPartnerLogos.length 
           isCutout && !compact && isFloatingPartnerBar && 'pb-10 sm:pb-16 lg:pb-24',
           flipColumns && 'lg:order-last',
         ]}
-        data-trig-stagger
-        data-trig-once="true"
       >
         {
           clampedRating > 0 && (
@@ -473,7 +471,7 @@ const hasPartners = Boolean(resolvedPartnerLogos && resolvedPartnerLogos.length 
           resolvedEyebrow && (
             <p
               class:list={[
-                'text-safe text-xs font-semibold uppercase tracking-[0.14em] rtl:tracking-normal',
+                'hero-enter text-safe text-xs font-semibold uppercase tracking-[0.14em] rtl:tracking-normal',
                 isHeroSurface ? 'text-accent print:text-primary' : 'text-primary',
               ]}
             >
@@ -500,7 +498,7 @@ const hasPartners = Boolean(resolvedPartnerLogos && resolvedPartnerLogos.length 
           resolvedDescription && (
             <p
               class:list={[
-                'text-safe mt-5 max-w-xl text-lg leading-relaxed text-pretty sm:text-xl',
+                'hero-enter-lcp text-safe mt-5 max-w-xl text-lg leading-relaxed text-pretty sm:text-xl',
                 isHeroSurface ? 'text-hero-fg/90 print:text-muted' : 'text-muted',
               ]}
             >
@@ -511,7 +509,7 @@ const hasPartners = Boolean(resolvedPartnerLogos && resolvedPartnerLogos.length 
 
         {
           (resolvedPrimaryCta || resolvedSecondaryCta) && (
-            <div class="mt-7 flex flex-wrap items-center gap-3 print:hidden">
+            <div class="hero-enter hero-delay-100 mt-7 flex flex-wrap items-center gap-3 print:hidden">
               {resolvedPrimaryCta && (
                 <Button
                   href={resolvedPrimaryCta.href}
@@ -547,13 +545,10 @@ const hasPartners = Boolean(resolvedPartnerLogos && resolvedPartnerLogos.length 
 
       <div
         class:list={[
-          'lg:col-span-6 trig-delay-100',
+          'hero-enter hero-delay-100 lg:col-span-6',
           isCutout && 'self-end',
           flipColumns && 'lg:order-first',
         ]}
-        data-trig
-        data-trig-direction={flipColumns ? 'start' : 'end'}
-        data-trig-once="true"
       >
         <div
           class:list={[
@@ -748,6 +743,7 @@ const hasPartners = Boolean(resolvedPartnerLogos && resolvedPartnerLogos.length 
                       tone="primary"
                       size="sm"
                       once={true}
+                      immediate={true}
                       nowrapLabel={progressCardNowrap}
                     />
                   </Card>
@@ -834,11 +830,7 @@ const hasPartners = Boolean(resolvedPartnerLogos && resolvedPartnerLogos.length 
             FLOATING_PARTNER_TONES[partnerBarTone],
           ]}
         >
-          <div
-            class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6"
-            data-trig-stagger
-            data-trig-once="true"
-          >
+          <div class="hero-enter hero-delay-150 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
             {resolvedPartnerLogos!.map((partner) => (
               <div class="flex items-center gap-3.5 text-start">
                 {partner.icon && (

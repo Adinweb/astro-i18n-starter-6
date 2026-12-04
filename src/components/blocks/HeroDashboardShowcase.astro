@@ -297,11 +297,7 @@ const rtlBadgeLabel = 'RTL / LTR';
         )
       }
 
-      <div
-        class="mx-auto max-w-3xl text-center"
-        data-trig-stagger
-        data-trig-once="true"
-      >
+      <div class="mx-auto max-w-3xl text-center">
         {
           announcement && (
             <AnnouncementPill
@@ -312,14 +308,14 @@ const rtlBadgeLabel = 'RTL / LTR';
               surface={isHeroSurface ? 'hero' : 'default'}
               align="center"
               locale={activeLocale}
-              class="mb-5"
+              class="hero-enter mb-5"
             />
           )
         }
 
         {
           resolvedBadge && (
-            <div class="mb-4 flex justify-center">
+            <div class="hero-enter mb-4 flex justify-center">
               <UiBadge
                 label={resolvedBadge}
                 variant={isHeroSurface ? 'accent' : 'primary'}
@@ -341,7 +337,7 @@ const rtlBadgeLabel = 'RTL / LTR';
           resolvedDescription && (
             <p
               class:list={[
-                'text-safe mx-auto mt-5 max-w-2xl text-base leading-relaxed text-pretty sm:text-lg',
+                'hero-enter-lcp text-safe mx-auto mt-5 max-w-2xl text-base leading-relaxed text-pretty sm:text-lg',
                 isHeroSurface ? 'text-hero-fg/88 print:text-muted' : 'text-muted',
               ]}
             >
@@ -352,7 +348,7 @@ const rtlBadgeLabel = 'RTL / LTR';
 
         {
           (resolvedPrimaryCta || resolvedSecondaryCta) && (
-            <div class="mt-8 flex flex-wrap items-center justify-center gap-3 print:hidden">
+            <div class="hero-enter hero-delay-100 mt-8 flex flex-wrap items-center justify-center gap-3 print:hidden">
               {resolvedPrimaryCta && (
                 <Button
                   href={resolvedPrimaryCta.href}
@@ -438,11 +434,9 @@ const rtlBadgeLabel = 'RTL / LTR';
 
       <div
         class:list={[
-          'relative mx-auto max-w-5xl trig-delay-150',
+          'hero-enter hero-delay-150 relative mx-auto max-w-5xl',
           compact ? 'mt-9 sm:mt-11' : 'mt-10 sm:mt-14',
         ]}
-        data-trig
-        data-trig-once="true"
       >
         {
           glowBehindShowcase && (
