@@ -28,6 +28,7 @@ async function resolveAstroProjectConfig() {
           : {}),
         '@': path.resolve(__dirname, './src'),
         '@client': path.resolve(__dirname, './client'),
+        '@scripts': path.resolve(__dirname, './scripts'),
       },
     },
     test: {

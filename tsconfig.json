@@ -4,9 +4,10 @@
     "types": ["node"],
     "paths": {
       "@/*": ["./src/*"],
-      "@client/*": ["./client/*"]
+      "@client/*": ["./client/*"],
+      "@scripts/*": ["./scripts/*"]
     }
   },
-  "include": [".astro/types.d.ts", "**/*", "public/chronotrig.min.js"],
+  "include": [".astro/types.d.ts", "**/*", "scripts/external/chronotrig.min.js"],
   "exclude": ["dist", ".paraglide-work", "starter-kit"]
 }

@@ -368,7 +368,12 @@ const structuredData = schema ?? [
     <link rel="manifest" href="/site.webmanifest" />
     <link rel="apple-touch-icon" href={`/${siteConfig.appleTouchIcon.replace(/^\/+/, '')}`} />
     <ClientRouter />
-    <script is:inline defer src="/chronotrig.min.js"></script>
+    <!-- <script is:inline defer src="/chronotrig.min.js"></script> -->
+
+    <script>
+  import "@scripts/external/chronotrig.min.js";
+</script>
+
     {brandThemeCss && <style is:inline set:html={brandThemeCss} />}
     <Seo
       title={title}
