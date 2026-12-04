@@ -65,7 +65,7 @@
     "upstream:check": "node scripts/upstream-check.mjs",
     "qa:browser": "node scripts/qa-browser.mjs",
     "qa:lighthouse": "node scripts/qa-lighthouse.mjs",
-    "preflight": "node scripts/messages-compile.mjs && node scripts/blocks-catalog.mjs --check --quiet && node scripts/content-sync.mjs --check && node scripts/upstream-check.mjs && node scripts/audit-i18n.mjs && node scripts/doctor.mjs && vitest run && npm run build && node scripts/smoke.mjs && node scripts/link-check.mjs",
+    "preflight": "node scripts/messages-compile.mjs && node scripts/blocks-catalog.mjs --check --quiet && node scripts/content-sync.mjs --check && node scripts/upstream-check.mjs && node scripts/audit-i18n.mjs && node scripts/doctor.mjs && knip && vitest run --no-isolate && npm run build && node scripts/smoke.mjs && node scripts/link-check.mjs",
     "preflight:full": "npm run preflight && node scripts/qa-browser.mjs && node scripts/qa-lighthouse.mjs"
   },
   "dependencies": {

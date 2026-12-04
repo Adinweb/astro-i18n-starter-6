@@ -126,7 +126,7 @@ Social-proof hero with avatar stack, star summary, and auto-scrolling partner ma
 
 ### HomeHero
 High-contrast hero band with kicker pill, accent headline, primary/secondary CTAs, and 3 proof highlights.
-- **Props**: `eyebrow?: string`, `titleLead?: string`, `titleAccent?: string`, `accentStyle?: 'gradient'|'highlight'|'underline'|'pill' = 'gradient'`, `accentNoWrap?: boolean = false`, `flat?: boolean = false`, `description?: string`, `primaryHref?: string`, `secondaryHref?: string`, `primaryCta?: HeroCtaAction`, `secondaryCta?: HeroCtaAction`, `highlights?: HomeHeroHighlight[]`, `headingTag?: 'h1'|'h2' = 'h1'`
+- **Props**: `eyebrow?: string`, `eyebrowIcon?: string = 'shield'`, `titleLead?: string`, `titleAccent?: string`, `accentStyle?: 'gradient'|'highlight'|'underline'|'pill' = 'gradient'`, `accentNoWrap?: boolean = false`, `flat?: boolean = false`, `description?: string`, `primaryHref?: string`, `secondaryHref?: string`, `primaryCta?: HeroCtaAction`, `secondaryCta?: HeroCtaAction`, `highlights?: HomeHeroHighlight[]`, `headingTag?: 'h1'|'h2' = 'h1'`
 - **`highlights` items**: `key?`: `string` · `icon?`: `string` (icon) · `title`: `string` · `description?`: `string`
 ```yaml
   - block: HomeHero

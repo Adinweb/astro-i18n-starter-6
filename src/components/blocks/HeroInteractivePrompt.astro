@@ -11,6 +11,7 @@ import BackdropLayer, { type BackdropVariant } from '@/components/ui/BackdropLay
 import Button from '@/components/ui/Button.astro';
 import ChipGroup from '@/components/ui/ChipGroup.astro';
 import FormFallbackCard from '@/components/ui/FormFallbackCard.astro';
+import FormFeedbackBox from '@/components/ui/FormFeedbackBox.astro';
 import HeroHeadline from '@/components/ui/HeroHeadline.astro';
 import HeroParallaxLayer, {
   type HeroParallaxOverlay,
@@ -320,7 +321,7 @@ const promptOkMsg =
           resolvedDescription && (
             <p
               class:list={[
-                'mx-auto mt-4 max-w-xl text-base leading-relaxed text-pretty sm:text-lg',
+                'text-safe mx-auto mt-4 max-w-xl text-base leading-relaxed text-pretty sm:text-lg',
                 isHeroSurface ? 'text-hero-fg/88 print:text-muted' : 'text-muted',
               ]}
             >
@@ -642,18 +643,12 @@ const promptOkMsg =
                 )}
               </form>
 
-              <p
-                data-hero-newsletter-feedback
-                role="status"
-                aria-live="polite"
-                hidden
-                class="mt-3 rounded-xl border px-4 py-2.5 text-xs font-medium leading-relaxed"
-              ></p>
+              <FormFeedbackBox kind="hero-newsletter" />
 
               {resolvedTrustNote && (
                 <p
                   class:list={[
-                    'mt-3 text-xs leading-relaxed',
+                    'text-safe mt-3 text-xs leading-relaxed',
                     isHeroSurface ? 'text-hero-fg/75 print:text-muted' : 'text-muted',
                   ]}
                 >
@@ -749,7 +744,7 @@ const promptOkMsg =
       feedbackSelector: '[data-hero-newsletter-feedback]',
       defaultSource: 'hero-newsletter',
       feedbackSpacingClass:
-        'mt-3 rounded-xl border px-4 py-2.5 text-xs font-medium leading-relaxed text-fg',
+        'text-safe mt-3 rounded-xl border px-4 py-2.5 text-xs font-medium leading-relaxed text-fg',
     });
   }
 

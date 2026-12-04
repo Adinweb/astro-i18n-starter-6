@@ -18,11 +18,10 @@ import { formatYear } from '@/i18n/format';
 import {
   BUSINESS_CONFIG,
   SOCIAL_CONFIG,
-  resolveBrandLogoForLocale,
   siteConfig,
 } from '@/libs/config/app';
 import { getNavigationSlots, type FooterColumn, type NavItem } from '@/libs/config/navigation';
-import { resolveAssetImage } from '@/libs/content/assets';
+import { resolveBrandLogoAssets } from '@/libs/content/assets';
 import type { ContentImage } from '@/libs/content/media';
 import { resolveLocalizedSiteName } from '@/libs/content/seo';
 import { getHomeHref, getPageUrl } from '@/libs/content/service';
@@ -30,7 +29,7 @@ import { resolveComponentLocale } from '@/libs/ui/locale';
 import * as m from '@/paraglide/messages';
 import LayoutHooks from '@client/LayoutHooks.astro';
 
-export interface ExecutiveFooterAction {
+interface ExecutiveFooterAction {
   label: string;
   href: string;
   icon?: string;
@@ -38,14 +37,14 @@ export interface ExecutiveFooterAction {
   external?: boolean;
 }
 
-export interface ExecutiveFooterHighlight {
+interface ExecutiveFooterHighlight {
   code?: string;
   label: string;
   href: string;
   external?: boolean;
 }
 
-export interface ExecutiveFooterSocialLink {
+interface ExecutiveFooterSocialLink {
   label: string;
   href: string;
   icon?: string;
@@ -152,28 +151,24 @@ const navSlots =
 const resolvedFooterNav = footerNav ?? navSlots?.footer ?? [];
 const resolvedLegalNav = legalNav ?? navSlots?.legal ?? [];
 
-const logoCfg = resolveBrandLogoForLocale(siteConfig.logo, activeLocale);
-const resolvedBrandLogo = brandLogo ?? {
-  width: logoCfg.width,
-  height: logoCfg.height,
-  adaptiveDarkBacking: logoCfg.adaptiveDarkBacking,
-};
-const resolvedLightLogo =
-  lightLogo !== undefined
-    ? lightLogo
-    : logoCfg.light
-      ? ((await resolveAssetImage(logoCfg.light)) ?? logoCfg.light)
-      : undefined;
-const resolvedDarkLogo =
-  darkLogo !== undefined
-    ? darkLogo
-    : logoCfg.dark
-      ? ((await resolveAssetImage(logoCfg.dark)) ?? logoCfg.dark)
-      : undefined;
-const hasAnyLogo = Boolean(resolvedLightLogo || resolvedDarkLogo);
-const resolvedLogoAlt = logoAlt ?? (logoCfg.alt || resolvedSiteName);
-const resolvedShowBrandText = showBrandText ?? (!hasAnyLogo || logoCfg.showText);
-const resolvedShouldSyncAlt = shouldSyncAlt ?? (!resolvedShowBrandText && !logoCfg.alt);
+const {
+  brandLogo: defaultBrandLogo,
+  lightLogo: resolvedLightLogo,
+  darkLogo: resolvedDarkLogo,
+  logoAlt: resolvedLogoAlt,
+  showBrandText: resolvedShowBrandText,
+  shouldSyncAlt: resolvedShouldSyncAlt,
+} = await resolveBrandLogoAssets({
+  logo: siteConfig.logo,
+  locale: activeLocale,
+  siteName: resolvedSiteName,
+  lightLogo,
+  darkLogo,
+  logoAlt,
+  showBrandText,
+  shouldSyncAlt,
+});
+const resolvedBrandLogo = brandLogo ?? defaultBrandLogo;
 
 const [contactHref, featuresHref, componentsHref, herosectionsHref] =
   primaryCta === undefined || secondaryCta === undefined || highlights === undefined

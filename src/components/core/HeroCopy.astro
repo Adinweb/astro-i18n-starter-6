@@ -47,6 +47,7 @@ const isHeroSurface = surface === 'hero';
 // the heading, so the heading needs a little air above it.
 const hasPrelude = Astro.slots.has('prelude');
 const titleId = headingTag === 'h1' ? HERO_TITLE_ID : undefined;
+const HeadingTag = headingTag;
 ---
 
 <div
@@ -57,32 +58,17 @@ const titleId = headingTag === 'h1' ? HERO_TITLE_ID : undefined;
 >
   <slot name="prelude" />
 
-  {
-    headingTag === 'h2' ? (
-      <h2
-        class:list={[
-          'text-safe text-balance font-extrabold leading-[1.1] tracking-tight',
-          isHeroSurface ? 'text-hero-fg' : 'text-fg',
-          scale.title,
-          hasPrelude && 'mt-5',
-        ]}
-      >
-        {title}
-      </h2>
-    ) : (
-      <h1
-        id={titleId}
-        class:list={[
-          'text-safe text-balance font-extrabold leading-[1.1] tracking-tight',
-          isHeroSurface ? 'text-hero-fg' : 'text-fg',
-          scale.title,
-          hasPrelude && 'mt-5',
-        ]}
-      >
-        {title}
-      </h1>
-    )
-  }
+  <HeadingTag
+    id={titleId}
+    class:list={[
+      'text-safe text-balance font-extrabold leading-[1.1] tracking-tight',
+      isHeroSurface ? 'text-hero-fg' : 'text-fg',
+      scale.title,
+      hasPrelude && 'mt-5',
+    ]}
+  >
+    {title}
+  </HeadingTag>
 
   {
     description && (

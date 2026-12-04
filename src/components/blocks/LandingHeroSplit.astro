@@ -12,6 +12,7 @@ import BackdropLayer, { type BackdropVariant } from '@/components/ui/BackdropLay
 import Button from '@/components/ui/Button.astro';
 import Card from '@/components/ui/Card.astro';
 import FormFallbackCard from '@/components/ui/FormFallbackCard.astro';
+import FormFeedbackBox from '@/components/ui/FormFeedbackBox.astro';
 import HeroHeadline from '@/components/ui/HeroHeadline.astro';
 import HeroParallaxLayer, {
   type HeroParallaxOverlay,
@@ -357,7 +358,7 @@ const subInputId = showInlineSubscribe ? `${id ?? 'hero-split'}-sub-${crypto.ran
           resolvedEyebrow && (
             <p
               class:list={[
-                'text-xs font-semibold uppercase tracking-[0.14em] rtl:tracking-normal',
+                'text-safe text-xs font-semibold uppercase tracking-[0.14em] rtl:tracking-normal',
                 isHeroSurface ? 'text-accent print:text-primary' : 'text-primary',
               ]}
             >
@@ -381,7 +382,7 @@ const subInputId = showInlineSubscribe ? `${id ?? 'hero-split'}-sub-${crypto.ran
           resolvedDescription && (
             <p
               class:list={[
-                'mt-5 max-w-xl text-base leading-relaxed text-pretty sm:text-lg',
+                'text-safe mt-5 max-w-xl text-base leading-relaxed text-pretty sm:text-lg',
                 isHeroSurface ? 'text-hero-fg/88 print:text-muted' : 'text-muted',
               ]}
             >
@@ -484,13 +485,7 @@ const subInputId = showInlineSubscribe ? `${id ?? 'hero-split'}-sub-${crypto.ran
                   <div data-turnstile-container class="min-h-[65px]" />
                 )}
               </form>
-              <p
-                data-hero-split-sub-feedback
-                role="status"
-                aria-live="polite"
-                hidden
-                class="mt-2.5 rounded-xl border px-3.5 py-2 text-xs font-medium leading-relaxed"
-              ></p>
+              <FormFeedbackBox kind="hero-split" />
             </div>
             )
           ) : (
@@ -556,7 +551,7 @@ const subInputId = showInlineSubscribe ? `${id ?? 'hero-split'}-sub-${crypto.ran
                     tone={isHeroSurface ? 'hero' : 'primary'}
                     iconSize={15}
                   />
-                  <span class={isHeroSurface ? 'text-hero-fg/85 print:text-fg' : 'text-fg'}>
+                  <span class:list={['text-safe', isHeroSurface ? 'text-hero-fg/85 print:text-fg' : 'text-fg']}>
                     {feat.label}
                   </span>
                 </li>
@@ -569,7 +564,7 @@ const subInputId = showInlineSubscribe ? `${id ?? 'hero-split'}-sub-${crypto.ran
           resolvedTrustNote && (
             <p
               class:list={[
-                'mt-4 text-xs leading-relaxed',
+                'text-safe mt-4 text-xs leading-relaxed',
                 isHeroSurface ? 'text-hero-fg/75 print:text-muted' : 'text-muted',
               ]}
             >
@@ -671,7 +666,7 @@ const subInputId = showInlineSubscribe ? `${id ?? 'hero-split'}-sub-${crypto.ran
       feedbackSelector: '[data-hero-split-sub-feedback]',
       defaultSource: 'hero-split',
       feedbackSpacingClass:
-        'mt-2.5 rounded-xl border px-3.5 py-2 text-xs font-medium leading-relaxed text-fg',
+        'text-safe mt-2.5 rounded-xl border px-3.5 py-2 text-xs font-medium leading-relaxed text-fg',
     });
   }
 

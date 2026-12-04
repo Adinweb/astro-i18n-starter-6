@@ -1021,6 +1021,7 @@ export function buildAllowListedCommand(action, payload, rootDir) {
           { cmd: node, args: [binScript('upstream-check.mjs')] },
           { cmd: node, args: [binScript('audit-i18n.mjs'), '--quiet'] },
           { cmd: node, args: [binScript('doctor.mjs')] },
+          localNodeStep('knip', 'knip', []),
           localNodeStep('vitest', 'vitest', ['run', '--no-isolate']),
           localNodeStep('astro', 'astro', ['build']),
           { cmd: node, args: [binScript('index-pagefind.mjs')] },

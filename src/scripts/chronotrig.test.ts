@@ -150,6 +150,65 @@ describe('ChronoTrig v6.1.0 Integration & Lifecycle', () => {
     expect(refreshSpy).toHaveBeenCalledTimes(1);
   });
 
+  it('reveals above-the-fold [data-hero-immediate][data-trig-stagger] children on the first frame even before SSR data-trig', () => {
+    const refreshSpy = vi.fn();
+    const rafCallbacks: Array<() => void> = [];
+    const prevRAF = globalThis.requestAnimationFrame;
+
+    (globalThis as Record<string, unknown>).requestAnimationFrame = (cb: () => void) => {
+      rafCallbacks.push(cb);
+      return rafCallbacks.length;
+    };
+
+    try {
+      const classes = new Set<string>();
+      const attrs = new Map<string, string>();
+      const heroChild = {
+        hasAttribute: (attr: string) => attrs.has(attr),
+        setAttribute: (attr: string, val: string) => attrs.set(attr, val),
+        getBoundingClientRect: () => ({ top: 48, bottom: 120, height: 72 }),
+        classList: {
+          add: (...c: string[]) => c.forEach((x) => classes.add(x)),
+          contains: (c: string) => classes.has(c),
+        },
+      };
+
+      const heroContainer = {
+        hasAttribute: vi.fn().mockReturnValue(false),
+        getAttribute: vi.fn((attr: string) => (attr === 'data-trig-once' ? 'true' : null)),
+        setAttribute: vi.fn(),
+        querySelectorAll: vi.fn().mockReturnValue([heroChild]),
+      };
+
+      (globalThis as Record<string, unknown>).document = {
+        querySelectorAll: vi.fn((selector: string) => {
+          if (selector.includes('[data-hero-immediate][data-trig-stagger]')) return [heroChild];
+          if (selector === '[data-trig-stagger]') return [heroContainer];
+          return [];
+        }),
+        addEventListener: vi.fn(),
+        readyState: 'complete',
+      };
+      (globalThis as Record<string, unknown>).window = {
+        innerHeight: 900,
+        chronoTrig: { refresh: refreshSpy },
+      };
+
+      setupChronoTrig();
+
+      expect(attrs.get('data-trig')).toBe('');
+      expect(attrs.get('data-trig-once')).toBe('true');
+      expect(classes.has('trig')).toBe(false);
+      expect(rafCallbacks.length).toBe(1);
+
+      rafCallbacks[0]?.();
+      expect(classes.has('trig')).toBe(true);
+      expect(refreshSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      (globalThis as Record<string, unknown>).requestAnimationFrame = prevRAF;
+    }
+  });
+
   it('propagates parent data-trig-root-margin to stagger children without overwriting child overrides', () => {
     const childWithoutOverride = {
       hasAttribute: vi.fn((attr: string) => attr === 'data-trig'),

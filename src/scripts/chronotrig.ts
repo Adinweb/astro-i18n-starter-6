@@ -220,7 +220,7 @@ export function setupChronoTrig(): void {
   const pendingImmediateReveals: HTMLElement[] = [];
   try {
     const topVisible = document.querySelectorAll<HTMLElement>(
-      '[data-hero-immediate][data-trig]:not(.trig), [data-hero-immediate] [data-trig]:not(.trig), [data-page-hero] [data-trig]:not(.trig), .max-w-3xl[data-trig]:not(.trig), .max-w-4xl[data-trig]:not(.trig)'
+      '[data-hero-immediate][data-trig]:not(.trig), [data-hero-immediate] [data-trig]:not(.trig), [data-hero-immediate][data-trig-stagger] > *:not(.trig):not([hidden]), [data-hero-immediate] [data-trig-stagger] > *:not(.trig):not([hidden]), [data-hero-immediate] [data-trig-stagger-item]:not(.trig):not([hidden]), [data-page-hero] [data-trig]:not(.trig), .max-w-3xl[data-trig]:not(.trig), .max-w-4xl[data-trig]:not(.trig)'
     );
     if (topVisible && typeof topVisible.forEach === 'function') {
       const viewportLimit = (window.innerHeight || 800) * 0.9;

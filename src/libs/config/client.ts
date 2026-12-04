@@ -13,11 +13,9 @@ import {
   COOKIE_CONFIG_DEFAULTS,
   NAVBAR_CONFIG_DEFAULTS,
   QUICK_CONTACT_CONFIG_DEFAULTS,
-  UI_CONFIG_DEFAULTS,
   applyPublicApiEnvOverrides,
   mergeLayeredConfig,
   resolveEffectiveMotionFromLayers,
-  type SurfaceStyle,
 } from './defaults';
 import { API_PROVIDERS } from '../../../scripts/lib/schema-rules.mjs';
 import type {
@@ -35,7 +33,6 @@ const mergedConfig = mergeLayeredConfig(
 );
 
 const cookieOverrides = (mergedConfig as { cookies?: Partial<CookieConfig> }).cookies;
-const uiOverrides = (mergedConfig as { ui?: { surfaceStyle?: SurfaceStyle } }).ui;
 const navbarOverrides = (mergedConfig as { ui?: { navbar?: Partial<NavbarConfig> } }).ui?.navbar;
 const quickContactOverrides = (
   mergedConfig as { ui?: { quickContact?: Partial<QuickContactConfig> } }
@@ -46,11 +43,6 @@ const apiOverrides = (mergedConfig as { api?: Partial<ApiConfig> }).api;
 export const CLIENT_COOKIE_CONFIG: CookieConfig = {
   ...COOKIE_CONFIG_DEFAULTS,
   ...cookieOverrides,
-};
-
-/** Global surface styling mode (`glow` | `editorial-flat`) for browser scripts. */
-export const CLIENT_UI_CONFIG = {
-  surfaceStyle: uiOverrides?.surfaceStyle ?? UI_CONFIG_DEFAULTS.surfaceStyle,
 };
 
 /** Navbar offset and scroll-to-sticky thresholds for browser scripts. */

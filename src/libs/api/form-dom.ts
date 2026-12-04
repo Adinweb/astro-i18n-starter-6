@@ -336,7 +336,7 @@ export function bindInlineNewsletterForms(options: InlineNewsletterOptions): voi
     labelSelector,
     feedbackSelector,
     defaultSource,
-    feedbackSpacingClass = 'mt-2.5 rounded-xl border px-3.5 py-2 text-xs font-medium leading-relaxed text-fg',
+    feedbackSpacingClass = 'text-safe mt-2.5 rounded-xl border px-3.5 py-2 text-xs font-medium leading-relaxed text-fg',
   } = options;
 
   document.querySelectorAll<HTMLElement>(rootSelector).forEach((root) => {

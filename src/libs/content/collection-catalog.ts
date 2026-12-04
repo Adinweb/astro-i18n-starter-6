@@ -1,20 +1,17 @@
-import { getImage } from 'astro:assets';
 import { getCollection } from 'astro:content';
-import { formatDate, formatNumber } from '@/i18n/format';
 import type { Locale } from '@/i18n/locales';
-import { getReadingTime } from '@/libs/content/blog';
+import {
+  buildBlogEntryDisplayMeta,
+  resolveAssetCatalogCover,
+} from '@/libs/content/blog-catalog';
 import type { SerializedGenericCollectionEntry } from '@/libs/content/collection-filters';
 import {
   formatEntryFieldForDisplay,
   serializeCollectionEntries,
   sortCollectionEntries,
 } from '@/libs/content/catalog-utils';
-import { resolveAssetImage } from '@/libs/content/assets';
-import { resolveCatalogCover } from '@/libs/content/media';
 import { parseContentEntryId } from '@/libs/content/entries';
-import { getCategoryLabel, getTagLabel } from '@/libs/content/taxonomy';
 import { getContentType, getContentTypeEntryHref, type ContentTypeKey } from '@/libs/content/types';
-import * as m from '@/paraglide/messages';
 
 export { formatEntryFieldForDisplay, sortCollectionEntries };
 
@@ -41,13 +38,7 @@ export async function buildSerializedCollectionCatalog(
     allEntries,
     typeConfig,
     targetLocale,
-    async (rawImage) => {
-      const resolved =
-        typeof rawImage === 'string' || (rawImage && typeof rawImage === 'object')
-          ? await resolveAssetImage(rawImage as never)
-          : rawImage;
-      return resolveCatalogCover(resolved, getImage);
-    }
+    resolveAssetCatalogCover
   );
 
   if (contentType !== 'blog') {
@@ -69,30 +60,16 @@ export async function buildSerializedCollectionCatalog(
       ? rawEntry.data.categories.map(String)
       : item.categories;
     const tags = Array.isArray(rawEntry?.data.tags) ? rawEntry.data.tags.map(String) : [];
-    const visibleTags = tags.slice(0, 2);
-    const publishedAtRaw = rawEntry?.data.publishedAt;
-    const publishedAt =
-      publishedAtRaw instanceof Date
-        ? publishedAtRaw
-        : publishedAtRaw
-          ? new Date(String(publishedAtRaw))
-          : null;
-    const readingTime = getReadingTime(rawEntry?.body);
 
     return {
       ...item,
-      categoryLabel: categories[0] ? getCategoryLabel(categories[0], entryLocale) : null,
-      tagLabels: visibleTags.map((tag) => getTagLabel(tag, entryLocale)),
-      hiddenTagCount: Math.max(0, tags.length - visibleTags.length),
-      publishedIso: publishedAt && !Number.isNaN(publishedAt.getTime()) ? publishedAt.toISOString() : undefined,
-      formattedDate:
-        publishedAt && !Number.isNaN(publishedAt.getTime())
-          ? formatDate(publishedAt, entryLocale, 'short')
-          : undefined,
-      readingTimeLabel: m.blog_read_time(
-        { count: formatNumber(readingTime, entryLocale) },
-        { locale: entryLocale }
-      ),
+      ...buildBlogEntryDisplayMeta({
+        locale: entryLocale,
+        categories,
+        tags,
+        publishedAt: rawEntry?.data.publishedAt,
+        body: rawEntry?.body,
+      }),
     };
   });
 }

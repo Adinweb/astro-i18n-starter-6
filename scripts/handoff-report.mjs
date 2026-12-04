@@ -381,11 +381,12 @@ export function buildHandoffReport(rootDir = defaultRootDir, options = {}) {
   );
 
   if (blockers.length === 0) {
-    md.push('- All pre-handoff checks look clear. Run `npm run doctor:handoff && npm run preflight` for final verification.');
+    md.push('- All pre-handoff checks look clear. Run `npm run doctor:handoff && npm run preflight:full` (or `npm run preflight` without headless browser QA) for final verification.');
   } else {
     for (const blocker of blockers) {
       md.push(`- [ ] **Action needed:** ${blocker}`);
     }
+    md.push('- After resolving the items above, run `npm run doctor:handoff && npm run preflight:full` to verify static checks, Playwright CLS/WCAG, and Lighthouse thresholds.');
   }
 
   md.push('');

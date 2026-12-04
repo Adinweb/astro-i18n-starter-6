@@ -1,4 +1,5 @@
 import type { ImageMetadata } from 'astro';
+import { resolveBrandLogoForLocale, type BrandLogoConfig } from '@/libs/config/app';
 import type { ContentImage } from './media';
 
 const ASSET_IMAGE_LOADERS = import.meta.glob<{ default: ImageMetadata }>(
@@ -86,4 +87,61 @@ export async function resolveAssetImage(
     return normalizePosixAssetPath(trimmed);
   }
   return undefined;
+}
+
+export interface ResolvedBrandLogoAssets {
+  brandLogo: {
+    width?: number;
+    height?: number;
+    adaptiveDarkBacking: 'none' | 'auto';
+  };
+  lightLogo?: ContentImage;
+  darkLogo?: ContentImage;
+  logoAlt: string;
+  showBrandText: boolean;
+  shouldSyncAlt: boolean;
+}
+
+/**
+ * Resolves locale-aware light/dark brand logo assets and display flags in one
+ * SSOT helper shared by `BaseLayout` and standalone `ExecutiveFooter`.
+ */
+export async function resolveBrandLogoAssets(options: {
+  logo: BrandLogoConfig | undefined;
+  locale: string;
+  siteName: string;
+  lightLogo?: ContentImage;
+  darkLogo?: ContentImage;
+  logoAlt?: string;
+  showBrandText?: boolean;
+  shouldSyncAlt?: boolean;
+}): Promise<ResolvedBrandLogoAssets> {
+  const logoCfg = resolveBrandLogoForLocale(options.logo, options.locale);
+  const resolvedLightLogo =
+    options.lightLogo !== undefined
+      ? options.lightLogo
+      : logoCfg.light
+        ? ((await resolveAssetImage(logoCfg.light)) ?? logoCfg.light)
+        : undefined;
+  const resolvedDarkLogo =
+    options.darkLogo !== undefined
+      ? options.darkLogo
+      : logoCfg.dark
+        ? ((await resolveAssetImage(logoCfg.dark)) ?? logoCfg.dark)
+        : undefined;
+  const hasAnyLogo = Boolean(resolvedLightLogo || resolvedDarkLogo);
+  const resolvedShowBrandText = options.showBrandText ?? (!hasAnyLogo || logoCfg.showText);
+
+  return {
+    brandLogo: {
+      width: logoCfg.width,
+      height: logoCfg.height,
+      adaptiveDarkBacking: logoCfg.adaptiveDarkBacking,
+    },
+    lightLogo: resolvedLightLogo,
+    darkLogo: resolvedDarkLogo,
+    logoAlt: options.logoAlt ?? (logoCfg.alt || options.siteName),
+    showBrandText: resolvedShowBrandText,
+    shouldSyncAlt: options.shouldSyncAlt ?? (!resolvedShowBrandText && !logoCfg.alt),
+  };
 }

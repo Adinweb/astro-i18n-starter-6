@@ -29,6 +29,7 @@ interface Props {
   id?: string;
   locale?: Locale | string;
   eyebrow?: string | null;
+  eyebrowIcon?: string;
   titleLead?: string;
   titleAccent?: string | null;
   accentStyle?: 'gradient' | 'highlight' | 'underline' | 'pill';
@@ -55,6 +56,7 @@ const {
   id,
   locale,
   eyebrow,
+  eyebrowIcon = 'shield',
   titleLead,
   titleAccent,
   accentStyle = 'gradient',
@@ -186,7 +188,7 @@ const layerSurface = isHeroSurface ? 'hero' : 'default';
                 : 'inline-flex items-center rounded-full border border-border bg-surface px-3.5 py-1 text-xs font-medium text-muted',
             ]}
           >
-            <Icon name="shield" size={14} class="me-1.5" />
+            <Icon name={eyebrowIcon} size={14} class="me-1.5" />
             {resolvedEyebrow}
           </p>
         )
@@ -207,7 +209,7 @@ const layerSurface = isHeroSurface ? 'hero' : 'default';
         description && (
           <p
             class:list={[
-              'mt-5 max-w-2xl text-pretty text-base leading-relaxed sm:text-lg',
+              'text-safe mt-5 max-w-2xl text-pretty text-base leading-relaxed sm:text-lg',
               isHeroSurface ? 'text-hero-fg/90 print:text-muted' : 'text-muted',
             ]}
           >
@@ -269,11 +271,11 @@ const layerSurface = isHeroSurface ? 'hero' : 'default';
                 tone={isHeroSurface ? 'hero' : 'surface'}
               />
               <span class="min-w-0">
-                <span class="block text-sm font-semibold">{item.title}</span>
+                <span class="text-safe block text-sm font-semibold">{item.title}</span>
                 {item.description && (
                   <span
                     class:list={[
-                      'mt-1 block text-xs leading-relaxed',
+                      'text-safe mt-1 block text-xs leading-relaxed',
                       isHeroSurface ? 'text-hero-fg/80' : 'text-muted',
                     ]}
                   >

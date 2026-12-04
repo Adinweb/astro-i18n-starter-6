@@ -10,7 +10,7 @@ HeroDashboardShowcase: titleLead?,titleAccent?,description?,primaryCta?,+19
 HeroFloatingOrbSplit: titleLead?,titleAccent?,titleHighlight?,titleSecondary?,+33
 HeroInteractivePrompt: title?,description?,mode?,announcement?,+12
 HeroProofMarquee: titleLead?,titleAccent?,description?,primaryCta?,+10
-HomeHero: titleLead?,titleAccent?,description?,eyebrow?,+9
+HomeHero: titleLead?,titleAccent?,description?,eyebrow?,+10
 LandingHeroSplit: title?,titleAccent?,description?,eyebrow?,+24
 
 ## Sections (27)

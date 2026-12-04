@@ -1,7 +1,7 @@
 /**
  * Generates a compact (< 5 KB) Markdown component & Props reference (`docs/BLOCKS-API.md`)
- * directly from `interface Props` and `= Astro.props` defaults in `src/components/*.astro`
- * and `src/components/ui/*.astro` using the TypeScript AST.
+ * directly from `interface Props` and `= Astro.props` defaults in
+ * `src/components/{blocks,core,chrome,ui}/*.astro` using the TypeScript AST.
  */
 import fs from 'node:fs';
 import path from 'node:path';

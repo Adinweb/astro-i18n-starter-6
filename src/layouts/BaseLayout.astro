@@ -1,7 +1,7 @@
 ---
 import { ClientRouter } from 'astro:transitions';
 import { getImage } from 'astro:assets';
-import { resolveAssetImage } from '@/libs/content/assets';
+import { resolveBrandLogoAssets } from '@/libs/content/assets';
 import {
   isImageMetadata,
   isSvgMetadata,
@@ -20,7 +20,6 @@ import { getNavigationSlots } from '@/libs/config/navigation';
 import {
   absoluteUrl,
   BUSINESS_CONFIG,
-  resolveBrandLogoForLocale,
   siteConfig,
   SOCIAL_CONFIG,
 } from '@/libs/config/app';
@@ -181,19 +180,18 @@ const rootStyle = [
   `--trig-distance-sm: ${motionConfig.revealSmallDistancePx}px`,
 ].join('; ');
 
-const brandLogo = resolveBrandLogoForLocale(siteConfig.logo, locale);
-const resolvedLightLogo = brandLogo.light
-  ? ((await resolveAssetImage(brandLogo.light)) ?? brandLogo.light)
-  : undefined;
-const resolvedDarkLogo = brandLogo.dark
-  ? ((await resolveAssetImage(brandLogo.dark)) ?? brandLogo.dark)
-  : undefined;
-const hasLightLogo = Boolean(resolvedLightLogo);
-const hasDarkLogo = Boolean(resolvedDarkLogo);
-const hasAnyLogo = hasLightLogo || hasDarkLogo;
-const logoAlt = brandLogo.alt || siteName;
-const showBrandText = !hasAnyLogo || brandLogo.showText;
-const shouldSyncBrandLogoAlt = !showBrandText && !brandLogo.alt;
+const {
+  brandLogo,
+  lightLogo: resolvedLightLogo,
+  darkLogo: resolvedDarkLogo,
+  logoAlt,
+  showBrandText,
+  shouldSyncAlt: shouldSyncBrandLogoAlt,
+} = await resolveBrandLogoAssets({
+  logo: siteConfig.logo,
+  locale,
+  siteName,
+});
 
 let logoAbsoluteUrl = absoluteUrl(`/${siteConfig.icons[0]?.file ?? 'icon-512.png'}`);
 if (isImageMetadata(resolvedLightLogo)) {
