@@ -146,7 +146,7 @@ const {
   brandLogo, lightLogo, darkLogo, logoAlt, showBrandText, shouldSyncAlt,
 } = Astro.props;
 ---
-<footer class="mt-auto border-t border-border bg-neutral text-neutral-fg pt-14 pb-8">
+<footer class="content-auto mt-auto border-t border-border bg-neutral text-neutral-fg pt-14 pb-8">
   <div class="layout-container space-y-10">
     <LayoutHooks slot="footer-top" locale={locale} url={url} />
     <div class="grid grid-cols-1 gap-8 md:grid-cols-12 border-b border-neutral-fg/15 pb-10">
@@ -208,7 +208,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 // Named slot: <slot name="hero" /> (used when hero={true})
 import PageHero from '@/components/core/PageHero.astro';               // image?, imageAlt?, background?: 'image-blur'|'image'|'backdrop'|'none', backdrop?, surface?: 'hero'|'default'|'surface'|'subtle', layout?: 'band'|'split', overlay?: 'hero'|'gradient'|'dark'|'subtle', headingId?, compact?, persistKey?, class?
 import PageHeader from '@/components/core/PageHeader.astro';           // title, description?, locale, breadcrumbs?, kicker?, align?: 'start'|'center', headingTag?: 'h1'|'h2', surface?, backdrop?, bleed?, class?
-import PageSection from '@/components/core/PageSection.astro';         // id?, surface?: 'default'|'surface'|'subtle'|'hero', backdrop?, backdropScale?: 'compact'|'wide', spacing?: 'none'|'sm'|'md'|'lg', bleed?, borderTop?, borderBottom?, class?, containerClass?
+import PageSection from '@/components/core/PageSection.astro';         // id?, surface?: 'default'|'surface'|'subtle'|'hero', backdrop?, backdropScale?: 'compact'|'wide', spacing?: 'none'|'sm'|'md'|'lg', bleed?, contentAuto?: boolean (default true; skips bleed & first non-hero section automatically), borderTop?, borderBottom?, class?, containerClass?
 import SectionComposer from '@/components/core/SectionComposer.astro'; // sections, locale, entryDir?, contained?, hasPageH1?
 import CollectionBrowser from '@/components/core/CollectionBrowser.astro';
 import ContactForm from '@/components/core/ContactForm.astro';
@@ -230,9 +230,9 @@ For custom showcases directly inside templates or bespoke blocks, you can also i
 
 Design bespoke section bands or replace any built-in section block without touching `src/components/blocks/`:
 1. Create your Astro component inside `client/blocks/<MyBlock>.astro`. Follow the template's exact design composition contract:
-   - Wrap section bands in `<PageSection id={id} surface={contained ? 'default' : surface} backdrop={contained ? 'none' : backdrop} spacing={contained ? 'none' : spacing} bleed={contained} class={className}>` (so reusable `backdrop` presets work and nested `contained` pages skip redundant container padding).
+   - Wrap section bands in `<PageSection id={id} surface={contained ? 'default' : surface} backdrop={contained ? 'none' : backdrop} spacing={contained ? 'none' : spacing} bleed={contained} class={className}>` (automatically applies `.content-auto` off-screen containment; pass `contentAuto={false}` on parallax/sticky bands or redundant `contained` pages).
    - Reuse `@/components/ui/*` primitives (`BackdropLayer`, `SectionHeader`, `Card`, `UiBadge`, `Button`, `ResponsiveImage`, `Icon`), `.layout-container`, `.hero-glow-*`, and OKLCH semantic tokens (`bg-surface`, `text-fg`, `text-muted`, `border-border`, `text-primary`).
-   - Support dynamic heading levels (`headingTag = 'h2'` from `SectionComposer`), localization (`m.<key>({}, { locale })` + `@/i18n/format` + `localizeHref(..., locale)`), logical CSS (`ms-`/`me-`/`ps-`/`pe-`/`start-`/`end-`/`text-start`), and ChronoTrig `data-trig` attributes.
+   - Support dynamic heading levels (`headingTag = 'h2'` from `SectionComposer`), localization (`m.<key>({}, { locale })` + `@/i18n/format` + `localizeHref(..., locale)`), logical CSS (`ms-`/`me-`/`ps-`/`pe-`/`start-`/`end-`/`text-start`), pure-CSS `.hero-enter-lcp`/`.hero-enter` on `CLIENT_HERO_BLOCKS` (never `data-trig` in heroes), and ChronoTrig `data-trig` attributes on below-the-fold sections.
    - Converting an existing HTML/JSX design snippet? Run `npm run block:adapt -- --file=client/blocks/MyBlock.astro` to rewrite physical directional classes and common raw colors into RTL-logical Tailwind & semantic tokens automatically.
 2. Register it in `client/blocks/index.ts`:
 ```ts
@@ -279,12 +279,18 @@ import CollectionBrowser from "@/components/core/CollectionBrowser.astro";
   - RTL-safe horizontal directions: `data-trig-direction="start"` or `"end"` (never `"left"` / `"right"`).
   - Delay classes: `.trig-delay-100`, `.trig-delay-150`, `.trig-delay-200`, `.trig-delay-300`, `.trig-delay-400`, `.trig-delay-500`, `.trig-delay-600`, `.trig-delay-800`, `.trig-delay-1000` (never `data-trig-delay`).
   - Duration & easing classes: `.trig-duration-300|500|700|1000|1500|2000` and `.trig-ease-smooth|spring|bounce|in-out`.
-  - Above-the-fold hero elements: wrap/mark top copy with `data-hero-immediate` + `data-trig data-trig-once="true"` so ChronoTrig triggers on the next frame with zero scroll flicker.
-- **Harmonic stagger grids**: Put `data-trig-stagger data-trig-once="true"` with optional `data-trig-stagger-mode="linear|wave|center|reverse"` and `data-trig-stagger-delay="0.06"` on the grid/list parent; add `data-trig-root-margin="0px"` on grids right below tall heroes.
-- **Hover, Lenis, Reduced Motion & Dynamic Refresh**:
+  - **Above-the-fold hero elements (ZERO `data-trig`, instant LCP)**: NEVER put `data-trig`, `data-trig-stagger`, `data-trig-once`, or `data-hero-immediate` inside `CLIENT_HERO_BLOCKS` or top-of-page hero copy (`<h1>`, lead copy, primary CTA, or initial hero media must render immediately at `opacity: 1` without waiting for JS). Use pure-CSS motion classes instead:
+    - `.hero-enter-lcp` for `<h1>` and primary lead paragraph (GPU `transform` transition only — stays `opacity: 1` from byte 0 for zero LCP delay).
+    - `.hero-enter` + staggered `.hero-delay-100` / `.hero-delay-150` / `.hero-delay-200` / `.hero-delay-250` on secondary badges, hero action buttons, and visual mockups.
+    - `<UiProgress immediate />` for progress bars/rings rendered inside an above-the-fold hero.
+- **Harmonic stagger grids (below the fold)**: Put `data-trig-stagger data-trig-once="true"` with optional `data-trig-stagger-mode="linear|wave|center|reverse"` and `data-trig-stagger-delay="0.06"` on the grid/list parent; add `data-trig-root-margin="0px"` on grids right below tall heroes.
+- **Hover, Lenis, `.content-auto`, Reduced Motion & DOM Discipline**:
+  - **Idle & Viewport Gating**: ChronoTrig auto-initializes on `requestIdleCallback`; Lenis smooth scroll auto-gates to desktop (`min-width: 768px`) on idle while phones use crisp native scrolling; View Transition `prefetch` stays `false` to prevent speculative page/asset churn.
+  - **Off-screen containment (`.content-auto`)**: `<PageSection>` applies `.content-auto` (`content-visibility: auto; contain-intrinsic-size: auto 700px`) by default (skipping `bleed` sections and first non-hero sections automatically). Pass `contentAuto={false}` on parallax/pinned wrappers and include `content-auto` on custom `CLIENT_LAYOUT_TEMPLATES.footer`.
+  - **DOM budget & lazy modals**: Keep homepage live DOM compact (`< 700` live body nodes) — omit redundant wrapper `<div>`s and place heavy closed `<dialog>`/modal interiors inside `<template>` tags, inflating them lazily on first open (`astro:before-swap` cleans up open state).
+  - **Reflow-safe custom scripts**: Batch all layout reads (`getBoundingClientRect`, `offsetHeight`, `getComputedStyle`) in Phase 1 before Phase 2 DOM/style writes inside `requestAnimationFrame`, and guard `astro:page-load` listeners with `if (el.dataset.bound === 'true') return; el.dataset.bound = 'true';` (cleaning up observers/timers on `astro:before-swap`).
   - Put hover `transition` classes on inner child wrappers, never directly on `[data-trig]` roots.
   - Use `overflow-x: clip` (never `overflow-x: hidden`) around sticky/pinned containers (`[data-trig-pin]`), and add `data-lenis-prevent` on scrollable overlays/modals.
   - Respect `html[data-motion="reduced"]`: gate any continuous motion inside `client/` scripts on `IntersectionObserver` + `document.documentElement.dataset.motion !== 'reduced'`.
   - Only import `{ refreshChronoTrig, replayStaggerGrid } from '@/scripts/chronotrig'` when dynamic DOM nodes are appended or grid filters toggle `[hidden]` (never on initial load or mounted tabs).
   - Default below-the-fold images to `loading="lazy"`; avoid `blur-2xl`/`blur-3xl` glow classes (use `.hero-glow-primary` / `.hero-glow-accent`).
-  - Guard `astro:page-load` listeners with `if (el.dataset.bound === 'true') return; el.dataset.bound = 'true';`.

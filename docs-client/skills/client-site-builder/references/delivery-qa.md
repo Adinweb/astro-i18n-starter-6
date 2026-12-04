@@ -23,10 +23,12 @@ npm run audit:i18n -- --quiet
 
 Ensure `.env` sets the production `SITE_URL=https://client-domain.com` and does NOT set `STAGING_NOINDEX=true`:
 ```bash
-npm run build              # compiles messages + audit:i18n + astro build + Pagefind index
-npm run smoke -- --quiet   # validates HTML, SEO tags, feeds, redirects & pagination
+npm run build              # compiles messages + audit:i18n + astro build + Pagefind index + dist/_headers
+npm run smoke -- --quiet   # validates HTML, SEO tags, feeds, redirects, security headers & pagination
 npm run link:check -- --quiet
 ```
+- **Security Headers & Third-Party Hosts**: Builds automatically emit `X-Frame-Options: DENY` and an active `Content-Security-Policy-Report-Only` policy in `dist/_headers` (`deploy/nginx-headers.conf`, `deploy/.htaccess-headers`). If the client embeds external analytics, maps, Turnstile, or third-party form hosts, verify zero unexpected violations in browser devtools before promoting strict enforcement.
+- **DOM & LCP Discipline**: Keep custom `CLIENT_HERO_BLOCKS` free of `data-trig` (use `.hero-enter-lcp` / `.hero-enter`) and keep homepage live body DOM compact (`< 700` nodes outside inert `<template>` fragments).
 
 ## 4. Strict Client Handoff Gate
 
