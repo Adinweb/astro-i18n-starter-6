@@ -251,12 +251,8 @@ const maskEdgeClass = isHeroSurface
         )
       }
 
-      <div
-        class="mx-auto max-w-3xl text-center"
-        data-trig-stagger
-        data-trig-once="true"
-      >
-        <div class="mb-5 flex flex-col items-center justify-center gap-3 sm:flex-row">
+      <div class="mx-auto max-w-3xl text-center">
+        <div class="hero-enter mb-5 flex flex-col items-center justify-center gap-3 sm:flex-row">
           {
             resolvedBadge && (
               <UiBadge
@@ -301,7 +297,7 @@ const maskEdgeClass = isHeroSurface
           resolvedDescription && (
             <p
               class:list={[
-                'text-safe mx-auto mt-5 max-w-2xl text-base leading-relaxed text-pretty sm:text-lg',
+                'hero-enter-lcp text-safe mx-auto mt-5 max-w-2xl text-base leading-relaxed text-pretty sm:text-lg',
                 isHeroSurface ? 'text-hero-fg/88 print:text-muted' : 'text-muted',
               ]}
             >
@@ -312,7 +308,7 @@ const maskEdgeClass = isHeroSurface
 
         {
           (resolvedPrimaryCta || resolvedSecondaryCta) && (
-            <div class="mt-8 flex flex-wrap items-center justify-center gap-3 print:hidden">
+            <div class="hero-enter hero-delay-100 mt-8 flex flex-wrap items-center justify-center gap-3 print:hidden">
               {resolvedPrimaryCta && (
                 <Button
                   href={resolvedPrimaryCta.href}
@@ -342,7 +338,7 @@ const maskEdgeClass = isHeroSurface
 
       {
         marqueePartners.length > 0 && (
-          <div class="mt-12">
+          <div class="hero-enter hero-delay-150 mt-12">
             {resolvedMarqueeLabel && (
               <p
                 class:list={[

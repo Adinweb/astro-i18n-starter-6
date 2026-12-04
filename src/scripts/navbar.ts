@@ -114,18 +114,24 @@ export function setupSiteNavbar(): void {
   let scrollRafId = 0;
   let measureRafId = 0;
 
-  const measureSizes = () => {
-    const nextBannerHeight = bannerRegion
-      ? Math.max(0, Math.round(bannerRegion.getBoundingClientRect().height))
-      : 0;
-    const nextNavbarHeight = Math.max(0, Math.round(header.getBoundingClientRect().height)) || 64;
+  const setRootPropertyIfChanged = (name: string, value: string) => {
+    if (
+      typeof root.style.getPropertyValue === 'function' &&
+      root.style.getPropertyValue(name) === value
+    ) {
+      return;
+    }
+    root.style.setProperty(name, value);
+  };
+
+  const applyMeasuredSizes = (nextBannerHeight: number, nextNavbarHeight: number) => {
     measuredBannerHeight = nextBannerHeight;
 
     if (!wroteStaticVars) {
       wroteStaticVars = true;
-      root.style.setProperty('--navbar-initial-top', `${initialTopOffset}px`);
-      root.style.setProperty('--navbar-sticky-top', `${stickyTopOffset}px`);
-      root.style.setProperty(
+      setRootPropertyIfChanged('--navbar-initial-top', `${initialTopOffset}px`);
+      setRootPropertyIfChanged('--navbar-sticky-top', `${stickyTopOffset}px`);
+      setRootPropertyIfChanged(
         '--navbar-manual-banner-offset',
         `${autoBannerOffset ? 0 : manualBannerOffset}px`
       );
@@ -133,8 +139,8 @@ export function setupSiteNavbar(): void {
 
     if (nextBannerHeight !== lastWrittenBannerHeight) {
       lastWrittenBannerHeight = nextBannerHeight;
-      root.style.setProperty('--actual-banner-height', `${nextBannerHeight}px`);
-      root.style.setProperty(
+      setRootPropertyIfChanged('--actual-banner-height', `${nextBannerHeight}px`);
+      setRootPropertyIfChanged(
         '--top-banner-height',
         `${autoBannerOffset ? nextBannerHeight : manualBannerOffset}px`
       );
@@ -142,12 +148,11 @@ export function setupSiteNavbar(): void {
 
     if (nextNavbarHeight !== lastWrittenNavbarHeight) {
       lastWrittenNavbarHeight = nextNavbarHeight;
-      root.style.setProperty('--navbar-height', `${nextNavbarHeight}px`);
+      setRootPropertyIfChanged('--navbar-height', `${nextNavbarHeight}px`);
     }
   };
 
-  const applyScrollState = () => {
-    const scrollY = window.scrollY ?? window.pageYOffset ?? 0;
+  const applyScrollState = (scrollY: number = window.scrollY ?? window.pageYOffset ?? 0) => {
     const state = computeNavbarState({
       scrollY,
       stickyEnabled,
@@ -172,23 +177,41 @@ export function setupSiteNavbar(): void {
 
   const scheduleUpdate = () => {
     if (scrollRafId !== 0) return;
-    scrollRafId = window.requestAnimationFrame(() => {
+    let ranSync = false;
+    const raf = window.requestAnimationFrame(() => {
+      ranSync = true;
       scrollRafId = 0;
       applyScrollState();
     });
+    if (!ranSync) {
+      scrollRafId = raf;
+    }
   };
 
   const handleMeasureAndUpdate = () => {
-    measureSizes();
-    applyScrollState();
+    // Phase 1: Batch ALL DOM/viewport geometry reads BEFORE any style or dataset writes
+    const nextBannerHeight = bannerRegion
+      ? Math.max(0, Math.round(bannerRegion.getBoundingClientRect().height))
+      : 0;
+    const nextNavbarHeight = Math.max(0, Math.round(header.getBoundingClientRect().height)) || 64;
+    const scrollY = window.scrollY ?? window.pageYOffset ?? 0;
+
+    // Phase 2: Commit style custom properties and dataset mutations together
+    applyMeasuredSizes(nextBannerHeight, nextNavbarHeight);
+    applyScrollState(scrollY);
   };
 
   const scheduleMeasureAndUpdate = () => {
     if (measureRafId !== 0) return;
-    measureRafId = window.requestAnimationFrame(() => {
+    let ranSync = false;
+    const raf = window.requestAnimationFrame(() => {
+      ranSync = true;
       measureRafId = 0;
       handleMeasureAndUpdate();
     });
+    if (!ranSync) {
+      measureRafId = raf;
+    }
   };
 
   const abortController = new AbortController();
@@ -200,7 +223,7 @@ export function setupSiteNavbar(): void {
   header.addEventListener('animationend', handleAnimationEnd, { signal });
 
   window.addEventListener('scroll', scheduleUpdate, { passive: true, signal });
-  window.addEventListener('lenis:scroll', applyScrollState, { signal });
+  window.addEventListener('lenis:scroll', () => applyScrollState(), { signal });
   window.addEventListener('resize', scheduleMeasureAndUpdate, { passive: true, signal });
   document.addEventListener('app:top-banner-change', scheduleMeasureAndUpdate, { signal });
 
@@ -226,7 +249,11 @@ export function setupSiteNavbar(): void {
     resizeObserver?.disconnect();
   };
 
-  handleMeasureAndUpdate();
+  if (typeof window.requestAnimationFrame === 'function') {
+    scheduleMeasureAndUpdate();
+  } else {
+    handleMeasureAndUpdate();
+  }
 }
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {

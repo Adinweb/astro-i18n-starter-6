@@ -259,6 +259,7 @@ const categorySections = COOKIE_CATEGORIES.map((category) => {
   aria-labelledby="cookie-modal-title"
   class="m-auto w-[calc(100%-1.5rem)] max-w-2xl overflow-hidden rounded-2xl border border-border bg-surface p-0 text-fg shadow-floating backdrop:bg-scrim backdrop:backdrop-blur-xs"
 >
+  <template data-cookie-modal-template>
   <div class="flex max-h-[85vh] flex-col">
     <!-- Modal Header -->
     <div class="flex shrink-0 items-start justify-between gap-4 border-b border-border px-5 py-4">
@@ -482,28 +483,35 @@ const categorySections = COOKIE_CATEGORIES.map((category) => {
       </div>
     </div>
   </div>
+  </template>
 </dialog>
 
 <script>
-  import { formatDateTime } from '@/i18n/format';
   import {
+    CONSENT_CHANGE_EVENT,
     OPTIONAL_COOKIE_CATEGORIES,
     getDefaultCategories,
     type ConsentRecord,
     type OptionalCookieCategory,
   } from '@/libs/cookies/model';
-  import {
-    CONSENT_CHANGE_EVENT,
-    acceptAllCookies,
-    bindCrossTabConsentSync,
-    readStoredConsent,
-    rejectOptionalCookies,
-    saveCookiePreferences,
-    syncConsentOnPageLoad,
-    withdrawCookieConsent,
-  } from '@/libs/cookies/manager';
+
+  type CookieDeps = {
+    manager: typeof import('@/libs/cookies/manager');
+    format: typeof import('@/i18n/format');
+  };
 
   let lastTriggerEl: HTMLElement | null = null;
+  let cookieDepsPromise: Promise<CookieDeps> | null = null;
+  let pendingConsentIdleId: number | null = null;
+  let pendingConsentIdleNative = false;
+
+  function loadCookieDeps(): Promise<CookieDeps> {
+    cookieDepsPromise ??= Promise.all([
+      import('@/libs/cookies/manager'),
+      import('@/i18n/format'),
+    ]).then(([manager, format]) => ({ manager, format }));
+    return cookieDepsPromise;
+  }
 
   function getBanner() {
     return document.querySelector<HTMLElement>('[data-cookie-banner]');
@@ -513,7 +521,11 @@ const categorySections = COOKIE_CATEGORIES.map((category) => {
     return document.querySelector<HTMLDialogElement>('[data-cookie-modal]');
   }
 
-  function syncModalControls(modal: HTMLDialogElement, record: ConsentRecord | null) {
+  function syncModalControls(
+    modal: HTMLDialogElement,
+    record: ConsentRecord | null,
+    formatDateTime: typeof import('@/i18n/format').formatDateTime
+  ) {
     const categories = record ? record.categories : getDefaultCategories();
 
     for (const key of OPTIONAL_COOKIE_CATEGORIES) {
@@ -570,19 +582,6 @@ const categorySections = COOKIE_CATEGORIES.map((category) => {
     document.getElementById('main-content')?.focus({ preventScroll: true });
   }
 
-  function openPreferencesModal(trigger?: HTMLElement | null) {
-    const modal = getModal();
-    if (!modal) return;
-    lastTriggerEl =
-      trigger ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
-    const currentRecord = readStoredConsent();
-    syncModalControls(modal, currentRecord);
-    document.dispatchEvent(new CustomEvent('app:close-drawer'));
-    if (!modal.open) {
-      modal.showModal();
-    }
-  }
-
   function closePreferencesModal(preferBanner = false) {
     const modal = getModal();
     if (modal?.open) {
@@ -605,9 +604,104 @@ const categorySections = COOKIE_CATEGORIES.map((category) => {
     };
   }
 
-  function setupCookieConsent() {
-    bindCrossTabConsentSync();
-    const record = syncConsentOnPageLoad();
+  function inflateModalTemplate(modal: HTMLDialogElement) {
+    const tpl = modal.querySelector<HTMLTemplateElement>('template[data-cookie-modal-template]');
+    if (!tpl) return;
+    modal.appendChild(tpl.content.cloneNode(true));
+    tpl.remove();
+  }
+
+  function bindCookieModal(
+    modal: HTMLDialogElement,
+    manager: typeof import('@/libs/cookies/manager'),
+    format: typeof import('@/i18n/format')
+  ) {
+    inflateModalTemplate(modal);
+    if (modal.dataset.bound === 'true') return;
+    modal.dataset.bound = 'true';
+
+    modal
+      .querySelector<HTMLButtonElement>('[data-cookie-modal-close]')
+      ?.addEventListener('click', () => closePreferencesModal(false));
+
+    modal.addEventListener('cancel', (event) => {
+      event.preventDefault();
+      closePreferencesModal(false);
+    });
+
+    modal.addEventListener('click', (event) => {
+      if (event.target === modal) {
+        closePreferencesModal(false);
+      }
+    });
+
+    modal
+      .querySelector<HTMLButtonElement>('[data-cookie-reject-modal]')
+      ?.addEventListener('click', () => {
+        const next = manager.rejectOptionalCookies();
+        updateBannerVisibility(next);
+        closePreferencesModal(false);
+      });
+
+    modal
+      .querySelector<HTMLButtonElement>('[data-cookie-save-modal]')
+      ?.addEventListener('click', () => {
+        const selection = readModalSelection(modal);
+        const next = manager.saveCookiePreferences(selection);
+        updateBannerVisibility(next);
+        closePreferencesModal(false);
+      });
+
+    modal
+      .querySelector<HTMLButtonElement>('[data-cookie-accept-modal]')
+      ?.addEventListener('click', () => {
+        const next = manager.acceptAllCookies();
+        updateBannerVisibility(next);
+        closePreferencesModal(false);
+      });
+
+    modal
+      .querySelector<HTMLButtonElement>('[data-cookie-withdraw]')
+      ?.addEventListener('click', () => {
+        manager.withdrawCookieConsent();
+        updateBannerVisibility(null);
+        closePreferencesModal(true);
+      });
+
+    modal.querySelectorAll<HTMLAnchorElement>('[data-cookie-legal-link]').forEach((link) => {
+      link.addEventListener('click', () => {
+        if (modal.open) modal.close();
+        lastTriggerEl = null;
+      });
+    });
+
+    void format;
+  }
+
+  function openPreferencesModalWithDeps(
+    deps: CookieDeps,
+    trigger?: HTMLElement | null
+  ) {
+    const modal = getModal();
+    if (!modal) return;
+    const { manager, format } = deps;
+    bindCookieModal(modal, manager, format);
+    lastTriggerEl =
+      trigger ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+    const currentRecord = manager.readStoredConsent();
+    syncModalControls(modal, currentRecord, format.formatDateTime);
+    document.dispatchEvent(new CustomEvent('app:close-drawer'));
+    if (!modal.open) {
+      modal.showModal();
+    }
+  }
+
+  async function ensureCookieConsentBound(): Promise<CookieDeps> {
+    const deps = await loadCookieDeps();
+    const { manager, format } = deps;
+
+    manager.bindCrossTabConsentSync();
+    const record = manager.syncConsentOnPageLoad();
     updateBannerVisibility(record);
 
     const banner = getBanner();
@@ -617,126 +711,129 @@ const categorySections = COOKIE_CATEGORIES.map((category) => {
       banner
         .querySelector<HTMLButtonElement>('[data-cookie-open-modal]')
         ?.addEventListener('click', (event) => {
-          openPreferencesModal(event.currentTarget as HTMLElement);
+          openPreferencesModalWithDeps(deps, event.currentTarget as HTMLElement);
         });
 
       banner
         .querySelector<HTMLButtonElement>('[data-cookie-reject-banner]')
         ?.addEventListener('click', () => {
-          const next = rejectOptionalCookies();
+          const next = manager.rejectOptionalCookies();
           updateBannerVisibility(next);
         });
 
       banner
         .querySelector<HTMLButtonElement>('[data-cookie-accept-banner]')
         ?.addEventListener('click', () => {
-          const next = acceptAllCookies();
+          const next = manager.acceptAllCookies();
           updateBannerVisibility(next);
         });
     }
 
-    const modal = getModal();
-    if (modal && modal.dataset.bound !== 'true') {
-      modal.dataset.bound = 'true';
-      syncModalControls(modal, record);
-
-      modal
-        .querySelector<HTMLButtonElement>('[data-cookie-modal-close]')
-        ?.addEventListener('click', () => closePreferencesModal(false));
-
-      modal.addEventListener('cancel', (event) => {
-        event.preventDefault();
-        closePreferencesModal(false);
-      });
-
-      modal.addEventListener('click', (event) => {
-        if (event.target === modal) {
-          closePreferencesModal(false);
+    const win = window as Window & { __cookieManagerEventsBound?: boolean };
+    if (!win.__cookieManagerEventsBound) {
+      win.__cookieManagerEventsBound = true;
+      document.addEventListener(CONSENT_CHANGE_EVENT, () => {
+        const latest = manager.readStoredConsent();
+        updateBannerVisibility(latest);
+        const currentModal = getModal();
+        if (currentModal && currentModal.dataset.bound === 'true') {
+          syncModalControls(currentModal, latest, format.formatDateTime);
         }
       });
-
-      modal
-        .querySelector<HTMLButtonElement>('[data-cookie-reject-modal]')
-        ?.addEventListener('click', () => {
-          const next = rejectOptionalCookies();
-          updateBannerVisibility(next);
-          closePreferencesModal(false);
-        });
-
-      modal
-        .querySelector<HTMLButtonElement>('[data-cookie-save-modal]')
-        ?.addEventListener('click', () => {
-          const selection = readModalSelection(modal);
-          const next = saveCookiePreferences(selection);
-          updateBannerVisibility(next);
-          closePreferencesModal(false);
-        });
-
-      modal
-        .querySelector<HTMLButtonElement>('[data-cookie-accept-modal]')
-        ?.addEventListener('click', () => {
-          const next = acceptAllCookies();
-          updateBannerVisibility(next);
-          closePreferencesModal(false);
-        });
-
-      modal
-        .querySelector<HTMLButtonElement>('[data-cookie-withdraw]')
-        ?.addEventListener('click', () => {
-          withdrawCookieConsent();
-          updateBannerVisibility(null);
-          closePreferencesModal(true);
-        });
-
-      modal.querySelectorAll<HTMLAnchorElement>('[data-cookie-legal-link]').forEach((link) => {
-        link.addEventListener('click', () => {
-          if (modal.open) modal.close();
-          lastTriggerEl = null;
-        });
-      });
     }
 
+    return deps;
+  }
+
+  function bindLightweightDelegation() {
     const win = window as Window & { __cookieGlobalBound?: boolean };
-    if (!win.__cookieGlobalBound) {
-      win.__cookieGlobalBound = true;
+    if (win.__cookieGlobalBound) return;
+    win.__cookieGlobalBound = true;
 
-      document.addEventListener('click', (event) => {
-        const target = event.target as HTMLElement | null;
-        if (!target) return;
+    document.addEventListener('click', (event) => {
+      const target = event.target as HTMLElement | null;
+      if (!target) return;
 
-        const openTrigger = target.closest<HTMLElement>('[data-open-cookie-settings]');
-        if (openTrigger) {
-          event.preventDefault();
-          openPreferencesModal(openTrigger);
-          return;
-        }
+      const openTrigger = target.closest<HTMLElement>('[data-open-cookie-settings]');
+      if (openTrigger) {
+        event.preventDefault();
+        void ensureCookieConsentBound().then((deps) => {
+          openPreferencesModalWithDeps(deps, openTrigger);
+        });
+        return;
+      }
 
-        const grantEmbedBtn = target.closest<HTMLElement>('[data-cookie-grant-category]');
-        if (grantEmbedBtn) {
-          const cat = grantEmbedBtn.dataset.cookieGrantCategory;
-          if (cat === 'preferences' || cat === 'analytics' || cat === 'marketing') {
-            const existing = readStoredConsent();
+      const grantEmbedBtn = target.closest<HTMLElement>('[data-cookie-grant-category]');
+      if (grantEmbedBtn) {
+        const cat = grantEmbedBtn.dataset.cookieGrantCategory;
+        if (cat === 'preferences' || cat === 'analytics' || cat === 'marketing') {
+          void ensureCookieConsentBound().then(({ manager }) => {
+            const existing = manager.readStoredConsent();
             const current = existing ? existing.categories : getDefaultCategories();
-            const updated = saveCookiePreferences({
+            const updated = manager.saveCookiePreferences({
               ...current,
               [cat]: true,
             });
             updateBannerVisibility(updated);
-          }
+          });
         }
-      });
+      }
+    });
 
-      document.addEventListener(CONSENT_CHANGE_EVENT, () => {
-        const latest = readStoredConsent();
-        updateBannerVisibility(latest);
-        const currentModal = getModal();
-        if (currentModal) {
-          syncModalControls(currentModal, latest);
-        }
+    window.addEventListener('storage', (event: StorageEvent) => {
+      const key = document.documentElement.dataset.consentKey || 'cookie_consent';
+      if (event.key !== null && event.key !== key) return;
+      void ensureCookieConsentBound();
+    });
+  }
+
+  function cancelPendingConsentIdle() {
+    if (pendingConsentIdleId === null || typeof window === 'undefined') return;
+    const idleWin = window as Window & { cancelIdleCallback?: (id: number) => void };
+    if (pendingConsentIdleNative && typeof idleWin.cancelIdleCallback === 'function') {
+      idleWin.cancelIdleCallback(pendingConsentIdleId);
+    } else {
+      window.clearTimeout(pendingConsentIdleId);
+    }
+    pendingConsentIdleId = null;
+    pendingConsentIdleNative = false;
+  }
+
+  function scheduleCookieConsent() {
+    bindLightweightDelegation();
+    cancelPendingConsentIdle();
+
+    const isUndecided = document.documentElement.dataset.consentState !== 'decided';
+    const hasBlockedItems = Boolean(
+      document.querySelector('script[type="text/plain"][data-cookie-category], [data-cookie-embed]')
+    );
+
+    if (!isUndecided && !hasBlockedItems) {
+      updateBannerVisibility({} as ConsentRecord);
+      return;
+    }
+
+    const runHydrate = () => {
+      pendingConsentIdleId = null;
+      pendingConsentIdleNative = false;
+      void ensureCookieConsentBound();
+    };
+
+    const idleWin = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+    };
+    if (typeof idleWin.requestIdleCallback === 'function') {
+      pendingConsentIdleNative = true;
+      pendingConsentIdleId = idleWin.requestIdleCallback(runHydrate, {
+        timeout: isUndecided ? 250 : 1200,
       });
+    } else {
+      pendingConsentIdleNative = false;
+      pendingConsentIdleId = window.setTimeout(runHydrate, isUndecided ? 1 : 150);
     }
   }
 
-  setupCookieConsent();
-  document.addEventListener('astro:page-load', setupCookieConsent);
+  document.addEventListener('astro:before-swap', cancelPendingConsentIdle);
+  document.addEventListener('astro:page-load', scheduleCookieConsent);
+  scheduleCookieConsent();
 </script>

@@ -12,7 +12,21 @@ let lenisCtorPromise: Promise<typeof Lenis | null> | null = null;
 let lifecycleBound = false;
 let interactionAbort: AbortController | null = null;
 let hasScrollInteraction = false;
+let idleHandle: number | null = null;
+let idleUsesNative = false;
 let initToken = 0;
+
+function cancelPendingIdleInit(): void {
+  if (idleHandle === null || typeof window === 'undefined') return;
+  const idleWin = window as Window & { cancelIdleCallback?: (id: number) => void };
+  if (idleUsesNative && typeof idleWin.cancelIdleCallback === 'function') {
+    idleWin.cancelIdleCallback(idleHandle);
+  } else {
+    window.clearTimeout(idleHandle);
+  }
+  idleHandle = null;
+  idleUsesNative = false;
+}
 
 function loadLenisCtor(): Promise<typeof Lenis | null> {
   if (!lenisCtorPromise) {
@@ -48,9 +62,17 @@ function prefersReducedMotion(): boolean {
   );
 }
 
+function isDesktopViewport(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return true;
+  }
+  return window.matchMedia('(min-width: 768px)').matches;
+}
+
 function isLenisEnabled(): boolean {
   return (
     Boolean(CLIENT_MOTION_CONFIG.smoothScroll) &&
+    isDesktopViewport() &&
     !(typeof document !== 'undefined' && document.documentElement.dataset.motion === 'reduced')
   );
 }
@@ -69,8 +91,10 @@ export function scrollToElement(destination: HTMLElement | null): void {
     });
     return;
   }
-  hasScrollInteraction = true;
-  scheduleOrInitLenis();
+  if (isLenisEnabled()) {
+    hasScrollInteraction = true;
+    scheduleOrInitLenis();
+  }
   const behavior: ScrollBehavior = prefersReducedMotion() ? 'auto' : 'smooth';
   if (typeof window.scrollTo === 'function') {
     const top = destination.getBoundingClientRect().top + window.scrollY + headerOffset;
@@ -85,6 +109,7 @@ export function scrollToElement(destination: HTMLElement | null): void {
 
 export function destroyLenis(): void {
   initToken += 1;
+  cancelPendingIdleInit();
   interactionAbort?.abort();
   interactionAbort = null;
   if (lenis) {
@@ -161,7 +186,7 @@ export function initLenis(): void {
     return;
   }
 
-  // Abort Lenis if disabled in config or configured for reduced motion via data-motion="reduced"
+  // Abort Lenis on mobile (<768px), if disabled in config, or reduced motion
   if (!isLenisEnabled()) {
     return;
   }
@@ -221,7 +246,7 @@ export function initLenis(): void {
   });
 }
 
-function scheduleOrInitLenis(): void {
+export function scheduleOrInitLenis(): void {
   if (typeof window === 'undefined' || typeof document === 'undefined') {
     return;
   }
@@ -233,28 +258,39 @@ function scheduleOrInitLenis(): void {
     initLenis();
     return;
   }
-  if (interactionAbort) return;
+  if (interactionAbort || idleHandle !== null) return;
 
   const controller = new AbortController();
   interactionAbort = controller;
   const triggerInit = () => {
     hasScrollInteraction = true;
+    cancelPendingIdleInit();
     controller.abort();
     if (interactionAbort === controller) interactionAbort = null;
     initLenis();
   };
 
   const scrollKeys = new Set(['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' ']);
-  window.addEventListener('wheel', triggerInit, { once: true, passive: true, signal: controller.signal });
-  window.addEventListener('touchstart', triggerInit, { once: true, passive: true, signal: controller.signal });
-  window.addEventListener('scroll', triggerInit, { once: true, passive: true, signal: controller.signal });
-  window.addEventListener(
+  window.addEventListener?.('wheel', triggerInit, { once: true, passive: true, signal: controller.signal });
+  window.addEventListener?.('scroll', triggerInit, { once: true, passive: true, signal: controller.signal });
+  window.addEventListener?.(
     'keydown',
     (event) => {
       if (scrollKeys.has(event.key)) triggerInit();
     },
     { passive: true, signal: controller.signal }
   );
+
+  const idleWin = window as Window & {
+    requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+  };
+  if (typeof idleWin.requestIdleCallback === 'function') {
+    idleUsesNative = true;
+    idleHandle = idleWin.requestIdleCallback(triggerInit, { timeout: 1500 });
+  } else if (typeof window.setTimeout === 'function') {
+    idleUsesNative = false;
+    idleHandle = window.setTimeout(triggerInit, 150);
+  }
 }
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
@@ -263,6 +299,16 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     document.addEventListener('click', handleSamePageAnchorClick, { capture: true });
     document.addEventListener('astro:before-swap', destroyLenis);
     document.addEventListener('astro:page-load', scheduleOrInitLenis);
+    if (typeof window.matchMedia === 'function') {
+      const desktopMq = window.matchMedia('(min-width: 768px)');
+      desktopMq.addEventListener?.('change', () => {
+        if (isLenisEnabled()) {
+          scheduleOrInitLenis();
+        } else {
+          destroyLenis();
+        }
+      });
+    }
   }
 
   scheduleOrInitLenis();

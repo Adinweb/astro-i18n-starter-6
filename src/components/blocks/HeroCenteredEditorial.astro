@@ -309,11 +309,7 @@ const isBottomCroppedArch = Boolean(bottomImage && bottomImageStyle === 'arch');
         )
       }
 
-      <div
-        class="mx-auto max-w-3xl text-center"
-        data-trig-stagger
-        data-trig-once="true"
-      >
+      <div class="mx-auto max-w-3xl text-center">
         {
           showAvatarPill && (
             <div class="mb-6 flex justify-center">
@@ -358,7 +354,7 @@ const isBottomCroppedArch = Boolean(bottomImage && bottomImageStyle === 'arch');
           resolvedEyebrow && (
             <p
               class:list={[
-                'text-safe text-xs font-semibold uppercase tracking-[0.14em] rtl:tracking-normal',
+                'hero-enter text-safe text-xs font-semibold uppercase tracking-[0.14em] rtl:tracking-normal',
                 isHeroSurface ? 'text-accent print:text-primary' : 'text-primary',
               ]}
             >
@@ -381,7 +377,7 @@ const isBottomCroppedArch = Boolean(bottomImage && bottomImageStyle === 'arch');
           resolvedDescription && (
             <p
               class:list={[
-                'text-safe mx-auto mt-5 max-w-2xl text-base leading-relaxed text-pretty sm:text-lg',
+                'hero-enter-lcp text-safe mx-auto mt-5 max-w-2xl text-base leading-relaxed text-pretty sm:text-lg',
                 isHeroSurface ? 'text-hero-fg/88 print:text-muted' : 'text-muted',
               ]}
             >
@@ -392,7 +388,7 @@ const isBottomCroppedArch = Boolean(bottomImage && bottomImageStyle === 'arch');
 
         {
           (resolvedPrimaryCta || resolvedSecondaryCta) && (
-            <div class="mt-8 flex flex-wrap items-center justify-center gap-3 print:hidden">
+            <div class="hero-enter hero-delay-100 mt-8 flex flex-wrap items-center justify-center gap-3 print:hidden">
               {resolvedPrimaryCta && (
                 <Button
                   href={resolvedPrimaryCta.href}
@@ -436,13 +432,9 @@ const isBottomCroppedArch = Boolean(bottomImage && bottomImageStyle === 'arch');
 
       {
         resolvedFeatureCards && resolvedFeatureCards.length > 0 && (
-          <ul
-            class="mx-auto mt-12 grid max-w-5xl gap-4 sm:grid-cols-3"
-            data-trig-stagger
-            data-trig-once="true"
-          >
+          <ul class="hero-enter hero-delay-150 mx-auto mt-12 grid max-w-5xl gap-4 sm:grid-cols-3">
             {resolvedFeatureCards.map((card) => (
-              <li data-trig data-trig-once="true">
+              <li>
                 <Card
                   variant={isHeroSurface ? 'hero' : 'surface'}
                   padding="md"
@@ -495,7 +487,7 @@ const isBottomCroppedArch = Boolean(bottomImage && bottomImageStyle === 'arch');
 
       {
         bottomImage && (
-          <div class="mx-auto mt-10 max-w-5xl trig-delay-150" data-trig data-trig-once="true">
+          <div class="hero-enter hero-delay-150 mx-auto mt-10 max-w-5xl">
             <div
               class:list={[
                 'overflow-hidden border shadow-floating',

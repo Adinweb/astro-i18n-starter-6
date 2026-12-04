@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { initLenis, destroyLenis, getLenis, scrollToElement } from './lenis';
+import { initLenis, destroyLenis, getLenis, scrollToElement, scheduleOrInitLenis } from './lenis';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '../..');
@@ -68,5 +68,40 @@ describe('Lenis Smooth Scroll Architecture', () => {
 
     scrollToElement(fakeEl);
     expect(lastCall).toEqual({ top: 340, behavior: 'auto' });
+  });
+
+  it('skips Lenis scheduling on mobile (<768px) and uses idle callback on desktop', () => {
+    const idleCalls: Array<() => void> = [];
+    const listenerNames: string[] = [];
+
+    (globalThis as Record<string, unknown>).document = {
+      documentElement: { dataset: { motion: 'full' } },
+      querySelector: () => null,
+    };
+    (globalThis as Record<string, unknown>).window = {
+      matchMedia: (query: string) => ({
+        matches: query.includes('min-width: 768px') ? false : false,
+      }),
+      addEventListener: (name: string) => listenerNames.push(name),
+      requestIdleCallback: (cb: () => void) => {
+        idleCalls.push(cb);
+        return idleCalls.length;
+      },
+      cancelIdleCallback: () => {},
+    };
+
+    scheduleOrInitLenis();
+    expect(idleCalls).toHaveLength(0);
+    expect(listenerNames).toHaveLength(0);
+
+    ((globalThis as Record<string, unknown>).window as Record<string, unknown>).matchMedia = (
+      query: string
+    ) => ({
+      matches: query.includes('min-width: 768px'),
+    });
+
+    scheduleOrInitLenis();
+    expect(idleCalls).toHaveLength(1);
+    expect(listenerNames).toEqual(expect.arrayContaining(['wheel', 'scroll', 'keydown']));
   });
 });

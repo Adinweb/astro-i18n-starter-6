@@ -156,13 +156,20 @@ describe('PrebuiltUI-Adapted Reusable Corporate & Landing Blocks', () => {
     }
   });
 
-  it('all section blocks declare data-trig viewport reveal attributes', () => {
+  it('hero blocks use zero-delay CSS motion and non-hero sections declare data-trig reveals', () => {
     for (const block of COMPOSABLE_SECTIONS) {
       const source = fs.readFileSync(
         path.join(rootDir, `src/components/blocks/${block}.astro`),
         'utf-8'
       );
-      expect(source).toContain('data-trig');
+      if ((HERO_SECTIONS as readonly string[]).includes(block)) {
+        expect(source, `${block} must not block above-the-fold LCP with data-trig`).not.toContain(
+          'data-trig'
+        );
+        expect(source, `${block} should use pure CSS hero-enter motion`).toContain('hero-enter');
+      } else {
+        expect(source).toContain('data-trig');
+      }
     }
   });
 

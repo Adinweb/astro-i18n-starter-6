@@ -161,7 +161,8 @@ const resolvedPropEntries = await Promise.all(
 );
 
 let seenH1 = hasPageH1;
-const resolvedSections = resolvedPropEntries.map((entry) => {
+let seenHero = hasPageH1;
+const resolvedSections = resolvedPropEntries.map((entry, idx) => {
   if (!entry) return null;
 
   const isHero = HERO_SET.has(entry.block);
@@ -171,14 +172,20 @@ const resolvedSections = resolvedPropEntries.map((entry) => {
   };
 
   if (isHero) {
+    seenHero = true;
     if (propsWithDefaults.headingTag === undefined) {
       propsWithDefaults.headingTag = seenH1 ? 'h2' : 'h1';
     }
     if (propsWithDefaults.headingTag === 'h1') {
       seenH1 = true;
     }
-  } else if (contained && propsWithDefaults.contained === undefined) {
-    propsWithDefaults.contained = true;
+  } else {
+    if (idx === 0 && !seenHero && propsWithDefaults.contentAuto === undefined) {
+      propsWithDefaults.contentAuto = false;
+    }
+    if (contained && propsWithDefaults.contained === undefined) {
+      propsWithDefaults.contained = true;
+    }
   }
 
   return { Component: entry.Component, props: propsWithDefaults };

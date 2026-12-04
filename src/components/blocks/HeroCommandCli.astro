@@ -217,14 +217,10 @@ const resolvedBackdrop = backdrop ?? (isHeroSurface ? 'glow' : 'none');
         />
       )
     }
-    <div
-      class="mx-auto max-w-3xl text-center"
-      data-trig-stagger
-      data-trig-once="true"
-    >
+    <div class="mx-auto max-w-3xl text-center">
       {
         showAvatarStack && (
-          <div class="mb-5 flex justify-center">
+          <div class="hero-enter mb-5 flex justify-center">
             <AvatarGroup locale={activeLocale} size="sm" />
           </div>
         )
@@ -232,7 +228,7 @@ const resolvedBackdrop = backdrop ?? (isHeroSurface ? 'glow' : 'none');
 
       {
         resolvedEyebrow && (
-          <div class="mb-4 flex justify-center">
+          <div class="hero-enter mb-4 flex justify-center">
             <UiBadge
               label={resolvedEyebrow}
               variant={isHeroSurface ? 'accent' : 'primary'}
@@ -254,7 +250,7 @@ const resolvedBackdrop = backdrop ?? (isHeroSurface ? 'glow' : 'none');
         resolvedDescription && (
           <p
             class:list={[
-              'text-safe mx-auto mt-5 max-w-2xl text-base leading-relaxed text-pretty sm:text-lg',
+              'hero-enter-lcp text-safe mx-auto mt-5 max-w-2xl text-base leading-relaxed text-pretty sm:text-lg',
               isHeroSurface ? 'text-hero-fg/88 print:text-muted' : 'text-muted',
             ]}
           >
@@ -271,14 +267,14 @@ const resolvedBackdrop = backdrop ?? (isHeroSurface ? 'glow' : 'none');
             surface={isHeroSurface ? 'hero' : 'default'}
             copyAriaLabel={copyAriaLabel}
             locale={activeLocale}
-            class="mx-auto mt-8 max-w-xl"
+            class="hero-enter hero-delay-100 mx-auto mt-8 max-w-xl"
           />
         )
       }
 
       {
         (resolvedPrimaryCta || resolvedSecondaryCta) && (
-          <div class="mt-7 flex flex-wrap items-center justify-center gap-3 print:hidden">
+          <div class="hero-enter hero-delay-150 mt-7 flex flex-wrap items-center justify-center gap-3 print:hidden">
             {resolvedPrimaryCta && (
               <Button
                 href={resolvedPrimaryCta.href}

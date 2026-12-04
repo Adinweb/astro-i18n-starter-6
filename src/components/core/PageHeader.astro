@@ -52,8 +52,6 @@ const titleId = headingTag === 'h1' ? HERO_TITLE_ID : undefined;
 <header
   aria-labelledby={titleId}
   data-page-header
-  data-trig-stagger
-  data-trig-once="true"
   class:list={[
     'relative isolate border-b border-border',
     hasBackdrop || isHeroSurface || Boolean(icon) ? 'overflow-hidden' : '',
@@ -105,7 +103,7 @@ const titleId = headingTag === 'h1' ? HERO_TITLE_ID : undefined;
       kicker && (
         <p
           class:list={[
-            'section-kicker text-safe mb-3',
+            'hero-enter section-kicker text-safe mb-3',
             isHeroSurface && 'text-accent print:text-primary',
           ]}
         >
@@ -118,7 +116,7 @@ const titleId = headingTag === 'h1' ? HERO_TITLE_ID : undefined;
       headingTag === 'h2' ? (
         <h2
           class:list={[
-            'text-safe text-balance text-3xl font-extrabold leading-[1.12] tracking-tight sm:text-4xl lg:text-5xl',
+            'hero-enter-lcp text-safe text-balance text-3xl font-extrabold leading-[1.12] tracking-tight sm:text-4xl lg:text-5xl',
             isHeroSurface ? 'text-hero-fg print:text-fg' : 'text-fg',
           ]}
         >
@@ -128,7 +126,7 @@ const titleId = headingTag === 'h1' ? HERO_TITLE_ID : undefined;
         <h1
           id={titleId}
           class:list={[
-            'text-safe text-balance text-3xl font-extrabold leading-[1.12] tracking-tight sm:text-4xl lg:text-5xl',
+            'hero-enter-lcp text-safe text-balance text-3xl font-extrabold leading-[1.12] tracking-tight sm:text-4xl lg:text-5xl',
             isHeroSurface ? 'text-hero-fg print:text-fg' : 'text-fg',
           ]}
         >
@@ -141,7 +139,7 @@ const titleId = headingTag === 'h1' ? HERO_TITLE_ID : undefined;
       description && (
         <p
           class:list={[
-            'text-safe mt-4 max-w-4xl text-pretty text-base leading-relaxed sm:text-lg',
+            'hero-enter-lcp text-safe mt-4 max-w-4xl text-pretty text-base leading-relaxed sm:text-lg',
             isHeroSurface ? 'text-hero-fg/85 print:text-muted' : 'text-muted',
             isCentered && 'mx-auto',
           ]}

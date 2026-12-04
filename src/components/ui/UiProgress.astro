@@ -22,6 +22,7 @@ interface Props {
   steps?: readonly string[];
   currentStep?: number;
   once?: boolean;
+  immediate?: boolean;
   nowrapLabel?: boolean;
   class?: string;
 }
@@ -38,6 +39,7 @@ const {
   steps,
   currentStep,
   once = true,
+  immediate = false,
   nowrapLabel = false,
   class: className,
 } = Astro.props;
@@ -101,10 +103,10 @@ const RING_SIZES = {
       data-progress-target={String(percent)}
       data-progress-locale={activeLocale}
       data-progress-once={once ? 'true' : 'false'}
-      data-trig
-      data-trig-once={once ? 'true' : undefined}
+      data-trig={!immediate ? '' : undefined}
+      data-trig-once={!immediate && once ? 'true' : undefined}
       style={`--ui-progress-target: ${percent};`}
-      class:list={['zoomIn not-prose inline-flex flex-col items-center gap-2.5', className]}
+      class:list={[immediate ? 'hero-enter' : 'zoomIn', 'not-prose inline-flex flex-col items-center gap-2.5', className]}
     >
       <div
         data-ui-progress-ring-track
@@ -147,10 +149,10 @@ const RING_SIZES = {
 
       <ol
         class="grid grid-cols-2 gap-2.5 sm:grid-cols-4"
-        data-trig-stagger
-        data-trig-stagger-mode="linear"
-        data-trig-stagger-delay="0.08"
-        data-trig-once={once ? 'true' : undefined}
+        data-trig-stagger={!immediate ? '' : undefined}
+        data-trig-stagger-mode={!immediate ? 'linear' : undefined}
+        data-trig-stagger-delay={!immediate ? '0.08' : undefined}
+        data-trig-once={!immediate && once ? 'true' : undefined}
       >
         {resolvedSteps.map((step, idx) => {
           const stepNumber = idx + 1;
@@ -201,9 +203,9 @@ const RING_SIZES = {
       data-progress-target={String(percent)}
       data-progress-locale={activeLocale}
       data-progress-once={once ? 'true' : 'false'}
-      data-trig
-      data-trig-once={once ? 'true' : undefined}
-      class:list={['fadeInUpSm not-prose w-full space-y-2', className]}
+      data-trig={!immediate ? '' : undefined}
+      data-trig-once={!immediate && once ? 'true' : undefined}
+      class:list={[immediate ? 'hero-enter' : 'fadeInUpSm', 'not-prose w-full space-y-2', className]}
     >
       {(resolvedLabel || showValue) && (
         <div class="flex items-center justify-between gap-2 text-xs">

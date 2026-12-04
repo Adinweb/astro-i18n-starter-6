@@ -606,7 +606,10 @@ const structuredData = schema ?? [
         const year = new Date().getFullYear();
         document.querySelectorAll<HTMLElement>('[data-current-year]').forEach((el) => {
           const activeLocale = el.dataset.locale || document.documentElement.lang || 'en';
-          el.textContent = formatYear(year, activeLocale);
+          const formatted = formatYear(year, activeLocale);
+          if ((el.textContent ?? '').trim() !== formatted) {
+            el.textContent = formatted;
+          }
         });
       }
 
