@@ -50,7 +50,7 @@ Consult `docs/BLOCKS-REFERENCE.md` for all **8 Hero blocks**, **26 Structural Se
   - `heroSurface`: `"hero" | "default" | "surface" | "subtle"` (works on both `<PageHero>` and minimal `<PageHeader>`)
   - `heroOverlay`: `"hero" | "gradient" | "dark" | "subtle"`
   - Global fallback art & colors: set `content.types.<key>.hero.{index,entry}.image` in `client/config.json` to replace the default core hero photo per view, and tune `--theme-hero-base`, `--theme-hero-fg`, or `--theme-scrim` in `client/styles.css` to adjust dark hero band tones.
-- **Image Paths**: Store images in `src/assets/` (`"src/assets/uploads/..."`, `"src/assets/content/..."`) with descriptive `imageAlt`.
+- **Images & Responsive Sizing**: Store source photos in `src/assets/` (`"src/assets/uploads/..."`, `"src/assets/content/..."`, optimizing large raw PNG/JPG uploads via `npm run media:optimize`) with descriptive `imageAlt` — never embed unoptimized `<img src="/uploads/...">` paths. In `CLIENT_BLOCKS` / `CLIENT_PAGE_TEMPLATES`, render via `<ResponsiveImage>` with container-matched `widths` (e.g. `[360, 480, 640, 800]` for cards, `[480, 640, 880, 1080]` for split columns) and `(min-width: 1280px) <px>`-capped `sizes` aligned to the `1280px` `.layout-container` (`xl:`) so 2x Retina displays never over-fetch oversized assets; reserve `loading="eager" fetchpriority="high"` strictly for the main above-the-fold Hero LCP photo and keep below-the-fold images `loading="lazy"`.
 - **Nested Usage**: Inside `container: "contained"` pages, pass `contained: true` to section blocks.
 - **Multi-Purpose Forms**: Reuse `ContactSplitSection` (or `ContactForm` in MDX/templates) with `formKey`, `source`, `showTopic`, `showPhone`, `showCompany`, `showBudget`, `submitLabel`, and `redirectTo`.
 

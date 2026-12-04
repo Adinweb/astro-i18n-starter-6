@@ -29,6 +29,7 @@ npm run link:check -- --quiet
 ```
 - **Security Headers & Third-Party Hosts**: Builds automatically emit `X-Frame-Options: DENY` and an active `Content-Security-Policy-Report-Only` policy in `dist/_headers` (`deploy/nginx-headers.conf`, `deploy/.htaccess-headers`). If the client embeds external analytics, maps, Turnstile, or third-party form hosts, verify zero unexpected violations in browser devtools before promoting strict enforcement.
 - **DOM & LCP Discipline**: Keep custom `CLIENT_HERO_BLOCKS` free of `data-trig` (use `.hero-enter-lcp` / `.hero-enter`) and keep homepage live body DOM compact (`< 700` nodes outside inert `<template>` fragments).
+- **Optimized Media & `dist/` Formats**: `<ResponsiveImage>` compiles `src/assets/` images to `.webp`, and `astro:build:done` automatically prunes unreferenced raw PNG/JPG duplicates emitted by Vite from `dist/_astro/`. Expect `.png` files only in `dist/og/*.png` and PWA/Apple icons (`icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, `og-default.png`), which social crawlers and device manifests require in PNG format. Always pair custom `CLIENT_BLOCKS`/`CLIENT_TEMPLATES` images with container-capped `(min-width: 1280px) <px>` `sizes` and `widths`.
 
 ## 4. Strict Client Handoff Gate
 

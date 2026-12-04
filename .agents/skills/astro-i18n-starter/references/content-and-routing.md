@@ -281,8 +281,10 @@ Every `pages`, `blog`, and `projects` entry inherits `Seo.astro`, `sitemap.xml.t
    * For bespoke corporate/service templates in `client/templates/<Name>.astro`, pass enriched `buildServiceSchema()` or `buildOrganizationSchema()` from `src/libs/content/schema.ts` to `<BaseLayout schema={...}>`.
 5. **Taxonomy & Internal Linking (Blog)**:
    * Assign focused hyphenated ASCII `categories` and `tags` (e.g. `categories: ["seo"]`, `tags: ["astro", "rtl"]`) and register localized labels (`blog_category_<key>`, `blog_tag_<key>`) with `npm run i18n:add-batch` — this drives `BlogPosting.articleSection` / `keywords` JSON-LD and strengthens `getRelatedPosts()` internal linking.
-6. **Images, Alt Text & Branded OG Cards**:
-   * Keep a `./<group>.png` (or custom local asset) in `image:` so Astro optimizes responsive WebP artwork. Provide descriptive `imageAlt` on visual blocks (`LandingHeroSplit`, `ParallaxSection`, `ImageGallerySection`, MDX `<Image>`).
+6. **Images, Responsive Sizing, Alt Text & Branded OG Cards**:
+   * Store source artwork in `src/assets/` (keep `./<group>.png` or run `npm run media:optimize` to convert large raw uploads to `.webp`) and render via `<ResponsiveImage>` (`src/components/ui/ResponsiveImage.astro`, default `format="webp"`, `quality={78}`). Provide descriptive `imageAlt` on visual blocks (`LandingHeroSplit`, `ParallaxSection`, `ImageGallerySection`, MDX `<Image>`).
+   * `computeWidths()` (`src/libs/content/media.ts`) respects the declared `targets` upper cap (avoiding full `source.width` leakage into small containers). Every block and custom template must provide intermediate `widths` steps and `1280px`-capped `(min-width: 1280px) <px>` `sizes` matching its `.layout-container` column width so 2x DPR displays do not jump to oversized candidates.
+   * `pruneUnusedAstroRawAssets()` (`scripts/lib/dist-assets.mjs`) runs automatically in `astro:build:done` (`astro.config.mjs`) to remove unreferenced Vite raw `.png`/`.jpg` duplicates from `dist/_astro/`; `dist/og/*.png`, fallback `og-default*.png`, and PWA/Apple icons remain `.png` intentionally for social crawlers and manifests.
    * Choose `brand.socialCardMode` in `client/config.json`: `"branded"` generates high-contrast `1200×630` RTL/LTR PNG cards per page/post; `"artwork"` uses the cropped entry `image`.
 7. **Drafts, Per-Entry `noindex` & Staging Protection**:
    * Setting `draft: true` keeps an entry out of static routes, `sitemap.xml`, Atom feeds, and Pagefind search.
