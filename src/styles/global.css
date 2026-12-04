@@ -489,59 +489,51 @@ input[type='search']::-webkit-search-results-decoration {
 }
 
 /*
- * Zero-delay Hero entrance animations (pure CSS, zero JS wait).
- * `.hero-enter-lcp` paints at opacity: 1 from frame 0 so Chromium never delays
- * LCP recording, while secondary elements use `.hero-enter` with gentle offsets.
+ * Unified Reveal Entrances for Above-the-Fold Hero Sections (pure CSS, zero JS wait).
+ * Shares the exact same `--trig-duration`, `--trig-ease`, `--trig-distance`, and
+ * `--trig-reveal-delay` motion tokens as below-the-fold ChronoTrig reveals.
+ * `.hero-enter-lcp` differs ONLY by preserving `opacity: 1` from frame 0 so
+ * Chromium records LCP immediately without altering the site-wide reveal rhythm.
  */
 @keyframes hero-enter-lcp {
   from {
-    transform: translate3d(0, 12px, 0);
+    translate: 0 var(--trig-distance, 56px);
   }
   to {
-    transform: none;
+    translate: none;
   }
 }
 
-@keyframes hero-enter {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 14px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+html:not([data-motion='reduced']) .hero-enter-lcp {
+  animation: hero-enter-lcp var(--trig-duration, 1.6s) var(--trig-ease, cubic-bezier(0.16, 1, 0.3, 1)) backwards;
+  animation-delay: calc(var(--trig-reveal-delay, 0ms) + var(--trig-reveal-offset, 0ms));
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-motion='reduced']) .hero-enter-lcp {
-    animation: hero-enter-lcp 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  }
+html:not([data-motion='reduced']) .hero-enter {
+  animation: trig-reveal-up var(--trig-duration, 1.6s) var(--trig-ease, cubic-bezier(0.16, 1, 0.3, 1)) backwards;
+  animation-delay: calc(var(--trig-reveal-delay, 0ms) + var(--trig-reveal-offset, 0ms));
+}
 
-  html:not([data-motion='reduced']) .hero-enter {
-    animation: hero-enter 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  }
+html:not([data-motion='reduced']) .hero-delay-100 {
+  --trig-reveal-offset: 100ms;
+}
 
-  html:not([data-motion='reduced']) .hero-delay-100 {
-    animation-delay: 80ms;
-  }
+html:not([data-motion='reduced']) .hero-delay-150 {
+  --trig-reveal-offset: 150ms;
+}
 
-  html:not([data-motion='reduced']) .hero-delay-150 {
-    animation-delay: 140ms;
-  }
+html:not([data-motion='reduced']) .hero-delay-200 {
+  --trig-reveal-offset: 200ms;
+}
 
-  html:not([data-motion='reduced']) .hero-delay-200 {
-    animation-delay: 200ms;
-  }
-
-  html:not([data-motion='reduced']) .hero-delay-250 {
-    animation-delay: 260ms;
-  }
+html:not([data-motion='reduced']) .hero-delay-250 {
+  --trig-reveal-offset: 250ms;
 }
 
 html[data-motion='reduced'] .hero-enter-lcp,
 html[data-motion='reduced'] .hero-enter {
   opacity: 1 !important;
+  translate: none !important;
   transform: none !important;
   animation: none !important;
 }
@@ -710,6 +702,7 @@ html:not(.js) [data-disclosure-panel][hidden] {
   .hero-enter-lcp,
   .hero-enter {
     opacity: 1 !important;
+    translate: none !important;
     transform: none !important;
     animation: none !important;
   }

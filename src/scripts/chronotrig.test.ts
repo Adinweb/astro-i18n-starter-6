@@ -672,6 +672,12 @@ describe('ChronoTrig v6.1.0 Integration & Lifecycle', () => {
     expect(globalCss).toContain('.hero-glow-accent');
     expect(globalCss).toContain('backdrop-blur-md');
 
+    // Hero reveals share site-wide ChronoTrig tokens; only .hero-enter-lcp omits opacity: 0 for LCP safety
+    expect(globalCss).toMatch(/@keyframes hero-enter-lcp\s*\{\s*from\s*\{\s*translate:\s*0 var\(--trig-distance,\s*56px\)/);
+    expect(globalCss).toContain('animation: hero-enter-lcp var(--trig-duration');
+    expect(globalCss).toContain('animation: trig-reveal-up var(--trig-duration');
+    expect(globalCss).not.toMatch(/380ms|420ms/);
+
     // Long showcase docs skip off-screen table/code layout & paint, and compact heroes lazy-load
     expect(doc).toContain('[content-visibility:auto]');
     expect(pageHero).toContain("loading={compact ? 'lazy' : 'eager'}");
