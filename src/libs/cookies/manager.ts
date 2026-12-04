@@ -12,6 +12,7 @@ import { CLIENT_COOKIE_CONFIG } from '@/libs/config/client';
 import type { CookieConfig } from '@/libs/config/app';
 import {
   COOKIE_REGISTRY,
+  CONSENT_CHANGE_EVENT,
   OPTIONAL_COOKIE_CATEGORIES,
   buildConsentCookieHeader,
   buildDeleteCookieHeader,
@@ -34,7 +35,7 @@ import {
   type OptionalCookieCategory,
 } from './model';
 
-export const CONSENT_CHANGE_EVENT = 'cookie-consent:change';
+export { CONSENT_CHANGE_EVENT };
 
 export interface ConsentChangeDetail {
   record: ConsentRecord | null;

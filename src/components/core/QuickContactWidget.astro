@@ -127,7 +127,7 @@ const panelId = 'quick-contact-panel';
 }
 
 <script>
-  import { CONSENT_CHANGE_EVENT } from '@/libs/cookies/manager';
+  import { CONSENT_CHANGE_EVENT } from '@/libs/cookies/model';
 
   function bindQuickContactWidget() {
     const widget = document.querySelector<HTMLElement>('[data-quick-contact-widget]');
@@ -269,6 +269,34 @@ const panelId = 'quick-contact-panel';
     syncOverlapVisibility();
   }
 
-  document.addEventListener('astro:page-load', bindQuickContactWidget);
-  bindQuickContactWidget();
+  function scheduleQuickContactBind() {
+    const widget = document.querySelector<HTMLElement>('[data-quick-contact-widget]');
+    if (!widget) return;
+
+    // Hide immediately when cookie banner is undecided so initial paint never overlaps
+    const cookieBanner = document.querySelector<HTMLElement>('[data-cookie-banner]');
+    if (
+      cookieBanner &&
+      !cookieBanner.hidden &&
+      document.documentElement.dataset.consentState === 'undecided'
+    ) {
+      widget.hidden = true;
+    }
+
+    const toggleBtn = widget.querySelector<HTMLButtonElement>('[data-quick-contact-toggle]');
+    toggleBtn?.addEventListener('pointerdown', bindQuickContactWidget, { once: true });
+    toggleBtn?.addEventListener('focus', bindQuickContactWidget, { once: true });
+
+    const idleApi = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+    };
+    if (typeof idleApi.requestIdleCallback === 'function') {
+      idleApi.requestIdleCallback(bindQuickContactWidget, { timeout: 1200 });
+    } else {
+      window.setTimeout(bindQuickContactWidget, 1);
+    }
+  }
+
+  document.addEventListener('astro:page-load', scheduleQuickContactBind);
+  scheduleQuickContactBind();
 </script>

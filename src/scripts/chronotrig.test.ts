@@ -707,7 +707,7 @@ describe('ChronoTrig v6.1.0 Integration & Lifecycle', () => {
   it('wires BaseLayout.astro with /chronotrig.min.js inline script and module coordinator', () => {
     const layout = fs.readFileSync(path.join(rootDir, 'src/layouts/BaseLayout.astro'), 'utf-8');
 
-    expect(layout).toContain('<script is:inline src="/chronotrig.min.js"></script>');
+    expect(layout).toContain('<script is:inline defer src="/chronotrig.min.js"></script>');
     expect(layout).toContain("import '@/scripts/chronotrig';");
   });
 

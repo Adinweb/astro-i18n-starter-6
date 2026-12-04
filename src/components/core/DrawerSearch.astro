@@ -63,7 +63,7 @@ const { locale } = Astro.props;
 </div>
 
 <script>
-  import { bindSearchWidget } from '@/libs/search/widget';
+  let drawerSearchModulePromise: Promise<typeof import('@/libs/search/widget')> | null = null;
 
   function setupDrawerSearch() {
     const root = document.querySelector<HTMLElement>('[data-drawer-search]');
@@ -76,21 +76,47 @@ const { locale } = Astro.props;
     if (root.dataset.bound === 'true') return;
     root.dataset.bound = 'true';
 
-    bindSearchWidget({
-      root,
-      input,
-      resultsContainer,
-      statusElement: statusEl,
-      clearButton: clearBtn,
-      maxResults: 8,
-      messageClass: 'py-8 text-center text-xs text-muted',
-      linkClass:
-        'block rounded-lg border border-transparent p-2.5 transition-colors hover:border-border hover:bg-surface-hover',
-      excerptClass: 'mt-0.5 line-clamp-2 text-xs text-muted',
-      onSelectResult: () => {
-        document.dispatchEvent(new CustomEvent('app:close-drawer'));
-      },
-    });
+    let widgetInitialized = false;
+    const abortController = new AbortController();
+    document.addEventListener('astro:before-swap', () => abortController.abort(), { once: true });
+
+    const hydrateWidget = () => {
+      if (widgetInitialized) return;
+      widgetInitialized = true;
+      abortController.abort();
+
+      drawerSearchModulePromise ??= import('@/libs/search/widget');
+      void drawerSearchModulePromise.then(({ bindSearchWidget }) => {
+        if (!root.isConnected) return;
+        const controller = bindSearchWidget({
+          root,
+          input,
+          resultsContainer,
+          statusElement: statusEl,
+          clearButton: clearBtn,
+          maxResults: 8,
+          messageClass: 'py-8 text-center text-xs text-muted',
+          linkClass:
+            'block rounded-lg border border-transparent p-2.5 transition-colors hover:border-border hover:bg-surface-hover',
+          excerptClass: 'mt-0.5 line-clamp-2 text-xs text-muted',
+          onSelectResult: () => {
+            document.dispatchEvent(new CustomEvent('app:close-drawer'));
+          },
+        });
+        if (input.value.trim()) {
+          void controller.search(input.value);
+        }
+      });
+    };
+
+    input.addEventListener('focus', hydrateWidget, { once: true, signal: abortController.signal });
+    input.addEventListener('input', hydrateWidget, { once: true, signal: abortController.signal });
+    document
+      .querySelector<HTMLElement>('[data-drawer-tab="search"]')
+      ?.addEventListener('click', hydrateWidget, { once: true, signal: abortController.signal });
+    document
+      .querySelector<HTMLElement>('[data-mobile-search-btn]')
+      ?.addEventListener('click', hydrateWidget, { once: true, signal: abortController.signal });
   }
 
   setupDrawerSearch();

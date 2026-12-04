@@ -170,16 +170,10 @@ const layerSurface = isHeroSurface ? 'hero' : 'default';
   }
 
   <div class:list={['layout-container flex flex-col justify-end', bandPaddingClass]}>
-    <div
-      class="max-w-4xl"
-      data-trig-stagger
-      data-trig-once="true"
-    >
+    <div class="max-w-4xl">
       {
         resolvedEyebrow && (
           <p
-            data-trig
-            data-trig-once="true"
             class:list={[
               isHeroSurface
                 ? 'hero-badge print:border-border print:text-fg'

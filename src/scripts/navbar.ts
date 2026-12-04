@@ -107,27 +107,43 @@ export function setupSiteNavbar(): void {
   const manualBannerOffset = parsePx(header.dataset.manualBannerOffset, 0);
 
   let measuredBannerHeight = 0;
+  let lastWrittenBannerHeight: number | null = null;
+  let lastWrittenNavbarHeight: number | null = null;
+  let wroteStaticVars = false;
   let wasStuck = header.dataset.headerStuck === 'true';
-  let rafId = 0;
+  let scrollRafId = 0;
+  let measureRafId = 0;
 
   const measureSizes = () => {
-    measuredBannerHeight = bannerRegion
+    const nextBannerHeight = bannerRegion
       ? Math.max(0, Math.round(bannerRegion.getBoundingClientRect().height))
       : 0;
-    const navbarHeight = Math.max(0, Math.round(header.getBoundingClientRect().height)) || 64;
+    const nextNavbarHeight = Math.max(0, Math.round(header.getBoundingClientRect().height)) || 64;
+    measuredBannerHeight = nextBannerHeight;
 
-    root.style.setProperty('--navbar-initial-top', `${initialTopOffset}px`);
-    root.style.setProperty('--navbar-sticky-top', `${stickyTopOffset}px`);
-    root.style.setProperty(
-      '--navbar-manual-banner-offset',
-      `${autoBannerOffset ? 0 : manualBannerOffset}px`
-    );
-    root.style.setProperty('--actual-banner-height', `${measuredBannerHeight}px`);
-    root.style.setProperty(
-      '--top-banner-height',
-      `${autoBannerOffset ? measuredBannerHeight : manualBannerOffset}px`
-    );
-    root.style.setProperty('--navbar-height', `${navbarHeight}px`);
+    if (!wroteStaticVars) {
+      wroteStaticVars = true;
+      root.style.setProperty('--navbar-initial-top', `${initialTopOffset}px`);
+      root.style.setProperty('--navbar-sticky-top', `${stickyTopOffset}px`);
+      root.style.setProperty(
+        '--navbar-manual-banner-offset',
+        `${autoBannerOffset ? 0 : manualBannerOffset}px`
+      );
+    }
+
+    if (nextBannerHeight !== lastWrittenBannerHeight) {
+      lastWrittenBannerHeight = nextBannerHeight;
+      root.style.setProperty('--actual-banner-height', `${nextBannerHeight}px`);
+      root.style.setProperty(
+        '--top-banner-height',
+        `${autoBannerOffset ? nextBannerHeight : manualBannerOffset}px`
+      );
+    }
+
+    if (nextNavbarHeight !== lastWrittenNavbarHeight) {
+      lastWrittenNavbarHeight = nextNavbarHeight;
+      root.style.setProperty('--navbar-height', `${nextNavbarHeight}px`);
+    }
   };
 
   const applyScrollState = () => {
@@ -155,9 +171,9 @@ export function setupSiteNavbar(): void {
   };
 
   const scheduleUpdate = () => {
-    if (rafId !== 0) return;
-    rafId = window.requestAnimationFrame(() => {
-      rafId = 0;
+    if (scrollRafId !== 0) return;
+    scrollRafId = window.requestAnimationFrame(() => {
+      scrollRafId = 0;
       applyScrollState();
     });
   };
@@ -165,6 +181,14 @@ export function setupSiteNavbar(): void {
   const handleMeasureAndUpdate = () => {
     measureSizes();
     applyScrollState();
+  };
+
+  const scheduleMeasureAndUpdate = () => {
+    if (measureRafId !== 0) return;
+    measureRafId = window.requestAnimationFrame(() => {
+      measureRafId = 0;
+      handleMeasureAndUpdate();
+    });
   };
 
   const abortController = new AbortController();
@@ -177,13 +201,13 @@ export function setupSiteNavbar(): void {
 
   window.addEventListener('scroll', scheduleUpdate, { passive: true, signal });
   window.addEventListener('lenis:scroll', applyScrollState, { signal });
-  window.addEventListener('resize', handleMeasureAndUpdate, { passive: true, signal });
-  document.addEventListener('app:top-banner-change', handleMeasureAndUpdate, { signal });
+  window.addEventListener('resize', scheduleMeasureAndUpdate, { passive: true, signal });
+  document.addEventListener('app:top-banner-change', scheduleMeasureAndUpdate, { signal });
 
   let resizeObserver: ResizeObserver | null = null;
   if (typeof ResizeObserver === 'function') {
     resizeObserver = new ResizeObserver(() => {
-      handleMeasureAndUpdate();
+      scheduleMeasureAndUpdate();
     });
     if (bannerRegion) resizeObserver.observe(bannerRegion);
     resizeObserver.observe(header);
@@ -191,9 +215,13 @@ export function setupSiteNavbar(): void {
 
   activeCleanup = () => {
     abortController.abort();
-    if (rafId !== 0) {
-      window.cancelAnimationFrame(rafId);
-      rafId = 0;
+    if (scrollRafId !== 0) {
+      window.cancelAnimationFrame(scrollRafId);
+      scrollRafId = 0;
+    }
+    if (measureRafId !== 0) {
+      window.cancelAnimationFrame(measureRafId);
+      measureRafId = 0;
     }
     resizeObserver?.disconnect();
   };

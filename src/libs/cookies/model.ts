@@ -7,6 +7,8 @@
  * metadata, validation, expiry, and HTTP cookie headers.
  */
 
+export const CONSENT_CHANGE_EVENT = 'cookie-consent:change';
+
 export const COOKIE_CATEGORIES = [
   'necessary',
   'preferences',

@@ -76,16 +76,56 @@ const { locale } = Astro.props;
 </dialog>
 
 <script>
-  import { bindSearchWidget } from '@/libs/search/widget';
+  import type { SearchWidgetController } from '@/libs/search/widget';
+
+  let searchWidgetModulePromise: Promise<typeof import('@/libs/search/widget')> | null = null;
+  const boundWidgets = new WeakMap<HTMLDialogElement, SearchWidgetController>();
 
   function getDialog() {
     return document.querySelector<HTMLDialogElement>('[data-search-modal]');
+  }
+
+  function ensureModalWidgetBound(modal: HTMLDialogElement): Promise<SearchWidgetController | null> {
+    const existing = boundWidgets.get(modal);
+    if (existing) return Promise.resolve(existing);
+
+    const input = document.getElementById('search-input') as HTMLInputElement | null;
+    const resultsContainer = document.getElementById('search-results');
+    const statusElement = document.getElementById('search-status');
+    if (!input || !resultsContainer) return Promise.resolve(null);
+
+    searchWidgetModulePromise ??= import('@/libs/search/widget');
+    return searchWidgetModulePromise.then(({ bindSearchWidget }) => {
+      const current = boundWidgets.get(modal);
+      if (current) return current;
+
+      const controller = bindSearchWidget({
+        root: modal,
+        input,
+        resultsContainer,
+        statusElement,
+        maxResults: 6,
+        enableKeyboard: true,
+        messageClass: 'py-6 text-center text-sm text-muted',
+        linkClass:
+          'block rounded-lg border border-transparent p-3 transition-colors hover:border-border hover:bg-surface-hover',
+        excerptClass: 'mt-1 line-clamp-2 text-xs text-muted',
+        onSelectResult: () => modal.close(),
+      });
+      boundWidgets.set(modal, controller);
+
+      if (input.value.trim()) {
+        void controller.search(input.value);
+      }
+      return controller;
+    });
   }
 
   function openSearchModal() {
     const current = getDialog();
     if (!current) return;
     document.dispatchEvent(new CustomEvent('app:close-drawer'));
+    void ensureModalWidgetBound(current);
     current.showModal();
     requestAnimationFrame(() => {
       document.getElementById('search-input')?.focus();
@@ -94,37 +134,20 @@ const { locale } = Astro.props;
 
   function setupSearch() {
     const dialog = getDialog();
-    const input = document.getElementById('search-input') as HTMLInputElement | null;
     const closeBtn = document.getElementById('search-close-btn');
-    const resultsContainer = document.getElementById('search-results');
-    const statusElement = document.getElementById('search-status');
 
-    if (!dialog || !input || !resultsContainer) return;
+    if (!dialog) return;
     if (dialog.dataset.bound === 'true') return;
 
     const modal: HTMLDialogElement = dialog;
     modal.dataset.bound = 'true';
 
-    const widget = bindSearchWidget({
-      root: modal,
-      input,
-      resultsContainer,
-      statusElement,
-      maxResults: 6,
-      enableKeyboard: true,
-      messageClass: 'py-6 text-center text-sm text-muted',
-      linkClass:
-        'block rounded-lg border border-transparent p-3 transition-colors hover:border-border hover:bg-surface-hover',
-      excerptClass: 'mt-1 line-clamp-2 text-xs text-muted',
-      onSelectResult: () => modal.close(),
-    });
-
     closeBtn?.addEventListener('click', () => modal.close());
     modal.addEventListener('click', (event) => {
       if (event.target === modal) modal.close();
     });
-    modal.addEventListener('close', () => widget.reset());
-    modal.addEventListener('cancel', () => widget.reset());
+    modal.addEventListener('close', () => boundWidgets.get(modal)?.reset());
+    modal.addEventListener('cancel', () => boundWidgets.get(modal)?.reset());
 
     const win = window as Window & { __searchShortcutsBound?: boolean };
     if (!win.__searchShortcutsBound) {

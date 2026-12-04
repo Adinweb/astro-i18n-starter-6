@@ -1,4 +1,4 @@
-import Lenis from 'lenis';
+import type Lenis from 'lenis';
 import { CLIENT_MOTION_CONFIG } from '@/libs/config/client';
 
 declare global {
@@ -8,7 +8,20 @@ declare global {
 }
 
 let lenis: Lenis | null = null;
+let lenisCtorPromise: Promise<typeof Lenis | null> | null = null;
 let lifecycleBound = false;
+let interactionAbort: AbortController | null = null;
+let hasScrollInteraction = false;
+let initToken = 0;
+
+function loadLenisCtor(): Promise<typeof Lenis | null> {
+  if (!lenisCtorPromise) {
+    lenisCtorPromise = import('lenis')
+      .then((mod) => mod.default)
+      .catch(() => null);
+  }
+  return lenisCtorPromise;
+}
 
 function getHeaderOffset(): number {
   if (typeof document === 'undefined') return 0;
@@ -35,6 +48,13 @@ function prefersReducedMotion(): boolean {
   );
 }
 
+function isLenisEnabled(): boolean {
+  return (
+    Boolean(CLIENT_MOTION_CONFIG.smoothScroll) &&
+    !(typeof document !== 'undefined' && document.documentElement.dataset.motion === 'reduced')
+  );
+}
+
 export function getLenis(): Lenis | null {
   return lenis;
 }
@@ -49,6 +69,8 @@ export function scrollToElement(destination: HTMLElement | null): void {
     });
     return;
   }
+  hasScrollInteraction = true;
+  scheduleOrInitLenis();
   const behavior: ScrollBehavior = prefersReducedMotion() ? 'auto' : 'smooth';
   if (typeof window.scrollTo === 'function') {
     const top = destination.getBoundingClientRect().top + window.scrollY + headerOffset;
@@ -62,6 +84,9 @@ export function scrollToElement(destination: HTMLElement | null): void {
 }
 
 export function destroyLenis(): void {
+  initToken += 1;
+  interactionAbort?.abort();
+  interactionAbort = null;
   if (lenis) {
     lenis.destroy();
     lenis = null;
@@ -137,59 +162,99 @@ export function initLenis(): void {
   }
 
   // Abort Lenis if disabled in config or configured for reduced motion via data-motion="reduced"
-  if (
-    !CLIENT_MOTION_CONFIG.smoothScroll ||
-    (typeof document !== 'undefined' && document.documentElement.dataset.motion === 'reduced')
-  ) {
+  if (!isLenisEnabled()) {
     return;
   }
 
-  const anchorOffset = getHeaderOffset();
-  const configuredLerp = Number.isFinite(CLIENT_MOTION_CONFIG.smoothScrollLerp)
-    ? CLIENT_MOTION_CONFIG.smoothScrollLerp
-    : 0.125;
+  const currentToken = ++initToken;
+  void loadLenisCtor().then((LenisCtor) => {
+    if (!LenisCtor || currentToken !== initToken || !isLenisEnabled()) {
+      return;
+    }
 
-  // Note: In Lenis v1.3+, passing `duration` + `easing` shadows `lerp` inside
-  // `Animate.advance()`. Omitting `duration` here lets `lerp: 0.125` drive
-  // responsive wheel inertia, while programmatic `scrollTo` uses `duration`.
-  lenis = new Lenis({
-    autoRaf: true,
-    lerp: configuredLerp,
-    wheelMultiplier: 1,
-    touchMultiplier: 1.25,
-    orientation: 'vertical',
-    gestureOrientation: 'vertical',
-    smoothWheel: true,
-    syncTouch: false,
-    anchors: anchorOffset !== 0 ? { offset: anchorOffset, duration: 0.9 } : { duration: 0.9 },
-    allowNestedScroll: true,
-    stopInertiaOnNavigate: true,
-    respectReducedMotion: false,
-    prevent: (node: HTMLElement) =>
-      node.closest(
-        '[data-lenis-prevent], [data-search-modal], [data-mobile-panel], [data-mobile-menu].is-open'
-      ) !== null,
-  });
+    const anchorOffset = getHeaderOffset();
+    const configuredLerp = Number.isFinite(CLIENT_MOTION_CONFIG.smoothScrollLerp)
+      ? CLIENT_MOTION_CONFIG.smoothScrollLerp
+      : 0.125;
 
-  const lenisScrollEvent = typeof Event !== 'undefined' ? new Event('lenis:scroll') : null;
+    // Note: In Lenis v1.3+, passing `duration` + `easing` shadows `lerp` inside
+    // `Animate.advance()`. Omitting `duration` here lets `lerp: 0.125` drive
+    // responsive wheel inertia, while programmatic `scrollTo` uses `duration`.
+    lenis = new LenisCtor({
+      autoRaf: true,
+      lerp: configuredLerp,
+      wheelMultiplier: 1,
+      touchMultiplier: 1.25,
+      orientation: 'vertical',
+      gestureOrientation: 'vertical',
+      smoothWheel: true,
+      syncTouch: false,
+      anchors: anchorOffset !== 0 ? { offset: anchorOffset, duration: 0.9 } : { duration: 0.9 },
+      allowNestedScroll: true,
+      stopInertiaOnNavigate: true,
+      respectReducedMotion: false,
+      prevent: (node: HTMLElement) =>
+        node.closest(
+          '[data-lenis-prevent], [data-search-modal], [data-mobile-panel], [data-mobile-menu].is-open'
+        ) !== null,
+    });
 
-  lenis.on('scroll', (instance) => {
-    if (typeof window !== 'undefined') {
-      if (window.chronoTrig) {
-        if (typeof window.chronoTrig.sync === 'function') {
-          window.chronoTrig.sync(instance.scroll);
-        } else {
-          window.chronoTrig.trigScroll?.(true);
+    const lenisScrollEvent = typeof Event !== 'undefined' ? new Event('lenis:scroll') : null;
+
+    lenis.on('scroll', (instance) => {
+      if (typeof window !== 'undefined') {
+        if (window.chronoTrig) {
+          if (typeof window.chronoTrig.sync === 'function') {
+            window.chronoTrig.sync(instance.scroll);
+          } else {
+            window.chronoTrig.trigScroll?.(true);
+          }
+        }
+        if (lenisScrollEvent) {
+          window.dispatchEvent(lenisScrollEvent);
         }
       }
-      if (lenisScrollEvent) {
-        window.dispatchEvent(lenisScrollEvent);
-      }
-    }
-  });
+    });
 
-  window.__lenisInstance = lenis;
-  window.chronoTrig?.setExternalScroll?.(true);
+    window.__lenisInstance = lenis;
+    window.chronoTrig?.setExternalScroll?.(true);
+  });
+}
+
+function scheduleOrInitLenis(): void {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return;
+  }
+  if (!isLenisEnabled()) {
+    destroyLenis();
+    return;
+  }
+  if (hasScrollInteraction) {
+    initLenis();
+    return;
+  }
+  if (interactionAbort) return;
+
+  const controller = new AbortController();
+  interactionAbort = controller;
+  const triggerInit = () => {
+    hasScrollInteraction = true;
+    controller.abort();
+    if (interactionAbort === controller) interactionAbort = null;
+    initLenis();
+  };
+
+  const scrollKeys = new Set(['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' ']);
+  window.addEventListener('wheel', triggerInit, { once: true, passive: true, signal: controller.signal });
+  window.addEventListener('touchstart', triggerInit, { once: true, passive: true, signal: controller.signal });
+  window.addEventListener('scroll', triggerInit, { once: true, passive: true, signal: controller.signal });
+  window.addEventListener(
+    'keydown',
+    (event) => {
+      if (scrollKeys.has(event.key)) triggerInit();
+    },
+    { passive: true, signal: controller.signal }
+  );
 }
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
@@ -197,8 +262,8 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     lifecycleBound = true;
     document.addEventListener('click', handleSamePageAnchorClick, { capture: true });
     document.addEventListener('astro:before-swap', destroyLenis);
-    document.addEventListener('astro:page-load', initLenis);
+    document.addEventListener('astro:page-load', scheduleOrInitLenis);
   }
 
-  initLenis();
+  scheduleOrInitLenis();
 }

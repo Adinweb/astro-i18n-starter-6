@@ -216,6 +216,25 @@ export function setupChronoTrig(): void {
     return;
   }
 
+  // Read above-the-fold visibility BEFORE mutating DOM attributes to prevent forced synchronous reflows
+  const pendingImmediateReveals: HTMLElement[] = [];
+  try {
+    const topVisible = document.querySelectorAll<HTMLElement>(
+      '[data-hero-immediate][data-trig]:not(.trig), [data-hero-immediate] [data-trig]:not(.trig), [data-page-hero] [data-trig]:not(.trig), .max-w-3xl[data-trig]:not(.trig), .max-w-4xl[data-trig]:not(.trig)'
+    );
+    if (topVisible && typeof topVisible.forEach === 'function') {
+      const viewportLimit = (window.innerHeight || 800) * 0.9;
+      topVisible.forEach((el) => {
+        if (typeof el.getBoundingClientRect === 'function') {
+          const rect = el.getBoundingClientRect();
+          if (rect.top >= 0 && rect.top < viewportLimit) {
+            pendingImmediateReveals.push(el);
+          }
+        }
+      });
+    }
+  } catch (_) {}
+
   // Auto-tag prose headings, subtitles, and kickers for crisp one-shot reveal
   const headings = document.querySelectorAll<HTMLElement>(
     '.prose h2, .prose h3, .prose h4, .prose .section-kicker, [data-prose-reveal]'
@@ -308,24 +327,11 @@ export function setupChronoTrig(): void {
     }
   } catch (_) {}
 
-  // Hero copy and top elements: activate in the next frame so the initial hidden state is registered
-  try {
-    const topVisible = document.querySelectorAll<HTMLElement>(
-      '[data-hero-immediate][data-trig]:not(.trig), [data-hero-immediate] [data-trig]:not(.trig), [data-page-hero] [data-trig]:not(.trig), .max-w-3xl[data-trig]:not(.trig), .max-w-4xl[data-trig]:not(.trig)'
-    );
-    if (topVisible && typeof topVisible.forEach === 'function') {
-      topVisible.forEach((el) => {
-        if (typeof el.getBoundingClientRect === 'function') {
-          const rect = el.getBoundingClientRect();
-          if (rect.top >= 0 && rect.top < (window.innerHeight || 800) * 0.9) {
-            requestAnimationFrame(() => {
-              el.classList.add('trig');
-            });
-          }
-        }
-      });
-    }
-  } catch (_) {}
+  if (pendingImmediateReveals.length > 0 && typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(() => {
+      pendingImmediateReveals.forEach((el) => el.classList.add('trig'));
+    });
+  }
 
   if (typeof window.chronoTrig.refresh === 'function') {
     window.chronoTrig.refresh();

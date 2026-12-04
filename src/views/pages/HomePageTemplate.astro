@@ -109,7 +109,12 @@ const highlights = [
         <HomeHero
           locale={locale}
           description={entry.data.description}
-          primaryHref={featuresHref}
+          primaryCta={{
+            label: m.block_about_cta({}, { locale }),
+            href: featuresHref,
+            icon: 'arrow-right',
+            variant: 'primary',
+          }}
           secondaryHref={blogHref ?? undefined}
           highlights={highlights}
         />
