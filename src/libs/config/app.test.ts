@@ -200,7 +200,13 @@ describe('src/libs/config/app.ts', () => {
         staggerMode: 'linear',
         rootMargin: '0px 0px -8% 0px',
         mobileBehavior: 'lightweight',
+        animationsDesktop: true,
+        animationsTablet: true,
+        animationsMobile: true,
         smoothScroll: false,
+        smoothScrollDesktop: true,
+        smoothScrollTablet: true,
+        smoothScrollMobile: false,
         smoothScrollLerp: 0.125,
       });
 
@@ -223,12 +229,22 @@ describe('src/libs/config/app.ts', () => {
         staggerStepMs: 60,
         rootMargin: '0px 0px -10% 0px',
         mobileBehavior: 'full',
-        smoothScroll: false,
+        animationsDesktop: true,
+        animationsTablet: false,
+        animationsMobile: false,
+        smoothScroll: true,
+        smoothScrollDesktop: true,
+        smoothScrollTablet: false,
+        smoothScrollMobile: true,
         smoothScrollLerp: 0.2,
       });
       expect(custom.revealDelayMs).toBe(250);
       expect(custom.mobileBehavior).toBe('full');
-      expect(custom.smoothScroll).toBe(false);
+      expect(custom.animationsTablet).toBe(false);
+      expect(custom.animationsMobile).toBe(false);
+      expect(custom.smoothScroll).toBe(true);
+      expect(custom.smoothScrollTablet).toBe(false);
+      expect(custom.smoothScrollMobile).toBe(true);
 
       expect(() => motionConfigSchema.parse({ revealDelayMs: -1 })).toThrow();
       expect(() => motionConfigSchema.parse({ revealDurationMs: 50 })).toThrow();

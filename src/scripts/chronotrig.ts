@@ -252,12 +252,16 @@ export function setupChronoTrig(): void {
 
   // Sync configured mobile behavior when ChronoTrig exposes setMobileBehavior
   try {
+    const effectiveMobileBehavior =
+      CLIENT_MOTION_CONFIG.animationsMobile === false
+        ? 'disable'
+        : CLIENT_MOTION_CONFIG.mobileBehavior;
     if (
       typeof window.chronoTrig.setMobileBehavior === 'function' &&
       typeof window.chronoTrig.getMobileBehavior === 'function' &&
-      window.chronoTrig.getMobileBehavior() !== CLIENT_MOTION_CONFIG.mobileBehavior
+      window.chronoTrig.getMobileBehavior() !== effectiveMobileBehavior
     ) {
-      window.chronoTrig.setMobileBehavior(CLIENT_MOTION_CONFIG.mobileBehavior);
+      window.chronoTrig.setMobileBehavior(effectiveMobileBehavior);
     }
   } catch (_) {}
 

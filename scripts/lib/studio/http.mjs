@@ -62,35 +62,52 @@ export async function readJsonBody(req) {
   });
 }
 
+function collectAllowedHosts(headers) {
+  const hosts = new Set();
+  const rawHost = String(headers.host ?? '').trim().toLowerCase();
+  if (rawHost) hosts.add(rawHost);
+  const rawForwardedHost = String(headers['x-forwarded-host'] ?? '').trim().toLowerCase();
+  if (rawForwardedHost) {
+    const first = rawForwardedHost.split(',')[0].trim();
+    if (first) hosts.add(first);
+  }
+  return hosts;
+}
+
 export function assertSafeStudioHttpRequest(req, pathname, expectedToken) {
   if (!req.headers) return;
   const headers = req.headers;
+  const isApiRoute = pathname.startsWith('/api/');
 
-  const fetchSite = String(headers['sec-fetch-site'] ?? '').trim().toLowerCase();
-  if (fetchSite && fetchSite !== 'same-origin' && fetchSite !== 'same-site' && fetchSite !== 'none') {
-    throw Object.assign(new Error('Forbidden cross-site request to Studio API.'), { statusCode: 403 });
-  }
+  if (isApiRoute) {
+    const fetchSite = String(headers['sec-fetch-site'] ?? '').trim().toLowerCase();
+    if (fetchSite && fetchSite !== 'same-origin' && fetchSite !== 'same-site' && fetchSite !== 'none') {
+      throw Object.assign(new Error('Forbidden cross-site request to Studio API.'), { statusCode: 403 });
+    }
 
-  const host = String(headers.host ?? '').trim().toLowerCase();
-  if (host) {
-    for (const headerName of ['origin', 'referer']) {
-      const rawOrigin = headers[headerName];
-      if (!rawOrigin) continue;
-      let parsedOrigin;
-      try {
-        parsedOrigin = new URL(String(rawOrigin));
-      } catch {
-        throw Object.assign(new Error(`Invalid ${headerName} header.`), { statusCode: 403 });
-      }
-      if (parsedOrigin.host.toLowerCase() !== host) {
-        throw Object.assign(new Error(`Forbidden cross-origin ${headerName} for Studio API.`), {
-          statusCode: 403,
-        });
+    const allowedHosts = collectAllowedHosts(headers);
+    if (allowedHosts.size > 0) {
+      for (const headerName of ['origin', 'referer']) {
+        const rawOrigin = headers[headerName];
+        if (!rawOrigin) continue;
+        let parsedOrigin;
+        try {
+          parsedOrigin = new URL(String(rawOrigin));
+        } catch {
+          throw Object.assign(new Error(`Invalid ${headerName} header.`), { statusCode: 403 });
+        }
+        if (!allowedHosts.has(parsedOrigin.host.toLowerCase())) {
+          throw Object.assign(new Error(`Forbidden cross-origin ${headerName} for Studio API.`), {
+            statusCode: 403,
+          });
+        }
       }
     }
+  } else if (req.method !== 'GET' && req.method !== 'HEAD') {
+    throw Object.assign(new Error('Method not allowed on Studio page route.'), { statusCode: 405 });
   }
 
-  if (req.method === 'POST' && pathname.startsWith('/api/')) {
+  if (req.method === 'POST' && isApiRoute) {
     const contentType = String(headers['content-type'] ?? '').toLowerCase();
     if (!contentType.includes('application/json')) {
       throw Object.assign(new Error('Studio API requires Content-Type: application/json.'), {

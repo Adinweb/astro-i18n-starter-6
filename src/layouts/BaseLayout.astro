@@ -237,6 +237,9 @@ const structuredData = schema ?? [
   dir={meta.dir}
   data-default-theme={siteConfig.defaultTheme}
   data-motion-preset={motionPreset}
+  data-animations-desktop={String(motionConfig.animationsDesktop)}
+  data-animations-tablet={String(motionConfig.animationsTablet)}
+  data-animations-mobile={String(motionConfig.animationsMobile)}
   data-surface-style={siteConfig.ui.surfaceStyle}
   data-consent-key={siteConfig.cookies.storageKey}
   data-consent-version={String(siteConfig.cookies.consentVersion)}
@@ -326,13 +329,28 @@ const structuredData = schema ?? [
           } catch (_) {}
           return emptySnapshot;
         }
-        function resolveMotion() {
-          if (document.documentElement.dataset.motionPreset === 'none') return 'reduced';
+        function resolveViewportAnimations(doc) {
+          var ds = (doc || document).documentElement.dataset;
+          if (typeof window.matchMedia === 'function') {
+            if (window.matchMedia('(min-width: 1024px)').matches) {
+              return ds.animationsDesktop !== 'false';
+            }
+            if (window.matchMedia('(min-width: 768px)').matches) {
+              return ds.animationsTablet !== 'false';
+            }
+            return ds.animationsMobile !== 'false';
+          }
+          return ds.animationsDesktop !== 'false';
+        }
+        function resolveMotion(doc) {
+          var ds = (doc || document).documentElement.dataset;
+          if (ds.motionPreset === 'none') return 'reduced';
+          if (!resolveViewportAnimations(doc)) return 'reduced';
           try {
             var stored = window.localStorage.getItem('motion');
             if (stored === 'reduced' || stored === 'full') return stored;
           } catch (_) {}
-          return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduced' : 'full';
+          return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduced' : 'full';
         }
         function applyToDocument(doc, theme, consent, motion) {
           doc.documentElement.classList.add('js');
@@ -348,7 +366,7 @@ const structuredData = schema ?? [
             if (next) meta.setAttribute('content', next);
           }
         }
-        applyToDocument(document, resolveTheme(), resolveConsentSnapshot(), resolveMotion());
+        applyToDocument(document, resolveTheme(), resolveConsentSnapshot(), resolveMotion(document));
         if (typeof window !== 'undefined' && !window.__astroThemeSwapBound) {
           window.__astroThemeSwapBound = true;
           document.addEventListener('astro:before-swap', function (event) {
@@ -361,9 +379,19 @@ const structuredData = schema ?? [
               analytics: ds.consentAnalytics || fallbackConsent.analytics,
               marketing: ds.consentMarketing || fallbackConsent.marketing,
             };
-            var currentMotion = resolveMotion();
+            var currentMotion = resolveMotion(event.newDocument);
             applyToDocument(event.newDocument, current, currentConsent, currentMotion);
           });
+        }
+        if (typeof window !== 'undefined' && !window.__astroMotionResizeBound && typeof window.matchMedia === 'function') {
+          window.__astroMotionResizeBound = true;
+          var syncResponsiveMotion = function () {
+            document.documentElement.dataset.motion = resolveMotion(document);
+          };
+          var desktopBp = window.matchMedia('(min-width: 1024px)');
+          var tabletBp = window.matchMedia('(min-width: 768px)');
+          if (desktopBp && desktopBp.addEventListener) desktopBp.addEventListener('change', syncResponsiveMotion);
+          if (tabletBp && tabletBp.addEventListener) tabletBp.addEventListener('change', syncResponsiveMotion);
         }
       })();
     </script>

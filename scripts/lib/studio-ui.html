@@ -781,7 +781,9 @@
       LOCALE_CALENDARS = [],
       RADIUS_PRESETS = ['pill', 'soft', 'sharp'],
       HEADER_VARIANTS = ['floating', 'bar', 'minimal'],
+      SURFACE_STYLES = ['glow', 'editorial-flat'],
       MOTION_PRESETS = ['editorial', 'snappy', 'calm', 'none'],
+      STAGGER_MODES = ['linear', 'wave', 'center', 'reverse'],
       BRAND_SURFACE_KEYS = ['bg', 'surface', 'surfaceHover', 'fg', 'muted', 'border', 'heroBase'],
     } = BOOT.enums || {};
 
@@ -3568,7 +3570,7 @@
         panel = `
           <div class="card">
             <h3>${L('تنظیمات رابط کاربری، هدر و موشن (ui)', 'UI Chrome, Navbar & Motion (ui)')}</h3>
-            <div class="grid grid-3">
+            <div class="grid grid-4">
               <div class="field"><label>ui.ctaPage (Header CTA target page group)</label>
                 <input type="text" class="mono" list="pages-group-list" data-cfg="ui.ctaPage" value="${esc(cfg.ui.ctaPage || 'pricing')}" />
                 <datalist id="pages-group-list">${publishedPages.map((g) => `<option value="${esc(g)}"></option>`).join('')}</datalist>
@@ -3576,6 +3578,11 @@
               <div class="field"><label>ui.headerVariant</label>
                 <select data-cfg="ui.headerVariant">
                   ${HEADER_VARIANTS.map((v) => `<option value="${v}" ${(cfg.ui.headerVariant || 'floating') === v ? 'selected' : ''}>${v}</option>`).join('')}
+                </select>
+              </div>
+              <div class="field"><label>ui.surfaceStyle</label>
+                <select data-cfg="ui.surfaceStyle">
+                  ${SURFACE_STYLES.map((v) => `<option value="${v}" ${(cfg.ui.surfaceStyle || 'glow') === v ? 'selected' : ''}>${v}</option>`).join('')}
                 </select>
               </div>
               <div class="field"><label>ui.motionPreset</label>
@@ -3597,7 +3604,7 @@
               const defaultLoc = state.locales?.defaultLocale;
               const hasCustomOrder = Array.isArray(cfg.ui.languageSwitcherOrder) && cfg.ui.languageSwitcherOrder.length > 0;
               return `
-                <div class="sec-item" style="margin-top:8px; margin-bottom:10px;">
+                <div id="cfg-lang-switcher-order" class="sec-item" style="margin-top:8px; margin-bottom:10px;">
                   <div class="between" style="margin-bottom:6px;">
                     <div>
                       <strong style="font-size:13px;">ui.languageSwitcherOrder</strong>
@@ -3642,7 +3649,8 @@
             </div>
 
             <div class="divider"></div>
-            <h4 style="margin:0 0 8px; font-size:13.5px;">ui.motion (ChronoTrig & Lenis Overrides)</h4>
+            <h4 style="margin:0 0 8px; font-size:13.5px;">ui.motion (ChronoTrig &amp; Lenis Overrides)</h4>
+            ${(cfg.ui.motionPreset || 'editorial') === 'none' ? `<p class="badge warn" style="margin:0 0 10px; display:inline-block;">${L('توجه: ui.motionPreset روی "none" است و تمام انیمیشن‌ها و اسکرول نرم در همه دستگاه‌ها غیرفعال می‌شوند.', 'Note: ui.motionPreset is set to "none", which disables all animations and Lenis on every device.')}</p>` : ''}
             <div class="grid grid-4">
               <div class="field"><label>revealDelayMs</label><input type="number" min="0" max="5000" class="mono" data-cfg-num="ui.motion.revealDelayMs" value="${esc(cfg.ui.motion.revealDelayMs ?? 0)}" /></div>
               <div class="field"><label>revealDurationMs</label><input type="number" min="100" max="5000" class="mono" data-cfg-num="ui.motion.revealDurationMs" value="${esc(cfg.ui.motion.revealDurationMs ?? 1600)}" /></div>
@@ -3651,17 +3659,42 @@
             </div>
             <div class="grid grid-4">
               <div class="field"><label>staggerStepMs</label><input type="number" min="0" max="1000" class="mono" data-cfg-num="ui.motion.staggerStepMs" value="${esc(cfg.ui.motion.staggerStepMs ?? 80)}" /></div>
-              <div class="field"><label>rootMargin</label><input type="text" class="mono" data-cfg="ui.motion.rootMargin" value="${esc(cfg.ui.motion.rootMargin || '0px 0px -8% 0px')}" /></div>
-              <div class="field"><label>revealEasing</label><input type="text" class="mono" data-cfg="ui.motion.revealEasing" value="${esc(cfg.ui.motion.revealEasing || 'cubic-bezier(0.16, 1, 0.3, 1)')}" /></div>
-              <div class="field"><label>mobileBehavior</label>
-                <select data-cfg="ui.motion.mobileBehavior">
-                  ${['lightweight', 'disable', 'full'].map((v) => `<option value="${v}" ${cfg.ui.motion.mobileBehavior === v ? 'selected' : ''}>${v}</option>`).join('')}
+              <div class="field"><label>staggerMode</label>
+                <select data-cfg="ui.motion.staggerMode">
+                  ${STAGGER_MODES.map((v) => `<option value="${v}" ${(cfg.ui.motion.staggerMode || 'linear') === v ? 'selected' : ''}>${v}</option>`).join('')}
                 </select>
               </div>
+              <div class="field"><label>rootMargin</label><input type="text" class="mono" data-cfg="ui.motion.rootMargin" value="${esc(cfg.ui.motion.rootMargin || '0px 0px -8% 0px')}" /></div>
+              <div class="field"><label>revealEasing</label><input type="text" class="mono" data-cfg="ui.motion.revealEasing" value="${esc(cfg.ui.motion.revealEasing || 'cubic-bezier(0.16, 1, 0.3, 1)')}" /></div>
             </div>
-            <div class="grid grid-2">
-              <div class="field"><label>smoothScrollLerp (0.02–1)</label><input type="number" min="0.02" max="1" step="0.005" class="mono" data-cfg-num="ui.motion.smoothScrollLerp" value="${esc(cfg.ui.motion.smoothScrollLerp ?? 0.125)}" /></div>
-              <div class="field"><label>Lenis Smooth Scroll</label><label class="check-pill"><input type="checkbox" data-cfg-bool="ui.motion.smoothScroll" ${cfg.ui.motion.smoothScroll !== false ? 'checked' : ''} /><span>smoothScroll</span></label></div>
+            <div class="grid grid-2" style="margin-top:6px;">
+              <div class="sec-item" style="margin:0;">
+                <div class="between" style="margin-bottom:6px;">
+                  <strong style="font-size:12.5px;">${L('کنترل انیمیشن‌ها بر اساس دستگاه', 'Animations per Device')}</strong>
+                  <select data-cfg="ui.motion.mobileBehavior" style="width:auto; padding:3px 8px; font-size:12px;" title="ChronoTrig mobileBehavior">
+                    ${['lightweight', 'disable', 'full'].map((v) => `<option value="${v}" ${(cfg.ui.motion.mobileBehavior || 'lightweight') === v ? 'selected' : ''}>mobileBehavior: ${v}</option>`).join('')}
+                  </select>
+                </div>
+                <p class="muted" style="margin:0 0 8px; font-size:11.5px;">${L('فعال یا غیرفعال کردن انیمیشن‌های ورود صفحه و اسکرول برای دسکتاپ (≥1024px)، تبلت (768–1023px) و موبایل (<768px).', 'Enable or disable entrance and scroll-reveal animations independently for Desktop (>=1024px), Tablet (768-1023px), and Mobile (<768px).')}</p>
+                <div class="row" style="gap:8px; flex-wrap:wrap;">
+                  <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.motion.animationsDesktop" ${cfg.ui.motion.animationsDesktop !== false ? 'checked' : ''} /><span>${L('دسکتاپ', 'Desktop')} (≥1024px)</span></label>
+                  <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.motion.animationsTablet" ${cfg.ui.motion.animationsTablet !== false ? 'checked' : ''} /><span>${L('تبلت', 'Tablet')} (768–1023px)</span></label>
+                  <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.motion.animationsMobile" ${cfg.ui.motion.animationsMobile !== false ? 'checked' : ''} /><span>${L('موبایل', 'Mobile')} (&lt;768px)</span></label>
+                </div>
+              </div>
+              <div class="sec-item" style="margin:0;">
+                <div class="between" style="margin-bottom:6px;">
+                  <strong style="font-size:12.5px;">${L('اسکرول نرم Lenis بر اساس دستگاه', 'Lenis Smooth Scroll per Device')}</strong>
+                  <label class="check-pill" style="margin:0;"><input type="checkbox" data-cfg-bool="ui.motion.smoothScroll" ${Boolean(cfg.ui.motion.smoothScroll) ? 'checked' : ''} /><span>${L('فعال‌سازی کلی Lenis', 'Master smoothScroll')}</span></label>
+                </div>
+                <p class="muted" style="margin:0 0 8px; font-size:11.5px;">${L('انتخاب کنید اسکرول نرم Lenis روی کدام دستگاه‌ها فعال شود (برای موبایل لمسی، syncTouch خودکار تنظیم می‌شود).', 'Choose which viewports run Lenis smooth scroll (mobile enables syncTouch when turned on; requires Master smoothScroll).')}</p>
+                <div class="row" style="gap:8px; flex-wrap:wrap; ${cfg.ui.motion.smoothScroll ? '' : 'opacity:0.75;'}">
+                  <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.motion.smoothScrollDesktop" ${cfg.ui.motion.smoothScrollDesktop !== false ? 'checked' : ''} /><span>${L('دسکتاپ', 'Desktop')}</span></label>
+                  <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.motion.smoothScrollTablet" ${cfg.ui.motion.smoothScrollTablet !== false ? 'checked' : ''} /><span>${L('تبلت', 'Tablet')}</span></label>
+                  <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.motion.smoothScrollMobile" ${Boolean(cfg.ui.motion.smoothScrollMobile) ? 'checked' : ''} /><span>${L('موبایل', 'Mobile')}</span></label>
+                  <div class="field" style="margin:0; width:130px;"><label style="font-size:11px;">smoothScrollLerp (0.02–1)</label><input type="number" min="0.02" max="1" step="0.005" class="mono" data-cfg-num="ui.motion.smoothScrollLerp" value="${esc(cfg.ui.motion.smoothScrollLerp ?? 0.125)}" /></div>
+                </div>
+              </div>
             </div>
 
             <div class="divider"></div>
@@ -4920,6 +4953,25 @@
               <tbody>${locRows}</tbody>
             </table>
           </div>
+          ${(() => {
+            const effectiveOrder = resolveUiLocaleOrder(configDraft);
+            const hasCustomOverride = Array.isArray(configDraft?.ui?.languageSwitcherOrder) && configDraft.ui.languageSwitcherOrder.length > 0;
+            return `
+              <div class="sec-item" style="margin-top:10px; margin-bottom:0;">
+                <div class="between">
+                  <div class="row" style="gap:8px; flex-wrap:wrap;">
+                    <strong style="font-size:12.5px;">${L('ترتیب فعلی منوی تغییر زبان (Language Switcher):', 'Effective Language Switcher Order:')}</strong>
+                    <span class="mono badge ok">${effectiveOrder.map((c) => esc(c)).join(' → ')}</span>
+                    <span class="badge ${hasCustomOverride ? 'warn' : ''}">${hasCustomOverride ? L('اولویت با ui.languageSwitcherOrder در client/config.json', 'Overridden by ui.languageSwitcherOrder') : L('مطابق ترتیب client/locales.json', 'Synced with client/locales.json')}</span>
+                  </div>
+                  <div class="row">
+                    ${hasCustomOverride ? `<button type="button" class="btn btn-sm" data-action="i18n-clear-switcher-order">${L('حذف ترتیب سفارشی', 'Clear Custom Override')}</button>` : ''}
+                    ${!simpleMode ? `<button type="button" class="btn btn-sm" data-action="jump-switcher-order">${L('تنظیم در UI Config', 'Edit Switcher Order')}</button>` : ''}
+                  </div>
+                </div>
+              </div>
+            `;
+          })()}
         </div>
 
         <div class="grid grid-2">
@@ -6045,7 +6097,7 @@
         if (paired) paired.value = el.value;
       } else if (el.dataset.cfg) {
         setPath(configDraft, el.dataset.cfg, el.value);
-        if (el.dataset.cfg === 'brand.preset' && isChange) render();
+        if ((el.dataset.cfg === 'brand.preset' || el.dataset.cfg === 'ui.motionPreset') && isChange) render();
         else if (el.dataset.cfg.startsWith('brand.')) {
           const colInp = document.querySelector(`[data-cfg-color="${el.dataset.cfg}"]`);
           if (colInp && /^#[0-9a-fA-F]{6}$/.test(el.value)) colInp.value = el.value;
@@ -6547,6 +6599,17 @@
       } else if (el.dataset.cfgBool) {
         setPath(configDraft, el.dataset.cfgBool, el.checked);
         if (el.dataset.cfgBool === 'brand.strictBrandColor') refreshBrandWcagPreviewDom();
+        if (
+          el.checked &&
+          ['ui.motion.smoothScrollDesktop', 'ui.motion.smoothScrollTablet', 'ui.motion.smoothScrollMobile'].includes(el.dataset.cfgBool)
+        ) {
+          configDraft.ui = configDraft.ui || {};
+          configDraft.ui.motion = configDraft.ui.motion || {};
+          configDraft.ui.motion.smoothScroll = true;
+          render();
+        } else if (el.dataset.cfgBool === 'ui.motion.smoothScroll') {
+          render();
+        }
       } else if (el.dataset.secPropBool) {
         const [scope, idxStr, prop] = el.dataset.secPropBool.split(':');
         if (scope === 'wizard') wizardDraft.homeSectionsMode = 'shared';
@@ -7426,6 +7489,27 @@
           render();
           updateDirtyUi();
         }
+      } else if (act === 'jump-switcher-order') {
+        activeTab = 'config';
+        configSubTab = 'ui';
+        localStorage.setItem('studio_tab', activeTab);
+        localStorage.setItem('studio_config_subtab', configSubTab);
+        render();
+        setTimeout(() => {
+          document.getElementById('cfg-lang-switcher-order')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 40);
+      } else if (act === 'i18n-clear-switcher-order') {
+        await withBusy('config-save', async () => {
+          try {
+            const res = await apiPost('api/config-save', { patch: { ui: { languageSwitcherOrder: [] } } });
+            logConsole('config-save', JSON.stringify(res.clientOverrides, null, 2), true);
+            showToast(L('ترتیب سفارشی منوی زبان حذف شد', 'Cleared custom Language Switcher order'));
+            await refreshState({ resetDrafts: true });
+          } catch (err) {
+            showToast(err.message);
+            logConsole('config-save', err.message, false);
+          }
+        });
       } else if (act === 'cfg-sync-preset') {
         const pal = state.themePresets?.palettes?.[configDraft.brand?.preset];
         if (pal) {

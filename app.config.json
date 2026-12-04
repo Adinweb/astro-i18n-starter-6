@@ -78,9 +78,16 @@
       "revealSmallDistancePx": 18,
       "revealEasing": "cubic-bezier(0.16, 1, 0.3, 1)",
       "staggerStepMs": 80,
+      "staggerMode": "linear",
       "rootMargin": "0px 0px -8% 0px",
       "mobileBehavior": "lightweight",
+      "animationsDesktop": true,
+      "animationsTablet": true,
+      "animationsMobile": true,
       "smoothScroll": false,
+      "smoothScrollDesktop": true,
+      "smoothScrollTablet": true,
+      "smoothScrollMobile": false,
       "smoothScrollLerp": 0.125
     }
   },

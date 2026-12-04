@@ -2,7 +2,14 @@ import { describe, it, expect, afterEach } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { scheduleOrInitLenis, initLenis, destroyLenis, getLenis, scrollToElement } from './lenis';
+import {
+  getViewportDevice,
+  scheduleOrInitLenis,
+  initLenis,
+  destroyLenis,
+  getLenis,
+  scrollToElement,
+} from './lenis';
 import { CLIENT_MOTION_CONFIG } from '@/libs/config/client';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -116,6 +123,92 @@ describe('Lenis Smooth Scroll Architecture', () => {
       expect(listenerNames).toEqual(expect.arrayContaining(['wheel', 'scroll', 'keydown']));
     } finally {
       CLIENT_MOTION_CONFIG.smoothScroll = prevSmoothScroll;
+    }
+  });
+
+  it('respects independent desktop, tablet, and mobile smoothScroll switches', () => {
+    const idleCalls: Array<() => void> = [];
+    const listenerNames: string[] = [];
+
+    const mockMatch = (width: number) => (query: string) => {
+      if (query.includes('min-width: 1024px')) return { matches: width >= 1024 };
+      if (query.includes('min-width: 768px')) return { matches: width >= 768 };
+      return { matches: false };
+    };
+
+    (globalThis as Record<string, unknown>).document = {
+      documentElement: { dataset: { motion: 'full' } },
+      querySelector: () => null,
+    };
+    (globalThis as Record<string, unknown>).window = {
+      matchMedia: mockMatch(1280),
+      addEventListener: (name: string) => listenerNames.push(name),
+      requestIdleCallback: (cb: () => void) => {
+        idleCalls.push(cb);
+        return idleCalls.length;
+      },
+      cancelIdleCallback: () => {},
+    };
+
+    expect(getViewportDevice()).toBe('desktop');
+    ((globalThis as Record<string, unknown>).window as Record<string, unknown>).matchMedia = mockMatch(820);
+    expect(getViewportDevice()).toBe('tablet');
+    ((globalThis as Record<string, unknown>).window as Record<string, unknown>).matchMedia = mockMatch(390);
+    expect(getViewportDevice()).toBe('mobile');
+
+    const prev = {
+      smoothScroll: CLIENT_MOTION_CONFIG.smoothScroll,
+      smoothScrollDesktop: CLIENT_MOTION_CONFIG.smoothScrollDesktop,
+      smoothScrollTablet: CLIENT_MOTION_CONFIG.smoothScrollTablet,
+      smoothScrollMobile: CLIENT_MOTION_CONFIG.smoothScrollMobile,
+    };
+    try {
+      CLIENT_MOTION_CONFIG.smoothScroll = true;
+
+      // Mobile opted-in
+      CLIENT_MOTION_CONFIG.smoothScrollMobile = true;
+      ((globalThis as Record<string, unknown>).window as Record<string, unknown>).matchMedia = mockMatch(390);
+      scheduleOrInitLenis();
+      expect(idleCalls).toHaveLength(1);
+      destroyLenis();
+
+      // Tablet disabled while Desktop enabled
+      CLIENT_MOTION_CONFIG.smoothScrollTablet = false;
+      ((globalThis as Record<string, unknown>).window as Record<string, unknown>).matchMedia = mockMatch(820);
+      scheduleOrInitLenis();
+      expect(idleCalls).toHaveLength(1);
+
+      // Desktop disabled while enabled on mobile
+      CLIENT_MOTION_CONFIG.smoothScrollDesktop = false;
+      ((globalThis as Record<string, unknown>).window as Record<string, unknown>).matchMedia = mockMatch(1280);
+      scheduleOrInitLenis();
+      expect(idleCalls).toHaveLength(1);
+
+      // Mobile animations disabled (data-motion="reduced") MUST NOT block Lenis if smoothScrollMobile is true
+      CLIENT_MOTION_CONFIG.smoothScrollMobile = true;
+      ((globalThis as Record<string, unknown>).document as { documentElement: { dataset: Record<string, string> } }).documentElement.dataset = {
+        motion: 'reduced',
+        animationsMobile: 'false',
+        motionPreset: 'editorial',
+      };
+      ((globalThis as Record<string, unknown>).window as Record<string, unknown>).matchMedia = mockMatch(390);
+      scheduleOrInitLenis();
+      expect(idleCalls).toHaveLength(2);
+      destroyLenis();
+
+      // motionPreset="none" still blocks Lenis even if smoothScrollMobile is true
+      ((globalThis as Record<string, unknown>).document as { documentElement: { dataset: Record<string, string> } }).documentElement.dataset = {
+        motion: 'reduced',
+        animationsMobile: 'false',
+        motionPreset: 'none',
+      };
+      scheduleOrInitLenis();
+      expect(idleCalls).toHaveLength(2);
+    } finally {
+      CLIENT_MOTION_CONFIG.smoothScroll = prev.smoothScroll;
+      CLIENT_MOTION_CONFIG.smoothScrollDesktop = prev.smoothScrollDesktop;
+      CLIENT_MOTION_CONFIG.smoothScrollTablet = prev.smoothScrollTablet;
+      CLIENT_MOTION_CONFIG.smoothScrollMobile = prev.smoothScrollMobile;
     }
   });
 });

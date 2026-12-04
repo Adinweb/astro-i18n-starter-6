@@ -316,6 +316,10 @@
         "showSearch": { "type": "boolean" },
         "showThemeToggle": { "type": "boolean" },
         "showLanguageSwitcher": { "type": "boolean" },
+        "languageSwitcherOrder": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
         "showTopLoadingBar": { "type": "boolean" },
         "stickyHeader": { "type": "boolean" },
         "topBanner": {
@@ -382,7 +386,13 @@
             "staggerMode": { "type": "string", "enum": ["linear", "wave", "center", "reverse"] },
             "rootMargin": { "type": "string", "minLength": 1 },
             "mobileBehavior": { "type": "string", "enum": ["lightweight", "disable", "full"] },
+            "animationsDesktop": { "type": "boolean" },
+            "animationsTablet": { "type": "boolean" },
+            "animationsMobile": { "type": "boolean" },
             "smoothScroll": { "type": "boolean" },
+            "smoothScrollDesktop": { "type": "boolean" },
+            "smoothScrollTablet": { "type": "boolean" },
+            "smoothScrollMobile": { "type": "boolean" },
             "smoothScrollLerp": { "type": "number", "minimum": 0.02, "maximum": 1 }
           }
         },

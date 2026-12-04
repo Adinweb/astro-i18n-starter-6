@@ -371,8 +371,20 @@ export const motionConfigSchema = z.object({
   mobileBehavior: z
     .enum(['lightweight', 'disable', 'full'])
     .default(MOTION_CONFIG_DEFAULTS.mobileBehavior),
+  /** Enables animations and viewport reveals on desktop viewports (>= 1024px). */
+  animationsDesktop: z.boolean().default(MOTION_CONFIG_DEFAULTS.animationsDesktop),
+  /** Enables animations and viewport reveals on tablet viewports (768px–1023px). */
+  animationsTablet: z.boolean().default(MOTION_CONFIG_DEFAULTS.animationsTablet),
+  /** Enables animations and viewport reveals on mobile viewports (< 768px). */
+  animationsMobile: z.boolean().default(MOTION_CONFIG_DEFAULTS.animationsMobile),
   /** Enables Lenis smooth scrolling (when false, native scroll is preserved). */
   smoothScroll: z.boolean().default(MOTION_CONFIG_DEFAULTS.smoothScroll),
+  /** Enables Lenis smooth scrolling on desktop viewports (>= 1024px) when smoothScroll is enabled. */
+  smoothScrollDesktop: z.boolean().default(MOTION_CONFIG_DEFAULTS.smoothScrollDesktop),
+  /** Enables Lenis smooth scrolling on tablet viewports (768px–1023px) when smoothScroll is enabled. */
+  smoothScrollTablet: z.boolean().default(MOTION_CONFIG_DEFAULTS.smoothScrollTablet),
+  /** Enables Lenis smooth scrolling on mobile viewports (< 768px) when smoothScroll is enabled. */
+  smoothScrollMobile: z.boolean().default(MOTION_CONFIG_DEFAULTS.smoothScrollMobile),
   /** Lenis wheel interpolation factor (`0.02`–`1`). */
   smoothScrollLerp: z
     .number()

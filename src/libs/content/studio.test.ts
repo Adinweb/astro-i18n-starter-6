@@ -1366,6 +1366,34 @@ describe('Dev Studio API & UI (studio-api.mjs / studio-ui.mjs)', () => {
     });
     expect(validPost.status).toBe(200);
 
+    // Allow iframe embedding GET /__studio/ from cross-site parent and reverse-proxied X-Forwarded-Host API calls
+    const iframeHtml = await invokeStudio(handler, {
+      method: 'GET',
+      url: '/',
+      originalUrl: '/__studio/',
+      headers: {
+        host: '127.0.0.1:3000',
+        'sec-fetch-site': 'cross-site',
+        referer: 'https://aistudio.google.com/',
+      },
+    });
+    expect(iframeHtml.status).toBe(200);
+
+    const proxiedPost = await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/cms-save',
+      headers: {
+        host: '127.0.0.1:3000',
+        'x-forwarded-host': 'preview.example.run.app',
+        origin: 'https://preview.example.run.app',
+        'sec-fetch-site': 'same-origin',
+        'content-type': 'application/json',
+        'x-studio-token': bootJson.csrfToken,
+      },
+      body: { reset: true },
+    });
+    expect(proxiedPost.status).toBe(200);
+
     // Verify shared SVG sanitizer blocks entity obfuscation, SMIL animate, external <use>, and CSS @import
     expect(isSafeSvg('<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/></svg>')).toBe(true);
     expect(
@@ -2808,6 +2836,76 @@ export const CLIENT_HERO_BLOCKS: Record<string, AstroComponentFactory> = {};
       });
       expect(badMaxNav.status).toBe(400);
     }
+  }, 20000);
+
+  it('persists per-device animation/Lenis flags, surfaceStyle, staggerMode, and exposes updated Studio UI controls', async () => {
+    const handler = createStudioHandler({ rootDir: tmpRoot });
+
+    // 1. Validate per-device ui.motion booleans, staggerMode, and ui.surfaceStyle
+    const saveRes = await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/config-save',
+      body: {
+        patch: {
+          ui: {
+            surfaceStyle: 'editorial-flat',
+            motion: {
+              staggerMode: 'wave',
+              animationsDesktop: true,
+              animationsTablet: false,
+              animationsMobile: false,
+              smoothScroll: true,
+              smoothScrollDesktop: true,
+              smoothScrollTablet: false,
+              smoothScrollMobile: true,
+            },
+          },
+        },
+      },
+    });
+    expect(saveRes.status).toBe(200);
+    expect(saveRes.json.clientOverrides.ui.surfaceStyle).toBe('editorial-flat');
+    expect(saveRes.json.clientOverrides.ui.motion).toMatchObject({
+      staggerMode: 'wave',
+      animationsTablet: false,
+      animationsMobile: false,
+      smoothScroll: true,
+      smoothScrollTablet: false,
+      smoothScrollMobile: true,
+    });
+
+    // Reject invalid boolean/enum values
+    const badRes = await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/config-save',
+      body: {
+        patch: {
+          ui: {
+            motion: {
+              animationsMobile: 'no',
+            },
+          },
+        },
+      },
+    });
+    expect(badRes.status).toBe(400);
+
+    // 2. Verify Studio HTML compiles cleanly and exposes all controls + fixed smoothScroll default check
+    const htmlRes = await invokeStudio(handler, { method: 'GET', url: '/', originalUrl: '/__studio/' });
+    expect(htmlRes.status).toBe(200);
+    const script = htmlRes.text!.match(/<script\b[^>]*>([\s\S]*?)<\/script>/)![1];
+    expect(() => new Function(script)).not.toThrow();
+    expect(script).toContain('data-cfg="ui.surfaceStyle"');
+    expect(script).toContain('data-cfg="ui.motion.staggerMode"');
+    expect(script).toContain('data-cfg-bool="ui.motion.animationsDesktop"');
+    expect(script).toContain('data-cfg-bool="ui.motion.animationsTablet"');
+    expect(script).toContain('data-cfg-bool="ui.motion.animationsMobile"');
+    expect(script).toContain('data-cfg-bool="ui.motion.smoothScrollDesktop"');
+    expect(script).toContain('data-cfg-bool="ui.motion.smoothScrollTablet"');
+    expect(script).toContain('data-cfg-bool="ui.motion.smoothScrollMobile"');
+    expect(script).toContain('Boolean(cfg.ui.motion.smoothScroll)');
+    expect(script).toContain('jump-switcher-order');
+    expect(script).toContain('i18n-clear-switcher-order');
   }, 20000);
 });
 

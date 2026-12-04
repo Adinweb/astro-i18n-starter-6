@@ -108,7 +108,13 @@ export const MOTION_CONFIG_DEFAULTS = {
   staggerMode: 'linear' as StaggerMode,
   rootMargin: '0px 0px -8% 0px',
   mobileBehavior: 'lightweight' as 'lightweight' | 'disable' | 'full',
+  animationsDesktop: true,
+  animationsTablet: true,
+  animationsMobile: true,
   smoothScroll: false,
+  smoothScrollDesktop: true,
+  smoothScrollTablet: true,
+  smoothScrollMobile: false,
   smoothScrollLerp: 0.125,
 };
 
@@ -141,7 +147,13 @@ export const MOTION_PRESETS: Record<MotionPresetKey, typeof MOTION_CONFIG_DEFAUL
     revealSmallDistancePx: 0,
     staggerStepMs: 0,
     mobileBehavior: 'disable',
+    animationsDesktop: false,
+    animationsTablet: false,
+    animationsMobile: false,
     smoothScroll: false,
+    smoothScrollDesktop: false,
+    smoothScrollTablet: false,
+    smoothScrollMobile: false,
   },
 };
 

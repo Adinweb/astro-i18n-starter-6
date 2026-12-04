@@ -8,6 +8,7 @@ declare global {
 }
 
 let lenis: Lenis | null = null;
+let activeDevice: 'desktop' | 'tablet' | 'mobile' | null = null;
 let lenisCtorPromise: Promise<typeof Lenis | null> | null = null;
 let lifecycleBound = false;
 let interactionAbort: AbortController | null = null;
@@ -62,18 +63,63 @@ function prefersReducedMotion(): boolean {
   );
 }
 
-function isDesktopViewport(): boolean {
+export type ViewportDevice = 'desktop' | 'tablet' | 'mobile';
+
+export function getViewportDevice(): ViewportDevice {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return 'desktop';
+  }
+  if (window.matchMedia('(min-width: 1024px)').matches) {
+    return 'desktop';
+  }
+  if (window.matchMedia('(min-width: 768px)').matches) {
+    return 'tablet';
+  }
+  return 'mobile';
+}
+
+function isLenisEnabledForDevice(device: ViewportDevice): boolean {
+  if (device === 'desktop') return CLIENT_MOTION_CONFIG.smoothScrollDesktop !== false;
+  if (device === 'tablet') return CLIENT_MOTION_CONFIG.smoothScrollTablet !== false;
+  return Boolean(CLIENT_MOTION_CONFIG.smoothScrollMobile);
+}
+
+function isSystemOrPresetReduced(): boolean {
+  if (typeof document === 'undefined') return false;
+  const ds = document.documentElement.dataset;
+  if (ds.motionPreset === 'none') return true;
+  try {
+    const stored = window.localStorage?.getItem('motion');
+    if (stored === 'reduced') return true;
+    if (stored === 'full') return false;
+  } catch {
+    // Ignore storage access errors in restricted frames
+  }
+  if (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  ) {
     return true;
   }
-  return window.matchMedia('(min-width: 768px)').matches;
+  if (ds.motion === 'reduced') {
+    const device = getViewportDevice();
+    const animEnabled =
+      device === 'desktop'
+        ? ds.animationsDesktop !== 'false'
+        : device === 'tablet'
+          ? ds.animationsTablet !== 'false'
+          : ds.animationsMobile !== 'false';
+    if (animEnabled) return true;
+  }
+  return false;
 }
 
 function isLenisEnabled(): boolean {
   return (
     Boolean(CLIENT_MOTION_CONFIG.smoothScroll) &&
-    isDesktopViewport() &&
-    !(typeof document !== 'undefined' && document.documentElement.dataset.motion === 'reduced')
+    isLenisEnabledForDevice(getViewportDevice()) &&
+    !isSystemOrPresetReduced()
   );
 }
 
@@ -116,6 +162,7 @@ export function destroyLenis(): void {
     lenis.destroy();
     lenis = null;
   }
+  activeDevice = null;
   if (typeof window !== 'undefined') {
     window.__lenisInstance = null;
     window.chronoTrig?.setExternalScroll?.(false);
@@ -197,6 +244,8 @@ export function initLenis(): void {
       return;
     }
 
+    const device = getViewportDevice();
+    activeDevice = device;
     const anchorOffset = getHeaderOffset();
     const configuredLerp = Number.isFinite(CLIENT_MOTION_CONFIG.smoothScrollLerp)
       ? CLIENT_MOTION_CONFIG.smoothScrollLerp
@@ -213,7 +262,7 @@ export function initLenis(): void {
       orientation: 'vertical',
       gestureOrientation: 'vertical',
       smoothWheel: true,
-      syncTouch: false,
+      syncTouch: device === 'mobile',
       anchors: anchorOffset !== 0 ? { offset: anchorOffset, duration: 0.9 } : { duration: 0.9 },
       allowNestedScroll: true,
       stopInertiaOnNavigate: true,
@@ -300,14 +349,22 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     document.addEventListener('astro:before-swap', destroyLenis);
     document.addEventListener('astro:page-load', scheduleOrInitLenis);
     if (typeof window.matchMedia === 'function') {
-      const desktopMq = window.matchMedia('(min-width: 768px)');
-      desktopMq.addEventListener?.('change', () => {
-        if (isLenisEnabled()) {
-          scheduleOrInitLenis();
-        } else {
+      const syncViewportLenis = () => {
+        if (!isLenisEnabled()) {
           destroyLenis();
+          return;
         }
-      });
+        const nextDevice = getViewportDevice();
+        if (lenis && activeDevice !== nextDevice) {
+          initLenis();
+        } else {
+          scheduleOrInitLenis();
+        }
+      };
+      const desktopMq = window.matchMedia('(min-width: 1024px)');
+      const tabletMq = window.matchMedia('(min-width: 768px)');
+      desktopMq?.addEventListener?.('change', syncViewportLenis);
+      tabletMq?.addEventListener?.('change', syncViewportLenis);
     }
   }
 

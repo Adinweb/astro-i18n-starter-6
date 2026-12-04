@@ -84,7 +84,14 @@ export function createStudioHandler({ rootDir = defaultRootDir, previewUrl = '' 
 
       assertSafeStudioHttpRequest(req, pathname, csrfToken);
 
-      if (req.method === 'GET' && (pathname === '/' || pathname === '')) {
+      if ((req.method === 'GET' || req.method === 'HEAD') && (pathname === '/' || pathname === '')) {
+        if (req.method === 'HEAD') {
+          res.statusCode = 200;
+          res.setHeader('Content-Type', 'text/html; charset=utf-8');
+          res.setHeader('Cache-Control', 'no-store');
+          res.end();
+          return;
+        }
         const mountedInDev = origUrl.startsWith('/__studio');
         sendHtml(res, renderStudioHtml({ mountedInDev, previewUrl, csrfToken }));
         return;

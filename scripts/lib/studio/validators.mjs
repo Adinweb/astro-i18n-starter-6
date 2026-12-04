@@ -476,6 +476,19 @@ export function validateConfigObject(cfg, rootDir) {
       if (mt.mobileBehavior !== undefined && !VALID_MOBILE_BEHAVIORS.has(mt.mobileBehavior)) {
         errors.push(`Invalid ui.motion.mobileBehavior "${mt.mobileBehavior}".`);
       }
+      for (const boolKey of [
+        'animationsDesktop',
+        'animationsTablet',
+        'animationsMobile',
+        'smoothScroll',
+        'smoothScrollDesktop',
+        'smoothScrollTablet',
+        'smoothScrollMobile',
+      ]) {
+        if (mt[boolKey] !== undefined && typeof mt[boolKey] !== 'boolean') {
+          errors.push(`ui.motion.${boolKey} must be a boolean.`);
+        }
+      }
     }
     if (isPlainObject(cfg.ui.navigation)) {
       if (Array.isArray(cfg.ui.navigation.pages)) {

@@ -76,7 +76,10 @@ import {
   VALID_QUICK_CONTACT_CHANNELS,
   VALID_RADIUS_PRESETS,
   VALID_SOCIAL_CARD_MODES,
+  VALID_STAGGER_MODES,
+  VALID_SURFACE_STYLES,
   VALID_THEME_MODES,
+  assertSafeLocale,
   isValidSocialImagePath,
 } from './schema-rules.mjs';
 import { isValidScheduleString, parseScheduleBound } from './schedule.mjs';
@@ -536,8 +539,28 @@ export function validateSiteSpec(spec, { rootDir = defaultRootDir } = {}) {
       if (spec.ui.headerVariant !== undefined && !VALID_HEADER_VARIANTS.has(spec.ui.headerVariant)) {
         errors.push(`Invalid spec.ui.headerVariant "${spec.ui.headerVariant}". Valid: floating, bar, minimal.`);
       }
+      if (spec.ui.surfaceStyle !== undefined && !VALID_SURFACE_STYLES.has(spec.ui.surfaceStyle)) {
+        errors.push(`Invalid spec.ui.surfaceStyle "${spec.ui.surfaceStyle}". Valid: glow, editorial-flat.`);
+      }
       if (spec.ui.motionPreset !== undefined && !VALID_MOTION_PRESETS.has(spec.ui.motionPreset)) {
         errors.push(`Invalid spec.ui.motionPreset "${spec.ui.motionPreset}". Valid: editorial, snappy, calm, none.`);
+      }
+      if (spec.ui.languageSwitcherOrder !== undefined) {
+        if (!Array.isArray(spec.ui.languageSwitcherOrder)) {
+          errors.push('spec.ui.languageSwitcherOrder must be an array.');
+        } else {
+          spec.ui.languageSwitcherOrder.forEach((loc, idx) => {
+            if (typeof loc !== 'string' || !loc.trim()) {
+              errors.push(`spec.ui.languageSwitcherOrder[${idx}] must be a non-empty locale code.`);
+            } else {
+              try {
+                assertSafeLocale(loc.trim());
+              } catch (err) {
+                errors.push(`spec.ui.languageSwitcherOrder[${idx}]: ${err.message}`);
+              }
+            }
+          });
+        }
       }
       if (spec.ui.navbar !== undefined) {
         if (!isPlainObject(spec.ui.navbar)) {
@@ -560,11 +583,27 @@ export function validateSiteSpec(spec, { rootDir = defaultRootDir } = {}) {
               collectNumericBoundError(mt[k], `spec.ui.motion.${k}`, bound, errors);
             }
           }
+          if (mt.staggerMode !== undefined && !VALID_STAGGER_MODES.has(mt.staggerMode)) {
+            errors.push(`Invalid spec.ui.motion.staggerMode "${mt.staggerMode}".`);
+          }
           if (mt.revealEasing !== undefined && (!String(mt.revealEasing).trim() || !CSS_TIMING_FN_RE.test(String(mt.revealEasing)))) {
             errors.push('spec.ui.motion.revealEasing must be a valid CSS timing function without semicolons or braces.');
           }
           if (mt.mobileBehavior !== undefined && !VALID_MOBILE_BEHAVIORS.has(mt.mobileBehavior)) {
             errors.push(`Invalid spec.ui.motion.mobileBehavior "${mt.mobileBehavior}".`);
+          }
+          for (const boolKey of [
+            'animationsDesktop',
+            'animationsTablet',
+            'animationsMobile',
+            'smoothScroll',
+            'smoothScrollDesktop',
+            'smoothScrollTablet',
+            'smoothScrollMobile',
+          ]) {
+            if (mt[boolKey] !== undefined && typeof mt[boolKey] !== 'boolean') {
+              errors.push(`spec.ui.motion.${boolKey} must be a boolean.`);
+            }
           }
         }
       }
