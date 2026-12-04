@@ -264,8 +264,8 @@ const panelSurface = !contained && surface === 'surface' ? 'bg-bg' : 'bg-surface
                       <ResponsiveImage
                         src={tab.image}
                         alt={tab.imageAlt ?? tab.title}
-                        widths={[560, 880]}
-                        sizes="(min-width: 1024px) 42vw, 90vw"
+                        widths={[400, 560, 800, 1080]}
+                        sizes="(min-width: 1280px) 540px, (min-width: 1024px) 42vw, 90vw"
                         loading="lazy"
                         class="aspect-[16/10] w-full object-cover"
                       />

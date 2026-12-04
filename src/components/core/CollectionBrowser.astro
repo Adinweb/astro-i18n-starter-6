@@ -675,8 +675,8 @@ const GridTag = isBlog ? 'div' : 'ul';
                       <ResponsiveImage
                         src={image}
                         alt=""
-                        widths={[400, 640, 900]}
-                        sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 92vw"
+                        widths={[320, 480, 640, 800]}
+                        sizes="(min-width: 1280px) 390px, (min-width: 1024px) 30vw, (min-width: 640px) 45vw, 92vw"
                         loading={index === 0 && currentPage === 1 ? 'eager' : 'lazy'}
                         decoding={index === 0 && currentPage === 1 ? 'sync' : 'async'}
                         class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"

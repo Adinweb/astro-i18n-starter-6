@@ -238,8 +238,8 @@ const cardSurface = !contained && surface === 'surface' ? 'bg-bg' : 'bg-surface'
                 <ResponsiveImage
                   src={resolvedImage}
                   alt={imageAlt || resolvedHeading}
-                  widths={[640, 960, 1280]}
-                  sizes="(min-width: 1024px) 46vw, 94vw"
+                  widths={[480, 640, 960, 1200]}
+                  sizes="(min-width: 1280px) 580px, (min-width: 1024px) 46vw, 94vw"
                   loading="lazy"
                   class="aspect-[4/3] w-full rounded-2xl object-cover"
                 />

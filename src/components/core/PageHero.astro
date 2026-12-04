@@ -235,8 +235,8 @@ const photoOverlayLayers = getPhotoOverlayLayers(overlay, 'hero');
               <ResponsiveImage
                 src={image}
                 alt={imageAlt}
-                widths={[480, 768, 1024, 1280]}
-                sizes="(min-width: 1024px) 38vw, 94vw"
+                widths={[480, 640, 800, 1024]}
+                sizes="(min-width: 1280px) 490px, (min-width: 1024px) 38vw, 94vw"
                 format="webp"
                 quality={80}
                 loading={compact ? 'lazy' : 'eager'}

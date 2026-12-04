@@ -34,9 +34,42 @@ describe('src/libs/content/media.ts & externalOrPublicImageSchema', () => {
     expect(isImageMetadata({ src: '/x.png' })).toBe(false);
   });
 
-  it('caps and deduplicates responsive widths at the source intrinsic width', () => {
+  it('caps and deduplicates responsive widths at the source intrinsic width and target maximum', () => {
     expect(computeWidths(sampleMeta, [480, 960, 1200, 1600])).toEqual([480, 960, 1200]);
     expect(computeWidths({ ...sampleMeta, width: 320 }, [480, 960])).toEqual([320]);
+    expect(computeWidths({ ...sampleMeta, width: 700 }, [480, 960])).toEqual([480, 700]);
+    expect(computeWidths({ ...sampleMeta, width: 2400 }, [80, 160])).toEqual([80, 160]);
+    expect(computeWidths({ ...sampleMeta, width: 1376 }, [560, 880])).toEqual([560, 880]);
+  });
+
+  it('prunes unreferenced raw PNG/JPG assets in dist/_astro while keeping referenced ones', async () => {
+    const fs = await import('node:fs');
+    const os = await import('node:os');
+    const path = await import('node:path');
+    const { pruneUnusedAstroRawAssets } = await import('../../../scripts/lib/dist-assets.mjs');
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dist-assets-'));
+    try {
+      const astroDir = path.join(tmpDir, '_astro');
+      fs.mkdirSync(astroDir, { recursive: true });
+      fs.writeFileSync(path.join(astroDir, 'unused.ABC123.png'), 'png');
+      fs.writeFileSync(path.join(astroDir, 'unused-photo.XYZ999.jpg'), 'jpg');
+      fs.writeFileSync(path.join(astroDir, 'used-og.DEF456.png'), 'png');
+      fs.writeFileSync(path.join(astroDir, 'hero.GHI789_opt.webp'), 'webp');
+      fs.writeFileSync(
+        path.join(tmpDir, 'index.html'),
+        '<img src="/_astro/hero.GHI789_opt.webp"><meta property="og:image" content="https://example.org/_astro/used-og.DEF456.png">'
+      );
+
+      const res = pruneUnusedAstroRawAssets(tmpDir);
+      expect(res.removed.sort()).toEqual(['unused-photo.XYZ999.jpg', 'unused.ABC123.png']);
+      expect(res.kept).toEqual(['used-og.DEF456.png']);
+      expect(fs.existsSync(path.join(astroDir, 'unused.ABC123.png'))).toBe(false);
+      expect(fs.existsSync(path.join(astroDir, 'unused-photo.XYZ999.jpg'))).toBe(false);
+      expect(fs.existsSync(path.join(astroDir, 'used-og.DEF456.png'))).toBe(true);
+      expect(fs.existsSync(path.join(astroDir, 'hero.GHI789_opt.webp'))).toBe(true);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 
   it('resolves URLs uniformly for both string paths and ImageMetadata objects', () => {

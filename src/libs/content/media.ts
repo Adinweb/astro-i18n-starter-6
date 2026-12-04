@@ -36,12 +36,17 @@ export function isSvgMetadata(value: unknown): value is ImageMetadata & { format
 }
 
 /**
- * Computes strictly ascending responsive `widths` capped at the source asset's
- * intrinsic width so Astro never upscales raster images.
+ * Computes strictly ascending responsive `widths` capped at both the container's
+ * largest target width and the source asset's intrinsic width so Astro never
+ * upscales raster images or leaks oversized full-bleed candidates into small slots.
  */
 export function computeWidths(source: ImageMetadata, targets: readonly number[]): number[] {
-  const unique = [...new Set([...targets, source.width])]
-    .filter((w) => Number.isFinite(w) && w > 0 && w <= source.width)
+  const validTargets = targets.filter((w) => Number.isFinite(w) && w > 0);
+  const maxTarget = validTargets.length > 0 ? Math.max(...validTargets) : source.width;
+  const candidates =
+    source.width <= maxTarget ? [...validTargets, source.width] : validTargets;
+  const unique = [...new Set(candidates)]
+    .filter((w) => w <= source.width)
     .sort((a, b) => a - b);
   return unique.length > 0 ? unique : [source.width];
 }

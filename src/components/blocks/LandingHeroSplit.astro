@@ -598,8 +598,8 @@ const subInputId = showInlineSubscribe ? `${id ?? 'hero-split'}-sub-${crypto.ran
                     <ResponsiveImage
                       src={resolvedImage}
                       alt={imageAlt || resolvedTitle}
-                      widths={[640, 960, 1280]}
-                      sizes="(min-width: 1024px) 46vw, 94vw"
+                      widths={[480, 640, 880, 1080, 1280]}
+                      sizes="(min-width: 1280px) 600px, (min-width: 1024px) 46vw, 94vw"
                       class={[
                         'w-full object-cover',
                         edgeBleedFrame ? 'aspect-[16/10] rounded-xl lg:rounded-e-none lg:rounded-s-2xl' : 'aspect-[16/10]',

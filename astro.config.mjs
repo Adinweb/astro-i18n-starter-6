@@ -54,6 +54,7 @@ import {
   buildHtaccessHeaders,
   buildNginxHeadersConf,
 } from './scripts/lib/deploy-headers.mjs';
+import { pruneUnusedAstroRawAssets } from './scripts/lib/dist-assets.mjs';
 import { readLocaleConfig } from './scripts/lib/locales.mjs';
 // Application-level values live in one merged config (`app.config.json` -> `client/config.json` -> `client/cms.json`).
 // It is read here rather than imported via TS so the dev server, the fallback site
@@ -112,6 +113,7 @@ function agencyRedirectsIntegration() {
         }
         fs.rmSync(path.join(outDir, '__studio'), { recursive: true, force: true });
         injectFontPreloadsIntoDist(outDir, themePresets, appConfig.brand);
+        pruneUnusedAstroRawAssets(outDir);
 
         const typesConfig = appConfig.content?.types ?? {};
         const rssDir = path.join(outDir, 'rss');
