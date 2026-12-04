@@ -1,10 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import astroConfig from '../../../astro.config.mjs';
 
 const require = createRequire(import.meta.url);
+const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 
 type AliasMap = Record<string, string>;
 type ViteConfig = { vite?: { resolve?: { alias?: AliasMap } } };
@@ -76,4 +78,19 @@ describe('resolveBrandFontPackages — selective font bundle loading', () => {
     expect(devPackages).toContain('@fontsource-variable/fraunces');
     expect(devPackages).toContain('@fontsource-variable/noto-sans-arabic');
   });
+
+  it('configures bunfig.toml with hoisted linker and gates dev font preloading behind DEV_ALL_FONTS + lazy loaders', () => {
+    const bunfig = fs.readFileSync(path.join(rootDir, 'bunfig.toml'), 'utf-8');
+    const astroCfgSrc = fs.readFileSync(path.join(rootDir, 'astro.config.mjs'), 'utf-8');
+    const devPreviewSrc = fs.readFileSync(
+      path.join(rootDir, 'src/components/core/DevThemePreview.astro'),
+      'utf-8'
+    );
+
+    expect(bunfig).toMatch(/linker\s*=\s*"hoisted"/);
+    expect(astroCfgSrc).toContain('DEV_ALL_FONTS');
+    expect(astroCfgSrc).toContain('virtual:brand-font-loaders');
+    expect(devPreviewSrc).toContain("from 'virtual:brand-font-loaders'");
+  });
 });
+

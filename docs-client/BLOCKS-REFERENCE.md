@@ -14,7 +14,7 @@
 
 ### HeroCenteredEditorial
 Centered editorial hero with optional feature cards, partner strip, and bottom showcase image.
-- **Props**: `announcement?: HeroAnnouncement`, `showAvatarPill?: boolean = false`, `avatarItems?: AvatarItem[]`, `avatarCount?: number`, `avatarLabel?: string`, `eyebrow?: string`, `titleLead?: string`, `titleAccent?: string`, `accentStyle?: 'gradient'|'highlight'|'underline'|'pill' = 'gradient'`, `accentNoWrap?: boolean = false`, `flat?: boolean = false`, `description?: string`, `primaryCta?: HeroCtaAction`, `secondaryCta?: HeroCtaAction`, `trustNote?: string`, `featureCards?: HeroFeatureCard[]`, `partnerPills?: HeroPartnerPill[]`, `partnerLogos?: HeroPartnerPill[]`, `bottomImage?: Image`, `bottomImageAlt?: string`, `bottomImageStyle?: 'rounded'|'arch' = 'rounded'`, `headingTag?: 'h1'|'h2' = 'h1'`
+- **Props**: `announcement?: HeroAnnouncement`, `showAvatarPill?: boolean = false`, `avatarItems?: AvatarItem[]`, `avatarCount?: number`, `avatarLabel?: string`, `eyebrow?: string`, `titleLead?: string`, `titleAccent?: string`, `accentStyle?: 'gradient'|'highlight'|'underline'|'pill'|'solid' = 'gradient'`, `accentNoWrap?: boolean = false`, `flat?: boolean = false`, `description?: string`, `primaryCta?: HeroCtaAction`, `secondaryCta?: HeroCtaAction`, `trustNote?: string`, `featureCards?: HeroFeatureCard[]`, `partnerPills?: HeroPartnerPill[]`, `partnerLogos?: HeroPartnerPill[]`, `bottomImage?: Image`, `bottomImageAlt?: string`, `bottomImageStyle?: 'rounded'|'arch' = 'rounded'`, `headingTag?: 'h1'|'h2' = 'h1'`
 - **`featureCards` items**: `icon?`: `string` (icon) · `title`: `string` · `description`: `string`
 ```yaml
   - block: HeroCenteredEditorial
@@ -71,7 +71,7 @@ Product/SaaS hero featuring a framed dashboard screenshot, live status bar, and 
 
 ### HeroFloatingOrbSplit
 Split hero with orbital photo frame, floating feature/progress cards, and partner bar.
-- **Props**: `rating?: number = 5`, `eyebrow?: string`, `titleHighlight?: string`, `highlightTone?: 'auto'|'accent' = 'auto'`, `titleLead?: string`, `titleAccent?: string`, `accentStyle?: 'gradient'|'highlight'|'underline'|'pill' = 'gradient'`, `accentNoWrap?: boolean = false`, `titleSecondary?: string`, `description?: string`, `primaryCta?: HeroCtaAction`, `secondaryCta?: HeroCtaAction`, `image?: Image`, `imageAlt?: string`, `mediaStyle?: 'card'|'cutout' = 'card'`, `playBadgeIcon?: string = 'player-play'`, `playBadgeHref?: string`, `playBadgeAriaLabel?: string`, `topCard?: HeroFloatingFeatureCard`, `progressCard?: HeroFloatingProgressCard`, `progressCardNowrap?: boolean = true`, `bottomCard?: HeroFloatingFeatureCard`, `partnerLogos?: HeroPartnerPill[]`, `partnerBarTone?: 'accent'|'primary'|'surface' = 'accent'`, `partnerLayout?: 'inline'|'floating' = 'inline'`, `orbTone?: 'primary'|'accent'|'surface'|'none' = 'primary'`, `orbZIndex?: number = 1`, `ringZIndex?: number`, `imageZIndex?: number`, `mediaZIndex?: number = 2`, `playBadgeZIndex?: number = 4`, `cardsZIndex?: number = 5`, `orbitalMarkers?: boolean`, `accentBar?: boolean = false`, `flat?: boolean = false`, `flipColumns?: boolean = false`, `headingTag?: 'h1'|'h2' = 'h1'`
+- **Props**: `rating?: number = 5`, `eyebrow?: string`, `titleHighlight?: string`, `highlightTone?: 'auto'|'accent' = 'auto'`, `titleLead?: string`, `titleAccent?: string`, `accentStyle?: 'gradient'|'highlight'|'underline'|'pill'|'solid' = 'gradient'`, `accentNoWrap?: boolean = false`, `titleSecondary?: string`, `description?: string`, `primaryCta?: HeroCtaAction`, `secondaryCta?: HeroCtaAction`, `image?: Image`, `imageAlt?: string`, `mediaStyle?: 'card'|'cutout' = 'card'`, `playBadgeIcon?: string = 'player-play'`, `playBadgeHref?: string`, `playBadgeAriaLabel?: string`, `topCard?: HeroFloatingFeatureCard`, `progressCard?: HeroFloatingProgressCard`, `progressCardNowrap?: boolean = true`, `bottomCard?: HeroFloatingFeatureCard`, `partnerLogos?: HeroPartnerPill[]`, `partnerBarTone?: 'accent'|'primary'|'surface' = 'accent'`, `partnerLayout?: 'inline'|'floating' = 'inline'`, `orbTone?: 'primary'|'accent'|'surface'|'none' = 'primary'`, `orbZIndex?: number = 1`, `ringZIndex?: number`, `imageZIndex?: number`, `mediaZIndex?: number = 2`, `playBadgeZIndex?: number = 4`, `cardsZIndex?: number = 5`, `orbitalMarkers?: boolean`, `accentBar?: boolean = false`, `flat?: boolean = false`, `flipColumns?: boolean = false`, `headingTag?: 'h1'|'h2' = 'h1'`
 - **`topCard` items**: `icon?`: `string` (icon) · `eyebrow?`: `string` · `title`: `string` · `subtitle?`: `string` · `zIndex?`: `number` · `class?`: `string`
 - **`progressCard` items**: `title`: `string` · `label`: `string` · `percent?`: `number` · `zIndex?`: `number` · `class?`: `string`
 - **`bottomCard` items**: `icon?`: `string` (icon) · `eyebrow?`: `string` · `title`: `string` · `subtitle?`: `string` · `zIndex?`: `number` · `class?`: `string`
@@ -126,7 +126,7 @@ Social-proof hero with avatar stack, star summary, and auto-scrolling partner ma
 
 ### HomeHero
 High-contrast hero band with kicker pill, accent headline, primary/secondary CTAs, and 3 proof highlights.
-- **Props**: `eyebrow?: string`, `eyebrowIcon?: string = 'shield'`, `titleLead?: string`, `titleAccent?: string`, `accentStyle?: 'gradient'|'highlight'|'underline'|'pill' = 'gradient'`, `accentNoWrap?: boolean = false`, `flat?: boolean = false`, `description?: string`, `primaryHref?: string`, `secondaryHref?: string`, `primaryCta?: HeroCtaAction`, `secondaryCta?: HeroCtaAction`, `highlights?: HomeHeroHighlight[]`, `headingTag?: 'h1'|'h2' = 'h1'`
+- **Props**: `eyebrow?: string`, `eyebrowIcon?: string = 'shield'`, `titleLead?: string`, `titleAccent?: string`, `accentStyle?: 'gradient'|'highlight'|'underline'|'pill'|'solid' = 'gradient'`, `accentNoWrap?: boolean = false`, `flat?: boolean = false`, `description?: string`, `primaryHref?: string`, `secondaryHref?: string`, `primaryCta?: HeroCtaAction`, `secondaryCta?: HeroCtaAction`, `highlights?: HomeHeroHighlight[]`, `headingTag?: 'h1'|'h2' = 'h1'`
 - **`highlights` items**: `key?`: `string` · `icon?`: `string` (icon) · `title`: `string` · `description?`: `string`
 ```yaml
   - block: HomeHero
@@ -144,7 +144,7 @@ High-contrast hero band with kicker pill, accent headline, primary/secondary CTA
 
 ### LandingHeroSplit
 Two-column hero with headline, CTAs, optional inline subscribe, feature strip, and media.
-- **Props**: `announcement?: HeroSplitAnnouncement`, `showAvatarPill?: boolean = false`, `avatarItems?: AvatarItem[]`, `avatarCount?: number`, `avatarLabel?: string`, `showAvatarGroup?: boolean = false`, `avatarRating?: number = 5`, `eyebrow?: string`, `title?: string`, `titleAccent?: string`, `accentStyle?: 'gradient'|'highlight'|'underline'|'pill' = 'gradient'`, `accentNoWrap?: boolean = false`, `flat?: boolean = false`, `description?: string`, `primaryCta?: HeroCtaAction`, `secondaryCta?: HeroCtaAction`, `showInlineSubscribe?: boolean = false`, `subscribeEndpoint?: string`, `subscribePlaceholder?: string`, `subscribeSubmitLabel?: string`, `featuresRow?: HeroSplitFeature[]`, `trustNote?: string`, `image?: Image`, `imageAlt?: string`, `mediaStatsOverlay?: HeroSplitMediaStat[]`, `flipColumns?: boolean = false`, `edgeBleedFrame?: boolean = false`, `headingTag?: 'h1'|'h2' = 'h1'`
+- **Props**: `announcement?: HeroSplitAnnouncement`, `showAvatarPill?: boolean = false`, `avatarItems?: AvatarItem[]`, `avatarCount?: number`, `avatarLabel?: string`, `showAvatarGroup?: boolean = false`, `avatarRating?: number = 5`, `eyebrow?: string`, `title?: string`, `titleAccent?: string`, `accentStyle?: 'gradient'|'highlight'|'underline'|'pill'|'solid' = 'gradient'`, `accentNoWrap?: boolean = false`, `flat?: boolean = false`, `description?: string`, `primaryCta?: HeroCtaAction`, `secondaryCta?: HeroCtaAction`, `showInlineSubscribe?: boolean = false`, `subscribeEndpoint?: string`, `subscribePlaceholder?: string`, `subscribeSubmitLabel?: string`, `featuresRow?: HeroSplitFeature[]`, `trustNote?: string`, `image?: Image`, `imageAlt?: string`, `mediaStatsOverlay?: HeroSplitMediaStat[]`, `flipColumns?: boolean = false`, `edgeBleedFrame?: boolean = false`, `headingTag?: 'h1'|'h2' = 'h1'`
 - **`featuresRow` items**: `icon?`: `string` (icon) · `label`: `string`
 - **`mediaStatsOverlay` items**: `value`: `string` · `label`: `string` · `icon?`: `string` (icon)
 ```yaml
@@ -414,7 +414,7 @@ Full-width or card-framed ChronoTrig parallax image band with overlay and CTAs.
 
 ### PartnerLogos
 Client/partner logo strip supporting images or Tabler icons in 4–6 columns.
-- **Props**: `eyebrow?: string`, `heading?: string`, `items?: PartnerLogoItem[]`, `columns?: 4|5|6 = 5`
+- **Props**: `eyebrow?: string`, `heading?: string`, `items?: PartnerLogoItem[]`, `columns?: 4|5|6 = 5`, `staggerMode?: StaggerMode`
 - **`items` items**: `name`: `string` · `tagline?`: `string` · `href?`: `string` · `external?`: `boolean` · `icon?`: `string` (icon) · `image?`: `string` (image) · `imageAlt?`: `string`
 ```yaml
   - block: PartnerLogos
@@ -508,7 +508,7 @@ Compact inline promotional strip with badge, icon, message, and optional dismiss
 
 ### ProofStatsRow
 Key metrics/KPIs strip using locale-aware number formatting (`count` or `value`).
-- **Props**: `eyebrow?: string`, `heading?: string`, `items?: StatItem[]`
+- **Props**: `eyebrow?: string`, `heading?: string`, `items?: StatItem[]`, `staggerMode?: StaggerMode`
 - **`items` items**: `value?`: `string` · `count?`: `number` · `prefix?`: `string` · `suffix?`: `string` · `label`: `string` · `context?`: `string`
 ```yaml
   - block: ProofStatsRow
@@ -600,7 +600,7 @@ For custom `client/blocks/*.astro`, `client/templates/*.astro`, & `client/*Hooks
 - `Card`: as?:'div'|'article'…='div', href?:string, external?:boolean=false, variant?:CardVariant='surface', padding?:CardPadding='md', radius?:CardRadius='2xl', +2
 - `Icon`: name:string, size?:number|string=20, class?:string='', 'aria-hidden'?:boolean|'true'|…=true, 'aria-label'?:string
 - `IconButton`: icon?:string, label:string, size?:number=18, variant?:'glass'|'ghost'='glass', class?:string=''
-- `ResponsiveImage`: src:Image, alt?:string='', widths?:number[]=[480, 768, 1280], sizes?:string, format?:'webp'|'avif'|'…='webp', quality?:number, +7
+- `ResponsiveImage`: src:Image, alt?:string='', widths?:number[]=[480, 768, 1280], sizes?:string, format?:'webp'|'avif'|'…='webp', quality?:number=78, +7
 - `SectionHeader`: eyebrow?:string, heading?:string, subheading?:string, align?:'start'|'center'='start', class?:string
 - `UiAlert`: id?:string, locale?:Locale, variant?:AlertVariant='info', title?:string, description?:string|null, icon?:string, +3
 - `UiBadge`: label?:string, locale?:Locale, variant?:BadgeVariant='primary', size?:'sm'|'md'='md', icon?:string, href?:string, +2

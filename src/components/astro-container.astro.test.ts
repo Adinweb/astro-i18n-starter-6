@@ -74,12 +74,21 @@ describe('.astro component rendering (AstroContainer)', () => {
         url: '/pricing/',
         alternates: alternatesPricing,
         siteName: 'Acme Corp',
+        preloadImage: {
+          href: '/_astro/hero-1280.webp',
+          imageSrcSet: '/_astro/hero-480.webp 480w, /_astro/hero-1280.webp 1280w',
+          imageSizes: '(min-width: 1280px) 600px, 94vw',
+          type: 'image/webp',
+        },
       },
       request: new Request('http://localhost:3000/pricing/'),
     });
 
     expect(indexableHtml).toMatch(/<title\b[^>]*>Pricing Plans \| Acme Corp<\/title>/);
     expect(indexableHtml).toContain('<link rel="canonical"');
+    expect(indexableHtml).toContain('rel="preload" as="image"');
+    expect(indexableHtml).toContain('imagesrcset="/_astro/hero-480.webp 480w, /_astro/hero-1280.webp 1280w"');
+    expect(indexableHtml).toContain('fetchpriority="high"');
     expect(indexableHtml).toContain('hreflang="x-default"');
     expect(indexableHtml).not.toContain('name="robots"');
 
@@ -248,7 +257,7 @@ describe('.astro component rendering (AstroContainer)', () => {
     expect(compactSplit).toContain('data-hero-split-sub-form');
     expect(compactSplit).toContain('data-preview="true"');
     expect(compactSplit).toContain('name="company_website"');
-    expect(compactSplit).toContain('m-0!');
+    expect(compactSplit).toContain('m-0');
 
     const liveSplit = await container.renderToString(LandingHeroSplit, {
       props: {
@@ -296,7 +305,7 @@ describe('.astro component rendering (AstroContainer)', () => {
     expect(configured).toContain('data-auth-form');
     expect(configured).toContain('data-provider=');
     expect(configured).toContain('name="company_website"');
-    expect(configured).toContain('m-0!');
+    expect(configured).toContain('m-0');
   });
 
   it('renders BackdropLayer, PageSection backdrop, PageHeader, and PageHero modes without forced blurred image', async () => {
@@ -1136,5 +1145,34 @@ describe('.astro component rendering (AstroContainer)', () => {
     expect(footerPreviewHtml).toContain('data-executive-footer="preview"');
     expect(footerPreviewHtml).not.toContain('id="footer-rights"');
     expect(footerPreviewHtml).toContain('text-safe');
+  });
+
+  it('renders solid accentStyle cleanly in HeroHeadline and HomeHero without gradient text clipping', async () => {
+    const container = await AstroContainer.create();
+    const headlineHtml = await container.renderToString(HeroHeadline, {
+      props: {
+        headingTag: 'h1',
+        lead: 'Build Faster',
+        accent: 'Without Bloat',
+        accentStyle: 'solid',
+        surface: 'hero',
+      },
+      request: new Request('http://localhost:3000/'),
+    });
+    expect(headlineHtml).toContain('data-hero-headline-accent="solid"');
+    expect(headlineHtml).toContain('text-accent');
+    expect(headlineHtml).not.toContain('bg-clip-text');
+
+    const homeHeroHtml = await container.renderToString(HomeHero, {
+      props: {
+        locale: DEFAULT_LOCALE,
+        headline: 'Solid Hero',
+        accent: 'Contrast',
+        accentStyle: 'solid',
+      },
+      request: new Request('http://localhost:3000/'),
+    });
+    expect(homeHeroHtml).toContain('data-hero-headline-accent="solid"');
+    expect(homeHeroHtml).toContain('hero-enter-lcp');
   });
 });

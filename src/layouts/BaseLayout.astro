@@ -6,6 +6,7 @@ import {
   isImageMetadata,
   isSvgMetadata,
   type ContentImage,
+  type HeroImagePreload,
 } from '@/libs/content/media';
 import {
   getLocaleMeta,
@@ -113,6 +114,8 @@ interface Props {
   feedTitle?: string;
   /** Keep CTA slot rendered hidden when empty so runtime locale detection (404) can reveal it. */
   preserveCtaSlot?: boolean;
+  /** Optional LCP hero image preload hint forwarded to `<Seo />`. */
+  preloadImage?: HeroImagePreload;
 }
 
 const {
@@ -140,6 +143,7 @@ const {
   feedHref,
   feedTitle,
   preserveCtaSlot = false,
+  preloadImage,
 } = Astro.props;
 
 const meta = getLocaleMeta(locale);
@@ -368,11 +372,9 @@ const structuredData = schema ?? [
     <link rel="manifest" href="/site.webmanifest" />
     <link rel="apple-touch-icon" href={`/${siteConfig.appleTouchIcon.replace(/^\/+/, '')}`} />
     <ClientRouter />
-    <!-- <script is:inline defer src="/chronotrig.min.js"></script> -->
-
     <script>
-  import "@scripts/external/chronotrig.min.js";
-</script>
+      import "@scripts/external/chronotrig.min.js";
+    </script>
 
     {brandThemeCss && <style is:inline set:html={brandThemeCss} />}
     <Seo
@@ -393,6 +395,7 @@ const structuredData = schema ?? [
       nextUrl={nextUrl}
       feedHref={feedHref}
       feedTitle={feedTitle}
+      preloadImage={preloadImage}
     />
     <LayoutHooks slot="head" locale={locale} url={url} />
   </head>

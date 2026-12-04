@@ -4,7 +4,7 @@
  */
 import ResponsiveImage from '@/components/ui/ResponsiveImage.astro';
 import type { Locale } from '@/i18n/locales';
-import type { ContentImage } from '@/libs/content/media';
+import { HERO_MEDIA_PRESETS, type ContentImage } from '@/libs/content/media';
 import { getPhotoOverlayLayers } from '@/libs/ui/hero';
 import { resolveComponentLocale } from '@/libs/ui/locale';
 
@@ -45,10 +45,10 @@ const overlayLayers = getPhotoOverlayLayers(overlay, 'parallax');
     <ResponsiveImage
       src={image}
       alt={alt}
-      widths={[480, 768, 1024, 1440]}
-      sizes="(min-width: 1280px) 1280px, 100vw"
-      format="webp"
-      quality={75}
+      widths={HERO_MEDIA_PRESETS.heroParallax.widths}
+      sizes={HERO_MEDIA_PRESETS.heroParallax.sizes}
+      format={HERO_MEDIA_PRESETS.heroParallax.format}
+      quality={HERO_MEDIA_PRESETS.heroParallax.quality}
       loading={priority ? 'eager' : 'lazy'}
       decoding="async"
       class="h-full w-full object-cover"

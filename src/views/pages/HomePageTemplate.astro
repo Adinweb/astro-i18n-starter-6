@@ -7,6 +7,7 @@
  * `<LatestPostsSection />`, optional MDX canvas sections, and `<CtaBanner />`
  * using compile-time Paraglide messages and registry-driven content links.
  */
+import { getImage } from 'astro:assets';
 import { render, type CollectionEntry } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import BentoGrid from '@/components/blocks/BentoGrid.astro';
@@ -16,8 +17,10 @@ import LatestPostsSection from '@/components/blocks/LatestPostsSection.astro';
 import ProofStatsRow from '@/components/blocks/ProofStatsRow.astro';
 import SectionComposer from '@/components/core/SectionComposer.astro';
 import type { Locale } from '@/i18n/locales';
-import { siteConfig } from '@/libs/config/app';
+import { DEFAULT_HERO_IMAGE, siteConfig } from '@/libs/config/app';
+import { resolveAssetImage } from '@/libs/content/assets';
 import { parseContentEntryId } from '@/libs/content/entries';
+import { resolveFirstSectionHeroPreload } from '@/libs/content/media';
 import { getBlogIndexHref, getPageUrl } from '@/libs/content/service';
 import type { SocialCardContext } from '@/libs/content/social';
 import { getContentType, getContentTypeIndexHref } from '@/libs/content/types';
@@ -44,6 +47,15 @@ const declarativeSections = entry.data.sections?.length
     : [];
 const { group } = parseContentEntryId(entry.id);
 const entryDir = `src/content/pages/${group}`;
+const preloadImage =
+  declarativeSections.length > 0
+    ? await resolveFirstSectionHeroPreload({
+        sections: declarativeSections,
+        defaultHeroImage: DEFAULT_HERO_IMAGE,
+        getImageFn: getImage,
+        resolveAssetFn: (value) => resolveAssetImage(value, entryDir),
+      })
+    : undefined;
 
 const blogHref = getContentType('blog').enabled ? getBlogIndexHref(locale) : null;
 const projectsHref = getContentType('projects').enabled
@@ -93,6 +105,7 @@ const highlights = [
   canvas
   noindex={Boolean(entry.data.noindex)}
   noPagefind={Boolean(entry.data.noindex)}
+  preloadImage={preloadImage}
 >
   {
     declarativeSections.length > 0 ? (

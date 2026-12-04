@@ -14,6 +14,7 @@ export type IconBoxTone =
   | 'accent'
   | 'surface'
   | 'hero'
+  | 'on-primary'
   | 'success'
   | 'warning'
   | 'error'
@@ -60,6 +61,7 @@ const TONES: Record<IconBoxTone, string> = {
   accent: 'bg-accent text-hero-base print:bg-primary print:text-primary-fg',
   surface: 'bg-surface-hover text-fg border border-border/70',
   hero: 'border border-hero-fg/15 bg-hero-fg/10 text-accent print:border-border print:bg-surface print:text-primary',
+  'on-primary': 'bg-primary-fg/15 text-primary-fg',
   success: 'bg-success/15 text-success',
   warning: 'bg-warning/20 text-fg',
   error: 'bg-error/15 text-error',

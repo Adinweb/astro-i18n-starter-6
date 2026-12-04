@@ -798,5 +798,231 @@ describe('Template Audit Fixes & Agency CLI Guards', () => {
       fs.rmSync(tmpRoot, { recursive: true, force: true });
     }
   });
+
+  it('upstream-sync.mjs syncs core template paths cleanly while preserving client/, content, assets, and package.json', async () => {
+    const {
+      CORE_SYNC_PATHS,
+      PROTECTED_CLIENT_PATHS,
+      listChangedCorePaths,
+      syncFromUpstreamRef,
+    } = await import('../../scripts/upstream-sync.mjs');
+    expect(CORE_SYNC_PATHS).toContain('src/components/');
+    expect(PROTECTED_CLIENT_PATHS).toContain('client/');
+
+    const os = await import('node:os');
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'upstream-sync-'));
+    try {
+      const git = (args: string[]) =>
+        execFileSync('git', args, { cwd: tmpRoot, encoding: 'utf-8' });
+
+      git(['init', '-b', 'main']);
+      git(['config', 'user.email', 'test@example.com']);
+      git(['config', 'user.name', 'Test User']);
+
+      fs.mkdirSync(path.join(tmpRoot, 'src/components/ui'), { recursive: true });
+      fs.mkdirSync(path.join(tmpRoot, 'src/content/pages/home'), { recursive: true });
+      fs.mkdirSync(path.join(tmpRoot, 'client'), { recursive: true });
+      fs.writeFileSync(path.join(tmpRoot, 'src/components/ui/Keep.astro'), '<div>v1</div>\n');
+      fs.writeFileSync(path.join(tmpRoot, 'src/components/ui/OldCore.astro'), '<div>legacy</div>\n');
+      fs.writeFileSync(path.join(tmpRoot, 'src/content/pages/home/en.mdx'), '# Client Home\n');
+      fs.writeFileSync(path.join(tmpRoot, 'client/config.json'), '{"site":{"name":"ClientCo"}}\n');
+      fs.writeFileSync(
+        path.join(tmpRoot, 'package.json'),
+        JSON.stringify({ name: 'client-site', scripts: { custom: 'echo hi' }, dependencies: { astro: '^7.0.0' } }, null, 2)
+      );
+      git(['add', '.']);
+      git(['commit', '-m', 'base client state']);
+
+      // Simulate an upstream branch commit
+      git(['checkout', '-b', 'upstream-sim']);
+      fs.writeFileSync(path.join(tmpRoot, 'src/components/ui/Keep.astro'), '<div>v2</div>\n');
+      fs.writeFileSync(path.join(tmpRoot, 'src/components/ui/NewCore.astro'), '<div>new</div>\n');
+      fs.rmSync(path.join(tmpRoot, 'src/components/ui/OldCore.astro'));
+      // Upstream changes to client/, content, and package.json must NEVER overwrite client work
+      fs.writeFileSync(path.join(tmpRoot, 'client/config.json'), '{"site":{"name":"UpstreamReset"}}\n');
+      fs.writeFileSync(path.join(tmpRoot, 'src/content/pages/home/en.mdx'), '# Upstream Demo\n');
+      fs.writeFileSync(
+        path.join(tmpRoot, 'package.json'),
+        JSON.stringify(
+          {
+            name: 'upstream-template',
+            scripts: { custom: 'echo hi', 'upstream:sync': 'node scripts/upstream-sync.mjs' },
+            dependencies: { astro: '^7.4.7' },
+          },
+          null,
+          2
+        )
+      );
+      git(['add', '-A']);
+      git(['commit', '-m', 'upstream v2']);
+
+      git(['checkout', 'main']);
+
+      const dryPlan = listChangedCorePaths({ rootDir: tmpRoot, ref: 'upstream-sim' });
+      expect(dryPlan.added).toEqual(['src/components/ui/NewCore.astro']);
+      expect(dryPlan.updated).toEqual(['src/components/ui/Keep.astro']);
+      expect(dryPlan.deleted).toEqual(['src/components/ui/OldCore.astro']);
+      expect(dryPlan.packageDiff?.hasChanges).toBe(true);
+      expect(dryPlan.packageDiff?.scripts).toEqual([
+        {
+          name: 'upstream:sync',
+          kind: 'added',
+          local: null,
+          upstream: 'node scripts/upstream-sync.mjs',
+        },
+      ]);
+
+      const dryResult = syncFromUpstreamRef({ rootDir: tmpRoot, ref: 'upstream-sim', dryRun: true });
+      expect(dryResult.applied).toBe(false);
+      expect(fs.readFileSync(path.join(tmpRoot, 'src/components/ui/Keep.astro'), 'utf-8')).toBe('<div>v1</div>\n');
+
+      const applied = syncFromUpstreamRef({ rootDir: tmpRoot, ref: 'upstream-sim' });
+      expect(applied.applied).toBe(true);
+      expect(fs.readFileSync(path.join(tmpRoot, 'src/components/ui/Keep.astro'), 'utf-8')).toBe('<div>v2</div>\n');
+      expect(fs.readFileSync(path.join(tmpRoot, 'src/components/ui/NewCore.astro'), 'utf-8')).toBe('<div>new</div>\n');
+      expect(fs.existsSync(path.join(tmpRoot, 'src/components/ui/OldCore.astro'))).toBe(false);
+
+      // Client files and package.json must stay untouched
+      expect(fs.readFileSync(path.join(tmpRoot, 'client/config.json'), 'utf-8')).toBe('{"site":{"name":"ClientCo"}}\n');
+      expect(fs.readFileSync(path.join(tmpRoot, 'src/content/pages/home/en.mdx'), 'utf-8')).toBe('# Client Home\n');
+      const localPkg = JSON.parse(fs.readFileSync(path.join(tmpRoot, 'package.json'), 'utf-8'));
+      expect(localPkg.name).toBe('client-site');
+      expect(localPkg.dependencies.astro).toBe('^7.0.0');
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
+  });
+
+  it('detects unregistered custom client hero blocks for doctor.mjs while respecting CLIENT_HERO_BLOCKS', async () => {
+    const { inspectClientBlockRegistrations, inspectCustomSectionHero } = await import(
+      '../../scripts/lib/client-templates.mjs'
+    );
+    const os = await import('node:os');
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'custom-hero-check-'));
+    try {
+      fs.mkdirSync(path.join(tmpRoot, 'client', 'blocks'), { recursive: true });
+      fs.writeFileSync(
+        path.join(tmpRoot, 'client', 'blocks', 'BespokeBanner.astro'),
+        '---\ninterface Props { headingTag?: "h1" | "h2"; title: string }\n---\n<section><HeroHeadline headingTag="h1" lead="Welcome" /></section>\n'
+      );
+      fs.writeFileSync(
+        path.join(tmpRoot, 'client', 'blocks', 'StandardBand.astro'),
+        '<section><h2>Features</h2></section>\n'
+      );
+      fs.writeFileSync(
+        path.join(tmpRoot, 'client', 'blocks', 'DeclaredHero.astro'),
+        '<section><h1>Already Declared</h1></section>\n'
+      );
+      fs.writeFileSync(
+        path.join(tmpRoot, 'client', 'blocks', 'index.ts'),
+        [
+          "import BespokeBanner from './BespokeBanner.astro';",
+          "import StandardBand from './StandardBand.astro';",
+          "import DeclaredHero from './DeclaredHero.astro';",
+          'export const CLIENT_BLOCKS = { BespokeHero: BespokeBanner, StandardBand, DeclaredHero };',
+          "export const CLIENT_HERO_BLOCKS = ['DeclaredHero'];",
+        ].join('\n')
+      );
+
+      const regs = inspectClientBlockRegistrations(tmpRoot);
+      const bespoke = inspectCustomSectionHero(tmpRoot, 'BespokeHero', regs);
+      expect(bespoke.isRegisteredClientBlock).toBe(true);
+      expect(bespoke.isDeclaredHero).toBe(false);
+      expect(bespoke.hasHeroMarkup).toBe(true);
+      expect(bespoke.isCustomHero).toBe(true);
+
+      const standard = inspectCustomSectionHero(tmpRoot, 'StandardBand', regs);
+      expect(standard.isCustomHero).toBe(false);
+      expect(standard.hasHeroMarkup).toBe(false);
+
+      const declared = inspectCustomSectionHero(tmpRoot, 'DeclaredHero', regs);
+      expect(declared.isDeclaredHero).toBe(true);
+      expect(declared.isCustomHero).toBe(false);
+
+      const doctorSrc = fs.readFileSync(path.join(rootDir, 'scripts/doctor.mjs'), 'utf-8');
+      expect(doctorSrc).toContain('inspectCustomSectionHero(');
+      expect(doctorSrc).toContain('not listed in CLIENT_HERO_BLOCKS');
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
+  });
+
+  it('collects and formats categorized dist/ build size breakdowns', async () => {
+    const { collectDistSizeBreakdown, formatDistSizeReport } = await import(
+      '../../scripts/lib/dist-assets.mjs'
+    );
+    const os = await import('node:os');
+    const tmpDist = fs.mkdtempSync(path.join(os.tmpdir(), 'dist-size-'));
+    try {
+      fs.mkdirSync(path.join(tmpDist, '_astro'), { recursive: true });
+      fs.mkdirSync(path.join(tmpDist, 'pagefind'), { recursive: true });
+      fs.writeFileSync(path.join(tmpDist, 'index.html'), 'a'.repeat(1200));
+      fs.writeFileSync(path.join(tmpDist, '_astro', 'hero.webp'), 'b'.repeat(4096));
+      fs.writeFileSync(path.join(tmpDist, '_astro', 'font.woff2'), 'c'.repeat(2048));
+      fs.writeFileSync(path.join(tmpDist, '_astro', 'app.css'), 'd'.repeat(512));
+      fs.writeFileSync(path.join(tmpDist, '_astro', 'app.js'), 'e'.repeat(1024));
+      fs.writeFileSync(path.join(tmpDist, 'pagefind', 'pagefind.js'), 'f'.repeat(600));
+
+      const breakdown = collectDistSizeBreakdown(tmpDist);
+      expect(breakdown.totalFiles).toBe(6);
+      expect(breakdown.totalBytes).toBe(1200 + 4096 + 2048 + 512 + 1024 + 600);
+      expect(breakdown.categories.images).toEqual({ files: 1, bytes: 4096 });
+      expect(breakdown.categories.fonts).toEqual({ files: 1, bytes: 2048 });
+      expect(breakdown.categories.search).toEqual({ files: 1, bytes: 600 });
+      expect(breakdown.largestFiles[0].path).toBe('_astro/hero.webp');
+
+      const report = formatDistSizeReport(breakdown, { topN: 3 });
+      expect(report).toContain('dist/ build size:');
+      expect(report).toContain('6 file(s)');
+      expect(report).toContain('_astro/hero.webp');
+
+      const pagefindScript = fs.readFileSync(path.join(rootDir, 'scripts/index-pagefind.mjs'), 'utf-8');
+      expect(pagefindScript).toContain('collectDistSizeBreakdown(distDir)');
+      expect(pagefindScript).toContain('formatDistSizeReport(distBreakdown)');
+    } finally {
+      fs.rmSync(tmpDist, { recursive: true, force: true });
+    }
+  });
+
+  it('resolves aligned WebP preload descriptors from HERO_MEDIA_PRESETS', async () => {
+    const { HERO_MEDIA_PRESETS, resolveHeroImagePreload } = await import('@/libs/content/media');
+    const mockImage = {
+      src: '/assets/hero.png',
+      width: 1600,
+      height: 900,
+      format: 'png' as const,
+    };
+    const mockGetImage = async ({ src, width, format, quality }: { src: unknown; width?: number; format?: string; quality?: number }) => {
+      void src;
+      void quality;
+      return {
+        src: `/_astro/hero.${width}.${format ?? 'webp'}`,
+        attributes: {},
+        options: {},
+        rawOptions: {},
+      };
+    };
+
+    const preload = await resolveHeroImagePreload(
+      mockImage,
+      mockGetImage as never,
+      HERO_MEDIA_PRESETS.landingHeroSplit
+    );
+    expect(preload).toBeDefined();
+    expect(preload?.type).toBe('image/webp');
+    expect(preload?.imageSizes).toBe(HERO_MEDIA_PRESETS.landingHeroSplit.sizes);
+    expect(preload?.imageSrcSet).toContain('480w');
+    expect(preload?.imageSrcSet).toContain('1280w');
+    expect(preload?.href).toBe('/_astro/hero.1280.webp');
+
+    const strPreload = await resolveHeroImagePreload(
+      '/uploads/banner.webp',
+      mockGetImage as never,
+      HERO_MEDIA_PRESETS.pageHeroBand
+    );
+    expect(strPreload).toEqual({ href: '/uploads/banner.webp' });
+  });
 });
+
+
 

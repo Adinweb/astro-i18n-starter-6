@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { close, createIndex } from 'pagefind';
+import { collectDistSizeBreakdown, formatDistSizeReport } from './lib/dist-assets.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -155,6 +156,8 @@ async function buildPagefindIndex(distDir = defaultDistDir) {
     console.log(
       `🔎 Pagefind indexed ${indexedPages} page(s) (${htmlFiles.length} HTML files scanned) → ${path.relative(process.cwd(), outputPath)}`
     );
+    const distBreakdown = collectDistSizeBreakdown(distDir);
+    console.log(formatDistSizeReport(distBreakdown));
   } finally {
     await close();
   }

@@ -9,6 +9,7 @@ import PageSection from '@/components/core/PageSection.astro';
 import type { BackdropVariant } from '@/components/ui/BackdropLayer.astro';
 import Icon from '@/components/ui/Icon.astro';
 import type { Locale } from '@/i18n/locales';
+import type { StaggerMode } from '@/libs/config/defaults';
 import type { ContentImage } from '@/libs/content/media';
 import { resolveComponentLocale, resolveOptionalHeader } from '@/libs/ui/locale';
 import * as m from '@/paraglide/messages';
@@ -34,6 +35,7 @@ interface Props {
   surface?: 'default' | 'surface' | 'subtle';
   backdrop?: BackdropVariant;
   spacing?: 'sm' | 'md' | 'lg';
+  staggerMode?: StaggerMode;
   class?: string;
 }
 
@@ -48,6 +50,7 @@ const {
   surface = 'subtle',
   backdrop = 'none',
   spacing = 'sm',
+  staggerMode,
   class: className,
 } = Astro.props;
 
@@ -128,7 +131,7 @@ const gridColsClass =
   <ul
     class:list={['grid gap-3 sm:gap-4', gridColsClass]}
     data-trig-stagger
-    data-trig-stagger-mode="center"
+    data-trig-stagger-mode={staggerMode}
     data-trig-once="true"
   >
     {

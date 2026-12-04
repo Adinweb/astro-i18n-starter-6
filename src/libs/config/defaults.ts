@@ -108,7 +108,7 @@ export const MOTION_CONFIG_DEFAULTS = {
   staggerMode: 'linear' as StaggerMode,
   rootMargin: '0px 0px -8% 0px',
   mobileBehavior: 'lightweight' as 'lightweight' | 'disable' | 'full',
-  smoothScroll: true,
+  smoothScroll: false,
   smoothScrollLerp: 0.125,
 };
 

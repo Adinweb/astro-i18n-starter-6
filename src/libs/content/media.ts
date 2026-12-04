@@ -66,6 +66,226 @@ export function resolveContentImageUrl(
   return image.src ? toAbsolute(image.src) : undefined;
 }
 
+export interface HeroMediaPreset {
+  widths: readonly number[];
+  sizes: string;
+  format: 'webp';
+  quality: number;
+}
+
+/**
+ * Single source of truth for responsive hero media presets shared between
+ * `<ResponsiveImage>` / `<PageHero>` markup and `<link rel="preload" as="image">`.
+ */
+export const HERO_MEDIA_PRESETS = {
+  pageHeroBand: {
+    widths: [480, 768, 1024, 1280, 1920, 2560],
+    sizes: '100vw',
+    format: 'webp',
+    quality: 70,
+  },
+  pageHeroSplit: {
+    widths: [480, 640, 800, 1024],
+    sizes: '(min-width: 1280px) 490px, (min-width: 1024px) 38vw, 94vw',
+    format: 'webp',
+    quality: 80,
+  },
+  landingHeroSplit: {
+    widths: [480, 640, 880, 1080, 1280],
+    sizes: '(min-width: 1280px) 600px, (min-width: 1024px) 46vw, 94vw',
+    format: 'webp',
+    quality: 78,
+  },
+  heroOrbCutout: {
+    widths: [360, 512, 768, 864],
+    sizes: '(min-width: 1024px) 26rem, 84vw',
+    format: 'webp',
+    quality: 78,
+  },
+  heroOrbCard: {
+    widths: [360, 512, 768, 864],
+    sizes: '(min-width: 1024px) 24rem, 80vw',
+    format: 'webp',
+    quality: 78,
+  },
+  heroShowcase: {
+    widths: [720, 1080, 1440],
+    sizes: '(min-width: 1024px) 62rem, 94vw',
+    format: 'webp',
+    quality: 78,
+  },
+  heroParallax: {
+    widths: [480, 768, 1024, 1440],
+    sizes: '(min-width: 1280px) 1280px, 100vw',
+    format: 'webp',
+    quality: 75,
+  },
+} as const satisfies Record<string, HeroMediaPreset>;
+
+export interface HeroImagePreload {
+  href: string;
+  imageSrcSet?: string;
+  imageSizes?: string;
+  type?: string;
+}
+
+/**
+ * Resolves a `<link rel="preload" as="image">` descriptor whose `imagesrcset` and
+ * `imagesizes` match the rendered WebP variants of `<ResponsiveImage>` / `<PageHero>`.
+ */
+export async function resolveHeroImagePreload(
+  rawImage: ContentImage | null | undefined,
+  getImageFn: typeof getImage,
+  preset: HeroMediaPreset,
+  resolveAssetFn?: (value: ContentImage) => Promise<ContentImage | undefined>
+): Promise<HeroImagePreload | undefined> {
+  if (!rawImage) return undefined;
+  const resolved = resolveAssetFn ? ((await resolveAssetFn(rawImage)) ?? rawImage) : rawImage;
+
+  if (typeof resolved === 'string') {
+    const trimmed = resolved.trim();
+    return trimmed ? { href: trimmed } : undefined;
+  }
+
+  if (!isImageMetadata(resolved)) return undefined;
+
+  if (resolved.format === 'svg') {
+    return resolved.src ? { href: resolved.src } : undefined;
+  }
+
+  const responsiveWidths = computeWidths(resolved, preset.widths);
+  const variants = await Promise.all(
+    responsiveWidths.map(async (width) => {
+      const optimized = await getImageFn({
+        src: resolved,
+        width,
+        format: preset.format,
+        quality: preset.quality,
+      });
+      return { width, src: optimized.src };
+    })
+  );
+  const largest = variants[variants.length - 1];
+  if (!largest?.src) return undefined;
+
+  return {
+    href: largest.src,
+    imageSrcSet: variants.map((v) => `${v.src} ${v.width}w`).join(', '),
+    imageSizes: preset.sizes,
+    type: `image/${preset.format}`,
+  };
+}
+
+/**
+ * Resolves the `<head>` image preload hint for views rendering `<PageHero>`
+ * (both photo-backed full heroes and split heroes).
+ */
+export async function resolvePageHeroPreload(options: {
+  heroConfig: {
+    isFullHero: boolean;
+    isSplitHero: boolean;
+    background: string;
+  };
+  heroImage: ContentImage | undefined;
+  defaultHeroImage: ContentImage;
+  getImageFn: typeof getImage;
+  resolveAssetFn?: (value: ContentImage) => Promise<ContentImage | undefined>;
+}): Promise<HeroImagePreload | undefined> {
+  const { heroConfig, heroImage, defaultHeroImage, getImageFn, resolveAssetFn } = options;
+  if (!heroConfig.isFullHero) return undefined;
+
+  if (heroConfig.isSplitHero && heroImage) {
+    return resolveHeroImagePreload(
+      heroImage,
+      getImageFn,
+      HERO_MEDIA_PRESETS.pageHeroSplit,
+      resolveAssetFn
+    );
+  }
+
+  const hasPhotoBackdrop =
+    heroConfig.background === 'image' || heroConfig.background === 'image-blur';
+  if (hasPhotoBackdrop) {
+    return resolveHeroImagePreload(
+      heroImage ?? defaultHeroImage,
+      getImageFn,
+      HERO_MEDIA_PRESETS.pageHeroBand,
+      resolveAssetFn
+    );
+  }
+
+  return undefined;
+}
+
+/**
+ * Resolves a preload hint when the first declarative section block is a hero
+ * with an above-the-fold eager image (split media, orbital showcase, bottom
+ * showcase, or hero parallax background).
+ */
+export async function resolveFirstSectionHeroPreload(options: {
+  sections: ReadonlyArray<{ block: string; props?: Record<string, unknown> }>;
+  defaultHeroImage: ContentImage;
+  getImageFn: typeof getImage;
+  resolveAssetFn?: (value: ContentImage) => Promise<ContentImage | undefined>;
+}): Promise<HeroImagePreload | undefined> {
+  const first = options.sections[0];
+  if (!first) return undefined;
+  const props = first.props ?? {};
+  if (props.compact === true) return undefined;
+
+  const toContentImage = (value: unknown): ContentImage | undefined => {
+    if (typeof value === 'string' && value.trim()) return value.trim();
+    if (isImageMetadata(value)) return value;
+    return undefined;
+  };
+
+  let targetImage: ContentImage | undefined;
+  let targetPreset: HeroMediaPreset | undefined;
+
+  if (first.block === 'LandingHeroSplit') {
+    if (props.image !== null) {
+      targetImage = toContentImage(props.image) ?? options.defaultHeroImage;
+      targetPreset = HERO_MEDIA_PRESETS.landingHeroSplit;
+    }
+  } else if (first.block === 'HeroFloatingOrbSplit') {
+    if (props.image !== null) {
+      targetImage = toContentImage(props.image) ?? options.defaultHeroImage;
+      targetPreset =
+        props.mediaStyle === 'cutout'
+          ? HERO_MEDIA_PRESETS.heroOrbCutout
+          : HERO_MEDIA_PRESETS.heroOrbCard;
+    }
+  } else if (first.block === 'HeroDashboardShowcase') {
+    const img = toContentImage(props.image);
+    if (img) {
+      targetImage = img;
+      targetPreset = HERO_MEDIA_PRESETS.heroShowcase;
+    }
+  } else if (first.block === 'HeroCenteredEditorial') {
+    const img = toContentImage(props.bottomImage);
+    if (img) {
+      targetImage = img;
+      targetPreset = HERO_MEDIA_PRESETS.heroShowcase;
+    }
+  }
+
+  if (!targetImage || !targetPreset) {
+    const parallax = toContentImage(props.parallaxImage);
+    if (parallax) {
+      targetImage = parallax;
+      targetPreset = HERO_MEDIA_PRESETS.heroParallax;
+    }
+  }
+
+  if (!targetImage || !targetPreset) return undefined;
+  return resolveHeroImagePreload(
+    targetImage,
+    options.getImageFn,
+    targetPreset,
+    options.resolveAssetFn
+  );
+}
+
 /**
  * Shared cover-image resolver for serialized JSON catalogs (`/api/blog-posts*.json`
  * and `/api/collections/.../*.json`). Optimizes Astro `ImageMetadata` covers to

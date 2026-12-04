@@ -21,6 +21,8 @@ interface Props {
   icon?: string;
   accent?: boolean;
   variant?: StatTileVariant;
+  flush?: boolean;
+  surface?: 'surface' | 'bg';
   align?: 'start' | 'center';
   locale?: Locale | string;
   class?: string;
@@ -36,6 +38,8 @@ const {
   icon,
   accent = false,
   variant = 'card',
+  flush = false,
+  surface = 'surface',
   align = 'start',
   locale,
   class: className,
@@ -56,8 +60,8 @@ const displayValue =
     : m.block_stat_default_value({}, { locale: activeLocale }));
 
 const VARIANT_CLASSES: Record<StatTileVariant, string> = {
-  card: 'rounded-2xl border border-border bg-surface p-5 shadow-xs',
-  divider: 'py-2 sm:px-5 sm:border-s sm:border-border sm:first:border-s-0 sm:first:ps-0',
+  card: `rounded-2xl border border-border p-5 shadow-xs ${surface === 'bg' ? 'bg-bg' : 'bg-surface'}`,
+  divider: flush ? 'border-none p-0' : 'py-2 sm:px-5 sm:border-s sm:border-border sm:first:border-s-0 sm:first:ps-0',
   glass: 'rounded-2xl border border-border/80 bg-surface/90 p-3.5 backdrop-blur-md shadow-xs',
   hero: 'rounded-xl border border-hero-fg/15 bg-hero-fg/10 p-3 text-hero-fg print:border-border print:bg-surface print:text-fg',
 };

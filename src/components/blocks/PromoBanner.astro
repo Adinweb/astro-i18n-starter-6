@@ -107,7 +107,7 @@ const isDarkSurface = effectiveVariant === 'primary' || effectiveVariant === 'he
     role="region"
     aria-label={resolvedBadge ?? resolvedMessage}
     class:list={[
-      'fadeInUpSm relative isolate overflow-hidden rounded-2xl border px-4 py-3.5 shadow-xs sm:px-6',
+      'relative isolate overflow-hidden rounded-2xl border px-4 py-3.5 shadow-xs sm:px-6',
       VARIANTS[effectiveVariant],
     ]}
   >
@@ -121,12 +121,9 @@ const isDarkSurface = effectiveVariant === 'primary' || effectiveVariant === 'he
             icon={icon}
             size="sm"
             radius="xl"
-            tone={effectiveVariant === 'hero' ? 'hero' : 'primary'}
+            tone={effectiveVariant === 'primary' ? 'on-primary' : effectiveVariant === 'hero' ? 'hero' : 'primary'}
             iconSize={17}
-            class:list={[
-              'size-8',
-              effectiveVariant === 'primary' && 'bg-primary-fg/15! text-primary-fg!',
-            ]}
+            class="size-8"
           />
         )}
 

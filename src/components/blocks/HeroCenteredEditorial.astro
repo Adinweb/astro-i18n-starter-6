@@ -24,7 +24,7 @@ import IconBox from '@/components/ui/IconBox.astro';
 import PartnerStrip from '@/components/ui/PartnerStrip.astro';
 import TopBanner from '@/components/ui/TopBanner.astro';
 import type { Locale } from '@/i18n/locales';
-import type { ContentImage } from '@/libs/content/media';
+import { HERO_MEDIA_PRESETS, type ContentImage } from '@/libs/content/media';
 import { getHomeHref, getPageUrl } from '@/libs/content/service';
 import { getHeroBandSurfaceClasses } from '@/libs/ui/hero';
 import { resolveComponentLocale } from '@/libs/ui/locale';
@@ -68,7 +68,7 @@ interface Props {
   eyebrow?: string | null;
   titleLead?: string;
   titleAccent?: string | null;
-  accentStyle?: 'gradient' | 'highlight' | 'underline' | 'pill';
+  accentStyle?: 'gradient' | 'highlight' | 'underline' | 'pill' | 'solid';
   accentNoWrap?: boolean;
   flat?: boolean;
   description?: string | null;
@@ -215,22 +215,29 @@ const isBottomCroppedArch = Boolean(bottomImage && bottomImageStyle === 'arch');
   id={id}
   class:list={[
     'hero-centered-band relative isolate overflow-hidden',
-    compact
-      ? showPreviewNav
+    topBanner
+      ? compact
         ? isBottomCroppedArch
-          ? 'rounded-3xl pt-8 pb-0 sm:pt-10'
-          : 'rounded-3xl py-8 sm:py-12'
+          ? 'rounded-3xl pt-0 pb-0'
+          : 'rounded-3xl pt-0 pb-10 sm:pb-14'
         : isBottomCroppedArch
-          ? 'rounded-3xl pt-10 pb-0 sm:pt-14'
-          : 'rounded-3xl py-10 sm:py-14'
-      : showPreviewNav
-        ? isBottomCroppedArch
-          ? 'pt-10 pb-0 sm:pt-14'
-          : 'pt-10 pb-14 sm:pt-14 sm:pb-20 lg:pb-24'
-        : isBottomCroppedArch
-          ? 'pt-28 pb-0 sm:pt-36 lg:pt-40'
-          : 'pt-28 pb-14 sm:pt-36 sm:pb-20 lg:pt-40 lg:pb-24',
-    topBanner && 'pt-0!',
+          ? 'pt-0 pb-0'
+          : 'pt-0 pb-14 sm:pb-20 lg:pb-24'
+      : compact
+        ? showPreviewNav
+          ? isBottomCroppedArch
+            ? 'rounded-3xl pt-8 pb-0 sm:pt-10'
+            : 'rounded-3xl py-8 sm:py-12'
+          : isBottomCroppedArch
+            ? 'rounded-3xl pt-10 pb-0 sm:pt-14'
+            : 'rounded-3xl py-10 sm:py-14'
+        : showPreviewNav
+          ? isBottomCroppedArch
+            ? 'pt-10 pb-0 sm:pt-14'
+            : 'pt-10 pb-14 sm:pt-14 sm:pb-20 lg:pb-24'
+          : isBottomCroppedArch
+            ? 'pt-28 pb-0 sm:pt-36 lg:pt-40'
+            : 'pt-28 pb-14 sm:pt-36 sm:pb-20 lg:pt-40 lg:pb-24',
     id && 'scroll-mt-24',
     getHeroBandSurfaceClasses(isHeroSurface ? 'hero' : surface, 'box'),
     className,
@@ -487,7 +494,7 @@ const isBottomCroppedArch = Boolean(bottomImage && bottomImageStyle === 'arch');
 
       {
         bottomImage && (
-          <div class="hero-enter hero-delay-150 mx-auto mt-10 max-w-5xl">
+          <div class="hero-enter-lcp mx-auto mt-10 max-w-5xl">
             <div
               class:list={[
                 'overflow-hidden border shadow-floating',
@@ -502,8 +509,10 @@ const isBottomCroppedArch = Boolean(bottomImage && bottomImageStyle === 'arch');
               <ResponsiveImage
                 src={bottomImage}
                 alt={bottomImageAlt || resolvedTitleLead}
-                widths={[720, 1080, 1440]}
-                sizes="(min-width: 1024px) 62rem, 94vw"
+                widths={HERO_MEDIA_PRESETS.heroShowcase.widths}
+                sizes={HERO_MEDIA_PRESETS.heroShowcase.sizes}
+                format={HERO_MEDIA_PRESETS.heroShowcase.format}
+                quality={HERO_MEDIA_PRESETS.heroShowcase.quality}
                 class="aspect-[16/7] w-full object-cover"
                 loading={compact ? 'lazy' : 'eager'}
                 fetchpriority={compact ? undefined : 'high'}

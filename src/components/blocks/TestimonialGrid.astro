@@ -132,7 +132,7 @@ const gridColsClass =
         const metaLine = [item.role, item.company].filter(Boolean).join(' · ');
 
         return (
-          <div data-trig class="flex">
+          <div data-trig data-trig-once="true" class="flex">
             <Card
               as="figure"
               variant={cardVariant}

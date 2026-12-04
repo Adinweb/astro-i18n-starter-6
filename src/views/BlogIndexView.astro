@@ -1,4 +1,5 @@
 ---
+import { getImage } from 'astro:assets';
 import { getCollection } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Breadcrumbs from '@/components/ui/Breadcrumbs.astro';
@@ -15,13 +16,14 @@ import {
 } from '@/libs/content/service';
 import { resolveAssetImage } from '@/libs/content/assets';
 import { getSortedLocaleEntries } from '@/libs/content/entries';
+import { resolvePageHeroPreload } from '@/libs/content/media';
 import { paginate } from '@/libs/content/pagination';
 import { buildWebPageSchema } from '@/libs/content/schema';
 import { resolveLocalizedSiteName } from '@/libs/content/seo';
 import { buildOgRouteKey, type SocialCardContext } from '@/libs/content/social';
 import { getContentType } from '@/libs/content/types';
 import { resolveViewHeroConfig } from '@/libs/ui/hero';
-import { absoluteUrl, siteConfig } from '@/libs/config/app';
+import { absoluteUrl, DEFAULT_HERO_IMAGE, siteConfig } from '@/libs/config/app';
 import { getLocaleMeta, type Locale } from '@/i18n/locales';
 import { formatNumber } from '@/i18n/format';
 import CollectionHooks from '@client/CollectionHooks.astro';
@@ -42,7 +44,10 @@ interface Props {
 }
 
 const { locale, alternates, switcherAlternates, url, page, totalPages, perPage } = Astro.props;
-const CustomTemplate = CLIENT_COLLECTION_TEMPLATES['blog:index'];
+const collectionTemplates = CLIENT_COLLECTION_TEMPLATES as Partial<
+  Record<string, (typeof CLIENT_COLLECTION_TEMPLATES)[string]>
+>;
+const CustomTemplate = collectionTemplates['blog:index'];
 
 const posts = getSortedLocaleEntries(await getCollection('blog'), locale);
 const blogHref = getBlogIndexHref(locale);
@@ -93,6 +98,15 @@ const heroConfig = resolveViewHeroConfig({
   typeHero: blogType.hero?.index,
 });
 const heroImage = heroConfig.configImage ? await resolveAssetImage(heroConfig.configImage) : undefined;
+const preloadImage = CustomTemplate
+  ? undefined
+  : await resolvePageHeroPreload({
+      heroConfig,
+      heroImage,
+      defaultHeroImage: DEFAULT_HERO_IMAGE,
+      getImageFn: getImage,
+      resolveAssetFn: (value) => resolveAssetImage(value),
+    });
 ---
 
 {
@@ -130,6 +144,7 @@ const heroImage = heroConfig.configImage ? await resolveAssetImage(heroConfig.co
       prevUrl={previousHref}
       nextUrl={nextHref}
       hero={heroConfig.isFullHero}
+      preloadImage={preloadImage}
     >
       {heroConfig.isFullHero && (
         <PageHero

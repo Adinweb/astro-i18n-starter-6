@@ -173,6 +173,7 @@ const cardSurface = !contained && surface === 'surface' ? 'bg-bg' : 'bg-surface'
             {stats.map((stat) => (
               <StatTile
                 variant="divider"
+                flush
                 accent
                 label={stat.label}
                 value={stat.value}
@@ -180,7 +181,6 @@ const cardSurface = !contained && surface === 'surface' ? 'bg-bg' : 'bg-surface'
                 suffix={stat.suffix}
                 context={null}
                 locale={activeLocale}
-                class="border-none! p-0!"
               />
             ))}
           </div>
@@ -223,7 +223,7 @@ const cardSurface = !contained && surface === 'surface' ? 'bg-bg' : 'bg-surface'
           data-trig
           data-trig-once="true"
           data-trig-direction={mediaFirst ? 'start' : 'end'}
-          class:list={['trig-delay-100 lg:col-span-6', mediaFirst && 'lg:order-1']}
+          class:list={['lg:col-span-6', mediaFirst && 'lg:order-1']}
         >
           {Astro.slots.has('media') ? (
             <slot name="media" />

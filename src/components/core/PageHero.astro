@@ -16,7 +16,7 @@ import BackdropLayer, { type BackdropVariant } from '@/components/ui/BackdropLay
 import Icon from '@/components/ui/Icon.astro';
 import ResponsiveImage from '@/components/ui/ResponsiveImage.astro';
 import { DEFAULT_HERO_IMAGE, HERO_TITLE_ID } from '@/libs/config/app';
-import { isImageMetadata, type ContentImage } from '@/libs/content/media';
+import { HERO_MEDIA_PRESETS, isImageMetadata, type ContentImage } from '@/libs/content/media';
 
 import {
   getHeroBandSurfaceClasses,
@@ -109,7 +109,7 @@ const resolvedPersistKey =
       : backgroundPhoto
     : 'default');
 const backdropKey = compact ? undefined : `hero-backdrop:${resolvedPersistKey}`;
-const widths = [480, 768, 1024, 1280, 1920, 2560];
+const widths = HERO_MEDIA_PRESETS.pageHeroBand.widths;
 const showSplitMedia = isSplit && Boolean(image);
 
 const surfaceClass = getHeroBandSurfaceClasses(effectiveSurface, 'bottom');
@@ -136,9 +136,9 @@ const photoOverlayLayers = getPhotoOverlayLayers(overlay, 'hero');
           src={backgroundPhoto}
           alt=""
           widths={widths}
-          sizes="100vw"
-          format="webp"
-          quality={70}
+          sizes={HERO_MEDIA_PRESETS.pageHeroBand.sizes}
+          format={HERO_MEDIA_PRESETS.pageHeroBand.format}
+          quality={HERO_MEDIA_PRESETS.pageHeroBand.quality}
           layout="full-width"
           loading={compact ? 'lazy' : 'eager'}
           decoding="async"
@@ -221,7 +221,7 @@ const photoOverlayLayers = getPhotoOverlayLayers(overlay, 'hero');
           <div class="min-w-0 lg:col-span-7">
             <slot />
           </div>
-          <div class="hero-enter hero-delay-100 lg:col-span-5">
+          <div class="hero-enter-lcp lg:col-span-5">
             <div
               class:list={[
                 'overflow-hidden rounded-3xl border p-2 shadow-floating',
@@ -235,10 +235,10 @@ const photoOverlayLayers = getPhotoOverlayLayers(overlay, 'hero');
               <ResponsiveImage
                 src={image}
                 alt={imageAlt}
-                widths={[480, 640, 800, 1024]}
-                sizes="(min-width: 1280px) 490px, (min-width: 1024px) 38vw, 94vw"
-                format="webp"
-                quality={80}
+                widths={HERO_MEDIA_PRESETS.pageHeroSplit.widths}
+                sizes={HERO_MEDIA_PRESETS.pageHeroSplit.sizes}
+                format={HERO_MEDIA_PRESETS.pageHeroSplit.format}
+                quality={HERO_MEDIA_PRESETS.pageHeroSplit.quality}
                 loading={compact ? 'lazy' : 'eager'}
                 decoding="async"
                 fetchpriority={compact ? undefined : 'high'}

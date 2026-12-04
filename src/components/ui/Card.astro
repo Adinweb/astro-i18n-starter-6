@@ -13,6 +13,7 @@ export type CardVariant =
   | 'elevated'
   | 'tinted'
   | 'glass'
+  | 'floating'
   | 'hero'
   | 'dashed';
 
@@ -50,6 +51,7 @@ const VARIANTS: Record<CardVariant, string> = {
   elevated: 'border border-border bg-surface shadow-floating',
   tinted: 'border border-primary/25 bg-primary/5',
   glass: 'border border-border bg-surface/85 backdrop-blur-md shadow-xl',
+  floating: 'glass-surface border border-border bg-surface/95 shadow-floating',
   hero: 'border border-hero-fg/15 bg-hero-fg/10 text-hero-fg print:border-border print:bg-surface print:text-fg',
   dashed: 'border border-dashed border-border bg-surface/50',
 };

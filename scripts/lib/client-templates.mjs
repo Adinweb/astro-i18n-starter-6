@@ -465,6 +465,149 @@ export function inspectClientBlockRegistrations(rootDir) {
   };
 }
 
+function extractClientBlockImportMap(strippedSource) {
+  const imports = new Map();
+  const defaultImportRe = /^\s*import\s+([A-Za-z_$][A-Za-z0-9_$]*)\s+from\s+['"]([^'"]+)['"]\s*;?/gm;
+  for (const match of strippedSource.matchAll(defaultImportRe)) {
+    if (match[1] && match[2]) {
+      imports.set(match[1], match[2]);
+    }
+  }
+
+  const blockSources = new Map();
+  const assignRe = /(?:export\s+)?(?:const|let|var)\s+CLIENT_BLOCKS(?:\s*:[^=]+)?\s*=\s*\{/;
+  const match = assignRe.exec(strippedSource);
+  if (match) {
+    let depth = 1;
+    let index = match.index + match[0].length;
+    const start = index;
+    let quote = null;
+    while (index < strippedSource.length && depth > 0) {
+      const ch = strippedSource[index];
+      const prev = strippedSource[index - 1];
+      if (quote) {
+        if (ch === quote && prev !== '\\') quote = null;
+      } else if (ch === '\'' || ch === '"' || ch === '`') {
+        quote = ch;
+      } else if (ch === '{') {
+        depth += 1;
+      } else if (ch === '}') {
+        depth -= 1;
+        if (depth === 0) break;
+      }
+      index += 1;
+    }
+    const body = strippedSource.slice(start, index);
+    for (const part of body.split(',')) {
+      const trimmed = part.trim();
+      if (!trimmed || trimmed.startsWith('...')) continue;
+      const kv = trimmed.match(/^(?:['"]([^'"]+)['"]|([A-Za-z_$][A-Za-z0-9_$]*))\s*:\s*([A-Za-z_$][A-Za-z0-9_$]*)$/);
+      if (kv) {
+        const key = kv[1] ?? kv[2];
+        const ident = kv[3];
+        if (key && imports.has(ident)) blockSources.set(key, imports.get(ident));
+        continue;
+      }
+      const shorthand = trimmed.match(/^([A-Za-z_$][A-Za-z0-9_$]*)$/);
+      if (shorthand && imports.has(shorthand[1])) {
+        blockSources.set(shorthand[1], imports.get(shorthand[1]));
+      }
+    }
+  }
+
+  for (const m of strippedSource.matchAll(/\bCLIENT_BLOCKS\.([A-Za-z_$][A-Za-z0-9_$]*)\s*=\s*([A-Za-z_$][A-Za-z0-9_$]*)/g)) {
+    if (m[1] && imports.has(m[2])) blockSources.set(m[1], imports.get(m[2]));
+  }
+  for (const m of strippedSource.matchAll(/\bCLIENT_BLOCKS\[['"]([^'"]+)['"]\]\s*=\s*([A-Za-z_$][A-Za-z0-9_$]*)/g)) {
+    if (m[1] && imports.has(m[2])) blockSources.set(m[1], imports.get(m[2]));
+  }
+
+  return blockSources;
+}
+
+/**
+ * Inspects a custom section block registered in `client/blocks/index.ts` to
+ * see whether its `.astro` template renders a primary hero (`<h1>`,
+ * `<HeroHeadline>`, or `<HeroCopy>`) even if omitted from `CLIENT_HERO_BLOCKS`.
+ *
+ * @param {string} rootDir
+ * @param {string} blockName
+ * @param {{ blockKeys: Set<string>; heroKeys: Set<string> }} [registrations]
+ */
+export function inspectCustomSectionHero(
+  rootDir,
+  blockName,
+  registrations = inspectClientBlockRegistrations(rootDir)
+) {
+  const isRegisteredClientBlock = Boolean(blockName && registrations.blockKeys.has(blockName));
+  const isDeclaredHero = Boolean(blockName && registrations.heroKeys.has(blockName));
+
+  if (!isRegisteredClientBlock || isDeclaredHero) {
+    return {
+      isRegisteredClientBlock,
+      isDeclaredHero,
+      filePath: null,
+      hasHeroMarkup: isDeclaredHero,
+      isCustomHero: false,
+    };
+  }
+
+  const indexFile = path.join(rootDir, 'client', 'blocks', 'index.ts');
+  const blocksDir = path.join(rootDir, 'client', 'blocks');
+  let resolvedFile = null;
+
+  if (fs.existsSync(indexFile)) {
+    const rawIndex = fs.readFileSync(indexFile, 'utf-8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/(^|[^:])\/\/.*$/gm, '$1');
+    const importMap = extractClientBlockImportMap(rawIndex);
+    const importSpec = importMap.get(blockName);
+    if (importSpec && importSpec.startsWith('.')) {
+      const candidate = path.resolve(blocksDir, importSpec);
+      const workspaceRoot = path.resolve(rootDir);
+      if (
+        (candidate.startsWith(workspaceRoot + path.sep) || candidate === workspaceRoot) &&
+        fs.existsSync(candidate) &&
+        fs.statSync(candidate).isFile()
+      ) {
+        resolvedFile = candidate;
+      }
+    }
+  }
+
+  if (!resolvedFile) {
+    const directCandidate = path.join(blocksDir, `${blockName}.astro`);
+    if (fs.existsSync(directCandidate) && fs.statSync(directCandidate).isFile()) {
+      resolvedFile = directCandidate;
+    }
+  }
+
+  if (!resolvedFile) {
+    return {
+      isRegisteredClientBlock,
+      isDeclaredHero,
+      filePath: null,
+      hasHeroMarkup: false,
+      isCustomHero: false,
+    };
+  }
+
+  const astroSource = fs
+    .readFileSync(resolvedFile, 'utf-8')
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/\/\*[\s\S]*?\*\//g, '');
+  const hasHeroMarkup = /(?:<h1[\s>]|<(?:HeroHeadline|HeroCopy)\b)/.test(astroSource);
+
+  return {
+    isRegisteredClientBlock,
+    isDeclaredHero,
+    filePath: resolvedFile,
+    hasHeroMarkup,
+    isCustomHero: hasHeroMarkup,
+  };
+}
+
+
 export function resetClientHookFiles(rootDir) {
   const clientDir = path.join(rootDir, 'client');
   fs.mkdirSync(clientDir, { recursive: true });

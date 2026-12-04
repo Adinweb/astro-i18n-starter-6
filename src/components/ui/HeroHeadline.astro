@@ -8,7 +8,7 @@ interface Props {
   id?: string;
   lead: string;
   accent?: string;
-  accentStyle?: 'gradient' | 'highlight' | 'underline' | 'pill';
+  accentStyle?: 'gradient' | 'highlight' | 'underline' | 'pill' | 'solid';
   accentNoWrap?: boolean;
   highlight?: string;
   highlightTone?: 'auto' | 'accent';
@@ -75,12 +75,14 @@ const ACCENT_STYLE_CLASSES =
               ? 'border-accent/40 bg-accent/15 text-accent'
               : 'border-primary/25 bg-primary/10 text-primary',
           ]
-        : [
-            'bg-clip-text text-transparent print:bg-none print:text-fg',
-            isHero
-              ? 'bg-linear-to-r from-accent to-hero-fg rtl:bg-linear-l'
-              : 'bg-linear-to-r from-primary to-secondary rtl:bg-linear-l',
-          ];
+        : accentStyle === 'solid'
+          ? [isHero ? 'text-accent print:text-fg' : 'text-primary']
+          : [
+              'bg-clip-text text-transparent print:bg-none print:text-fg',
+              isHero
+                ? 'bg-linear-to-r from-accent to-hero-fg rtl:bg-linear-l'
+                : 'bg-linear-to-r from-primary to-secondary rtl:bg-linear-l',
+            ];
 ---
 
 <HeadingTag

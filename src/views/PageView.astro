@@ -1,4 +1,5 @@
 ---
+import { getImage } from 'astro:assets';
 import { render, type CollectionEntry } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Breadcrumbs from '@/components/ui/Breadcrumbs.astro';
@@ -7,9 +8,13 @@ import HeroCopy from '@/components/core/HeroCopy.astro';
 import PageHeader from '@/components/core/PageHeader.astro';
 import SectionComposer from '@/components/core/SectionComposer.astro';
 import { getLocaleMeta, type Locale } from '@/i18n/locales';
-import { absoluteUrl, siteConfig } from '@/libs/config/app';
+import { absoluteUrl, DEFAULT_HERO_IMAGE, siteConfig } from '@/libs/config/app';
 import { resolveAssetImage } from '@/libs/content/assets';
 import { parseContentEntryId } from '@/libs/content/entries';
+import {
+  resolveFirstSectionHeroPreload,
+  resolvePageHeroPreload,
+} from '@/libs/content/media';
 import {
   buildBreadcrumbSchema,
   getBreadcrumbs,
@@ -111,6 +116,24 @@ const hasStyledMinimalHeader =
   isMinimalHero && (heroConfig.backdrop !== 'none' || heroConfig.surface !== 'default');
 const sections = entry.data.sections ?? [];
 const hasSections = sections.length > 0;
+const preloadImage = CustomTemplate
+  ? undefined
+  : heroConfig.isFullHero
+    ? await resolvePageHeroPreload({
+        heroConfig,
+        heroImage,
+        defaultHeroImage: DEFAULT_HERO_IMAGE,
+        getImageFn: getImage,
+        resolveAssetFn: (value) => resolveAssetImage(value, entryDir),
+      })
+    : hasSections
+      ? await resolveFirstSectionHeroPreload({
+          sections,
+          defaultHeroImage: DEFAULT_HERO_IMAGE,
+          getImageFn: getImage,
+          resolveAssetFn: (value) => resolveAssetImage(value, entryDir),
+        })
+      : undefined;
 ---
 
 {
@@ -152,6 +175,7 @@ const hasSections = sections.length > 0;
       canvas={isCanvas}
       noindex={Boolean(entry.data.noindex)}
       noPagefind={Boolean(entry.data.noindex)}
+      preloadImage={preloadImage}
     >
       {heroConfig.isFullHero && (
         <PageHero

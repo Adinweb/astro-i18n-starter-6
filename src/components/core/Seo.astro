@@ -1,5 +1,5 @@
 ---
-import type { ContentImage } from '@/libs/content/media';
+import type { ContentImage, HeroImagePreload } from '@/libs/content/media';
 import { absoluteUrl, siteConfig } from '@/libs/config/app';
 import { getRssFeedHref, isBlogFeedEnabled } from '@/libs/content/service';
 import { formatDocumentTitle, isStagingNoindex } from '@/libs/content/seo';
@@ -31,6 +31,8 @@ interface Props {
   feedHref?: string | null;
   /** Optional custom Atom feed title. */
   feedTitle?: string;
+  /** Optional LCP hero image preload hint rendered in `<head>`. */
+  preloadImage?: HeroImagePreload;
 }
 
 const {
@@ -51,6 +53,7 @@ const {
   nextUrl,
   feedHref,
   feedTitle,
+  preloadImage,
 } = Astro.props;
 
 const resolvedDescription = description || m.site_description({}, { locale });
@@ -92,6 +95,19 @@ const effectiveNoindex = Boolean(noindex) || isStagingNoindex(siteConfig.robotsP
 <title>{fullTitle}</title>
 <meta name="description" content={resolvedDescription} />
 <link rel="canonical" href={canonicalUrl} />
+{
+  preloadImage && (
+    <link
+      rel="preload"
+      as="image"
+      href={preloadImage.href}
+      imagesrcset={preloadImage.imageSrcSet}
+      imagesizes={preloadImage.imageSizes}
+      type={preloadImage.type}
+      fetchpriority="high"
+    />
+  )
+}
 {prevUrl && <link rel="prev" href={absoluteUrl(prevUrl)} />}
 {nextUrl && <link rel="next" href={absoluteUrl(nextUrl)} />}
 {

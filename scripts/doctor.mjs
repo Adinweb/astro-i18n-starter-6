@@ -20,6 +20,7 @@ import {
 import {
   inspectClientBlockRegistrations,
   inspectClientTemplateRegistrations,
+  inspectCustomSectionHero,
 } from './lib/client-templates.mjs';
 import {
   contentDirFor,
@@ -790,11 +791,32 @@ for (const type of types.filter(
           body.replace(/^import\s.+$/gm, '').trim()
         );
         if (!hasSectionHero && !hasBodyHeading) {
-          add(
-            strictLevel,
-            `pages/${group}/${locale} has hero="none" with no hero section or <h1> heading in its body.`,
-            'Set hero: "minimal" | "default" | "split", include a Hero block in sections, or add an <h1> / PageHeader so every page emits exactly one <h1>.'
-          );
+          const customHeroNames = [
+            ...new Set(
+              effectiveSections
+                .filter(
+                  (sec) =>
+                    sec &&
+                    sec.block &&
+                    inspectCustomSectionHero(rootDir, sec.block, clientBlockRegistrations)
+                      .isCustomHero
+                )
+                .map((sec) => sec.block)
+            ),
+          ];
+          if (customHeroNames.length > 0) {
+            add(
+              'warn',
+              `pages/${group}/${locale} uses custom client hero block(s) (${customHeroNames.join(', ')}) not listed in CLIENT_HERO_BLOCKS.`,
+              `Add ${customHeroNames.map((n) => `'${n}'`).join(', ')} to CLIENT_HERO_BLOCKS in client/blocks/index.ts so <SectionComposer /> manages single-<h1> headingTag automatically.`
+            );
+          } else {
+            add(
+              strictLevel,
+              `pages/${group}/${locale} has hero="none" with no hero section or <h1> heading in its body.`,
+              'Set hero: "minimal" | "default" | "split", include a Hero block in sections, or add an <h1> / PageHeader so every page emits exactly one <h1>.'
+            );
+          }
         }
       }
     }

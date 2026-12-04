@@ -1,4 +1,5 @@
 ---
+import { getImage } from 'astro:assets';
 import { getCollection, render, type CollectionEntry } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import PageHeader from '@/components/core/PageHeader.astro';
@@ -22,13 +23,14 @@ import {
 } from '@/libs/content/blog';
 import { resolveAssetImage } from '@/libs/content/assets';
 import { getSortedLocaleEntries, parseContentEntryId } from '@/libs/content/entries';
+import { resolvePageHeroPreload } from '@/libs/content/media';
 import { buildOgRouteKey, getSocialCard, type SocialCardContext } from '@/libs/content/social';
 import { resolveAuthorSchema } from '@/libs/content/schema';
 import { resolveLocalizedSiteName } from '@/libs/content/seo';
 import { getCategoryLabel, getTagLabel } from '@/libs/content/taxonomy';
 import { getContentType } from '@/libs/content/types';
 import { extractHeroFrontmatter, resolveViewHeroConfig } from '@/libs/ui/hero';
-import { absoluteUrl, siteConfig } from '@/libs/config/app';
+import { absoluteUrl, DEFAULT_HERO_IMAGE, siteConfig } from '@/libs/config/app';
 import { formatDate, formatNumber } from '@/i18n/format';
 import { getLocaleMeta, type Locale } from '@/i18n/locales';
 import CollectionHooks from '@client/CollectionHooks.astro';
@@ -44,10 +46,13 @@ interface Props {
 }
 
 const { entry, locale, alternates, switcherAlternates, url } = Astro.props;
+const collectionTemplates = CLIENT_COLLECTION_TEMPLATES as Partial<
+  Record<string, (typeof CLIENT_COLLECTION_TEMPLATES)[string]>
+>;
 const CustomTemplate =
-  (entry.data.template ? CLIENT_COLLECTION_TEMPLATES[entry.data.template] : undefined) ??
-  CLIENT_COLLECTION_TEMPLATES['blog:entry'] ??
-  CLIENT_COLLECTION_TEMPLATES.blog;
+  (entry.data.template ? collectionTemplates[entry.data.template] : undefined) ??
+  collectionTemplates['blog:entry'] ??
+  collectionTemplates.blog;
 const { Content, headings } = await render(entry);
 const { title, description, image, categories, tags, author, publishedAt, updatedAt } = entry.data;
 
@@ -90,6 +95,15 @@ const heroConfig = resolveViewHeroConfig({
 const heroImage =
   image ??
   (heroConfig.configImage ? await resolveAssetImage(heroConfig.configImage, entryDir) : undefined);
+const preloadImage = CustomTemplate
+  ? undefined
+  : await resolvePageHeroPreload({
+      heroConfig,
+      heroImage,
+      defaultHeroImage: DEFAULT_HERO_IMAGE,
+      getImageFn: getImage,
+      resolveAssetFn: (value) => resolveAssetImage(value, entryDir),
+    });
 
 const categoryHref = (category: string) =>
   `${blogIndexHref}${buildBlogFilterQuery({ category, tags: [] })}`;
@@ -163,6 +177,7 @@ const schema = [
   hero={heroConfig.isFullHero}
   noindex={Boolean(entry.data.noindex)}
   noPagefind={Boolean(entry.data.noindex)}
+  preloadImage={preloadImage}
 >
   {heroConfig.isFullHero && (
     <PageHero

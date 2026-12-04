@@ -252,7 +252,7 @@ describe('ChronoTrig v6.1.0 Integration & Lifecycle', () => {
   });
 
   it('natively locks settled data-trig-once reveals across refresh(), excludes [hidden] stagger children, and supports explicit grid replay', () => {
-    const minJs = fs.readFileSync(path.join(rootDir, 'public/chronotrig.min.js'), 'utf-8');
+    const minJs = fs.readFileSync(path.join(rootDir, 'scripts/external/chronotrig.min.js'), 'utf-8');
 
     const observed = new Set<unknown>();
     const ioCallbacks: Array<(entries: Array<{ target: unknown; isIntersecting: boolean }>) => void> = [];
@@ -620,7 +620,7 @@ describe('ChronoTrig v6.1.0 Integration & Lifecycle', () => {
 
     const doc = fs.readFileSync(path.join(rootDir, 'src/components/core/ComponentDoc.astro'), 'utf-8');
     const pageHero = fs.readFileSync(path.join(rootDir, 'src/components/core/PageHero.astro'), 'utf-8');
-    const minJs = fs.readFileSync(path.join(rootDir, 'public/chronotrig.min.js'), 'utf-8');
+    const minJs = fs.readFileSync(path.join(rootDir, 'scripts/external/chronotrig.min.js'), 'utf-8');
 
     // Bottom entrance state: 56px reveal travel (parameterized via --trig-distance), 1.6s duration, individual translate/scale to preserve element rotate transforms
     expect(css).toContain('translate: 0 var(--trig-distance, 56px)');
@@ -710,7 +710,7 @@ describe('ChronoTrig v6.1.0 Integration & Lifecycle', () => {
 
   it('replays grid reveals on filter changes cleanly while delegating hidden-card stagger math to ChronoTrig', () => {
     const chronotrigTs = fs.readFileSync(path.join(rootDir, 'src/scripts/chronotrig.ts'), 'utf-8');
-    const minJs = fs.readFileSync(path.join(rootDir, 'public/chronotrig.min.js'), 'utf-8');
+    const minJs = fs.readFileSync(path.join(rootDir, 'scripts/external/chronotrig.min.js'), 'utf-8');
     const view = fs.readFileSync(path.join(rootDir, 'src/views/BlogIndexView.astro'), 'utf-8');
     const collectionView = fs.readFileSync(
       path.join(rootDir, 'src/views/CollectionIndexView.astro'),
@@ -763,10 +763,10 @@ describe('ChronoTrig v6.1.0 Integration & Lifecycle', () => {
     expect(showcase).toContain('replayStaggerGrid(grid)');
   });
 
-  it('wires BaseLayout.astro with /chronotrig.min.js inline script and module coordinator', () => {
+  it('wires BaseLayout.astro with bundled @scripts/external/chronotrig.min.js and module coordinator', () => {
     const layout = fs.readFileSync(path.join(rootDir, 'src/layouts/BaseLayout.astro'), 'utf-8');
 
-    expect(layout).toContain('<script is:inline defer src="/chronotrig.min.js"></script>');
+    expect(layout).toContain('import "@scripts/external/chronotrig.min.js";');
     expect(layout).toContain("import '@/scripts/chronotrig';");
   });
 

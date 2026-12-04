@@ -277,7 +277,7 @@ input[type='search']::-webkit-search-results-decoration {
   }
 
   /* The frosted bar that carries the navigation. */
-  .glass-surface {
+  :where(.glass-surface) {
     @apply border border-glass-border bg-glass shadow-glass backdrop-blur-md;
     border-radius: var(--theme-radius-panel, 1rem);
   }
@@ -322,6 +322,43 @@ input[type='search']::-webkit-search-results-decoration {
     }
   }
 
+  /* Shared media placeholder gradient & elevated card surfaces with clean editorial-flat fallback. */
+  .media-placeholder-gradient {
+    background-image: linear-gradient(
+      to bottom right,
+      color-mix(in oklch, var(--theme-primary) 15%, transparent),
+      color-mix(in oklch, var(--theme-surface-hover) 70%, transparent),
+      color-mix(in oklch, var(--theme-accent) 14%, transparent)
+    );
+  }
+
+  :where([dir='rtl']) .media-placeholder-gradient {
+    background-image: linear-gradient(
+      to bottom left,
+      color-mix(in oklch, var(--theme-primary) 15%, transparent),
+      color-mix(in oklch, var(--theme-surface-hover) 70%, transparent),
+      color-mix(in oklch, var(--theme-accent) 14%, transparent)
+    );
+  }
+
+  .surface-elevated-card {
+    background-image: linear-gradient(
+      to bottom,
+      var(--theme-surface),
+      color-mix(in oklch, var(--theme-bg) 85%, transparent)
+    );
+    box-shadow: 0 1px 2px 0 oklch(0% 0 0 / 0.05);
+  }
+
+  .surface-elevated-card-inverted {
+    background-image: linear-gradient(
+      to bottom,
+      var(--theme-bg),
+      color-mix(in oklch, var(--theme-surface) 75%, transparent)
+    );
+    box-shadow: 0 1px 2px 0 oklch(0% 0 0 / 0.05);
+  }
+
   /* Pure radial-gradient glows for hero/CTA bands (avoids expensive full-layer blur-3xl). */
   .hero-glow-primary {
     background: radial-gradient(
@@ -347,6 +384,26 @@ input[type='search']::-webkit-search-results-decoration {
     display: none;
   }
 
+  html[data-surface-style='editorial-flat'] .media-placeholder-gradient,
+  [data-flat='true'] .media-placeholder-gradient {
+    background-image: none;
+    background-color: var(--theme-surface-hover);
+  }
+
+  html[data-surface-style='editorial-flat'] .surface-elevated-card,
+  [data-flat='true'] .surface-elevated-card {
+    background-image: none;
+    background-color: var(--theme-surface);
+    box-shadow: none;
+  }
+
+  html[data-surface-style='editorial-flat'] .surface-elevated-card-inverted,
+  [data-flat='true'] .surface-elevated-card-inverted {
+    background-image: none;
+    background-color: var(--theme-bg);
+    box-shadow: none;
+  }
+
   html[data-surface-style='editorial-flat'] [data-hero-headline-accent='gradient'],
   [data-flat='true'] [data-hero-headline-accent='gradient'] {
     background-image: none;
@@ -361,37 +418,37 @@ input[type='search']::-webkit-search-results-decoration {
 
   /* A control sitting *inside* the glass bar: translucent, with a hairline
      ring that keeps it readable over any artwork. */
-  .glass-control {
+  :where(.glass-control) {
     @apply inline-flex items-center justify-center gap-1.5 border border-glass-border bg-glass-control text-muted transition-colors hover:bg-glass-hover hover:text-fg;
     border-radius: var(--theme-radius-control, 9999px);
   }
 
   /* A control sitting on an opaque panel: no fill, no ring until hover. */
-  .ghost-control {
+  :where(.ghost-control) {
     @apply inline-flex items-center justify-center gap-1.5 text-muted transition-colors hover:bg-surface-hover hover:text-fg;
     border-radius: var(--theme-radius-control, 9999px);
   }
 
   /* Primary call to action. */
-  .cta {
+  :where(.cta) {
     @apply inline-flex items-center justify-center gap-2 bg-primary px-4 text-sm font-semibold text-primary-fg transition-colors hover:bg-primary/90;
     border-radius: var(--theme-radius-control, 9999px);
   }
 
   /* Secondary call to action: an outlined button on a solid surface. */
-  .btn-secondary {
+  :where(.btn-secondary) {
     @apply inline-flex items-center justify-center border border-border bg-surface px-5 py-2.5 text-sm font-medium text-fg transition-colors hover:bg-surface-hover;
     border-radius: var(--theme-radius-control, 9999px);
   }
 
   /* Frosted secondary call to action sitting over hero artwork scrims. */
-  .btn-hero-secondary {
+  :where(.btn-hero-secondary) {
     @apply inline-flex items-center justify-center gap-2 border border-hero-fg/30 bg-hero-fg/10 px-6 text-sm font-semibold text-hero-fg backdrop-blur-md transition-colors hover:bg-hero-fg/20;
     border-radius: var(--theme-radius-control, 9999px);
   }
 
   /* Pill-shaped chip used by blog filters, taxonomy tags, tabs and card tags. */
-  .chip {
+  :where(.chip) {
     @apply inline-flex items-center border border-border bg-surface font-medium text-muted transition-colors hover:border-primary/50 hover:text-fg;
     border-radius: var(--theme-radius-chip, 9999px);
   }

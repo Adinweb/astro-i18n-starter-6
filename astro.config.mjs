@@ -67,25 +67,61 @@ const themePresets = JSON.parse(
 const { host: serverHost, port: serverPort } = appConfig.server;
 const fallbackSite = `http://localhost:${serverPort}`;
 
+/**
+ * @param {Record<string, { packages?: string[] }> | undefined} presetGroup
+ */
+function formatFontLoaderEntries(presetGroup) {
+  return Object.entries(presetGroup ?? {})
+    .map(([key, cfg]) => {
+      const pkgs = Array.isArray(cfg?.packages) ? cfg.packages : [];
+      if (pkgs.length === 0) return null;
+      const imports = pkgs.map((/** @type {string} */ pkg) => `import(${JSON.stringify(pkg)})`).join(', ');
+      return `  ${JSON.stringify(key)}: () => Promise.all([${imports}]),`;
+    })
+    .filter(Boolean)
+    .join('\n');
+}
+
 function brandFontsPlugin() {
   const virtualId = 'virtual:brand-fonts';
   const resolvedVirtualId = `\0${virtualId}`;
+  const loadersId = 'virtual:brand-font-loaders';
+  const resolvedLoadersId = `\0${loadersId}`;
 
   return {
     name: 'astro-brand-fonts',
     /** @param {string} id */
     resolveId(id) {
       if (id === virtualId) return resolvedVirtualId;
+      if (id === loadersId) return resolvedLoadersId;
       return null;
     },
     /** @param {string} id */
     load(id) {
-      if (id !== resolvedVirtualId) return null;
-      const includeAll = !isBuild;
-      const packages = resolveBrandFontPackages(themePresets, appConfig.brand, includeAll);
-      return packages.length > 0
-        ? packages.map((pkg) => `import '${pkg}';`).join('\n')
-        : '/* system font stack active; no external font packages required */';
+      if (id === resolvedVirtualId) {
+        const devAllFonts = ['1', 'true', 'yes'].includes(
+          String(process.env.DEV_ALL_FONTS ?? readEnvValue('DEV_ALL_FONTS') ?? '').toLowerCase()
+        );
+        const includeAll = !isBuild && devAllFonts;
+        const packages = resolveBrandFontPackages(themePresets, appConfig.brand, includeAll);
+        return packages.length > 0
+          ? packages.map((pkg) => `import '${pkg}';`).join('\n')
+          : '/* system font stack active; no external font packages required */';
+      }
+      if (id === resolvedLoadersId) {
+        if (isBuild) {
+          return 'export const latinFontLoaders = {};\nexport const rtlFontLoaders = {};';
+        }
+        return [
+          'export const latinFontLoaders = {',
+          formatFontLoaderEntries(themePresets.latinFonts),
+          '};',
+          'export const rtlFontLoaders = {',
+          formatFontLoaderEntries(themePresets.rtlFonts),
+          '};',
+        ].join('\n');
+      }
+      return null;
     },
   };
 }

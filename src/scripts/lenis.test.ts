@@ -2,7 +2,8 @@ import { describe, it, expect, afterEach } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { initLenis, destroyLenis, getLenis, scrollToElement, scheduleOrInitLenis } from './lenis';
+import { scheduleOrInitLenis, initLenis, destroyLenis, getLenis, scrollToElement } from './lenis';
+import { CLIENT_MOTION_CONFIG } from '@/libs/config/client';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '../..');
@@ -70,7 +71,7 @@ describe('Lenis Smooth Scroll Architecture', () => {
     expect(lastCall).toEqual({ top: 340, behavior: 'auto' });
   });
 
-  it('skips Lenis scheduling on mobile (<768px) and uses idle callback on desktop', () => {
+  it('disables Lenis scheduling when smoothScroll is false and schedules idle init on desktop when enabled', () => {
     const idleCalls: Array<() => void> = [];
     const listenerNames: string[] = [];
 
@@ -80,7 +81,7 @@ describe('Lenis Smooth Scroll Architecture', () => {
     };
     (globalThis as Record<string, unknown>).window = {
       matchMedia: (query: string) => ({
-        matches: query.includes('min-width: 768px') ? false : false,
+        matches: query.includes('min-width: 768px'),
       }),
       addEventListener: (name: string) => listenerNames.push(name),
       requestIdleCallback: (cb: () => void) => {
@@ -90,18 +91,31 @@ describe('Lenis Smooth Scroll Architecture', () => {
       cancelIdleCallback: () => {},
     };
 
+    expect(CLIENT_MOTION_CONFIG.smoothScroll).toBe(false);
     scheduleOrInitLenis();
     expect(idleCalls).toHaveLength(0);
     expect(listenerNames).toHaveLength(0);
 
-    ((globalThis as Record<string, unknown>).window as Record<string, unknown>).matchMedia = (
-      query: string
-    ) => ({
-      matches: query.includes('min-width: 768px'),
-    });
+    const prevSmoothScroll = CLIENT_MOTION_CONFIG.smoothScroll;
+    CLIENT_MOTION_CONFIG.smoothScroll = true;
+    try {
+      ((globalThis as Record<string, unknown>).window as Record<string, unknown>).matchMedia = () => ({
+        matches: false,
+      });
+      scheduleOrInitLenis();
+      expect(idleCalls).toHaveLength(0);
+      expect(listenerNames).toHaveLength(0);
 
-    scheduleOrInitLenis();
-    expect(idleCalls).toHaveLength(1);
-    expect(listenerNames).toEqual(expect.arrayContaining(['wheel', 'scroll', 'keydown']));
+      ((globalThis as Record<string, unknown>).window as Record<string, unknown>).matchMedia = (
+        query: string
+      ) => ({
+        matches: query.includes('min-width: 768px'),
+      });
+      scheduleOrInitLenis();
+      expect(idleCalls).toHaveLength(1);
+      expect(listenerNames).toEqual(expect.arrayContaining(['wheel', 'scroll', 'keydown']));
+    } finally {
+      CLIENT_MOTION_CONFIG.smoothScroll = prevSmoothScroll;
+    }
   });
 });

@@ -1,4 +1,5 @@
 ---
+import { getImage } from 'astro:assets';
 import { render, type CollectionEntry } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Breadcrumbs from '@/components/ui/Breadcrumbs.astro';
@@ -29,6 +30,7 @@ import { resolveAssetImage } from '@/libs/content/assets';
 import { humanizeKey } from '@/libs/content/blog';
 import { formatEntryFieldForDisplay } from '@/libs/content/collection-catalog';
 import { parseContentEntryId } from '@/libs/content/entries';
+import { resolvePageHeroPreload } from '@/libs/content/media';
 import { type CollectionFieldConfig } from '@/libs/content/schema-config';
 import { getCollectionCategoryLabel, getCollectionTagLabel } from '@/libs/content/taxonomy';
 import { resolveLocalizedSiteName } from '@/libs/content/seo';
@@ -36,7 +38,7 @@ import { buildOgRouteKey, getSocialCard, type SocialCardContext } from '@/libs/c
 import { extractHeroFrontmatter, resolveViewHeroConfig } from '@/libs/ui/hero';
 import { resolveSafeHttpUrl } from '@/libs/ui/contact';
 import { lookupCatalog } from '@/i18n/catalog';
-import { absoluteUrl, siteConfig } from '@/libs/config/app';
+import { absoluteUrl, DEFAULT_HERO_IMAGE, siteConfig } from '@/libs/config/app';
 import { formatYear } from '@/i18n/format';
 import { getLocaleMeta, type Locale } from '@/i18n/locales';
 import CollectionHooks from '@client/CollectionHooks.astro';
@@ -61,10 +63,13 @@ interface Props {
 const { contentType, entry, locale, alternates, switcherAlternates, url } = Astro.props;
 const rawData = entry.data as Record<string, unknown>;
 const templateName = typeof rawData.template === 'string' ? rawData.template : undefined;
+const collectionTemplates = CLIENT_COLLECTION_TEMPLATES as Partial<
+  Record<string, (typeof CLIENT_COLLECTION_TEMPLATES)[string]>
+>;
 const CustomTemplate =
-  (templateName ? CLIENT_COLLECTION_TEMPLATES[templateName] : undefined) ??
-  CLIENT_COLLECTION_TEMPLATES[`${contentType}:entry`] ??
-  CLIENT_COLLECTION_TEMPLATES[contentType];
+  (templateName ? collectionTemplates[templateName] : undefined) ??
+  collectionTemplates[`${contentType}:entry`] ??
+  collectionTemplates[contentType];
 const { Content } = await render(entry as CollectionEntry<'projects'>);
 const { title, description, image, client, year, link, stack = [], categories = [] } = entry.data;
 const tags = Array.isArray(rawData.tags) ? rawData.tags.map(String) : [];
@@ -324,6 +329,15 @@ const heroConfig = resolveViewHeroConfig({
 const heroImage =
   image ??
   (heroConfig.configImage ? await resolveAssetImage(heroConfig.configImage, entryDir) : undefined);
+const preloadImage = CustomTemplate
+  ? undefined
+  : await resolvePageHeroPreload({
+      heroConfig,
+      heroImage,
+      defaultHeroImage: DEFAULT_HERO_IMAGE,
+      getImageFn: getImage,
+      resolveAssetFn: (value) => resolveAssetImage(value, entryDir),
+    });
 ---
 
 {
@@ -363,6 +377,7 @@ const heroImage =
   noPagefind={Boolean(entry.data.noindex)}
   feedHref={collectionFeedHref ?? null}
   feedTitle={collectionFeedTitle}
+  preloadImage={preloadImage}
 >
   {heroConfig.isFullHero && (
     <PageHero

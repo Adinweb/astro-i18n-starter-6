@@ -261,6 +261,32 @@ const initialRtlFont = siteConfig.rtlFontPreset ?? 'vazirmatn';
     type BrandThemeInput,
     type RadiusPresetKey,
   } from '@/libs/config/theme';
+  import { latinFontLoaders, rtlFontLoaders } from 'virtual:brand-font-loaders';
+
+  const loadedPreviewFonts = new Set<string>();
+
+  async function ensurePreviewFontsLoaded(fontPreset: string, rtlFontPreset: string) {
+    const tasks: Promise<unknown>[] = [];
+    const latinKey = `latin:${fontPreset}`;
+    if (!loadedPreviewFonts.has(latinKey)) {
+      loadedPreviewFonts.add(latinKey);
+      const loader = latinFontLoaders[fontPreset];
+      if (loader) {
+        tasks.push(loader().catch(() => loadedPreviewFonts.delete(latinKey)));
+      }
+    }
+    const rtlKey = `rtl:${rtlFontPreset}`;
+    if (!loadedPreviewFonts.has(rtlKey)) {
+      loadedPreviewFonts.add(rtlKey);
+      const loader = rtlFontLoaders[rtlFontPreset];
+      if (loader) {
+        tasks.push(loader().catch(() => loadedPreviewFonts.delete(rtlKey)));
+      }
+    }
+    if (tasks.length > 0) {
+      await Promise.all(tasks);
+    }
+  }
 
   const THEME_TOKEN_KEYS = [
     '--theme-primary',
@@ -394,6 +420,7 @@ const initialRtlFont = siteConfig.rtlFontPreset ?? 'vazirmatn';
 
     const applyPreview = (save = true) => {
       if (save) persistState();
+      void ensurePreviewFontsLoaded(state.fontPreset, state.rtlFontPreset);
 
       const resolved = resolveBrandTheme({
         preset: state.preset,

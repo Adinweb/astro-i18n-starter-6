@@ -157,8 +157,8 @@ const cardVariantClass = flat
       : 'border-border bg-surface'
   : variant === 'elevated'
     ? isInvertedSurface
-      ? 'border-border bg-linear-to-b from-bg to-surface/75 shadow-sm'
-      : 'border-border bg-linear-to-b from-surface to-bg/85 shadow-sm'
+      ? 'border-border surface-elevated-card-inverted'
+      : 'border-border surface-elevated-card'
     : variant === 'tinted'
       ? isInvertedSurface
         ? 'border-primary/25 bg-bg'

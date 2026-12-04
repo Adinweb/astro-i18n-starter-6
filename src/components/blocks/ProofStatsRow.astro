@@ -9,6 +9,7 @@ import type { BackdropVariant } from '@/components/ui/BackdropLayer.astro';
 import SectionHeader from '@/components/ui/SectionHeader.astro';
 import StatTile from '@/components/ui/StatTile.astro';
 import type { Locale } from '@/i18n/locales';
+import type { StaggerMode } from '@/libs/config/defaults';
 import { resolveComponentLocale, resolveOptionalHeader } from '@/libs/ui/locale';
 import * as m from '@/paraglide/messages';
 
@@ -31,6 +32,7 @@ interface Props {
   surface?: 'default' | 'surface' | 'subtle';
   backdrop?: BackdropVariant;
   spacing?: 'sm' | 'md' | 'lg';
+  staggerMode?: StaggerMode;
   class?: string;
 }
 
@@ -44,6 +46,7 @@ const {
   surface = 'surface',
   backdrop = 'none',
   spacing = 'md',
+  staggerMode,
   class: className,
 } = Astro.props;
 
@@ -113,7 +116,7 @@ const gridColsClass =
   <div
     class:list={['grid gap-8', gridColsClass]}
     data-trig-stagger
-    data-trig-stagger-mode="center"
+    data-trig-stagger-mode={staggerMode}
     data-trig-once="true"
   >
     {
@@ -125,6 +128,7 @@ const gridColsClass =
         >
           <StatTile
             variant="divider"
+            flush
             accent
             label={item.label}
             value={item.value}
@@ -133,7 +137,6 @@ const gridColsClass =
             suffix={item.suffix}
             context={item.context ?? null}
             locale={activeLocale}
-            class="border-none! p-0!"
           />
         </div>
       ))

@@ -24,7 +24,7 @@ import RatingStars from '@/components/ui/RatingStars.astro';
 import UiProgress from '@/components/ui/UiProgress.astro';
 import type { Locale } from '@/i18n/locales';
 import { DEFAULT_HERO_IMAGE } from '@/libs/config/app';
-import type { ContentImage } from '@/libs/content/media';
+import { HERO_MEDIA_PRESETS, type ContentImage } from '@/libs/content/media';
 import { getHomeHref, getPageUrl } from '@/libs/content/service';
 import { getHeroBandSurfaceClasses } from '@/libs/ui/hero';
 import { resolveComponentLocale } from '@/libs/ui/locale';
@@ -68,7 +68,7 @@ interface Props {
   highlightTone?: 'auto' | 'accent';
   titleLead?: string;
   titleAccent?: string | null;
-  accentStyle?: 'gradient' | 'highlight' | 'underline' | 'pill';
+  accentStyle?: 'gradient' | 'highlight' | 'underline' | 'pill' | 'solid';
   accentNoWrap?: boolean;
   titleSecondary?: string | null;
   description?: string | null;
@@ -545,7 +545,7 @@ const hasPartners = Boolean(resolvedPartnerLogos && resolvedPartnerLogos.length 
 
       <div
         class:list={[
-          'hero-enter hero-delay-100 lg:col-span-6',
+          'hero-enter-lcp lg:col-span-6',
           isCutout && 'self-end',
           flipColumns && 'lg:order-first',
         ]}
@@ -616,8 +616,10 @@ const hasPartners = Boolean(resolvedPartnerLogos && resolvedPartnerLogos.length 
                   <ResponsiveImage
                     src={resolvedImage}
                     alt={imageAlt || resolvedTitleSecondary || resolvedTitleLead}
-                    widths={[360, 512, 768, 864]}
-                    sizes="(min-width: 1024px) 26rem, 84vw"
+                    widths={HERO_MEDIA_PRESETS.heroOrbCutout.widths}
+                    sizes={HERO_MEDIA_PRESETS.heroOrbCutout.sizes}
+                    format={HERO_MEDIA_PRESETS.heroOrbCutout.format}
+                    quality={HERO_MEDIA_PRESETS.heroOrbCutout.quality}
                     class="block h-auto w-full object-contain object-bottom"
                     loading={compact ? 'lazy' : 'eager'}
                     fetchpriority={compact ? undefined : 'high'}
@@ -636,8 +638,10 @@ const hasPartners = Boolean(resolvedPartnerLogos && resolvedPartnerLogos.length 
                   <ResponsiveImage
                     src={resolvedImage}
                     alt={imageAlt || resolvedTitleSecondary || resolvedTitleLead}
-                    widths={[360, 512, 768, 864]}
-                    sizes="(min-width: 1024px) 24rem, 80vw"
+                    widths={HERO_MEDIA_PRESETS.heroOrbCard.widths}
+                    sizes={HERO_MEDIA_PRESETS.heroOrbCard.sizes}
+                    format={HERO_MEDIA_PRESETS.heroOrbCard.format}
+                    quality={HERO_MEDIA_PRESETS.heroOrbCard.quality}
                     class="aspect-[4/3] w-full object-cover"
                     loading={compact ? 'lazy' : 'eager'}
                     fetchpriority={compact ? undefined : 'high'}
@@ -686,9 +690,9 @@ const hasPartners = Boolean(resolvedPartnerLogos && resolvedPartnerLogos.length 
               resolvedTopCard && (
                 <div class:list={['sm:pointer-events-auto sm:absolute sm:top-8 sm:start-0 sm:w-56', topCardZClass]}>
                   <Card
-                    variant="glass"
+                    variant="floating"
                     padding="sm"
-                    class:list={['glass-surface bg-surface/95! text-fg shadow-floating', resolvedTopCard.class]}
+                    class:list={['text-fg', resolvedTopCard.class]}
                   >
                     <div class="flex items-center gap-3">
                       <IconBox
@@ -722,9 +726,9 @@ const hasPartners = Boolean(resolvedPartnerLogos && resolvedPartnerLogos.length 
                   ]}
                 >
                   <Card
-                    variant="glass"
+                    variant="floating"
                     padding="sm"
-                    class:list={['glass-surface bg-surface/95! text-fg shadow-floating', resolvedProgressCard.class]}
+                    class:list={['text-fg', resolvedProgressCard.class]}
                   >
                     <p
                       class:list={[
@@ -761,9 +765,9 @@ const hasPartners = Boolean(resolvedPartnerLogos && resolvedPartnerLogos.length 
                   ]}
                 >
                   <Card
-                    variant="glass"
+                    variant="floating"
                     padding="sm"
-                    class:list={['glass-surface bg-surface/95! text-fg shadow-floating', resolvedBottomCard.class]}
+                    class:list={['text-fg', resolvedBottomCard.class]}
                   >
                     <div class="flex items-center gap-3">
                       <IconBox
