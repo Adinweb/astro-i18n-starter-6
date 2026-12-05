@@ -87,7 +87,7 @@
       "animationsDesktop": true,
       "animationsTablet": true,
       "animationsMobile": true,
-      "smoothScroll": false,
+      "smoothScroll": true,
       "smoothScrollDesktop": true,
       "smoothScrollTablet": true,
       "smoothScrollMobile": false,

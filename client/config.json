@@ -40,6 +40,10 @@
           "excludePaths": []
         }
       ]
+    },
+    "motion": {
+      "animationsMobile": false,
+      "smoothScrollLerp": 0.135
     }
   }
 }
