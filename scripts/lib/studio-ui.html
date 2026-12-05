@@ -3721,6 +3721,15 @@
               <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.topBanner.dismissible" ${tb.dismissible !== false ? 'checked' : ''} /><span>dismissible${cmsOverrideBadge('ui.topBanner.dismissible')}</span></label>
               <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.topBanner.external" ${tb.external ? 'checked' : ''} /><span>external link${cmsOverrideBadge('ui.topBanner.external')}</span></label>
             </div>
+            <div class="sec-item" style="margin:0 0 10px;">
+              <strong style="font-size:12.5px; display:block; margin-bottom:4px;">${L('نمایش بنر بالا بر اساس دستگاه', 'Top Banner Device Visibility')}</strong>
+              <p class="muted" style="margin:0 0 8px; font-size:11.5px;">${L('کنترل سراسری نمایش یا پنهان‌سازی بنر بالا در دسکتاپ، تبلت و موبایل (برای بنرهای چندلایه می‌توان به‌صورت تکی هم تنظیم کرد).', 'Control whether top banners render on Desktop, Tablet (768–1023px), or Mobile (< 768px).')}</p>
+              <div class="row" style="gap:8px; flex-wrap:wrap;">
+                <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.topBanner.showDesktop" ${tb.showDesktop !== false ? 'checked' : ''} /><span>${L('دسکتاپ', 'Desktop')} (showDesktop)${cmsOverrideBadge('ui.topBanner.showDesktop')}</span></label>
+                <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.topBanner.showTablet" ${tb.showTablet !== false ? 'checked' : ''} /><span>${L('تبلت', 'Tablet')} (showTablet)${cmsOverrideBadge('ui.topBanner.showTablet')}</span></label>
+                <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.topBanner.showMobile" ${tb.showMobile !== false ? 'checked' : ''} /><span>${L('موبایل', 'Mobile')} (showMobile)${cmsOverrideBadge('ui.topBanner.showMobile')}</span></label>
+              </div>
+            </div>
             <div class="grid grid-4">
               <div class="field"><label>id *${cmsOverrideBadge('ui.topBanner.id')}</label><input type="text" class="mono" data-cfg="ui.topBanner.id" value="${esc(tb.id || 'site-announcement')}" /></div>
               <div class="field"><label>variant${cmsOverrideBadge('ui.topBanner.variant')}</label>
@@ -3760,6 +3769,22 @@
               <div class="field"><label>startsAt (ISO)${cmsOverrideBadge('ui.topBanner.startsAt')}</label><input type="text" class="mono" placeholder="2026-01-01" data-cfg="ui.topBanner.startsAt" value="${esc(tb.startsAt || '')}" /></div>
               <div class="field"><label>endsAt (ISO)${cmsOverrideBadge('ui.topBanner.endsAt')}</label><input type="text" class="mono" placeholder="2026-12-31" data-cfg="ui.topBanner.endsAt" value="${esc(tb.endsAt || '')}" /></div>
             </div>
+            ${Array.isArray(tb.items) && tb.items.length > 0 ? `
+              <div class="sec-item" style="margin:6px 0 8px;">
+                <strong style="font-size:12.5px; display:block; margin-bottom:6px;">${L('کنترل دستگاه برای بنرهای چندلایه (ui.topBanner.items)', 'Stacked Banners Device Visibility (ui.topBanner.items)')}</strong>
+                ${tb.items.map((item, ii) => `
+                  <div class="between" style="gap:8px; flex-wrap:wrap; padding:6px 0; ${ii > 0 ? 'border-top:1px solid var(--border);' : ''}">
+                    <span class="mono" style="font-size:12px;">#${ii + 1} · ${esc(item?.id || `banner-${ii + 1}`)}</span>
+                    <div class="row" style="gap:6px; flex-wrap:wrap;">
+                      <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.topBanner.items.${ii}.enabled" ${item?.enabled !== false ? 'checked' : ''} /><span>enabled</span></label>
+                      <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.topBanner.items.${ii}.showDesktop" ${item?.showDesktop !== false ? 'checked' : ''} /><span>${L('دسکتاپ', 'Desktop')}</span></label>
+                      <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.topBanner.items.${ii}.showTablet" ${item?.showTablet !== false ? 'checked' : ''} /><span>${L('تبلت', 'Tablet')}</span></label>
+                      <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.topBanner.items.${ii}.showMobile" ${item?.showMobile !== false ? 'checked' : ''} /><span>${L('موبایل', 'Mobile')}</span></label>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
             <details style="margin-top:6px;">
               <summary class="muted" style="cursor:pointer;">Stacked Banners JSON (ui.topBanner.items · ${(tb.items || []).length})${cmsOverrideBadge('ui.topBanner.items')}</summary>
               <textarea class="mono" style="margin-top:6px; min-height:110px;" data-cfg-json="ui.topBanner.items">${esc(JSON.stringify(tb.items || [], null, 2))}</textarea>
@@ -4567,6 +4592,27 @@
               </select>
             </div>
             <div class="field"><label>topBanner.heightPx (24-160)</label><input type="number" class="mono" data-cms-num-opt="ui.topBanner.heightPx" value="${esc(tb.heightPx ?? '')}" /></div>
+            <div class="field"><label>topBanner.showDesktop</label>
+              <select data-cms-optbool="ui.topBanner.showDesktop">
+                <option value="" ${tb.showDesktop === undefined ? 'selected' : ''}>(inherit)</option>
+                <option value="true" ${tb.showDesktop === true ? 'selected' : ''}>true</option>
+                <option value="false" ${tb.showDesktop === false ? 'selected' : ''}>false (hide)</option>
+              </select>
+            </div>
+            <div class="field"><label>topBanner.showTablet</label>
+              <select data-cms-optbool="ui.topBanner.showTablet">
+                <option value="" ${tb.showTablet === undefined ? 'selected' : ''}>(inherit)</option>
+                <option value="true" ${tb.showTablet === true ? 'selected' : ''}>true</option>
+                <option value="false" ${tb.showTablet === false ? 'selected' : ''}>false (hide)</option>
+              </select>
+            </div>
+            <div class="field"><label>topBanner.showMobile</label>
+              <select data-cms-optbool="ui.topBanner.showMobile">
+                <option value="" ${tb.showMobile === undefined ? 'selected' : ''}>(inherit)</option>
+                <option value="true" ${tb.showMobile === true ? 'selected' : ''}>true</option>
+                <option value="false" ${tb.showMobile === false ? 'selected' : ''}>false (hide)</option>
+              </select>
+            </div>
             <div class="field"><label>quickContact.enabled</label>
               <select data-cms-optbool="ui.quickContact.enabled">
                 <option value="" ${qc.enabled === undefined ? 'selected' : ''}>(inherit)</option>
@@ -6609,6 +6655,11 @@
           render();
         } else if (el.dataset.cfgBool === 'ui.motion.smoothScroll') {
           render();
+        } else if (el.dataset.cfgBool.startsWith('ui.topBanner.items.')) {
+          const itemsTextarea = document.querySelector('[data-cfg-json="ui.topBanner.items"]');
+          if (itemsTextarea && Array.isArray(configDraft.ui?.topBanner?.items)) {
+            itemsTextarea.value = JSON.stringify(configDraft.ui.topBanner.items, null, 2);
+          }
         }
       } else if (el.dataset.secPropBool) {
         const [scope, idxStr, prop] = el.dataset.secPropBool.split(':');

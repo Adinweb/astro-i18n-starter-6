@@ -24,6 +24,7 @@ import HeroCopy from './core/HeroCopy.astro';
 import HorizontalNavItem from './core/HorizontalNavItem.astro';
 import LanguageSwitcher from './core/LanguageSwitcher.astro';
 import Seo from './core/Seo.astro';
+import SiteTopBanner from './core/SiteTopBanner.astro';
 import PageHeader from './core/PageHeader.astro';
 import PageHero from './core/PageHero.astro';
 import PageSection from './core/PageSection.astro';
@@ -1174,5 +1175,65 @@ describe('.astro component rendering (AstroContainer)', () => {
     });
     expect(homeHeroHtml).toContain('data-hero-headline-accent="solid"');
     expect(homeHeroHtml).toContain('hero-enter-lcp');
+  });
+
+  it('renders SiteTopBanner.astro with responsive Desktop/Tablet/Mobile visibility classes and item inheritance', async () => {
+    const container = await AstroContainer.create();
+
+    const mobileHiddenHtml = await container.renderToString(SiteTopBanner, {
+      props: {
+        locale: DEFAULT_LOCALE,
+        url: '/',
+        bannerConfig: {
+          enabled: true,
+          id: 'promo-desktop-tablet',
+          message: 'Desktop & Tablet only notice',
+          showDesktop: true,
+          showTablet: true,
+          showMobile: false,
+        },
+      },
+      request: new Request('http://localhost:3000/'),
+    });
+    expect(mobileHiddenHtml).toContain('data-show-desktop="true"');
+    expect(mobileHiddenHtml).toContain('data-show-tablet="true"');
+    expect(mobileHiddenHtml).toContain('data-show-mobile="false"');
+    expect(mobileHiddenHtml).toMatch(/class="[^"]*\bhidden\b[^"]*\bmd:flex\b[^"]*"/);
+
+    const stackedHtml = await container.renderToString(SiteTopBanner, {
+      props: {
+        locale: DEFAULT_LOCALE,
+        url: '/',
+        bannerConfig: {
+          enabled: true,
+          showDesktop: true,
+          showTablet: true,
+          showMobile: true,
+          items: [
+            {
+              id: 'skip-tablet',
+              enabled: true,
+              message: 'Desktop and Mobile only',
+              showDesktop: true,
+              showTablet: false,
+              showMobile: true,
+            },
+            {
+              id: 'hidden-everywhere',
+              enabled: true,
+              message: 'Should not render',
+              showDesktop: false,
+              showTablet: false,
+              showMobile: false,
+            },
+          ],
+        },
+      },
+      request: new Request('http://localhost:3000/'),
+    });
+    expect(stackedHtml).toContain('data-top-banner-id="skip-tablet"');
+    expect(stackedHtml).toMatch(/class="[^"]*\bflex\b[^"]*\bmd:hidden\b[^"]*\blg:flex\b[^"]*"/);
+    expect(stackedHtml).not.toContain('hidden-everywhere');
+    expect(stackedHtml).not.toContain('Should not render');
   });
 });

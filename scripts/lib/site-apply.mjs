@@ -628,6 +628,11 @@ export function validateSiteSpec(spec, { rootDir = defaultRootDir } = {}) {
             errors.push(`${prefix} must be an object.`);
             return;
           }
+          for (const bk of ['enabled', 'external', 'dismissible', 'showDesktop', 'showTablet', 'showMobile']) {
+            if (tb[bk] !== undefined && typeof tb[bk] !== 'boolean') {
+              errors.push(`${prefix}.${bk} must be a boolean.`);
+            }
+          }
           if (tb.variant !== undefined && !VALID_BANNER_VARIANTS.has(tb.variant)) {
             errors.push(`Invalid ${prefix}.variant "${tb.variant}".`);
           }

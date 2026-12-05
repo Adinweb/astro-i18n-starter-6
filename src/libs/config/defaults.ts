@@ -46,6 +46,9 @@ export const NAVBAR_CONFIG_DEFAULTS = {
 /** Default site-wide top announcement banner configuration. */
 export const TOP_BANNER_CONFIG_DEFAULTS = {
   enabled: false,
+  showDesktop: true,
+  showTablet: true,
+  showMobile: true,
   id: 'site-announcement',
   variant: 'primary' as const,
   icon: 'sparkles',
@@ -65,6 +68,9 @@ export const TOP_BANNER_CONFIG_DEFAULTS = {
   items: [] as Array<{
     id: string;
     enabled: boolean;
+    showDesktop: boolean;
+    showTablet: boolean;
+    showMobile: boolean;
     variant: 'primary' | 'hero' | 'surface' | 'accent' | 'info' | 'warning';
     icon: string;
     badge: string;

@@ -671,6 +671,32 @@ describe('src/libs/config/app.ts', () => {
       expect(scheduled.dismissMode).toBe('persistent');
       expect(scheduled.dismissTtlDays).toBe(14);
       expect(scheduled.dismissVersion).toBe(2);
+      expect(scheduled.showDesktop).toBe(true);
+      expect(scheduled.showTablet).toBe(true);
+      expect(scheduled.showMobile).toBe(true);
+
+      const withDeviceFlags = topBannerConfigSchema.parse({
+        enabled: true,
+        showMobile: false,
+        items: [{ id: 'promo', enabled: true, showTablet: false }],
+      });
+      expect(withDeviceFlags.showDesktop).toBe(true);
+      expect(withDeviceFlags.showTablet).toBe(true);
+      expect(withDeviceFlags.showMobile).toBe(false);
+      expect(withDeviceFlags.items[0].showDesktop).toBe(true);
+      expect(withDeviceFlags.items[0].showTablet).toBe(false);
+      expect(withDeviceFlags.items[0].showMobile).toBe(true);
+
+      const mergedBanner = mergeLayeredConfig(
+        { ui: { topBanner: { enabled: true, showDesktop: true, showTablet: true, showMobile: true } } },
+        { ui: { topBanner: { showMobile: false } } },
+        { ui: { topBanner: { showTablet: false } } }
+      );
+      expect((mergedBanner.ui as { topBanner: Record<string, unknown> }).topBanner).toMatchObject({
+        showDesktop: true,
+        showTablet: false,
+        showMobile: false,
+      });
 
       expect(() =>
         topBannerConfigSchema.parse({

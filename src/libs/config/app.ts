@@ -236,6 +236,9 @@ const topBannerItemSchema = z
   .object({
     id: z.string().min(1).default('site-announcement'),
     enabled: z.boolean().default(true),
+    showDesktop: z.boolean().default(true),
+    showTablet: z.boolean().default(true),
+    showMobile: z.boolean().default(true),
     variant: topBannerVariantSchema.default('primary'),
     icon: z.string().optional().default('sparkles'),
     badge: z.string().optional().default(''),
@@ -276,6 +279,9 @@ export type TopBannerItemConfig = z.infer<typeof topBannerItemSchema>;
 export const topBannerConfigSchema = z
   .object({
     enabled: z.boolean().default(TOP_BANNER_CONFIG_DEFAULTS.enabled),
+    showDesktop: z.boolean().default(TOP_BANNER_CONFIG_DEFAULTS.showDesktop),
+    showTablet: z.boolean().default(TOP_BANNER_CONFIG_DEFAULTS.showTablet),
+    showMobile: z.boolean().default(TOP_BANNER_CONFIG_DEFAULTS.showMobile),
     id: z.string().min(1).default(TOP_BANNER_CONFIG_DEFAULTS.id),
     variant: topBannerVariantSchema.default(TOP_BANNER_CONFIG_DEFAULTS.variant),
     icon: z.string().optional().default(TOP_BANNER_CONFIG_DEFAULTS.icon),
@@ -313,6 +319,7 @@ export const topBannerConfigSchema = z
     items: z.array(topBannerItemSchema).optional().default([]),
   })
   .superRefine(topBannerScheduleRefinement);
+export type TopBannerConfig = z.infer<typeof topBannerConfigSchema>;
 
 const quickContactChannelSchema = z.enum(['phone', 'whatsapp', 'telegram']);
 

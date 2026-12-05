@@ -85,6 +85,11 @@ export function validateTopBannerNode(tb, prefix, errors) {
     errors.push(`${prefix} must be an object.`);
     return;
   }
+  for (const bk of ['enabled', 'external', 'dismissible', 'showDesktop', 'showTablet', 'showMobile']) {
+    if (tb[bk] !== undefined && typeof tb[bk] !== 'boolean') {
+      errors.push(`${prefix}.${bk} must be a boolean.`);
+    }
+  }
   if (tb.id !== undefined && !String(tb.id).trim()) {
     errors.push(`${prefix}.id cannot be empty.`);
   }

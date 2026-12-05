@@ -10,7 +10,13 @@
 import Icon from '@/components/ui/Icon.astro';
 import IconButton from '@/components/ui/IconButton.astro';
 import { LOCALES, type Locale } from '@/i18n/locales';
-import { siteConfig, type TopBannerItemConfig, type TopBannerVariant } from '@/libs/config/app';
+import {
+  siteConfig,
+  topBannerConfigSchema,
+  type TopBannerConfig,
+  type TopBannerItemConfig,
+  type TopBannerVariant,
+} from '@/libs/config/app';
 import { parseScheduleBound } from '@/libs/config/schedule';
 import { getHomeHref, getPageUrl } from '@/libs/content/service';
 import { resolveComponentLocale } from '@/libs/ui/locale';
@@ -20,11 +26,14 @@ import * as m from '@/paraglide/messages';
 interface Props {
   locale?: Locale | string;
   url?: string;
+  bannerConfig?: Partial<TopBannerConfig> | Record<string, unknown>;
 }
 
-const { locale, url = Astro.url.pathname } = Astro.props;
+const { locale, url = Astro.url.pathname, bannerConfig: bannerConfigOverride } = Astro.props;
 const activeLocale = resolveComponentLocale(locale, Astro.url.pathname);
-const bannerConfig = siteConfig.ui.topBanner;
+const bannerConfig = bannerConfigOverride
+  ? topBannerConfigSchema.parse(bannerConfigOverride)
+  : siteConfig.ui.topBanner;
 
 function pickLocalized(map: Record<string, string> | undefined, fallback: string | undefined): string {
   const localized = map?.[activeLocale]?.trim();
@@ -52,6 +61,9 @@ const rawItems: TopBannerItemConfig[] = bannerConfig.enabled
           {
             id: bannerConfig.id,
             enabled: true,
+            showDesktop: bannerConfig.showDesktop !== false,
+            showTablet: bannerConfig.showTablet !== false,
+            showMobile: bannerConfig.showMobile !== false,
             variant: bannerConfig.variant,
             icon: bannerConfig.icon,
             badge: bannerConfig.badge,
@@ -128,8 +140,22 @@ const resolvedBanners = rawItems.map((item) => {
     excludePaths: Array.isArray(item.excludePaths) ? item.excludePaths.filter(Boolean) : [],
     heightPx: item.heightPx,
     isCompact: typeof item.heightPx === 'number' ? item.heightPx <= 36 : true,
+    showDesktop: bannerConfig.showDesktop !== false && item.showDesktop !== false,
+    showTablet: bannerConfig.showTablet !== false && item.showTablet !== false,
+    showMobile: bannerConfig.showMobile !== false && item.showMobile !== false,
   };
-});
+}).filter((banner) => banner.showDesktop || banner.showTablet || banner.showMobile);
+
+function resolveBannerDisplayClasses(showDesktop: boolean, showTablet: boolean, showMobile: boolean): string[] {
+  const classes: string[] = [showMobile ? 'flex' : 'hidden'];
+  if (showTablet !== showMobile) {
+    classes.push(showTablet ? 'md:flex' : 'md:hidden');
+  }
+  if (showDesktop !== showTablet) {
+    classes.push(showDesktop ? 'lg:flex' : 'lg:hidden');
+  }
+  return classes;
+}
 
 const VARIANT_CLASSES: Record<TopBannerVariant, string> = {
   primary: 'border-primary/25 bg-primary text-primary-fg',
@@ -167,6 +193,9 @@ const regionLabel = m.site_top_banner_region_label({}, { locale: activeLocale })
     <div
       data-site-top-banner
       data-top-banner-id={banner.id}
+      data-show-desktop={String(banner.showDesktop)}
+      data-show-tablet={String(banner.showTablet)}
+      data-show-mobile={String(banner.showMobile)}
       data-dismissible={banner.dismissible ? 'true' : undefined}
       data-dismiss-mode={banner.dismissible ? banner.dismissMode : undefined}
       data-dismiss-ttl-days={
@@ -182,7 +211,8 @@ const regionLabel = m.site_top_banner_region_label({}, { locale: activeLocale })
       aria-label={banner.badge || regionLabel}
       style={banner.heightPx ? `--site-banner-height: ${banner.heightPx}px;` : undefined}
       class:list={[
-        'site-top-banner flex items-center border-b px-3 font-medium sm:px-4 print:hidden',
+        'site-top-banner items-center border-b px-3 font-medium sm:px-4 print:hidden',
+        ...resolveBannerDisplayClasses(banner.showDesktop, banner.showTablet, banner.showMobile),
         banner.isCompact ? 'py-0.5 text-[11px] leading-tight sm:text-xs' : 'py-1.5 text-xs leading-snug',
         VARIANT_CLASSES[banner.variant],
       ]}

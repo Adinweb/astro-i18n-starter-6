@@ -330,6 +330,18 @@ content:
                 label: Campaign ID
                 type: string
                 default: "site-announcement"
+              - name: showDesktop
+                label: Show on Desktop
+                type: boolean
+                default: true
+              - name: showTablet
+                label: Show on Tablet
+                type: boolean
+                default: true
+              - name: showMobile
+                label: Show on Mobile
+                type: boolean
+                default: true
               - name: variant
                 label: Visual Style
                 type: select
@@ -436,6 +448,18 @@ content:
                     required: true
                   - name: enabled
                     label: Enable Banner
+                    type: boolean
+                    default: true
+                  - name: showDesktop
+                    label: Show on Desktop
+                    type: boolean
+                    default: true
+                  - name: showTablet
+                    label: Show on Tablet
+                    type: boolean
+                    default: true
+                  - name: showMobile
+                    label: Show on Mobile
                     type: boolean
                     default: true
                   - name: variant

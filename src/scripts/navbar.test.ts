@@ -241,5 +241,14 @@ describe('Site Navbar Sticky & Top Banner Adaptation', () => {
     expect(src).toContain('--site-banner-height:');
     expect(src).toContain('site_top_banner_notice_message');
     expect(src).toContain("banner.dismissible ? 'true' : undefined");
+    expect(src).toContain('data-show-desktop');
+    expect(src).toContain('data-show-tablet');
+    expect(src).toContain('data-show-mobile');
+
+    const globalCss = fs.readFileSync(
+      path.join(rootDir, 'src/styles/global.css'),
+      'utf-8'
+    );
+    expect(globalCss).toMatch(/\[data-site-top-banner\]\[hidden\]\s*\{[^}]*display:\s*none\s*!important/);
   });
 });

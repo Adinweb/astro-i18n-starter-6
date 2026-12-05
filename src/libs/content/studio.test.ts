@@ -2907,6 +2907,92 @@ export const CLIENT_HERO_BLOCKS: Record<string, AstroComponentFactory> = {};
     expect(script).toContain('jump-switcher-order');
     expect(script).toContain('i18n-clear-switcher-order');
   }, 20000);
+
+  it('persists per-device topBanner visibility flags in Config & CMS and exposes Studio controls', async () => {
+    const handler = createStudioHandler({ rootDir: tmpRoot });
+
+    const cfgRes = await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/config-save',
+      body: {
+        patch: {
+          ui: {
+            topBanner: {
+              showDesktop: true,
+              showTablet: false,
+              showMobile: false,
+              items: [
+                {
+                  id: 'site-notice',
+                  enabled: true,
+                  showDesktop: true,
+                  showTablet: true,
+                  showMobile: false,
+                },
+              ],
+            },
+          },
+        },
+      },
+    });
+    expect(cfgRes.status).toBe(200);
+    expect(cfgRes.json.clientOverrides.ui.topBanner).toMatchObject({
+      showTablet: false,
+      showMobile: false,
+    });
+    expect(cfgRes.json.clientOverrides.ui.topBanner.showDesktop).toBeUndefined();
+    expect(cfgRes.json.clientOverrides.ui.topBanner.items[0]).toMatchObject({
+      id: 'site-notice',
+      showMobile: false,
+    });
+
+    const badCfgRes = await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/config-save',
+      body: {
+        patch: {
+          ui: {
+            topBanner: {
+              showMobile: 'nope',
+            },
+          },
+        },
+      },
+    });
+    expect(badCfgRes.status).toBe(400);
+
+    const cmsRes = await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/cms-save',
+      body: {
+        cms: {
+          ui: {
+            topBanner: {
+              showDesktop: true,
+              showTablet: false,
+              showMobile: false,
+            },
+          },
+        },
+      },
+    });
+    expect(cmsRes.status).toBe(200);
+    expect(cmsRes.json.cmsOverrides.ui.topBanner).toMatchObject({
+      showDesktop: true,
+      showTablet: false,
+      showMobile: false,
+    });
+
+    const htmlRes = await invokeStudio(handler, { method: 'GET', url: '/', originalUrl: '/__studio/' });
+    expect(htmlRes.status).toBe(200);
+    const script = htmlRes.text!.match(/<script\b[^>]*>([\s\S]*?)<\/script>/)![1];
+    expect(() => new Function(script)).not.toThrow();
+    expect(script).toContain('data-cfg-bool="ui.topBanner.showDesktop"');
+    expect(script).toContain('data-cfg-bool="ui.topBanner.showTablet"');
+    expect(script).toContain('data-cfg-bool="ui.topBanner.showMobile"');
+    expect(script).toContain('data-cms-optbool="ui.topBanner.showMobile"');
+    expect(script).toContain('ui.topBanner.items.');
+  }, 20000);
 });
 
 

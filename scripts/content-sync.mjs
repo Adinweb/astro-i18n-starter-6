@@ -533,6 +533,18 @@ function renderTopBannerFields(localeConfig, { includeItemFields = false, indent
   }
 
   fields.push(
+    `${indent}- name: showDesktop`,
+    `${indent}  label: Show on Desktop`,
+    `${indent}  type: boolean`,
+    `${indent}  default: true`,
+    `${indent}- name: showTablet`,
+    `${indent}  label: Show on Tablet`,
+    `${indent}  type: boolean`,
+    `${indent}  default: true`,
+    `${indent}- name: showMobile`,
+    `${indent}  label: Show on Mobile`,
+    `${indent}  type: boolean`,
+    `${indent}  default: true`,
     `${indent}- name: variant`,
     `${indent}  label: Visual Style`,
     `${indent}  type: select`,

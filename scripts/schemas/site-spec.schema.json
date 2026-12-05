@@ -326,6 +326,9 @@
           "type": "object",
           "properties": {
             "enabled": { "type": "boolean" },
+            "showDesktop": { "type": "boolean" },
+            "showTablet": { "type": "boolean" },
+            "showMobile": { "type": "boolean" },
             "id": { "type": "string" },
             "variant": {
               "type": "string",
@@ -819,6 +822,9 @@
       "type": "object",
       "properties": {
         "enabled": { "type": "boolean" },
+        "showDesktop": { "type": "boolean" },
+        "showTablet": { "type": "boolean" },
+        "showMobile": { "type": "boolean" },
         "id": { "type": "string" },
         "variant": {
           "type": "string",

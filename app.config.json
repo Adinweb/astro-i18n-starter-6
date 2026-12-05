@@ -54,6 +54,9 @@
     },
     "topBanner": {
       "enabled": false,
+      "showDesktop": true,
+      "showTablet": true,
+      "showMobile": true,
       "id": "site-announcement",
       "variant": "primary",
       "icon": "sparkles",
