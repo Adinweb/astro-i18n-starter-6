@@ -30,15 +30,19 @@ import {
   rootDir,
 } from './lib/content-types.mjs';
 import { CORE_RESERVED_ROUTE_BASES } from './lib/content-constants.mjs';
-import { HERO_SECTION_NAMES } from './lib/schema-rules.mjs';
+import { inspectCommercialFontSetup } from './lib/brand-fonts.mjs';
+import {
+  HERO_SECTION_NAMES,
+  TYPOGRAPHY_LETTER_SPACING_MODES,
+  TYPOGRAPHY_PRESET_KEYS,
+} from './lib/schema-rules.mjs';
+import { detectPkgManager, installDepsCmd } from './lib/pkg-manager.mjs';
 import {
   clientConfigPathFor,
   cmsConfigPathFor,
   coreConfigPathFor,
   mergeLayeredConfig,
 } from './lib/config.mjs';
-import { inspectCommercialRtlFontSetup } from './lib/brand-fonts.mjs';
-import { detectPkgManager, installDepsCmd } from './lib/pkg-manager.mjs';
 import { validateRedirects } from './lib/redirects.mjs';
 import { localeConfigPathFor, readLocaleConfig } from './lib/locales.mjs';
 import {
@@ -173,10 +177,11 @@ if (coreConfig) {
 
 let locales = [];
 let defaultLocale = 'en';
+let localeConfigData = null;
 try {
-  const localeCfg = readLocaleConfig(rootDir);
-  locales = localeCfg.locales;
-  defaultLocale = localeCfg.defaultLocale || locales[0] || 'en';
+  localeConfigData = readLocaleConfig(rootDir);
+  locales = localeConfigData.locales;
+  defaultLocale = localeConfigData.defaultLocale || locales[0] || 'en';
   add('ok', `client/locales.json defines ${locales.length} locale(s) (default: ${defaultLocale}).`);
 } catch (error) {
   add('error', error instanceof Error ? error.message : String(error), 'Create valid client/locales.json.');
@@ -310,23 +315,22 @@ if (appConfig) {
     );
   }
 
-  for (const fontField of ['ogFontPath', 'ogRtlFontPath']) {
-    const check = validateCustomOgFontPath(appConfig.brand?.[fontField], rootDir);
-    if (check.empty) continue;
-    if (!check.ok && check.reason === 'missing') {
+  const globalOgFontCheck = validateCustomOgFontPath(appConfig.brand?.ogFontPath, rootDir);
+  if (!globalOgFontCheck.empty) {
+    if (!globalOgFontCheck.ok && globalOgFontCheck.reason === 'missing') {
       add(
         'error',
-        `brand.${fontField} ("${check.cleanFont}") does not exist inside the workspace.`,
+        `brand.ogFontPath ("${globalOgFontCheck.cleanFont}") does not exist inside the workspace.`,
         'Place the client font (.ttf, .otf, or .woff2) under public/fonts/ or src/assets/ and update client/config.json.'
       );
-    } else if (!check.ok && check.reason === 'format') {
+    } else if (!globalOgFontCheck.ok && globalOgFontCheck.reason === 'format') {
       add(
         'error',
-        `brand.${fontField} ("${check.cleanFont}") uses unsupported format "${check.ext || 'none'}".`,
+        `brand.ogFontPath ("${globalOgFontCheck.cleanFont}") uses unsupported format "${globalOgFontCheck.ext || 'none'}".`,
         'Use a .ttf, .otf, or .woff2 font file for branded OG card generation.'
       );
     } else {
-      add('ok', `Custom OG font configured for brand.${fontField}: ${check.cleanFont}.`);
+      add('ok', `Custom OG font configured for brand.ogFontPath: ${globalOgFontCheck.cleanFont}.`);
     }
   }
 
@@ -366,45 +370,92 @@ if (appConfig) {
         'Use a 6-digit hex color like "#f59e0b".'
       );
     }
-    if (brand.fontPreset && !(brand.fontPreset in themePresets.latinFonts)) {
-      add(
-        'error',
-        `Unknown brand.fontPreset "${brand.fontPreset}".`,
-        `Use one of: ${Object.keys(themePresets.latinFonts).join(', ')}.`
-      );
-    }
-    if (brand.rtlFontPreset && !(brand.rtlFontPreset in themePresets.rtlFonts)) {
-      add(
-        'error',
-        `Unknown brand.rtlFontPreset "${brand.rtlFontPreset}".`,
-        `Use one of: ${Object.keys(themePresets.rtlFonts).join(', ')}.`
-      );
-    } else if (brand.rtlFontPreset) {
-      const commercialFont = inspectCommercialRtlFontSetup(rootDir, brand.rtlFontPreset);
-      if (commercialFont.isCommercial) {
-        if (!commercialFont.hasFontFace) {
-          add(
-            'warn',
-            `brand.rtlFontPreset is "${brand.rtlFontPreset}" (${commercialFont.label}), which has no active @font-face rule in client/styles.css (currently falling back to Vazirmatn).`,
-            'Place licensed .woff2 files in public/fonts/ and uncomment the matching @font-face rule in client/styles.css.'
-          );
-        } else if (commercialFont.missingFiles.length > 0) {
-          add(
-            'error',
-            `Active @font-face for "${brand.rtlFontPreset}" in client/styles.css references missing file(s): ${commercialFont.missingFiles.join(', ')}.`,
-            'Place the missing .woff2 font file(s) under public/ or fix the url(...) paths in client/styles.css.'
-          );
-        } else {
-          add('ok', `Commercial RTL font "${brand.rtlFontPreset}" (${commercialFont.label}) is configured with valid font assets.`);
-        }
-      }
-    }
     if (brand.socialCardMode && !VALID_SOCIAL_CARD_MODES.has(brand.socialCardMode)) {
       add(
         'error',
         `Unknown brand.socialCardMode "${brand.socialCardMode}".`,
         'Use "branded", "artwork", or "default".'
       );
+    }
+
+    const inspectedCommercial = new Set();
+    const typoPresets = themePresets.typographyPresets ?? {};
+    for (const loc of locales) {
+      const typo = localeConfigData?.metadata?.[loc]?.typography;
+      if (!typo || typeof typo !== 'object') {
+        add(
+          'error',
+          `client/locales.json metadata["${loc}"] is missing a "typography" profile.`,
+          `Set typography.bodyPreset (one of: ${TYPOGRAPHY_PRESET_KEYS.join(', ')}) in client/locales.json.`
+        );
+        continue;
+      }
+      if (!typo.bodyPreset || !(typo.bodyPreset in typoPresets)) {
+        add(
+          'error',
+          `Unknown typography.bodyPreset "${typo.bodyPreset ?? ''}" for locale "${loc}".`,
+          `Use one of: ${Object.keys(typoPresets).join(', ')}.`
+        );
+      }
+      if (typo.displayPreset !== undefined && !(typo.displayPreset in typoPresets)) {
+        add(
+          'error',
+          `Unknown typography.displayPreset "${typo.displayPreset}" for locale "${loc}".`,
+          `Use one of: ${Object.keys(typoPresets).join(', ')}.`
+        );
+      }
+      if (
+        typo.letterSpacing !== undefined &&
+        !TYPOGRAPHY_LETTER_SPACING_MODES.includes(typo.letterSpacing)
+      ) {
+        add(
+          'error',
+          `Invalid typography.letterSpacing "${typo.letterSpacing}" for locale "${loc}".`,
+          'Use "zero" or "natural".'
+        );
+      }
+      if (typo.ogFontPath !== undefined) {
+        const locOgCheck = validateCustomOgFontPath(typo.ogFontPath, rootDir);
+        if (!locOgCheck.empty) {
+          if (!locOgCheck.ok && locOgCheck.reason === 'missing') {
+            add(
+              'error',
+              `locales.${loc}.typography.ogFontPath ("${locOgCheck.cleanFont}") does not exist inside the workspace.`,
+              'Place the font (.ttf, .otf, or .woff2) under public/fonts/ or src/assets/ and update client/locales.json.'
+            );
+          } else if (!locOgCheck.ok && locOgCheck.reason === 'format') {
+            add(
+              'error',
+              `locales.${loc}.typography.ogFontPath ("${locOgCheck.cleanFont}") uses unsupported format "${locOgCheck.ext || 'none'}".`,
+              'Use a .ttf, .otf, or .woff2 font file for branded OG card generation.'
+            );
+          } else {
+            add('ok', `Custom OG font configured for locales.${loc}.typography.ogFontPath: ${locOgCheck.cleanFont}.`);
+          }
+        }
+      }
+
+      for (const presetKey of [typo.bodyPreset, typo.displayPreset].filter(Boolean)) {
+        if (inspectedCommercial.has(presetKey)) continue;
+        inspectedCommercial.add(presetKey);
+        const commercialFont = inspectCommercialFontSetup(rootDir, presetKey);
+        if (!commercialFont.isCommercial) continue;
+        if (!commercialFont.hasFontFace) {
+          add(
+            'warn',
+            `Locale "${loc}" uses "${presetKey}" (${commercialFont.label}), which has no active @font-face rule in client/styles.css (currently falling back to Vazirmatn).`,
+            'Place licensed .woff2 files in public/fonts/ and uncomment the matching @font-face rule in client/styles.css.'
+          );
+        } else if (commercialFont.missingFiles.length > 0) {
+          add(
+            'error',
+            `Active @font-face for "${presetKey}" in client/styles.css references missing file(s): ${commercialFont.missingFiles.join(', ')}.`,
+            'Place the missing .woff2 font file(s) under public/ or fix the url(...) paths in client/styles.css.'
+          );
+        } else {
+          add('ok', `Commercial font "${presetKey}" (${commercialFont.label}) is configured with valid font assets.`);
+        }
+      }
     }
   }
 

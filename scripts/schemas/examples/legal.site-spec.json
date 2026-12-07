@@ -15,10 +15,14 @@
   },
   "brand": {
     "preset": "slate",
-    "fontPreset": "editorial",
-    "rtlFontPreset": "vazirmatn",
     "socialCardMode": "branded",
     "defaultTheme": "light"
+  },
+  "locale": {
+    "typography": {
+      "en": { "bodyPreset": "editorial" },
+      "fa": { "bodyPreset": "vazirmatn" }
+    }
   },
   "business": {
     "type": "ProfessionalService",

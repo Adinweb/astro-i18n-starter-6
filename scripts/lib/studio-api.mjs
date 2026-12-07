@@ -274,10 +274,10 @@ export function createStudioHandler({ rootDir = defaultRootDir, previewUrl = '' 
         const cmdSpec = buildAllowListedCommand(action, payload, rootDir);
         const result = await withWriteLock(async () => {
           const cliRes = await runCommandSteps(cmdSpec, rootDir);
-          if (action === 'i18n:add-lang' && (payload.fontFamily || payload.htmlLang || payload.calendar)) {
+          if (action === 'i18n:add-lang' && (payload.typography || payload.htmlLang || payload.calendar)) {
             saveLocaleMeta(rootDir, {
               locale: payload.code,
-              ...(payload.fontFamily ? { fontFamily: payload.fontFamily } : {}),
+              ...(payload.typography ? { typography: payload.typography } : {}),
               ...(payload.htmlLang ? { htmlLang: payload.htmlLang } : {}),
               ...(payload.calendar ? { calendar: payload.calendar } : {}),
             });

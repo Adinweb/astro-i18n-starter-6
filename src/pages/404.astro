@@ -127,7 +127,6 @@ const i18nData = Object.fromEntries(
           footerCols: Object.fromEntries(slots.footer.map((col) => [col.key, col.title])),
           dir: LOCALE_METADATA[loc].dir,
           lang: LOCALE_METADATA[loc].htmlLang,
-          fontFamily: LOCALE_METADATA[loc].fontFamily,
         },
       ];
     })
@@ -222,10 +221,10 @@ const hasAnyCta = LOCALES.some((loc) => Boolean(i18nData[loc]?.ctaHref));
       const detectedLocale = isKnownLocale && firstSegment ? firstSegment : DEFAULT_LOCALE;
       const data = i18nData[detectedLocale] || i18nData[DEFAULT_LOCALE];
 
-      // Update document attributes, typography & title
+      // Update document attributes & title (per-locale :lang(...) rules in @layer base drive typography)
       document.documentElement.lang = data.lang;
       document.documentElement.dir = data.dir;
-      document.documentElement.style.fontFamily = data.fontFamily;
+      document.documentElement.style.removeProperty('font-family');
       document.title = `${data.title} | ${data.siteName || siteName}`;
       document.querySelectorAll('[data-brand-text]').forEach((el) => {
         el.textContent = data.siteName || siteName;

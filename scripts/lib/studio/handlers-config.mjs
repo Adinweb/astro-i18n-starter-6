@@ -33,6 +33,7 @@ import {
   pruneEmptyCmsObjects,
   validateConfigObject,
 } from './validators.mjs';
+import { sanitizeLocaleTypography } from './handlers-i18n.mjs';
 
 export { ENV_ALLOWED_KEYS };
 
@@ -333,8 +334,15 @@ export function importClientBundle(rootDir, payload) {
           ...(meta.calendar && VALID_LOCALE_CALENDARS.has(String(meta.calendar).trim())
             ? { calendar: String(meta.calendar).trim() }
             : {}),
-          ...(meta.fontFamily && !/[;{}]/.test(String(meta.fontFamily))
-            ? { fontFamily: String(meta.fontFamily).trim() }
+          ...(isPlainObject(meta.typography)
+            ? {
+                typography: sanitizeLocaleTypography(
+                  meta.typography,
+                  loc,
+                  meta.dir === 'rtl' ? 'rtl' : 'ltr',
+                  rootDir
+                ),
+              }
             : {}),
         };
       }

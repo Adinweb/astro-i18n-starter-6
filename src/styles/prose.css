@@ -1,8 +1,10 @@
 /* Prose & Content styling with RTL Protection */
-pre, code, .math {
+pre, code, kbd, .math {
   direction: ltr !important;
   text-align: left !important;
   unicode-bidi: isolate;
+  font-family: var(--font-mono);
+  letter-spacing: normal;
 }
 
 @layer components {

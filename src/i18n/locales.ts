@@ -1,4 +1,9 @@
 import clientLocales from '../../client/locales.json';
+import themePresets from '../libs/config/theme-presets.json';
+import {
+  normalizeLocaleTypography as normalizeLocaleTypographyRaw,
+  resolveDefaultLocaleTypography as resolveDefaultLocaleTypographyRaw,
+} from '../../scripts/lib/brand-fonts.mjs';
 
 export type Locale = import('@/paraglide/runtime').Locale;
 
@@ -44,47 +49,138 @@ export function resolveLocaleOrder(
 }
 
 type LocaleCalendar = 'persian' | 'gregorian' | 'islamic' | 'islamic-umalqura';
+export type TypographyPresetKey = keyof typeof themePresets.typographyPresets;
+export type LetterSpacingMode = 'zero' | 'natural';
+
+export interface LocaleTypography {
+  bodyPreset: TypographyPresetKey;
+  displayPreset?: TypographyPresetKey;
+  weights?: number[];
+  italic?: boolean;
+  opsz?: boolean;
+  lineHeight?: number;
+  letterSpacing?: LetterSpacingMode;
+  ogFontPath?: string;
+}
+
+export interface ResolvedLocaleTypography {
+  bodyPreset: TypographyPresetKey;
+  displayPreset: TypographyPresetKey;
+  bodyStack: string;
+  displayStack: string;
+  weights: number[];
+  italic: boolean;
+  opsz: boolean;
+  lineHeight: number;
+  letterSpacing: LetterSpacingMode;
+  ogFontPath?: string;
+}
 
 export interface LocaleMeta {
   dir: 'ltr' | 'rtl';
   htmlLang: string;
   name: string;
-  fontFamily: string;
   calendar?: LocaleCalendar;
+  typography?: LocaleTypography;
+  fontFamily: string;
+}
+
+export function resolveDefaultLocaleTypography(
+  locale: string,
+  dir: 'ltr' | 'rtl' = 'ltr'
+): LocaleTypography {
+  return resolveDefaultLocaleTypographyRaw(locale, dir) as LocaleTypography;
+}
+
+export function resolveLocaleTypography(
+  locale: string,
+  meta?: Partial<LocaleMeta>
+): ResolvedLocaleTypography {
+  const n = normalizeLocaleTypographyRaw(locale, meta, themePresets);
+  return {
+    bodyPreset: n.bodyPreset as TypographyPresetKey,
+    displayPreset: n.displayPreset as TypographyPresetKey,
+    bodyStack: (n.bodySpec as { body?: string })?.body ?? "system-ui, sans-serif",
+    displayStack:
+      (n.displaySpec as { display?: string; body?: string })?.display ??
+      (n.bodySpec as { body?: string })?.body ??
+      "system-ui, sans-serif",
+    weights: n.weights,
+    italic: n.italic,
+    opsz: n.opsz,
+    lineHeight: n.lineHeight,
+    letterSpacing: n.letterSpacing,
+    ...(n.ogFontPath ? { ogFontPath: n.ogFontPath } : {}),
+  };
+}
+
+function hydrateLocaleMeta(
+  locale: string,
+  rawMeta: Record<string, unknown>
+): LocaleMeta {
+  const dir: 'ltr' | 'rtl' = rawMeta.dir === 'rtl' ? 'rtl' : 'ltr';
+  const resolvedTypo = resolveLocaleTypography(locale, {
+    dir,
+    typography: rawMeta.typography as LocaleTypography | undefined,
+  });
+  const typography: LocaleTypography = {
+    bodyPreset: resolvedTypo.bodyPreset,
+    ...(resolvedTypo.displayPreset !== resolvedTypo.bodyPreset
+      ? { displayPreset: resolvedTypo.displayPreset }
+      : {}),
+    weights: resolvedTypo.weights,
+    italic: resolvedTypo.italic,
+    opsz: resolvedTypo.opsz,
+    lineHeight: resolvedTypo.lineHeight,
+    letterSpacing: resolvedTypo.letterSpacing,
+    ...(resolvedTypo.ogFontPath ? { ogFontPath: resolvedTypo.ogFontPath } : {}),
+  };
+  return {
+    dir,
+    htmlLang: typeof rawMeta.htmlLang === 'string' && rawMeta.htmlLang ? rawMeta.htmlLang : locale,
+    name: typeof rawMeta.name === 'string' && rawMeta.name ? rawMeta.name : locale,
+    ...(rawMeta.calendar ? { calendar: rawMeta.calendar as LocaleCalendar } : {}),
+    typography,
+    fontFamily: resolvedTypo.bodyStack,
+  };
+}
+
+const rawMetadataMap = (clientLocales.metadata ?? {}) as Record<string, Record<string, unknown>>;
+const hydratedMetadata: Record<string, LocaleMeta> = {};
+for (const [loc, rawMeta] of Object.entries(rawMetadataMap)) {
+  if (rawMeta && typeof rawMeta === 'object') {
+    hydratedMetadata[loc] = hydrateLocaleMeta(loc, rawMeta);
+  }
 }
 
 export const LOCALE_METADATA: Record<Locale, LocaleMeta> =
-  clientLocales.metadata as Record<Locale, LocaleMeta>;
+  hydratedMetadata as Record<Locale, LocaleMeta>;
 
 const FALLBACK_LOCALE_META: Record<string, LocaleMeta> = {
-  en: {
+  en: hydrateLocaleMeta('en', {
     dir: 'ltr',
     htmlLang: 'en',
     name: 'English',
-    fontFamily: "'Plus Jakarta Sans Variable', system-ui, sans-serif",
     calendar: 'gregorian',
-  },
-  fa: {
+  }),
+  fa: hydrateLocaleMeta('fa', {
     dir: 'rtl',
     htmlLang: 'fa',
     name: 'فارسی',
-    fontFamily: "'Vazirmatn Variable', system-ui, sans-serif",
     calendar: 'persian',
-  },
-  ar: {
+  }),
+  ar: hydrateLocaleMeta('ar', {
     dir: 'rtl',
     htmlLang: 'ar',
     name: 'العربية',
-    fontFamily: "'Noto Sans Arabic Variable', system-ui, sans-serif",
     calendar: 'islamic-umalqura',
-  },
-  de: {
+  }),
+  de: hydrateLocaleMeta('de', {
     dir: 'ltr',
     htmlLang: 'de',
     name: 'Deutsch',
-    fontFamily: "'Plus Jakarta Sans Variable', system-ui, sans-serif",
     calendar: 'gregorian',
-  },
+  }),
 };
 
 const RTL_LANG_PREFIXES = new Set(['ar', 'dv', 'fa', 'he', 'iw', 'ku', 'ps', 'sd', 'ug', 'ur', 'yi']);
@@ -98,15 +194,13 @@ export function getLocaleMeta(locale: Locale | string): LocaleMeta {
   if (FALLBACK_LOCALE_META[base]) return FALLBACK_LOCALE_META[base];
 
   const isRtl = RTL_LANG_PREFIXES.has(base);
-  return {
-    dir: isRtl ? 'rtl' : 'ltr',
-    htmlLang: locale,
-    name: locale,
-    fontFamily: isRtl
-      ? "'Noto Sans Arabic Variable', system-ui, sans-serif"
-      : "'Plus Jakarta Sans Variable', system-ui, sans-serif",
+  const dir: 'ltr' | 'rtl' = isRtl ? 'rtl' : 'ltr';
+  return hydrateLocaleMeta(String(locale), {
+    dir,
+    htmlLang: String(locale),
+    name: String(locale),
     calendar: 'gregorian',
-  };
+  });
 }
 
 /**

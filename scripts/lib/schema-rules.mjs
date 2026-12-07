@@ -47,21 +47,20 @@ export const BRAND_PRESET_KEYS = /** @type {const} */ ([
   'rose',
 ]);
 
-export const FONT_PRESET_KEYS = /** @type {const} */ ([
+export const TYPOGRAPHY_PRESET_KEYS = /** @type {const} */ ([
   'system',
   'jakarta',
   'manrope',
   'outfit',
   'editorial',
-]);
-
-export const RTL_FONT_PRESET_KEYS = /** @type {const} */ ([
   'vazirmatn',
   'noto-arabic',
   'iransans',
   'yekan-bakh',
   'peyda',
 ]);
+
+export const TYPOGRAPHY_LETTER_SPACING_MODES = /** @type {const} */ (['zero', 'natural']);
 
 export const SOCIAL_CARD_MODES = /** @type {const} */ (['branded', 'artwork', 'default']);
 export const THEME_MODES = /** @type {const} */ (['system', 'light', 'dark']);
@@ -274,6 +273,8 @@ export const STUDIO_ENUMS = {
   STAGGER_MODES,
   LOGO_DARK_BACKING_MODES,
   BRAND_SURFACE_KEYS,
+  TYPOGRAPHY_PRESETS: TYPOGRAPHY_PRESET_KEYS,
+  TYPOGRAPHY_LETTER_SPACING_MODES,
 };
 export const VALID_LOGO_EXTS = new Set(['.svg', '.png', '.webp', '.jpg', '.jpeg']);
 export const CUSTOM_OG_FONT_EXTS = new Set(['.ttf', '.otf', '.woff2']);

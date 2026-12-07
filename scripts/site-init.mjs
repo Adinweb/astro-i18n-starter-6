@@ -23,9 +23,10 @@ import {
   writeClientConfig,
 } from './lib/config.mjs';
 import { applyBlueprintToConfig, VALID_BLUEPRINTS } from './lib/blueprints.mjs';
+import { resolveDefaultLocaleTypography } from './lib/brand-fonts.mjs';
 import { compileMessages } from './lib/compile-messages.mjs';
 import { syncCollections } from './content-sync.mjs';
-import { readLocaleConfig } from './lib/locales.mjs';
+import { readLocaleConfig, writeLocaleConfig } from './lib/locales.mjs';
 import { switchDefaultLocale, switchToSingleLocale } from './lib/locale-mutations.mjs';
 import {
   readClientMessages,
@@ -39,8 +40,8 @@ const presetsPath = path.join(rootDir, 'src', 'libs', 'config', 'theme-presets.j
 const themePresets = JSON.parse(fs.readFileSync(presetsPath, 'utf-8'));
 
 const VALID_PRESETS = Object.keys(themePresets.palettes);
-const VALID_FONTS = Object.keys(themePresets.latinFonts);
-const VALID_RTL_FONTS = Object.keys(themePresets.rtlFonts);
+const VALID_TYPOGRAPHY_PRESETS = Object.keys(themePresets.typographyPresets);
+const VALID_LETTER_SPACING = ['zero', 'natural'];
 const VALID_OG_MODES = ['branded', 'artwork', 'default'];
 const VALID_THEMES = ['system', 'light', 'dark'];
 const VALID_BUSINESS_TYPES = ['Organization', 'LocalBusiness', 'ProfessionalService', 'MedicalBusiness', 'Store'];
@@ -63,8 +64,11 @@ Brand & Typography:
   --preset=<${VALID_PRESETS.join('|')}>
   --primary=<#rrggbb>            Override primary brand hex
   --accent=<#rrggbb>             Override accent hex
-  --font=<${VALID_FONTS.join('|')}>
-  --rtl-font=<${VALID_RTL_FONTS.join('|')}>
+  --font=<${VALID_TYPOGRAPHY_PRESETS.join('|')}>          Body font preset for --default-locale
+  --display-font=<preset>        Display font preset for --default-locale
+  --line-height=<num>            Line height for --default-locale
+  --letter-spacing=zero|natural  Letter spacing mode for --default-locale
+  --rtl-font=<preset>            Convenience body font preset override for RTL locales
   --og-mode=<${VALID_OG_MODES.join('|')}>
   --default-theme=<${VALID_THEMES.join('|')}>
   --logo=<path>                  Copy local light/primary logo (.svg/.png/.webp/.jpg) to src/assets/brand/
@@ -141,8 +145,11 @@ for (const arg of args) {
     else if (key === 'preset') opts.preset = val;
     else if (key === 'primary') opts.primary = val;
     else if (key === 'accent') opts.accent = val;
-    else if (key === 'font') opts.fontPreset = val;
-    else if (key === 'rtl-font') opts.rtlFontPreset = val;
+    else if (key === 'font' || key === 'body-font') opts.bodyFont = val;
+    else if (key === 'display-font') opts.displayFont = val;
+    else if (key === 'line-height') opts.lineHeight = val;
+    else if (key === 'letter-spacing') opts.letterSpacing = val;
+    else if (key === 'rtl-font') opts.rtlFont = val;
     else if (key === 'og-mode') opts.socialCardMode = val;
     else if (key === 'default-theme') opts.defaultTheme = val;
     else if (key === 'logo') opts.logo = val;
@@ -178,7 +185,7 @@ if (opts.blueprint !== undefined) {
     );
     process.exit(1);
   }
-  applyBlueprintToConfig(config, opts.blueprint, { rootPresets: themePresets });
+  applyBlueprintToConfig(config, opts.blueprint, { rootPresets: themePresets, rootDir });
 }
 const localeConfig = readLocaleConfig(rootDir);
 const registeredLocales = localeConfig.locales;
@@ -242,16 +249,11 @@ if (!opts.yes && process.stdin.isTTY) {
         config.brand.primaryColor ?? ''
       );
     }
-    if (opts.fontPreset === undefined) {
-      opts.fontPreset = await ask(
-        `Latin font pairing (${VALID_FONTS.join(', ')})`,
-        config.brand.fontPreset ?? 'system'
-      );
-    }
-    if (opts.rtlFontPreset === undefined) {
-      opts.rtlFontPreset = await ask(
-        `RTL font pairing (${VALID_RTL_FONTS.join(', ')})`,
-        config.brand.rtlFontPreset ?? 'vazirmatn'
+    const defaultMeta = localeConfig.metadata?.[opts.defaultLocale || currentDefaultLocale];
+    if (opts.bodyFont === undefined) {
+      opts.bodyFont = await ask(
+        `Typography preset for "${opts.defaultLocale || currentDefaultLocale}" (${VALID_TYPOGRAPHY_PRESETS.join(', ')})`,
+        defaultMeta?.typography?.bodyPreset ?? 'system'
       );
     }
     if (opts.socialCardMode === undefined) {
@@ -346,11 +348,14 @@ const accent =
     : presetChanged
       ? ''
       : (config.brand.accentColor ?? '');
-const fontPreset = opts.fontPreset ?? config.brand.fontPreset ?? 'system';
-const rtlFontPreset = opts.rtlFontPreset ?? config.brand.rtlFontPreset ?? 'vazirmatn';
+const targetLocale = opts.defaultLocale ?? currentDefaultLocale;
+const bodyFont = opts.bodyFont?.trim() || undefined;
+const displayFont = opts.displayFont?.trim() || undefined;
+const rtlFont = opts.rtlFont?.trim() || undefined;
+const lineHeightNum = opts.lineHeight !== undefined ? Number.parseFloat(opts.lineHeight) : undefined;
+const letterSpacingMode = opts.letterSpacing?.trim() || undefined;
 const socialCardMode = opts.socialCardMode ?? config.brand.socialCardMode ?? 'branded';
 const defaultTheme = opts.defaultTheme ?? config.brand.defaultTheme ?? 'system';
-const targetLocale = opts.defaultLocale ?? currentDefaultLocale;
 
 const errors = [];
 if (!name) errors.push('Site name cannot be empty.');
@@ -366,11 +371,23 @@ if (primary && !HEX_COLOR_RE.test(primary)) {
 if (accent && !HEX_COLOR_RE.test(accent)) {
   errors.push(`Invalid --accent "${accent}". Expected 6-digit hex color like #f59e0b.`);
 }
-if (!VALID_FONTS.includes(fontPreset)) {
-  errors.push(`Invalid --font "${fontPreset}". Valid: ${VALID_FONTS.join(', ')}.`);
+if (bodyFont && !VALID_TYPOGRAPHY_PRESETS.includes(bodyFont)) {
+  errors.push(`Invalid --font "${bodyFont}". Valid: ${VALID_TYPOGRAPHY_PRESETS.join(', ')}.`);
 }
-if (!VALID_RTL_FONTS.includes(rtlFontPreset)) {
-  errors.push(`Invalid --rtl-font "${rtlFontPreset}". Valid: ${VALID_RTL_FONTS.join(', ')}.`);
+if (displayFont && !VALID_TYPOGRAPHY_PRESETS.includes(displayFont)) {
+  errors.push(`Invalid --display-font "${displayFont}". Valid: ${VALID_TYPOGRAPHY_PRESETS.join(', ')}.`);
+}
+if (rtlFont && !VALID_TYPOGRAPHY_PRESETS.includes(rtlFont)) {
+  errors.push(`Invalid --rtl-font "${rtlFont}". Valid: ${VALID_TYPOGRAPHY_PRESETS.join(', ')}.`);
+}
+if (
+  opts.lineHeight !== undefined &&
+  (!Number.isFinite(lineHeightNum) || lineHeightNum <= 0.8 || lineHeightNum > 3)
+) {
+  errors.push(`Invalid --line-height "${opts.lineHeight}". Expected a number between 0.9 and 3.`);
+}
+if (letterSpacingMode && !VALID_LETTER_SPACING.includes(letterSpacingMode)) {
+  errors.push(`Invalid --letter-spacing "${letterSpacingMode}". Valid: ${VALID_LETTER_SPACING.join(', ')}.`);
 }
 if (!VALID_OG_MODES.includes(socialCardMode)) {
   errors.push(`Invalid --og-mode "${socialCardMode}". Valid: ${VALID_OG_MODES.join(', ')}.`);
@@ -469,10 +486,64 @@ if (primary) config.brand.primaryColor = primary.toLowerCase();
 else delete config.brand.primaryColor;
 if (accent) config.brand.accentColor = accent.toLowerCase();
 else delete config.brand.accentColor;
-config.brand.fontPreset = fontPreset;
-config.brand.rtlFontPreset = rtlFontPreset;
 config.brand.socialCardMode = socialCardMode;
 config.brand.themeColor = resolvedPrimaryHex.toLowerCase();
+
+if (bodyFont || displayFont || rtlFont || lineHeightNum !== undefined || letterSpacingMode) {
+  const typoMap = themePresets.typographyPresets ?? {};
+  const nextLocaleCfg = readLocaleConfig(rootDir);
+  const applyPresetDefaults = (loc, current, nextBodyPreset) => {
+    const meta = nextLocaleCfg.metadata?.[loc];
+    const dir = meta?.dir === 'rtl' ? 'rtl' : 'ltr';
+    const base = resolveDefaultLocaleTypography(loc, dir);
+    const spec = typoMap[nextBodyPreset] ?? {};
+    const merged = {
+      ...base,
+      ...(current ?? {}),
+      bodyPreset: nextBodyPreset,
+      ...(typeof spec.recommendedLineHeight === 'number' ? { lineHeight: spec.recommendedLineHeight } : {}),
+      ...(spec.defaultLetterSpacing ? { letterSpacing: spec.defaultLetterSpacing } : {}),
+    };
+    if (typeof spec.supportsItalic === 'boolean') merged.italic = spec.supportsItalic;
+    if (typeof spec.supportsOpsz === 'boolean') merged.opsz = spec.supportsOpsz;
+    return merged;
+  };
+
+  if (rtlFont) {
+    for (const loc of nextLocaleCfg.locales ?? []) {
+      const meta = nextLocaleCfg.metadata?.[loc];
+      if (!meta || meta.dir !== 'rtl') continue;
+      meta.typography = applyPresetDefaults(loc, meta.typography, rtlFont);
+      if (meta.typography.displayPreset === meta.typography.bodyPreset) {
+        delete meta.typography.displayPreset;
+      }
+    }
+  }
+
+  const targetMeta = nextLocaleCfg.metadata?.[targetLocale];
+  if (targetMeta) {
+    let nextTypo = targetMeta.typography ?? resolveDefaultLocaleTypography(targetLocale, targetMeta.dir);
+    if (bodyFont) {
+      nextTypo = applyPresetDefaults(targetLocale, nextTypo, bodyFont);
+    }
+    if (displayFont) {
+      if (displayFont === nextTypo.bodyPreset) delete nextTypo.displayPreset;
+      else nextTypo.displayPreset = displayFont;
+    }
+    if (lineHeightNum !== undefined) {
+      nextTypo.lineHeight = Math.round(lineHeightNum * 100) / 100;
+    }
+    if (letterSpacingMode) {
+      nextTypo.letterSpacing = letterSpacingMode;
+    }
+    if (nextTypo.displayPreset === nextTypo.bodyPreset) {
+      delete nextTypo.displayPreset;
+    }
+    targetMeta.typography = nextTypo;
+  }
+  writeLocaleConfig(nextLocaleCfg, rootDir);
+  console.log('✅ Updated per-locale typography in client/locales.json.');
+}
 
 const brandDir = path.join(rootDir, 'src', 'assets', 'brand');
 const legacyBrandDir = path.join(rootDir, 'public', 'brand');
@@ -655,6 +726,10 @@ if (!opts.skipAssets) {
 console.log('\n🎉 Brand & site initialization complete!');
 console.log(`   Site: ${name} (${shortName})`);
 console.log(`   Palette: ${preset}${primary ? ` + primary ${primary}` : ''}${accent ? ` + accent ${accent}` : ''}`);
-console.log(`   Fonts: latin=${fontPreset}, rtl=${rtlFontPreset}`);
+const finalLocales = readLocaleConfig(rootDir);
+const typoSummary = finalLocales.locales
+  .map((l) => `${l}=${finalLocales.metadata?.[l]?.typography?.bodyPreset ?? 'system'}`)
+  .join(', ');
+console.log(`   Typography: ${typoSummary}`);
 console.log(`   OG Mode: ${socialCardMode} | Default locale: ${targetLocale}`);
 console.log('   Next: run `npm run doctor && npm run lint && npm run build` to verify.');

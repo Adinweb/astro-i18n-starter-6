@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { syncCollections } from '../../content-sync.mjs';
 import { BLUEPRINTS } from '../blueprints.mjs';
-import { inspectCommercialRtlFontSetup } from '../brand-fonts.mjs';
+import { inspectCommercialFontSetup, normalizeLocaleTypography } from '../brand-fonts.mjs';
 import {
   inspectApiConfigReadiness,
   inspectDemoForms,
@@ -44,6 +44,8 @@ import {
 import {
   SAFE_I18N_KEY_RE,
   STUDIO_ENUMS,
+  TYPOGRAPHY_LETTER_SPACING_MODES,
+  TYPOGRAPHY_PRESET_KEYS,
   VALID_LOCALE_CALENDARS,
   assertSafeGroupKey,
   assertSafeKey,
@@ -318,24 +320,30 @@ export function getStudioHealth(rootDir = defaultRootDir) {
     );
   }
 
-  const commercialRtlCheck = inspectCommercialRtlFontSetup(rootDir, mergedConfig.brand?.rtlFontPreset);
-  if (commercialRtlCheck.isCommercial) {
-    if (!commercialRtlCheck.hasFontFace) {
-      pushCheck(
-        'warn',
-        `brand.rtlFontPreset "${commercialRtlCheck.preset}" has no active @font-face in client/styles.css (falling back to Vazirmatn).`,
-        'Place licensed .woff2 files in public/fonts/ and uncomment the matching @font-face rule in client/styles.css.',
-        'config',
-        'brand'
-      );
-    } else if (commercialRtlCheck.missingFiles.length > 0) {
-      pushCheck(
-        'error',
-        `@font-face for "${commercialRtlCheck.preset}" references missing file(s): ${commercialRtlCheck.missingFiles.join(', ')}.`,
-        'Upload the missing font file(s) under public/ or fix the url(...) paths in client/styles.css.',
-        'config',
-        'brand'
-      );
+  const presets = loadThemePresets(rootDir);
+  const checkedCommercial = new Set();
+  for (const loc of localeConfig.locales) {
+    const resolved = normalizeLocaleTypography(loc, localeConfig.metadata?.[loc], presets);
+    for (const presetKey of new Set([resolved.bodyPreset, resolved.displayPreset])) {
+      if (!presetKey || checkedCommercial.has(`${loc}:${presetKey}`)) continue;
+      checkedCommercial.add(`${loc}:${presetKey}`);
+      const commercialCheck = inspectCommercialFontSetup(rootDir, presetKey);
+      if (!commercialCheck.isCommercial) continue;
+      if (!commercialCheck.hasFontFace) {
+        pushCheck(
+          'warn',
+          `Locale "${loc}" uses commercial font preset "${commercialCheck.preset}" without an active @font-face in client/styles.css.`,
+          'Place licensed .woff2 files in public/fonts/ and uncomment the matching @font-face rule in client/styles.css.',
+          'i18n'
+        );
+      } else if (commercialCheck.missingFiles.length > 0) {
+        pushCheck(
+          'error',
+          `@font-face for "${commercialCheck.preset}" references missing file(s): ${commercialCheck.missingFiles.join(', ')}.`,
+          'Upload the missing font file(s) under public/ or fix the url(...) paths in client/styles.css.',
+          'i18n'
+        );
+      }
     }
   }
 
@@ -824,12 +832,42 @@ export function buildAllowListedCommand(action, payload, rootDir) {
         }
         args.push(`--calendar=${calendar}`);
       }
-      const fontFamily = payload.fontFamily ? String(payload.fontFamily).trim() : '';
-      if (fontFamily) {
-        if (/[;{}]/.test(fontFamily)) {
-          throw new Error('Invalid fontFamily: CSS delimiters ";", "{", "}" are not allowed.');
+      const validPresets = new Set(TYPOGRAPHY_PRESET_KEYS);
+      const validSpacings = new Set(TYPOGRAPHY_LETTER_SPACING_MODES);
+      const bodyPreset = String(payload.bodyPreset || payload.font || '').trim();
+      if (bodyPreset) {
+        if (!validPresets.has(bodyPreset)) {
+          throw new Error(`Invalid bodyPreset "${bodyPreset}". Expected one of: ${TYPOGRAPHY_PRESET_KEYS.join(', ')}.`);
         }
-        args.push(`--font=${fontFamily}`);
+        args.push(`--body-font=${bodyPreset}`);
+      }
+      const displayPreset = String(payload.displayPreset || '').trim();
+      if (displayPreset) {
+        if (!validPresets.has(displayPreset)) {
+          throw new Error(`Invalid displayPreset "${displayPreset}". Expected one of: ${TYPOGRAPHY_PRESET_KEYS.join(', ')}.`);
+        }
+        args.push(`--display-font=${displayPreset}`);
+      }
+      if (payload.lineHeight !== undefined && payload.lineHeight !== '' && payload.lineHeight !== null) {
+        const lh = Number(payload.lineHeight);
+        if (!Number.isFinite(lh) || lh < 0.9 || lh > 3) {
+          throw new Error('Invalid lineHeight: expected a finite number between 0.9 and 3.0.');
+        }
+        args.push(`--line-height=${lh}`);
+      }
+      const letterSpacing = String(payload.letterSpacing || '').trim();
+      if (letterSpacing) {
+        if (!validSpacings.has(letterSpacing)) {
+          throw new Error(`Invalid letterSpacing "${letterSpacing}". Expected zero or natural.`);
+        }
+        args.push(`--letter-spacing=${letterSpacing}`);
+      }
+      const ogFontPath = String(payload.ogFontPath || '').trim();
+      if (ogFontPath) {
+        if (/[;{}]/.test(ogFontPath)) {
+          throw new Error('Invalid ogFontPath.');
+        }
+        args.push(`--og-font=${ogFontPath}`);
       }
       args.push(payload.withContent === false ? '--no-content' : '--with-content');
       args.push(payload.publish ? '--publish' : '--draft');

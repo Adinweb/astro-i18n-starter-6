@@ -52,7 +52,8 @@ export const CLEAN_CLIENT_STYLES = `/* Client custom CSS overrides & utility rul
  *
  * Commercial Persian Font Scaffolding:
  * Place licensed \`.woff2\` files in \`public/fonts/\`, uncomment the matching \`@font-face\`
- * rule below, and set \`"rtlFontPreset": "iransans"\` (or \`"yekan-bakh"\` / \`"peyda"\`) in \`client/config.json\`.
+ * rule below, and set \`"typography": { "bodyPreset": "iransans" }\` (or \`"yekan-bakh"\` / \`"peyda"\`)
+ * on the target locale (e.g. \`fa\`) in \`client/locales.json\`.
  */
 
 /*

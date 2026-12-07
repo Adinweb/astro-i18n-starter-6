@@ -15,7 +15,12 @@ import { readCoreConfig, readClientConfig, readCmsConfig, readMergedConfig } fro
 import { getKnownTypes, rootDir } from './lib/content-types.mjs';
 import { getDocsMode } from './lib/docs-mode.mjs';
 import { readLocaleConfig } from './lib/locales.mjs';
-import { LOCALE_CALENDARS, VALID_LOCALE_CALENDARS } from './lib/schema-rules.mjs';
+import {
+  LOCALE_CALENDARS,
+  TYPOGRAPHY_LETTER_SPACING_MODES,
+  TYPOGRAPHY_PRESET_KEYS,
+  VALID_LOCALE_CALENDARS,
+} from './lib/schema-rules.mjs';
 import {
   extractMessagePlaceholders,
   readClientMessages,
@@ -64,8 +69,18 @@ try {
     let metaOk = true;
     for (const loc of localeConfig.locales) {
       const m = localeConfig.metadata?.[loc];
-      if (!m || (m.dir !== 'ltr' && m.dir !== 'rtl') || !m.htmlLang || !m.name || !m.fontFamily) {
+      const typo = m?.typography;
+      if (!m || (m.dir !== 'ltr' && m.dir !== 'rtl') || !m.htmlLang || !m.name) {
         fail(`client/locales.json metadata for "${loc}" is incomplete.`);
+        metaOk = false;
+      } else if (
+        !typo ||
+        typeof typo !== 'object' ||
+        !TYPOGRAPHY_PRESET_KEYS.includes(typo.bodyPreset) ||
+        (typo.displayPreset !== undefined && !TYPOGRAPHY_PRESET_KEYS.includes(typo.displayPreset)) ||
+        (typo.letterSpacing !== undefined && !TYPOGRAPHY_LETTER_SPACING_MODES.includes(typo.letterSpacing))
+      ) {
+        fail(`client/locales.json metadata for "${loc}" has missing or invalid typography profile.`);
         metaOk = false;
       } else if (m.calendar !== undefined && !VALID_LOCALE_CALENDARS.has(m.calendar)) {
         fail(

@@ -22,9 +22,7 @@ import {
 } from './defaults';
 import {
   BRAND_PRESET_KEYS,
-  FONT_PRESET_KEYS,
   RADIUS_PRESET_KEYS,
-  RTL_FONT_PRESET_KEYS,
   SOCIAL_CARD_MODES,
 } from './theme';
 import { isValidScheduleString, parseScheduleBound } from './schedule';
@@ -985,10 +983,7 @@ export const appConfigSchema = z.object({
     strictBrandColor: z.boolean().default(false),
     radiusPreset: z.enum(RADIUS_PRESET_KEYS).default('pill'),
     surfaces: brandSurfacesSchema.optional(),
-    fontPreset: z.enum(FONT_PRESET_KEYS).default('system'),
-    rtlFontPreset: z.enum(RTL_FONT_PRESET_KEYS).default('vazirmatn'),
     ogFontPath: z.string().trim().optional(),
-    ogRtlFontPath: z.string().trim().optional(),
     socialCardMode: z.enum(SOCIAL_CARD_MODES).default('branded'),
     logo: brandLogoSchema.optional(),
     themeColor: hexColor,
@@ -1060,10 +1055,7 @@ const siteConfigSchema = z.object({
   strictBrandColor: z.boolean().default(false),
   radiusPreset: z.enum(RADIUS_PRESET_KEYS).default('pill'),
   surfaces: brandSurfacesSchema.optional(),
-  fontPreset: z.enum(FONT_PRESET_KEYS),
-  rtlFontPreset: z.enum(RTL_FONT_PRESET_KEYS),
   ogFontPath: z.string().optional(),
-  ogRtlFontPath: z.string().optional(),
   socialCardMode: z.enum(SOCIAL_CARD_MODES),
   logo: brandLogoSchema.optional(),
   themeColor: hexColor,
@@ -1110,10 +1102,7 @@ export const siteConfig = siteConfigSchema.parse({
   strictBrandColor: appConfig.brand.strictBrandColor,
   radiusPreset: appConfig.brand.radiusPreset,
   ...(appConfig.brand.surfaces ? { surfaces: appConfig.brand.surfaces } : {}),
-  fontPreset: appConfig.brand.fontPreset,
-  rtlFontPreset: appConfig.brand.rtlFontPreset,
   ...(appConfig.brand.ogFontPath ? { ogFontPath: appConfig.brand.ogFontPath } : {}),
-  ...(appConfig.brand.ogRtlFontPath ? { ogRtlFontPath: appConfig.brand.ogRtlFontPath } : {}),
   socialCardMode: appConfig.brand.socialCardMode,
   ...(appConfig.brand.logo ? { logo: appConfig.brand.logo } : {}),
   /** Browser chrome colour; mirrors `--color-primary` in `src/styles/global.css`. */

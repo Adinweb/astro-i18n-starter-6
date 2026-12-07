@@ -332,7 +332,7 @@ export function buildHandoffReport(rootDir = defaultRootDir, options = {}) {
     `| **Search Indexing Mode** | ${stagingNoindex ? '**STAGING NOINDEX ACTIVE** (Blocked across all pages & robots.txt)' : 'Indexable (`index`, `robots.txt` allows crawling)'} |`,
     `| **Locales** | ${locales.map((l) => (l === defaultLocale ? `\`${l}\` (default, prefix-less)` : `\`${l}\` (/${l}/)`)).join(', ')} |`,
     `| **Theme & Brand** | preset=\`${appConfig.brand?.preset || 'custom'}\`, defaultTheme=\`${appConfig.brand?.defaultTheme || 'system'}\`, socialCardMode=\`${appConfig.brand?.socialCardMode || 'artwork'}\` |`,
-    `| **Fonts** | Latin=\`${appConfig.brand?.fontPreset || 'system'}\`, RTL=\`${appConfig.brand?.rtlFontPreset || 'vazirmatn'}\`${appConfig.brand?.ogRtlFontPath ? `, custom OG RTL=\`${appConfig.brand.ogRtlFontPath}\`` : ''}${appConfig.brand?.ogFontPath ? `, custom OG Latin=\`${appConfig.brand.ogFontPath}\`` : ''} |`,
+    `| **Typography** | ${locales.map((l) => { const t = localeConfig.metadata?.[l]?.typography; return `\`${l}\`: ${t?.bodyPreset || 'system'}${t?.displayPreset && t.displayPreset !== t.bodyPreset ? ` / ${t.displayPreset}` : ''}${t?.ogFontPath ? ` (OG: \`${t.ogFontPath}\`)` : ''}`; }).join(', ')}${appConfig.brand?.ogFontPath ? ` · global OG=\`${appConfig.brand.ogFontPath}\`` : ''} |`,
     `| **Static Build (\`dist/\`)** | ${distBuilt ? 'Present' : 'Not built yet (`npm run build`)'} |`,
     '',
     '## 2. Content Collections & Indexable Routes',

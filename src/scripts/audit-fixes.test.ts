@@ -491,7 +491,7 @@ describe('Template Audit Fixes & Agency CLI Guards', () => {
                 dir: 'ltr',
                 htmlLang: 'de',
                 name: 'Deutsch',
-                fontFamily: 'var(--font-sans)',
+                typography: { bodyPreset: 'system', letterSpacing: 'natural', lineHeight: 1.6 },
               },
             },
           },

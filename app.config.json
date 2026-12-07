@@ -14,8 +14,6 @@
   "brand": {
     "defaultTheme": "system",
     "preset": "indigo",
-    "fontPreset": "system",
-    "rtlFontPreset": "vazirmatn",
     "socialCardMode": "branded",
     "themeColor": "#4338ca",
     "darkThemeColor": "#0f172a",
@@ -87,7 +85,7 @@
       "animationsDesktop": true,
       "animationsTablet": true,
       "animationsMobile": true,
-      "smoothScroll": true,
+      "smoothScroll": false,
       "smoothScrollDesktop": true,
       "smoothScrollTablet": true,
       "smoothScrollMobile": false,

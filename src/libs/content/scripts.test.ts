@@ -45,10 +45,6 @@ import {
 } from '../../../scripts/lib/qa-metrics.mjs';
 import { resolveChromiumExecutable } from '../../../scripts/lib/chromium.mjs';
 import { upsertEnvContent } from '../../../scripts/client-bootstrap.mjs';
-import {
-  injectFontPreloadsIntoDist,
-  resolveBrandFontPreloadFiles,
-} from '../../../scripts/lib/brand-fonts.mjs';
 import { extractMessagePlaceholders } from '../../../scripts/lib/merge-messages.mjs';
 
 describe('scripts/i18n-add-batch.mjs normalizeBatchData', () => {
@@ -472,13 +468,11 @@ export const LOCALE_METADATA = {
     dir: 'ltr',
     htmlLang: 'en',
     name: 'English',
-    fontFamily: 'var(--font-sans)',
   },
   fa: {
     dir: 'rtl',
     htmlLang: 'fa',
     name: 'فارسی',
-    fontFamily: 'var(--font-fa)',
   },
 } satisfies Record<Locale, LocaleMeta>;
 `;
@@ -488,7 +482,7 @@ export const LOCALE_METADATA = {
     expect(config.locales).toEqual(['en', 'fa']);
     expect(config.defaultLocale).toBe('en');
     expect(config.metadata.fa.dir).toBe('rtl');
-    expect(config.metadata.en.fontFamily).toBe('var(--font-sans)');
+    expect(config.metadata.en.htmlLang).toBe('en');
   });
 
   it('does not depend on the order of the keys inside a locale block', () => {
@@ -510,8 +504,8 @@ export const LOCALE_METADATA = {
 export const LOCALES = ['en', 'pt-br'] as const;
 export const DEFAULT_LOCALE: Locale = 'en';
 export const LOCALE_METADATA = {
-  en: { dir: 'ltr', htmlLang: 'en', name: 'English', fontFamily: 'var(--font-sans)' },
-  'pt-br': { dir: 'ltr', htmlLang: 'pt-BR', name: 'Português', fontFamily: 'var(--font-sans)' },
+  en: { dir: 'ltr', htmlLang: 'en', name: 'English' },
+  'pt-br': { dir: 'ltr', htmlLang: 'pt-BR', name: 'Português' },
 } satisfies Record<Locale, LocaleMeta>;
 `;
     const parsed = parseLocaleConfig(bcpSource);
@@ -607,8 +601,8 @@ describe('CLI --sync-frontmatter propagation (new-page.mjs & new-post.mjs)', () 
           defaultLocale: 'en',
           locales: ['en', 'fa'],
           metadata: {
-            en: { dir: 'ltr', htmlLang: 'en', name: 'English', fontFamily: 'var(--font-sans)' },
-            fa: { dir: 'rtl', htmlLang: 'fa', name: 'فارسی', fontFamily: 'var(--font-fa)' },
+            en: { dir: 'ltr', htmlLang: 'en', name: 'English', typography: { bodyPreset: 'system' } },
+            fa: { dir: 'rtl', htmlLang: 'fa', name: 'فارسی', typography: { bodyPreset: 'vazirmatn' } },
           },
         },
         null,
@@ -817,7 +811,11 @@ describe('scripts/lib/qa-metrics.mjs & scripts/client-bootstrap.mjs', () => {
     expect(next).toContain('PUBLIC_TURNSTILE_SITE_KEY=0x4AAAAAA');
   });
 
-  it('injects script-appropriate .woff2 preload links into RTL and LTR built HTML pages', () => {
+  it('injects per-locale .woff2 preload links into RTL and LTR built HTML pages', async () => {
+    const {
+      resolveLocaleFontPreloadFiles,
+      injectFontPreloadsIntoDist,
+    } = await import('../../../scripts/lib/brand-fonts.mjs');
     const tmpOut = fs.mkdtempSync(path.join(os.tmpdir(), 'font-preload-test-'));
     try {
       fs.mkdirSync(path.join(tmpOut, '_astro'), { recursive: true });
@@ -827,18 +825,30 @@ describe('scripts/lib/qa-metrics.mjs & scripts/client-bootstrap.mjs', () => {
       fs.writeFileSync(path.join(tmpOut, '_astro', 'manrope-latin-wght-normal.ghi.woff2'), '');
 
       const presets = {
-        latinFonts: { system: { packages: [] }, manrope: { packages: ['@fontsource-variable/manrope'] } },
-        rtlFonts: { vazirmatn: { packages: ['@fontsource-variable/vazirmatn'] } },
+        typographyPresets: {
+          system: { script: 'latin', packages: [] },
+          manrope: { script: 'latin', packages: ['@fontsource-variable/manrope'] },
+          vazirmatn: { script: 'arabic', packages: ['@fontsource-variable/vazirmatn'] },
+        },
       };
 
-      const selection = resolveBrandFontPreloadFiles(
+      const localeCfg = {
+        defaultLocale: 'en',
+        locales: ['en', 'fa'],
+        metadata: {
+          en: { dir: 'ltr', htmlLang: 'en', typography: { bodyPreset: 'system' } },
+          fa: { dir: 'rtl', htmlLang: 'fa', typography: { bodyPreset: 'vazirmatn' } },
+        },
+      };
+
+      const selection = resolveLocaleFontPreloadFiles(
         fs.readdirSync(path.join(tmpOut, '_astro')),
         presets,
-        { fontPreset: 'system', rtlFontPreset: 'vazirmatn' }
+        localeCfg
       );
       expect(selection).toEqual({
-        rtl: ['vazirmatn-arabic-wght-normal.abc.woff2'],
-        ltr: [],
+        en: [],
+        fa: ['vazirmatn-arabic-wght-normal.abc.woff2'],
       });
 
       fs.writeFileSync(
@@ -850,10 +860,7 @@ describe('scripts/lib/qa-metrics.mjs & scripts/client-bootstrap.mjs', () => {
         '<!doctype html><html lang="fa" dir="rtl"><head><link rel="stylesheet" href="/a.css"></head></html>'
       );
 
-      const updated = injectFontPreloadsIntoDist(tmpOut, presets, {
-        fontPreset: 'system',
-        rtlFontPreset: 'vazirmatn',
-      });
+      const updated = injectFontPreloadsIntoDist(tmpOut, presets, localeCfg);
       expect(updated).toBe(1);
       expect(fs.readFileSync(path.join(tmpOut, 'index.html'), 'utf-8')).not.toContain('rel="preload"');
       expect(fs.readFileSync(path.join(tmpOut, 'fa', 'index.html'), 'utf-8')).toContain(
@@ -893,8 +900,20 @@ describe('site-init.mjs LocalBusiness/Geo flags & site-reset.mjs --clean-aistudi
           defaultLocale: 'en',
           locales: ['en', 'fa'],
           metadata: {
-            en: { dir: 'ltr', htmlLang: 'en', name: 'English', fontFamily: 'var(--font-sans)', calendar: 'gregorian' },
-            fa: { dir: 'rtl', htmlLang: 'fa', name: 'فارسی', fontFamily: 'var(--font-fa)', calendar: 'jalali' },
+            en: {
+              dir: 'ltr',
+              htmlLang: 'en',
+              name: 'English',
+              calendar: 'gregorian',
+              typography: { bodyPreset: 'system', letterSpacing: 'natural', lineHeight: 1.6 },
+            },
+            fa: {
+              dir: 'rtl',
+              htmlLang: 'fa',
+              name: 'فارسی',
+              calendar: 'jalali',
+              typography: { bodyPreset: 'vazirmatn', letterSpacing: 'zero', lineHeight: 1.75 },
+            },
           },
         },
         null,
@@ -1112,7 +1131,12 @@ describe('site-init.mjs LocalBusiness/Geo flags & site-reset.mjs --clean-aistudi
       validateSiteSpec(
         {
           site: { robotsPolicy: 'allow-all' },
-          brand: { ogFontPath: '../../etc/passwd', ogRtlFontPath: 'src/assets/fonts/missing.ttf' },
+          brand: { ogFontPath: '../../etc/passwd' },
+          locale: {
+            typography: {
+              fa: { bodyPreset: 'vazirmatn', ogFontPath: 'src/assets/fonts/missing.ttf' },
+            },
+          },
         },
         { rootDir: sandboxDir }
       ).length
@@ -1142,10 +1166,14 @@ describe('site-init.mjs LocalBusiness/Geo flags & site-reset.mjs --clean-aistudi
     expect(report.markdown).toContain('telegram-worker.js');
     expect(report.markdown).toContain('Suggested CSP for `public/_headers`');
 
-    // Doctor reports blocking error in --handoff when STAGING_NOINDEX=true or brand.ogRtlFontPath is missing
-    const cfg = JSON.parse(fs.readFileSync(path.join(sandboxDir, 'client', 'config.json'), 'utf-8'));
-    cfg.brand = { ...(cfg.brand || {}), ogRtlFontPath: 'src/assets/fonts/nonexistent.woff2' };
-    fs.writeFileSync(path.join(sandboxDir, 'client', 'config.json'), JSON.stringify(cfg, null, 2));
+    // Doctor reports blocking error in --handoff when STAGING_NOINDEX=true or locale typography.ogFontPath is missing
+    const localesCfgPath = path.join(sandboxDir, 'client', 'locales.json');
+    const localesCfg = JSON.parse(fs.readFileSync(localesCfgPath, 'utf-8'));
+    localesCfg.metadata.fa.typography = {
+      ...(localesCfg.metadata.fa.typography || { bodyPreset: 'vazirmatn' }),
+      ogFontPath: 'src/assets/fonts/nonexistent.woff2',
+    };
+    fs.writeFileSync(localesCfgPath, JSON.stringify(localesCfg, null, 2));
 
     let handoffDoctor: { ok?: boolean; findings?: Array<{ level: string; title: string }> } = {};
     try {
@@ -1162,7 +1190,7 @@ describe('site-init.mjs LocalBusiness/Geo flags & site-reset.mjs --clean-aistudi
       handoffDoctor.findings?.some((f) => f.level === 'error' && f.title.includes('Staging noindex'))
     ).toBe(true);
     expect(
-      handoffDoctor.findings?.some((f) => f.level === 'error' && f.title.includes('brand.ogRtlFontPath'))
+      handoffDoctor.findings?.some((f) => f.level === 'error' && f.title.includes('ogFontPath'))
     ).toBe(true);
   }, 20000);
 
@@ -1347,13 +1375,13 @@ describe('site-init.mjs LocalBusiness/Geo flags & site-reset.mjs --clean-aistudi
     expect(fs.readFileSync(customNav, 'utf-8')).not.toContain('Custom nav marker');
   }, 25000);
 
-  it('inspects commercial RTL font @font-face setup, flags missing assets in doctor.mjs, and enforces extended site-apply.mjs bounds', async () => {
+  it('inspects commercial font @font-face setup, flags missing assets in doctor.mjs, and enforces extended site-apply.mjs bounds', async () => {
     const { execFileSync } = await import('node:child_process');
-    const { inspectCommercialRtlFontSetup } = await import('../../../scripts/lib/brand-fonts.mjs');
+    const { inspectCommercialFontSetup } = await import('../../../scripts/lib/brand-fonts.mjs');
     const { validateSiteSpec } = await import('../../../scripts/lib/site-apply.mjs');
 
     // 1. Open-source built-in presets pass without local @font-face checks
-    expect(inspectCommercialRtlFontSetup(sandboxDir, 'vazirmatn')).toEqual({
+    expect(inspectCommercialFontSetup(sandboxDir, 'vazirmatn')).toEqual({
       isCommercial: false,
       preset: 'vazirmatn',
       label: '',
@@ -1363,7 +1391,7 @@ describe('site-init.mjs LocalBusiness/Geo flags & site-reset.mjs --clean-aistudi
     });
 
     // 2. Default commented scaffolding in client/styles.css warns when commercial preset is selected
-    const commentedCheck = inspectCommercialRtlFontSetup(sandboxDir, 'iransans');
+    const commentedCheck = inspectCommercialFontSetup(sandboxDir, 'iransans');
     expect(commentedCheck.isCommercial).toBe(true);
     expect(commentedCheck.hasFontFace).toBe(false);
     expect(commentedCheck.ok).toBe(false);
@@ -1375,16 +1403,19 @@ describe('site-init.mjs LocalBusiness/Geo flags & site-reset.mjs --clean-aistudi
       `@font-face {\n  font-family: 'IRANSansX';\n  src: url('/fonts/IRANSansXVF.woff2') format('woff2');\n  font-display: swap;\n}\n`,
       'utf-8'
     );
-    const missingAssetCheck = inspectCommercialRtlFontSetup(sandboxDir, 'iransans');
+    const missingAssetCheck = inspectCommercialFontSetup(sandboxDir, 'iransans');
     expect(missingAssetCheck.hasFontFace).toBe(true);
     expect(missingAssetCheck.missingFiles).toEqual(['/fonts/IRANSansXVF.woff2']);
     expect(missingAssetCheck.ok).toBe(false);
 
-    // doctor.mjs --json flags the missing local commercial font file as an error
-    const cfgPath = path.join(sandboxDir, 'client', 'config.json');
-    const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf-8'));
-    cfg.brand = { ...(cfg.brand || {}), rtlFontPreset: 'iransans' };
-    fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2));
+    // doctor.mjs --json flags the missing local commercial font file as an error via client/locales.json
+    const locCfgPath = path.join(sandboxDir, 'client', 'locales.json');
+    const locCfg = JSON.parse(fs.readFileSync(locCfgPath, 'utf-8'));
+    locCfg.metadata.fa.typography = {
+      ...(locCfg.metadata.fa.typography || {}),
+      bodyPreset: 'iransans',
+    };
+    fs.writeFileSync(locCfgPath, JSON.stringify(locCfg, null, 2));
 
     let doctorRes: { ok?: boolean; findings?: Array<{ level: string; title: string }> } = {};
     try {
@@ -1403,7 +1434,7 @@ describe('site-init.mjs LocalBusiness/Geo flags & site-reset.mjs --clean-aistudi
     // 4. Placing the referenced .woff2 file inside public/fonts/ passes both inspector and doctor
     fs.mkdirSync(path.join(sandboxDir, 'public', 'fonts'), { recursive: true });
     fs.writeFileSync(path.join(sandboxDir, 'public', 'fonts', 'IRANSansXVF.woff2'), 'dummy-woff2');
-    const okCheck = inspectCommercialRtlFontSetup(sandboxDir, 'iransans');
+    const okCheck = inspectCommercialFontSetup(sandboxDir, 'iransans');
     expect(okCheck.ok).toBe(true);
     expect(okCheck.missingFiles).toEqual([]);
 

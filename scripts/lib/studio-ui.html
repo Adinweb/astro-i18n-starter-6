@@ -785,6 +785,8 @@
       MOTION_PRESETS = ['editorial', 'snappy', 'calm', 'none'],
       STAGGER_MODES = ['linear', 'wave', 'center', 'reverse'],
       BRAND_SURFACE_KEYS = ['bg', 'surface', 'surfaceHover', 'fg', 'muted', 'border', 'heroBase'],
+      TYPOGRAPHY_PRESETS = [],
+      TYPOGRAPHY_LETTER_SPACING_MODES = ['zero', 'natural'],
     } = BOOT.enums || {};
 
     let uiLang = localStorage.getItem('studio_lang') || 'fa';
@@ -1333,8 +1335,87 @@
       return data;
     }
 
+    function defaultTypographyForLocale(loc, dir = 'ltr') {
+      const base = String(loc || '').split(/[-_]/)[0].toLowerCase();
+      if (base === 'fa' || base === 'prs') {
+        return {
+          bodyPreset: 'vazirmatn',
+          displayPreset: '',
+          lineHeight: 1.75,
+          letterSpacing: 'zero',
+          italic: false,
+          opsz: false,
+          ogFontPath: '',
+        };
+      }
+      if (['ar', 'ur', 'ps', 'ckb', 'sd', 'ug'].includes(base)) {
+        return {
+          bodyPreset: 'noto-arabic',
+          displayPreset: '',
+          lineHeight: 1.8,
+          letterSpacing: 'zero',
+          italic: false,
+          opsz: false,
+          ogFontPath: '',
+        };
+      }
+      return {
+        bodyPreset: 'system',
+        displayPreset: '',
+        lineHeight: dir === 'rtl' ? 1.7 : 1.6,
+        letterSpacing: 'natural',
+        italic: dir !== 'rtl',
+        opsz: false,
+        ogFontPath: '',
+      };
+    }
+
+    function normalizeStudioLocaleTypography(loc, meta = {}) {
+      const dir = meta?.dir === 'rtl' ? 'rtl' : 'ltr';
+      const fallback = defaultTypographyForLocale(loc, dir);
+      const raw = (meta?.typography && typeof meta.typography === 'object') ? meta.typography : {};
+      const map = state?.themePresets?.typographyPresets || {};
+      const bodyPreset = raw.bodyPreset && map[raw.bodyPreset] ? raw.bodyPreset : fallback.bodyPreset;
+      const bodySpec = map[bodyPreset] || {};
+      const displayPreset = raw.displayPreset && map[raw.displayPreset] && raw.displayPreset !== bodyPreset
+        ? raw.displayPreset
+        : '';
+      return {
+        bodyPreset,
+        displayPreset,
+        lineHeight: typeof raw.lineHeight === 'number' && Number.isFinite(raw.lineHeight)
+          ? raw.lineHeight
+          : (typeof bodySpec.recommendedLineHeight === 'number' ? bodySpec.recommendedLineHeight : fallback.lineHeight),
+        letterSpacing: (raw.letterSpacing === 'zero' || raw.letterSpacing === 'natural')
+          ? raw.letterSpacing
+          : (bodySpec.defaultLetterSpacing || fallback.letterSpacing),
+        italic: typeof raw.italic === 'boolean' ? raw.italic : Boolean(bodySpec.supportsItalic ?? fallback.italic),
+        opsz: typeof raw.opsz === 'boolean' ? raw.opsz : Boolean(bodySpec.supportsOpsz ?? fallback.opsz),
+        ogFontPath: typeof raw.ogFontPath === 'string' ? raw.ogFontPath : '',
+      };
+    }
+
+    function buildTypographyPresetOptions(selectedVal, includeSameAsBody = false) {
+      const map = state?.themePresets?.typographyPresets || {};
+      const keys = Object.keys(map).length > 0 ? Object.keys(map) : TYPOGRAPHY_PRESETS;
+      const opts = [];
+      if (includeSameAsBody) {
+        opts.push(`<option value="" ${!selectedVal ? 'selected' : ''}>${L('همان فونت متن (پیش‌فرض)', 'Same as body')}</option>`);
+      }
+      for (const k of keys) {
+        const spec = map[k] || {};
+        const tag = spec.commercial ? ' [commercial]' : '';
+        opts.push(`<option value="${esc(k)}" ${selectedVal === k ? 'selected' : ''}>${esc(spec.label || k)} (${esc(k)})${tag}</option>`);
+      }
+      return opts.join('');
+    }
+
     function buildDefaultWizardDraft(s) {
       const cfg = s.coreAndClientConfig || s.config;
+      const locTypo = {};
+      for (const loc of s.locales.locales || []) {
+        locTypo[loc] = normalizeStudioLocaleTypography(loc, s.locales.metadata?.[loc]);
+      }
       return {
         selectedSpecId: '',
         baseSpec: null,
@@ -1367,8 +1448,6 @@
           accentColor: cfg.brand?.accentColor || '',
           strictBrandColor: Boolean(cfg.brand?.strictBrandColor),
           radiusPreset: cfg.brand?.radiusPreset || 'pill',
-          fontPreset: cfg.brand?.fontPreset || 'system',
-          rtlFontPreset: cfg.brand?.rtlFontPreset || 'vazirmatn',
           socialCardMode: cfg.brand?.socialCardMode || 'branded',
           defaultTheme: cfg.brand?.defaultTheme || 'system',
           logoLight: cfg.brand?.logo?.light || '',
@@ -1389,6 +1468,7 @@
           defaultLocale: s.locales.defaultLocale,
           solo: s.locales.locales.length === 1,
           allowDraft: false,
+          typography: locTypo,
         },
         selectedPages: new Set(),
         homeSections: deepClone(cfg.ui?.homeSections || []),
@@ -1433,8 +1513,6 @@
         base.brand.accentColor = cloned.brand.accentColor || '';
         base.brand.strictBrandColor = Boolean(cloned.brand.strictBrandColor);
         base.brand.radiusPreset = cloned.brand.radiusPreset || bp?.radiusPreset || 'pill';
-        if (cloned.brand.fontPreset) base.brand.fontPreset = cloned.brand.fontPreset;
-        if (cloned.brand.rtlFontPreset) base.brand.rtlFontPreset = cloned.brand.rtlFontPreset;
         if (cloned.brand.socialCardMode) base.brand.socialCardMode = cloned.brand.socialCardMode;
         if (cloned.brand.defaultTheme) base.brand.defaultTheme = cloned.brand.defaultTheme;
         if (cloned.brand.logo?.light !== undefined) base.brand.logoLight = cloned.brand.logo.light;
@@ -1442,17 +1520,32 @@
       } else if (bp) {
         if (bp.preset) base.brand.preset = bp.preset;
         if (bp.radiusPreset) base.brand.radiusPreset = bp.radiusPreset;
-        if (bp.fontPreset) base.brand.fontPreset = bp.fontPreset;
-        if (bp.rtlFontPreset) base.brand.rtlFontPreset = bp.rtlFontPreset;
         if (bp.socialCardMode) base.brand.socialCardMode = bp.socialCardMode;
       }
       base.ui.headerVariant = cloned.ui?.headerVariant || 'floating';
       base.ui.motionPreset = cloned.ui?.motionPreset || 'editorial';
 
+      if (bp?.typography) {
+        for (const loc of state.locales.locales || []) {
+          const dir = state.locales.metadata?.[loc]?.dir === 'rtl' ? 'rtl' : 'ltr';
+          const patch = dir === 'rtl' ? bp.typography.rtl : bp.typography.ltr;
+          if (patch) {
+            base.locales.typography[loc] = normalizeStudioLocaleTypography(loc, { dir, typography: patch });
+          }
+        }
+      }
+
       if (cloned.locale) {
         if (cloned.locale.defaultLocale) base.locales.defaultLocale = cloned.locale.defaultLocale;
         if (cloned.locale.solo !== undefined) base.locales.solo = Boolean(cloned.locale.solo);
         if (cloned.locale.allowDraft !== undefined) base.locales.allowDraft = Boolean(cloned.locale.allowDraft);
+        if (cloned.locale.typography && typeof cloned.locale.typography === 'object') {
+          for (const [loc, typoPatch] of Object.entries(cloned.locale.typography)) {
+            if (!typoPatch || typeof typoPatch !== 'object') continue;
+            const dir = state.locales.metadata?.[loc]?.dir === 'rtl' ? 'rtl' : 'ltr';
+            base.locales.typography[loc] = normalizeStudioLocaleTypography(loc, { dir, typography: typoPatch });
+          }
+        }
       }
 
       if (cloned.api) {
@@ -1620,14 +1713,29 @@
       if (Object.keys(cleanLocalizedNames).length > 0) nextSite.localizedNames = cleanLocalizedNames;
       else delete nextSite.localizedNames;
 
+      const activeLocs = wizardDraft.locales.solo ? [wizardDraft.locales.defaultLocale] : (state.locales.locales || []);
+      const cleanLocaleTypography = {};
+      for (const loc of activeLocs) {
+        const rawT = wizardDraft.locales.typography?.[loc];
+        if (!rawT || !rawT.bodyPreset) continue;
+        const entry = {
+          bodyPreset: rawT.bodyPreset,
+          ...(rawT.displayPreset && rawT.displayPreset !== rawT.bodyPreset ? { displayPreset: rawT.displayPreset } : {}),
+          ...(typeof rawT.lineHeight === 'number' && Number.isFinite(rawT.lineHeight) ? { lineHeight: rawT.lineHeight } : {}),
+          ...(rawT.letterSpacing ? { letterSpacing: rawT.letterSpacing } : {}),
+          ...(typeof rawT.italic === 'boolean' ? { italic: rawT.italic } : {}),
+          ...(typeof rawT.opsz === 'boolean' ? { opsz: rawT.opsz } : {}),
+          ...(rawT.ogFontPath ? { ogFontPath: String(rawT.ogFontPath).trim() } : {}),
+        };
+        cleanLocaleTypography[loc] = entry;
+      }
+
       const spec = {
         ...baseSpec,
         site: nextSite,
         brand: {
           ...(baseSpec.brand || {}),
           preset: wizardDraft.brand.preset,
-          fontPreset: wizardDraft.brand.fontPreset,
-          rtlFontPreset: wizardDraft.brand.rtlFontPreset,
           socialCardMode: wizardDraft.brand.socialCardMode,
           defaultTheme: wizardDraft.brand.defaultTheme,
         },
@@ -1635,6 +1743,7 @@
           defaultLocale: wizardDraft.locales.defaultLocale,
           solo: wizardDraft.locales.solo,
           ...(wizardDraft.locales.allowDraft ? { allowDraft: true } : {}),
+          ...(Object.keys(cleanLocaleTypography).length > 0 ? { typography: cleanLocaleTypography } : {}),
         },
       };
 
@@ -2817,12 +2926,6 @@
       const presetOpts = Object.entries(presets.palettes || {}).map(([k, p]) =>
         `<option value="${esc(k)}" ${wizardDraft.brand.preset === k ? 'selected' : ''}>${esc(k)} (${esc(p.primary)})</option>`
       ).join('');
-      const fontOpts = Object.keys(presets.latinFonts || {}).map((k) =>
-        `<option value="${esc(k)}" ${wizardDraft.brand.fontPreset === k ? 'selected' : ''}>${esc(k)}</option>`
-      ).join('');
-      const rtlOpts = Object.keys(presets.rtlFonts || {}).map((k) =>
-        `<option value="${esc(k)}" ${wizardDraft.brand.rtlFontPreset === k ? 'selected' : ''}>${esc(k)}</option>`
-      ).join('');
 
       const starterChecks = STARTER_PAGES.map((p) => {
         const checked = wizardDraft.selectedPages.has(p.group);
@@ -2951,14 +3054,33 @@
                   <div class="row"><input type="color" data-wiz-color="brand.accentColor" value="${esc(wizardDraft.brand.accentColor || activePalette?.accent || '#10b981')}" /><input type="text" class="mono" placeholder="#10b981" data-wiz="brand.accentColor" value="${esc(wizardDraft.brand.accentColor)}" /><button type="button" class="btn btn-sm" data-wiz-clear="brand.accentColor">✕</button></div>
                 </div>
               </div>
-              <div class="grid grid-3">
-                <div class="field"><label>Latin Font</label><select data-wiz="brand.fontPreset">${fontOpts}</select></div>
-                <div class="field"><label>RTL Font</label><select data-wiz="brand.rtlFontPreset">${rtlOpts}</select></div>
+              <div class="grid grid-2">
                 <div class="field"><label>OG Card Mode</label>
                   <select data-wiz="brand.socialCardMode">
                     ${['branded', 'artwork', 'default'].map((v) => `<option value="${v}" ${wizardDraft.brand.socialCardMode === v ? 'selected' : ''}>${v}</option>`).join('')}
                   </select>
                 </div>
+                <div class="field"><label>${L('تایپوگرافی هر زبان', 'Per-Locale Typography')}</label>
+                  <span class="muted" style="font-size:11.5px; display:block; margin-top:4px;">${L('تنظیم فونت بدنه/تیتر، فاصله حروف و ارتفاع خط مستقل برای هر زبان', 'Configure independent body/heading fonts, line height & tracking per language')}</span>
+                </div>
+              </div>
+              <div class="grid grid-2" style="margin-bottom:8px;">
+                ${(wizardDraft.locales.solo ? [wizardDraft.locales.defaultLocale] : locs).map((loc) => {
+                  const tLoc = wizardDraft.locales.typography?.[loc] || normalizeStudioLocaleTypography(loc, state.locales.metadata?.[loc]);
+                  return `<div class="sec-item" style="margin:0;">
+                    <div class="between" style="margin-bottom:6px;"><strong class="mono">${esc(loc)}</strong><span class="badge">${esc(state.locales.metadata?.[loc]?.dir || 'ltr')}</span></div>
+                    <div class="field"><label>Body Font</label><select data-wiz="locales.typography.${esc(loc)}.bodyPreset">${buildTypographyPresetOptions(tLoc.bodyPreset, false)}</select></div>
+                    <div class="field"><label>Display Font</label><select data-wiz="locales.typography.${esc(loc)}.displayPreset">${buildTypographyPresetOptions(tLoc.displayPreset, true)}</select></div>
+                    <div class="grid grid-2">
+                      <div class="field" style="margin:0;"><label>Line Height</label><input type="number" step="0.05" min="0.9" max="3" class="mono" data-wiz-num="locales.typography.${esc(loc)}.lineHeight" value="${esc(tLoc.lineHeight ?? 1.6)}" /></div>
+                      <div class="field" style="margin:0;"><label>Spacing</label>
+                        <select class="mono" data-wiz="locales.typography.${esc(loc)}.letterSpacing">
+                          ${TYPOGRAPHY_LETTER_SPACING_MODES.map((m) => `<option value="${m}" ${tLoc.letterSpacing === m ? 'selected' : ''}>${m}</option>`).join('')}
+                        </select>
+                      </div>
+                    </div>
+                  </div>`;
+                }).join('')}
               </div>
               <div class="grid grid-3">
                 <div class="field"><label>Corner Radius</label>
@@ -3403,16 +3525,15 @@
         const palOpts = Object.entries(presets.palettes || {}).map(([k, p]) =>
           `<option value="${esc(k)}" ${cfg.brand.preset === k ? 'selected' : ''}>${esc(k)} (${esc(p.primary)})</option>`
         ).join('');
-        const fontOpts = Object.keys(presets.latinFonts || {}).map((k) =>
-          `<option value="${esc(k)}" ${cfg.brand.fontPreset === k ? 'selected' : ''}>${esc(k)}</option>`
-        ).join('');
-        const rtlOpts = Object.keys(presets.rtlFonts || {}).map((k) =>
-          `<option value="${esc(k)}" ${cfg.brand.rtlFontPreset === k ? 'selected' : ''}>${esc(k)}</option>`
-        ).join('');
+        const locTypoSummary = (state.locales?.locales || []).map((loc) => {
+          const t = normalizeStudioLocaleTypography(loc, state.locales?.metadata?.[loc]);
+          const label = t.displayPreset ? `${t.bodyPreset} / ${t.displayPreset}` : t.bodyPreset;
+          return `<span class="badge mono">${esc(loc)}: ${esc(label)} (${t.lineHeight})</span>`;
+        }).join(' ');
         panel = `
           <div class="card">
             <div class="between" style="margin-bottom:8px;">
-              <h3>${L('تنظیمات برندینگ و تم (brand)', 'Brand, Colors, Typography & Logo (brand)')}</h3>
+              <h3>${L('تنظیمات برندینگ و تم (brand)', 'Brand, Colors & Logo (brand)')}</h3>
               <button type="button" class="btn btn-sm" data-action="cfg-sync-preset">${L('همگام‌سازی رنگ با پالت انتخابی', 'Sync colors to preset')}</button>
             </div>
             <div class="grid grid-3">
@@ -3446,12 +3567,16 @@
               <div class="field"><label>brand.backgroundColor *</label>
                 <div class="row"><input type="color" data-cfg-color="brand.backgroundColor" value="${esc(cfg.brand.backgroundColor || '#f8fafc')}" /><input type="text" class="mono" data-cfg="brand.backgroundColor" value="${esc(cfg.brand.backgroundColor || '#f8fafc')}" /></div>
               </div>
-              <div class="field"><label>brand.fontPreset</label><select data-cfg="brand.fontPreset">${fontOpts}</select></div>
+              <div class="field"><label>brand.ogFontPath (fallback .ttf/.otf/.woff2)</label><input type="text" class="mono" placeholder="public/fonts/CustomSans.ttf" data-cfg="brand.ogFontPath" value="${esc(cfg.brand.ogFontPath || '')}" /></div>
             </div>
-            <div class="grid grid-3">
-              <div class="field"><label>brand.rtlFontPreset</label><select data-cfg="brand.rtlFontPreset">${rtlOpts}</select></div>
-              <div class="field"><label>brand.ogFontPath (.ttf/.otf/.woff2)</label><input type="text" class="mono" placeholder="public/fonts/CustomSans.ttf" data-cfg="brand.ogFontPath" value="${esc(cfg.brand.ogFontPath || '')}" /></div>
-              <div class="field"><label>brand.ogRtlFontPath (.ttf/.otf/.woff2)</label><input type="text" class="mono" placeholder="public/fonts/IRANSansX-Bold.ttf" data-cfg="brand.ogRtlFontPath" value="${esc(cfg.brand.ogRtlFontPath || '')}" /></div>
+            <div class="sec-item" style="margin-bottom:10px;">
+              <div class="between">
+                <div>
+                  <strong style="font-size:12.5px;">${L('تایپوگرافی و فونت‌های هر زبان (client/locales.json)', 'Per-Locale Typography & Fonts (client/locales.json)')}</strong>
+                  <div class="row" style="margin-top:4px; gap:6px; flex-wrap:wrap;">${locTypoSummary}</div>
+                </div>
+                <button type="button" class="btn btn-sm" data-nav-tab="i18n">${L('ویرایش فونت زبان‌ها', 'Edit Locale Fonts →')}</button>
+              </div>
             </div>
             <div class="grid grid-2">
               <div class="field"><label>brand.radiusPreset (Corners)</label>
@@ -4880,7 +5005,10 @@
             <td class="mono">${esc(meta.dir || 'ltr')}</td>
             <td class="mono"><span class="badge">${esc(cal)}</span></td>
             <td class="mono">${esc(meta.htmlLang || loc)}</td>
-            <td class="mono">${esc(meta.fontFamily || '')}</td>
+            <td class="mono">${(() => {
+              const t = normalizeStudioLocaleTypography(loc, meta);
+              return esc(t.displayPreset ? `${t.bodyPreset} / ${t.displayPreset}` : t.bodyPreset);
+            })()}</td>
             <td>
               ${missing ? `<span class="badge warn">${missing} missing</span>` : '<span class="badge ok">0 missing</span>'}
               ${todos ? `<span class="badge warn">${todos} TODO</span>` : ''}
@@ -5030,7 +5158,15 @@
               <div class="field"><label>Calendar</label><select id="add-lang-calendar">${LOCALE_CALENDARS.map((c) => `<option value="${c}" ${c === 'gregorian' ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
               <div class="field"><label>Clone Content From</label><select id="add-lang-from">${locs.map((l) => `<option value="${esc(l)}">${esc(l)}</option>`).join('')}</select></div>
               <div class="field"><label>htmlLang (optional)</label><input id="add-lang-htmllang" type="text" class="mono" placeholder="auto" /></div>
-              <div class="field"><label>fontFamily (optional)</label><input id="add-lang-font" type="text" class="mono" placeholder="var(--font-sans)" /></div>
+              <div class="field"><label>Body Font Preset</label><select id="add-lang-body-preset" class="mono">${buildTypographyPresetOptions('system', false)}</select></div>
+              <div class="field"><label>Display Font (optional)</label><select id="add-lang-display-preset" class="mono">${buildTypographyPresetOptions('', true)}</select></div>
+              <div class="field"><label>Letter Spacing</label>
+                <select id="add-lang-letter-spacing" class="mono">
+                  <option value="">auto</option>
+                  ${TYPOGRAPHY_LETTER_SPACING_MODES.map((m) => `<option value="${m}">${m}</option>`).join('')}
+                </select>
+              </div>
+              <div class="field"><label>Line Height (optional)</label><input id="add-lang-line-height" type="number" step="0.05" min="0.9" max="3" class="mono" placeholder="auto" /></div>
             </div>
             <div class="row" style="margin-bottom:10px;">
               <label class="check-pill"><input id="add-lang-content" type="checkbox" checked /><span>--with-content</span></label>
@@ -5657,9 +5793,10 @@
         `;
       } else if (modalState.type === 'localeMeta') {
         const d = modalState.data;
+        const typo = d.typography || normalizeStudioLocaleTypography(d.locale, d);
         card.innerHTML = `
           <div class="between" style="margin-bottom:10px;">
-            <h3 style="margin:0;">${L('ویرایش متادیتای زبان ', 'Edit Locale Metadata: ')}<span class="mono">${esc(d.locale)}</span></h3>
+            <h3 style="margin:0;">${L('ویرایش متادیتا و تایپوگرافی زبان ', 'Edit Locale Metadata & Typography: ')}<span class="mono">${esc(d.locale)}</span></h3>
             <button type="button" class="btn btn-sm" data-modal-close="1">✕</button>
           </div>
           <div class="grid grid-2">
@@ -5671,7 +5808,24 @@
               <select data-lm="calendar">${LOCALE_CALENDARS.map((c) => `<option value="${c}" ${d.calendar === c ? 'selected' : ''}>${c}</option>`).join('')}</select>
             </div>
             <div class="field"><label>htmlLang *</label><input type="text" class="mono" data-lm="htmlLang" value="${esc(d.htmlLang || d.locale)}" /></div>
-            <div class="field"><label>fontFamily *</label><input type="text" class="mono" data-lm="fontFamily" value="${esc(d.fontFamily || 'var(--font-sans)')}" /></div>
+          </div>
+          <div class="divider"></div>
+          <div class="grid grid-2">
+            <div class="field"><label>typography.bodyPreset *</label><select class="mono" data-lm="typography.bodyPreset">${buildTypographyPresetOptions(typo.bodyPreset, false)}</select></div>
+            <div class="field"><label>typography.displayPreset</label><select class="mono" data-lm="typography.displayPreset">${buildTypographyPresetOptions(typo.displayPreset || '', true)}</select></div>
+            <div class="field"><label>typography.lineHeight</label><input type="number" step="0.05" min="0.9" max="3" class="mono" data-lm-num="typography.lineHeight" value="${esc(typo.lineHeight ?? 1.6)}" /></div>
+            <div class="field"><label>typography.letterSpacing</label>
+              <select class="mono" data-lm="typography.letterSpacing">
+                ${TYPOGRAPHY_LETTER_SPACING_MODES.map((m) => `<option value="${m}" ${typo.letterSpacing === m ? 'selected' : ''}>${m}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-2">
+            <div class="field"><label>typography.ogFontPath (.ttf/.otf/.woff2)</label><input type="text" class="mono" placeholder="public/fonts/Custom.ttf" data-lm="typography.ogFontPath" value="${esc(typo.ogFontPath || '')}" /></div>
+            <div class="field" style="display:flex; gap:10px; align-items:flex-end; padding-bottom:4px;">
+              <label class="check-pill"><input type="checkbox" data-lm-bool="typography.italic" ${typo.italic ? 'checked' : ''} /><span>italic</span></label>
+              <label class="check-pill"><input type="checkbox" data-lm-bool="typography.opsz" ${typo.opsz ? 'checked' : ''} /><span>opsz</span></label>
+            </div>
           </div>
           <div class="between" style="margin-top:12px;">
             <button type="button" class="btn" data-modal-close="1">${L('انصراف', 'Cancel')}</button>
@@ -6137,6 +6291,8 @@
       } else if (el.dataset.wiz) {
         setPath(wizardDraft, el.dataset.wiz, el.value);
         if (el.dataset.wiz === 'brand.preset' && isChange) render();
+      } else if (el.dataset.wizNum) {
+        setPath(wizardDraft, el.dataset.wizNum, el.value === '' ? '' : Number(el.value));
       } else if (el.dataset.wizColor) {
         setPath(wizardDraft, el.dataset.wizColor, el.value);
         const paired = document.querySelector(`[data-wiz="${el.dataset.wizColor}"]`);
@@ -6543,7 +6699,8 @@
           f.filter[mapKey][loc] = el.value;
         }
       } else if (modalState?.type === 'localeMeta') {
-        if (el.dataset.lm) modalState.data[el.dataset.lm] = el.value;
+        if (el.dataset.lm) setPath(modalState.data, el.dataset.lm, el.value);
+        else if (el.dataset.lmNum) setPath(modalState.data, el.dataset.lmNum, el.value === '' ? '' : Number(el.value));
       }
       updateDirtyUi();
     }
@@ -6609,7 +6766,12 @@
           else if (/^ar(?:-|$)/i.test(val)) calEl.value = 'islamic-umalqura';
           else calEl.value = 'gregorian';
         }
+        const fontEl = document.getElementById('add-lang-body-preset');
+        if (fontEl && fontEl.dataset.fontTouched !== '1') {
+          fontEl.value = defaultTypographyForLocale(val, isRtl ? 'rtl' : 'ltr').bodyPreset;
+        }
       }
+      if (el.id === 'add-lang-body-preset') el.dataset.fontTouched = '1';
       syncScalarField(el, false);
     });
 
@@ -6636,7 +6798,9 @@
         reader.readAsText(file);
         return;
       }
-      if (el.dataset.wizBool) {
+      if (el.dataset.lmBool && modalState?.type === 'localeMeta') {
+        setPath(modalState.data, el.dataset.lmBool, el.checked);
+      } else if (el.dataset.wizBool) {
         setPath(wizardDraft, el.dataset.wizBool, el.checked);
         render();
       } else if (el.dataset.wizPage) {
@@ -6902,10 +7066,17 @@
         const bp = state.blueprints?.[bpKey];
         if (bp) {
           if (bp.preset) wizardDraft.brand.preset = bp.preset;
-          if (bp.fontPreset) wizardDraft.brand.fontPreset = bp.fontPreset;
-          if (bp.rtlFontPreset) wizardDraft.brand.rtlFontPreset = bp.rtlFontPreset;
           if (bp.socialCardMode) wizardDraft.brand.socialCardMode = bp.socialCardMode;
           if (bp.businessType) wizardDraft.business.type = bp.businessType;
+          if (bp.typography) {
+            for (const loc of state.locales.locales || []) {
+              const dir = state.locales.metadata?.[loc]?.dir === 'rtl' ? 'rtl' : 'ltr';
+              const patch = dir === 'rtl' ? bp.typography.rtl : bp.typography.ltr;
+              if (patch) {
+                wizardDraft.locales.typography[loc] = normalizeStudioLocaleTypography(loc, { dir, typography: patch });
+              }
+            }
+          }
         }
         render();
         return;
@@ -7422,7 +7593,7 @@
           dir: meta.dir || 'ltr',
           calendar: meta.calendar || (meta.dir === 'rtl' ? 'persian' : 'gregorian'),
           htmlLang: meta.htmlLang || loc,
-          fontFamily: meta.fontFamily || 'var(--font-sans)',
+          typography: normalizeStudioLocaleTypography(loc, meta),
         });
         return;
       }
@@ -7943,10 +8114,17 @@
         const calendar = document.getElementById('add-lang-calendar')?.value;
         const from = document.getElementById('add-lang-from')?.value;
         const htmlLang = document.getElementById('add-lang-htmllang')?.value.trim();
-        const fontFamily = document.getElementById('add-lang-font')?.value.trim();
+        const bodyPreset = document.getElementById('add-lang-body-preset')?.value.trim();
+        const displayPreset = document.getElementById('add-lang-display-preset')?.value.trim();
+        const letterSpacing = document.getElementById('add-lang-letter-spacing')?.value.trim();
+        const lineHeight = document.getElementById('add-lang-line-height')?.value.trim();
         const withContent = document.getElementById('add-lang-content')?.checked;
         const publish = document.getElementById('add-lang-pub')?.checked;
-        await runCliAction('i18n:add-lang', { code, name, dir, calendar, from, htmlLang, fontFamily, withContent, publish }, 'i18n:add-lang ' + code);
+        await runCliAction(
+          'i18n:add-lang',
+          { code, name, dir, calendar, from, htmlLang, bodyPreset, displayPreset, letterSpacing, lineHeight, withContent, publish },
+          'i18n:add-lang ' + code
+        );
       } else if (act === 'test-webhook') {
         const formKey = document.getElementById('test-webhook-form-key')?.value || 'contact';
         const apiCfg = configDraft?.api || {};
@@ -7976,7 +8154,19 @@
       } else if (act === 'lm-save' && modalState?.type === 'localeMeta') {
         await withBusy('locale-meta', async () => {
           try {
-            const res = await apiPost('api/locale-meta', modalState.data);
+            const payload = deepClone(modalState.data);
+            if (payload.typography) {
+              if (!payload.typography.displayPreset || payload.typography.displayPreset === payload.typography.bodyPreset) {
+                delete payload.typography.displayPreset;
+              }
+              if (payload.typography.lineHeight === '' || payload.typography.lineHeight === null) {
+                delete payload.typography.lineHeight;
+              }
+              if (!String(payload.typography.ogFontPath || '').trim()) {
+                delete payload.typography.ogFontPath;
+              }
+            }
+            const res = await apiPost('api/locale-meta', payload);
             logConsole('locale-meta', JSON.stringify(res.meta, null, 2), true);
             closeModal();
             showToast(L('متادیتای زبان ذخیره شد', 'Locale metadata saved'));

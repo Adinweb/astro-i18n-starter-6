@@ -4,7 +4,13 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import sharp from 'sharp';
 import { Resvg, type ResvgRenderOptions } from '@resvg/resvg-js';
-import { getLocaleMeta, type Locale } from '@/i18n/locales';
+import {
+  DEFAULT_LOCALE,
+  getLocaleMeta,
+  resolveLocaleTypography,
+  type Locale,
+  type LocaleTypography,
+} from '@/i18n/locales';
 import { siteConfig } from '@/libs/config/app';
 import {
   THEME_PRESETS,
@@ -35,15 +41,13 @@ export interface OgCardRenderOptions {
   height?: number;
   siteName?: string;
   brand?: BrandThemeInput;
+  typography?: Partial<LocaleTypography>;
   /** Optional `data:image/...` badge embedded in the top opposite corner (`null` disables auto-logo lookup). */
   logoDataUri?: string | null;
   /** Caches rendered PNGs under `.astro/og-cache` by SVG + font fingerprint (default `true`). */
   cache?: boolean;
   /** Internal extracted font families when async decompression (e.g. `.woff2`) already ran. */
-  customFontFamilies?: {
-    latin?: string[];
-    rtl?: string[];
-  };
+  customFontFamilies?: string[];
 }
 
 /**
@@ -213,8 +217,7 @@ function rgbToHex(rgb: readonly [number, number, number]): string {
 const require = createRequire(import.meta.url);
 interface OgFontBundle {
   buffers: Buffer[];
-  customLatinFamilies: string[];
-  customRtlFamilies: string[];
+  customFamilies: string[];
   fingerprint: string;
 }
 const cachedFontBundleMap = new Map<string, Promise<OgFontBundle>>();
@@ -222,11 +225,12 @@ const cachedLogoDataUriMap = new Map<string, string | null>();
 const CUSTOM_FONT_EXTS = new Set(['.ttf', '.otf', '.woff2']);
 
 interface OgFontResolution {
-  rtlFamily: string;
-  latinFamily: string;
-  rtlFontCss: string;
-  latinFontCss: string;
+  primaryFamily: string;
+  fontCss: string;
   candidates: string[];
+  ogFontPath?: string;
+  presetKey: string;
+  displayPresetKey: string;
 }
 
 function sanitizeCssFontName(name: string): string {
@@ -374,60 +378,108 @@ function formatQuotedFontList(families: string[]): string {
 }
 
 function resolveOgTypography(
-  brand?: Pick<BrandThemeInput, 'fontPreset' | 'rtlFontPreset' | 'ogFontPath' | 'ogRtlFontPath'>,
-  customFontFamilies?: OgCardRenderOptions['customFontFamilies']
+  locale: Locale | string,
+  options?: {
+    brand?: Pick<BrandThemeInput, 'ogFontPath'>;
+    typography?: Partial<LocaleTypography>;
+    customFontFamilies?: string[];
+  }
 ): OgFontResolution {
-  const rawLatinKey = brand?.fontPreset ?? 'system';
-  const effectiveLatinKey = rawLatinKey === 'system' ? 'jakarta' : rawLatinKey;
-  const latinEntry =
-    THEME_PRESETS.latinFonts[effectiveLatinKey as keyof typeof THEME_PRESETS.latinFonts] ??
-    THEME_PRESETS.latinFonts.jakarta;
+  const meta = getLocaleMeta(locale);
+  const isRtl = meta.dir === 'rtl';
+  const mergedInput: Partial<LocaleTypography> | undefined = options?.typography
+    ? {
+        ...(meta.typography ?? { bodyPreset: isRtl ? 'vazirmatn' : 'system' }),
+        ...options.typography,
+        ...(options.typography.bodyPreset && !options.typography.displayPreset
+          ? { displayPreset: options.typography.bodyPreset }
+          : {}),
+      }
+    : meta.typography;
 
-  const rawRtlKey = brand?.rtlFontPreset ?? 'vazirmatn';
-  const rtlEntry =
-    THEME_PRESETS.rtlFonts[rawRtlKey as keyof typeof THEME_PRESETS.rtlFonts] ??
-    THEME_PRESETS.rtlFonts.vazirmatn;
+  const resolvedTypo = resolveLocaleTypography(locale, {
+    dir: meta.dir,
+    typography: mergedInput as LocaleTypography | undefined,
+  });
 
-  const customRtlNames =
-    customFontFamilies?.rtl ?? readSyncUncompressedFontFamilies(brand?.ogRtlFontPath);
-  const customLatinNames =
-    customFontFamilies?.latin ?? readSyncUncompressedFontFamilies(brand?.ogFontPath);
+  const presetsMap = THEME_PRESETS.typographyPresets as Record<
+    string,
+    {
+      script?: string;
+      display?: string;
+      body?: string;
+      packages?: string[];
+    }
+  >;
 
-  const rtlFamily = customRtlNames[0] || extractPrimaryFamily(rtlEntry.stack, 'Vazirmatn');
-  const latinFamily =
-    customLatinNames[0] || extractPrimaryFamily(latinEntry.display, 'Plus Jakarta Sans');
+  const rawBodyKey = resolvedTypo.bodyPreset;
+  const rawDisplayKey = resolvedTypo.displayPreset;
+  const effectiveBodyKey =
+    rawBodyKey === 'system' ? (isRtl ? 'vazirmatn' : 'jakarta') : rawBodyKey;
+  const effectiveDisplayKey =
+    rawDisplayKey === 'system' ? (isRtl ? 'vazirmatn' : 'jakarta') : rawDisplayKey;
 
-  const customRtlPrefix = formatQuotedFontList(customRtlNames);
-  const customLatinPrefix = formatQuotedFontList(customLatinNames);
+  const bodySpec = presetsMap[effectiveBodyKey] ?? presetsMap[isRtl ? 'vazirmatn' : 'jakarta'];
+  const displaySpec = presetsMap[effectiveDisplayKey] ?? bodySpec;
+  const displayStack = displaySpec.display || displaySpec.body || bodySpec.body || 'Plus Jakarta Sans';
 
-  const rtlFontCss = `${customRtlPrefix ? `${customRtlPrefix}, ` : ''}${rtlEntry.stack}, 'Vazirmatn', 'Noto Naskh Arabic', 'Tahoma', sans-serif`;
-  const latinFontCss = `${customLatinPrefix ? `${customLatinPrefix}, ` : ''}${latinEntry.display}, 'Plus Jakarta Sans', 'Vazirmatn', 'Noto Sans', sans-serif`;
+  const effectiveOgFontPath =
+    options?.typography?.ogFontPath ??
+    resolvedTypo.ogFontPath ??
+    options?.brand?.ogFontPath ??
+    siteConfig.ogFontPath;
 
-  const packageNames = [
-    ...rtlEntry.packages,
-    '@fontsource-variable/vazirmatn',
-    ...latinEntry.packages,
-    '@fontsource-variable/plus-jakarta-sans',
+  const customNames =
+    options?.customFontFamilies ?? readSyncUncompressedFontFamilies(effectiveOgFontPath);
+  const defaultPrimary = isRtl ? 'Vazirmatn' : 'Plus Jakarta Sans';
+  const primaryFamily = customNames[0] || extractPrimaryFamily(displayStack, defaultPrimary);
+  const customPrefix = formatQuotedFontList(customNames);
+
+  const fallbackTail = isRtl
+    ? "'Vazirmatn', 'Noto Naskh Arabic', 'Plus Jakarta Sans', 'Tahoma', sans-serif"
+    : "'Plus Jakarta Sans', 'Vazirmatn', 'Noto Sans', sans-serif";
+  const fontCss = `${customPrefix ? `${customPrefix}, ` : ''}${displayStack}, ${fallbackTail}`;
+
+  const packageSpecs = [
+    ...(displaySpec.packages ?? []).map((pkg) => ({
+      pkg,
+      script: (displaySpec.script === 'arabic' ? 'arabic' : 'latin') as 'arabic' | 'latin',
+    })),
+    ...(bodySpec.packages ?? []).map((pkg) => ({
+      pkg,
+      script: (bodySpec.script === 'arabic' ? 'arabic' : 'latin') as 'arabic' | 'latin',
+    })),
+    ...(isRtl
+      ? [
+          { pkg: '@fontsource-variable/vazirmatn', script: 'arabic' as const },
+          { pkg: '@fontsource-variable/plus-jakarta-sans', script: 'latin' as const },
+        ]
+      : [
+          { pkg: '@fontsource-variable/plus-jakarta-sans', script: 'latin' as const },
+          { pkg: '@fontsource-variable/vazirmatn', script: 'arabic' as const },
+        ]),
   ];
-  const candidates = [...new Set(packageNames.flatMap((pkg) => resolveFontsourceOgWoff2Files(pkg)))];
+
+  const candidates = [
+    ...new Set(
+      packageSpecs.flatMap(({ pkg, script }) => resolveFontsourceOgWoff2Files(pkg, script))
+    ),
+  ];
 
   return {
-    rtlFamily,
-    latinFamily,
-    rtlFontCss,
-    latinFontCss,
+    primaryFamily,
+    fontCss,
     candidates,
+    ...(effectiveOgFontPath ? { ogFontPath: effectiveOgFontPath } : {}),
+    presetKey: effectiveBodyKey,
+    displayPresetKey: effectiveDisplayKey,
   };
 }
 
-function resolveBundledFontFiles(
-  brand?: Pick<BrandThemeInput, 'fontPreset' | 'rtlFontPreset'>
-): string[] {
+function resolveBundledFontFiles(resolution: OgFontResolution): string[] {
   const roots = [process.cwd()];
-  const { candidates } = resolveOgTypography(brand);
-
   const resolved: string[] = [];
-  for (const rel of candidates) {
+  for (const rel of resolution.candidates) {
     for (const base of roots) {
       const candidate = path.join(base, rel);
       if (fs.existsSync(candidate)) {
@@ -452,42 +504,37 @@ async function readFontBufferFromFile(filePath: string): Promise<Buffer> {
 }
 
 async function loadOgFontBundle(
-  brand?: Pick<BrandThemeInput, 'fontPreset' | 'rtlFontPreset' | 'ogFontPath' | 'ogRtlFontPath'>
+  locale: Locale | string = DEFAULT_LOCALE,
+  options?: {
+    brand?: Pick<BrandThemeInput, 'ogFontPath'>;
+    typography?: Partial<LocaleTypography>;
+  }
 ): Promise<OgFontBundle> {
-  const latinCustomToken = getCustomFontStatToken(brand?.ogFontPath);
-  const rtlCustomToken = getCustomFontStatToken(brand?.ogRtlFontPath);
-  const cacheKey = `${brand?.fontPreset ?? 'system'}:${brand?.rtlFontPreset ?? 'vazirmatn'}:${latinCustomToken}:${rtlCustomToken}`;
+  const resolution = resolveOgTypography(locale, options);
+  const customToken = getCustomFontStatToken(resolution.ogFontPath);
+  const cacheKey = `${locale}:${resolution.presetKey}:${resolution.displayPresetKey}:${customToken}`;
   const cached = cachedFontBundleMap.get(cacheKey);
   if (cached) return cached;
 
   const promise = (async () => {
     const buffers: Buffer[] = [];
-    const customLatinFamilies: string[] = [];
-    const customRtlFamilies: string[] = [];
+    const customFamilies: string[] = [];
 
-    const customRtlFile = resolveCustomOgFontFile(brand?.ogRtlFontPath);
-    if (customRtlFile) {
-      const buf = await readFontBufferFromFile(customRtlFile);
+    const customFile = resolveCustomOgFontFile(resolution.ogFontPath);
+    if (customFile) {
+      const buf = await readFontBufferFromFile(customFile);
       buffers.push(buf);
-      customRtlFamilies.push(...extractFontFamilyNames(buf));
+      customFamilies.push(...extractFontFamilyNames(buf));
     }
 
-    const customLatinFile = resolveCustomOgFontFile(brand?.ogFontPath);
-    if (customLatinFile) {
-      const buf = await readFontBufferFromFile(customLatinFile);
-      buffers.push(buf);
-      customLatinFamilies.push(...extractFontFamilyNames(buf));
-    }
-
-    const fontFiles = resolveBundledFontFiles(brand);
+    const fontFiles = resolveBundledFontFiles(resolution);
     for (const fontFile of fontFiles) {
       buffers.push(await readFontBufferFromFile(fontFile));
     }
 
     return {
       buffers,
-      customLatinFamilies: [...new Set(customLatinFamilies)],
-      customRtlFamilies: [...new Set(customRtlFamilies)],
+      customFamilies: [...new Set(customFamilies)],
       fingerprint: cacheKey,
     };
   })();
@@ -496,10 +543,15 @@ async function loadOgFontBundle(
   return promise;
 }
 
-export async function loadDeterministicOgFonts(
-  brand?: Pick<BrandThemeInput, 'fontPreset' | 'rtlFontPreset' | 'ogFontPath' | 'ogRtlFontPath'>
-): Promise<Buffer[]> {
-  const bundle = await loadOgFontBundle(brand);
+export async function loadDeterministicOgFonts(options?: {
+  locale?: Locale | string;
+  brand?: Pick<BrandThemeInput, 'ogFontPath'>;
+  typography?: Partial<LocaleTypography>;
+}): Promise<Buffer[]> {
+  const bundle = await loadOgFontBundle(options?.locale ?? DEFAULT_LOCALE, {
+    brand: options?.brand,
+    typography: options?.typography,
+  });
   return bundle.buffers;
 }
 
@@ -567,10 +619,7 @@ export function renderBrandedOgSvg(
     themeColor: siteConfig.themeColor,
     primaryColor: siteConfig.primaryColor,
     accentColor: siteConfig.accentColor,
-    fontPreset: siteConfig.fontPreset,
-    rtlFontPreset: siteConfig.rtlFontPreset,
     ogFontPath: siteConfig.ogFontPath,
-    ogRtlFontPath: siteConfig.ogRtlFontPath,
   };
 
   const resolvedTheme = resolveBrandTheme(brandInput);
@@ -591,8 +640,12 @@ export function renderBrandedOgSvg(
   const glowPrimaryCx = isRtl ? Math.round(width * 0.18) : Math.round(width * 0.82);
   const glowAccentCx = isRtl ? Math.round(width * 0.76) : Math.round(width * 0.24);
 
-  const typography = resolveOgTypography(brandInput, options.customFontFamilies);
-  const fontFamily = isRtl ? typography.rtlFontCss : typography.latinFontCss;
+  const typography = resolveOgTypography(context.locale, {
+    brand: brandInput,
+    typography: options.typography,
+    customFontFamilies: options.customFontFamilies,
+  });
+  const fontFamily = typography.fontCss;
 
   const rtlTextAttrs = isRtl ? ` direction="rtl" unicode-bidi="embed" xml:lang="${escapeXml(meta.htmlLang)}"` : '';
 
@@ -697,25 +750,22 @@ export async function renderBrandedOgPng(
           (await resolveBrandLogoDataUri(siteConfig.logo?.dark || siteConfig.logo?.light)) ??
           undefined);
 
-  const brandInput: Pick<
-    BrandThemeInput,
-    'fontPreset' | 'rtlFontPreset' | 'ogFontPath' | 'ogRtlFontPath'
-  > = {
-    fontPreset: options.brand?.fontPreset ?? siteConfig.fontPreset,
-    rtlFontPreset: options.brand?.rtlFontPreset ?? siteConfig.rtlFontPreset,
+  const brandFontOpts: Pick<BrandThemeInput, 'ogFontPath'> = {
     ogFontPath: options.brand?.ogFontPath ?? siteConfig.ogFontPath,
-    ogRtlFontPath: options.brand?.ogRtlFontPath ?? siteConfig.ogRtlFontPath,
   };
-  const fontBundle = await loadOgFontBundle(brandInput);
-  const customFontFamilies = options.customFontFamilies ?? {
-    latin: fontBundle.customLatinFamilies,
-    rtl: fontBundle.customRtlFamilies,
-  };
-  const typography = resolveOgTypography(brandInput, customFontFamilies);
+  const fontBundle = await loadOgFontBundle(context.locale, {
+    brand: brandFontOpts,
+    typography: options.typography,
+  });
+  const customFontFamilies = options.customFontFamilies ?? fontBundle.customFamilies;
+  const typography = resolveOgTypography(context.locale, {
+    brand: brandFontOpts,
+    typography: options.typography,
+    customFontFamilies,
+  });
   const svg = renderBrandedOgSvg(context, { ...options, logoDataUri, customFontFamilies });
   const fontBuffers = fontBundle.buffers;
   const meta = getLocaleMeta(context.locale);
-  const isRtl = meta.dir === 'rtl';
   const useSystemFonts =
     fontBuffers.length === 0 ||
     needsSystemFontFallback(
@@ -751,8 +801,8 @@ export async function renderBrandedOgPng(
   const fontOptions: NonNullable<ResvgRenderOptions['font']> & { fontBuffers?: Buffer[] } = {
     fontBuffers,
     loadSystemFonts: useSystemFonts,
-    defaultFontFamily: isRtl ? typography.rtlFamily : typography.latinFamily,
-    sansSerifFamily: isRtl ? typography.rtlFamily : typography.latinFamily,
+    defaultFontFamily: typography.primaryFamily,
+    sansSerifFamily: typography.primaryFamily,
   };
 
   const resvg = new Resvg(svg, { font: fontOptions });

@@ -1,21 +1,20 @@
 ---
 /**
- * DEV-only live theme preview & client config generator.
+ * DEV-only live theme & per-locale typography preview + JSON snippet generator.
  *
  * Rendered exclusively when `import.meta.env.DEV` is true so zero bytes ship in
  * production builds. Lets agencies preview light/dark mode, the 6 OKLCH brand
- * palettes, custom primary colors, Latin fonts, and Persian/RTL fonts live,
- * then copy a sparse `client/config.json` snippet in one click.
+ * palettes, custom primary colors, and independent typography profiles scoped to
+ * the active `<html lang>` locale, then copy a ready-to-paste config snippet.
  */
 import Icon from '@/components/ui/Icon.astro';
-import type { Locale } from '@/i18n/locales';
+import { getLocaleMeta, resolveLocaleTypography, type Locale } from '@/i18n/locales';
 import { siteConfig } from '@/libs/config/app';
 import {
   BRAND_PRESET_KEYS,
-  FONT_PRESET_KEYS,
   RADIUS_PRESET_KEYS,
-  RTL_FONT_PRESET_KEYS,
   THEME_PRESETS,
+  TYPOGRAPHY_PRESET_KEYS,
 } from '@/libs/config/theme';
 import * as m from '@/paraglide/messages';
 
@@ -24,6 +23,16 @@ interface Props {
 }
 
 const { locale } = Astro.props;
+const localeMeta = getLocaleMeta(locale);
+const initialTypography = resolveLocaleTypography(locale, localeMeta);
+const initialBodyPreset = initialTypography.bodyPreset;
+const initialDisplayPreset =
+  initialTypography.displayPreset === initialTypography.bodyPreset
+    ? ''
+    : initialTypography.displayPreset;
+const initialLineHeight = String(initialTypography.lineHeight);
+const initialLetterSpacing = initialTypography.letterSpacing;
+
 const initialPreset = siteConfig.preset ?? 'indigo';
 const initialPrimaryColor = siteConfig.primaryColor ?? '';
 const initialPrimary =
@@ -34,12 +43,12 @@ const initialAccent = siteConfig.accentColor ?? '';
 const initialStrictBrandColor = Boolean(siteConfig.strictBrandColor);
 const initialSurfaces = siteConfig.surfaces;
 const initialRadius = siteConfig.radiusPreset ?? 'pill';
-const initialFont = siteConfig.fontPreset ?? 'system';
-const initialRtlFont = siteConfig.rtlFontPreset ?? 'vazirmatn';
 ---
 
 <aside
   data-dev-theme-preview
+  data-initial-locale={locale}
+  data-initial-html-lang={localeMeta.htmlLang}
   data-initial-preset={initialPreset}
   data-initial-primary={initialPrimary}
   data-initial-primary-color={initialPrimaryColor}
@@ -47,8 +56,10 @@ const initialRtlFont = siteConfig.rtlFontPreset ?? 'vazirmatn';
   data-initial-strict={initialStrictBrandColor ? 'true' : 'false'}
   data-initial-surfaces={initialSurfaces ? JSON.stringify(initialSurfaces) : ''}
   data-initial-radius={initialRadius}
-  data-initial-font={initialFont}
-  data-initial-rtl-font={initialRtlFont}
+  data-initial-body-font={initialBodyPreset}
+  data-initial-display-font={initialDisplayPreset}
+  data-initial-line-height={initialLineHeight}
+  data-initial-letter-spacing={initialLetterSpacing}
   data-initial-theme={siteConfig.defaultTheme}
   data-copy-label={m.dev_theme_copy_config({}, { locale })}
   data-copied-label={m.dev_theme_copied({}, { locale })}
@@ -199,37 +210,75 @@ const initialRtlFont = siteConfig.rtlFontPreset ?? 'vazirmatn';
       </div>
 
       <div>
-        <label for="dev-theme-latin-font" class="mb-1 block font-semibold text-muted">
-          {m.dev_theme_latin_font({}, { locale })}
+        <label for="dev-theme-body-font" class="mb-1 block font-semibold text-muted">
+          {m.dev_theme_body_font({ locale: locale.toUpperCase() }, { locale })}
         </label>
         <select
-          id="dev-theme-latin-font"
-          data-dev-latin-select
+          id="dev-theme-body-font"
+          data-dev-body-font-select
           class="w-full rounded-lg border border-border bg-bg px-2.5 py-1.5 text-xs text-fg focus:border-primary focus:outline-none"
         >
-          {FONT_PRESET_KEYS.map((key) => (
-            <option value={key} selected={key === initialFont}>
-              {key}
+          {TYPOGRAPHY_PRESET_KEYS.map((key) => (
+            <option value={key} selected={key === initialBodyPreset}>
+              {THEME_PRESETS.typographyPresets[key]?.label ?? key}
             </option>
           ))}
         </select>
       </div>
 
       <div>
-        <label for="dev-theme-rtl-font" class="mb-1 block font-semibold text-muted">
-          {m.dev_theme_rtl_font({}, { locale })}
+        <label for="dev-theme-display-font" class="mb-1 block font-semibold text-muted">
+          {m.dev_theme_display_font({}, { locale })}
         </label>
         <select
-          id="dev-theme-rtl-font"
-          data-dev-rtl-select
+          id="dev-theme-display-font"
+          data-dev-display-font-select
           class="w-full rounded-lg border border-border bg-bg px-2.5 py-1.5 text-xs text-fg focus:border-primary focus:outline-none"
         >
-          {RTL_FONT_PRESET_KEYS.map((key) => (
-            <option value={key} selected={key === initialRtlFont}>
-              {key}
+          <option value="" selected={initialDisplayPreset === ''}>
+            {m.dev_theme_same_as_body({}, { locale })}
+          </option>
+          {TYPOGRAPHY_PRESET_KEYS.map((key) => (
+            <option value={key} selected={key === initialDisplayPreset}>
+              {THEME_PRESETS.typographyPresets[key]?.label ?? key}
             </option>
           ))}
         </select>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label for="dev-theme-line-height" class="mb-1 block font-semibold text-muted">
+            {m.dev_theme_line_height({}, { locale })}
+          </label>
+          <input
+            id="dev-theme-line-height"
+            type="number"
+            min="1.1"
+            max="2.4"
+            step="0.05"
+            data-dev-line-height-input
+            value={initialLineHeight}
+            class="w-full rounded-lg border border-border bg-bg px-2.5 py-1.5 text-xs text-fg focus:border-primary focus:outline-none"
+          />
+        </div>
+        <div>
+          <label for="dev-theme-letter-spacing" class="mb-1 block font-semibold text-muted">
+            {m.dev_theme_letter_spacing({}, { locale })}
+          </label>
+          <select
+            id="dev-theme-letter-spacing"
+            data-dev-letter-spacing-select
+            class="w-full rounded-lg border border-border bg-bg px-2.5 py-1.5 text-xs text-fg focus:border-primary focus:outline-none"
+          >
+            <option value="natural" selected={initialLetterSpacing === 'natural'}>
+              {m.dev_theme_letter_spacing_natural({}, { locale })}
+            </option>
+            <option value="zero" selected={initialLetterSpacing === 'zero'}>
+              {m.dev_theme_letter_spacing_zero({}, { locale })}
+            </option>
+          </select>
+        </div>
       </div>
 
       <button
@@ -254,33 +303,31 @@ const initialRtlFont = siteConfig.rtlFontPreset ?? 'vazirmatn';
 
 <script>
   import {
+    buildLocaleTypographyRuleCss,
     RADIUS_PRESET_KEYS,
     resolveBrandTheme,
     THEME_PRESETS,
+    TYPOGRAPHY_PRESET_KEYS,
     type BrandSurfacesInput,
     type BrandThemeInput,
     type RadiusPresetKey,
+    type TypographyLetterSpacingMode,
+    type TypographyPresetKey,
   } from '@/libs/config/theme';
-  import { latinFontLoaders, rtlFontLoaders } from 'virtual:brand-font-loaders';
+  import { typographyFontLoaders } from 'virtual:brand-font-loaders';
 
   const loadedPreviewFonts = new Set<string>();
 
-  async function ensurePreviewFontsLoaded(fontPreset: string, rtlFontPreset: string) {
+  async function ensurePreviewFontsLoaded(bodyPreset: string, displayPreset?: string) {
+    const keys = new Set<string>([bodyPreset]);
+    if (displayPreset) keys.add(displayPreset);
     const tasks: Promise<unknown>[] = [];
-    const latinKey = `latin:${fontPreset}`;
-    if (!loadedPreviewFonts.has(latinKey)) {
-      loadedPreviewFonts.add(latinKey);
-      const loader = latinFontLoaders[fontPreset];
+    for (const key of keys) {
+      if (loadedPreviewFonts.has(key)) continue;
+      loadedPreviewFonts.add(key);
+      const loader = typographyFontLoaders[key];
       if (loader) {
-        tasks.push(loader().catch(() => loadedPreviewFonts.delete(latinKey)));
-      }
-    }
-    const rtlKey = `rtl:${rtlFontPreset}`;
-    if (!loadedPreviewFonts.has(rtlKey)) {
-      loadedPreviewFonts.add(rtlKey);
-      const loader = rtlFontLoaders[rtlFontPreset];
-      if (loader) {
-        tasks.push(loader().catch(() => loadedPreviewFonts.delete(rtlKey)));
+        tasks.push(loader().catch(() => loadedPreviewFonts.delete(key)));
       }
     }
     if (tasks.length > 0) {
@@ -314,13 +361,25 @@ const initialRtlFont = siteConfig.rtlFontPreset ?? 'vazirmatn';
     '--theme-radius-card-sm',
     '--theme-radius-card',
     '--theme-radius-card-lg',
-    '--font-sans',
-    '--font-display',
-    '--font-fa',
-    '--font-ar',
   ];
 
   const STORAGE_KEY = 'dev-theme-preview';
+  const STYLE_ELEMENT_ID = 'dev-theme-locale-typography';
+
+  interface LocaleTypographyPreviewState {
+    bodyPreset: TypographyPresetKey;
+    displayPreset: TypographyPresetKey | '';
+    lineHeight: number;
+    letterSpacing: TypographyLetterSpacingMode;
+  }
+
+  interface SavedPreviewState {
+    preset: NonNullable<BrandThemeInput['preset']>;
+    primaryColor: string;
+    strictBrandColor: boolean;
+    radiusPreset: RadiusPresetKey;
+    typographyByLocale: Record<string, LocaleTypographyPreviewState>;
+  }
 
   function parseInitialSurfaces(raw: string | undefined): BrandSurfacesInput | undefined {
     if (!raw) return undefined;
@@ -347,10 +406,30 @@ const initialRtlFont = siteConfig.rtlFontPreset ?? 'vazirmatn';
     const primaryReadout = root.querySelector<HTMLElement>('[data-dev-primary-readout]');
     const strictCheckbox = root.querySelector<HTMLInputElement>('[data-dev-strict-checkbox]');
     const radiusSelect = root.querySelector<HTMLSelectElement>('[data-dev-radius-select]');
-    const latinSelect = root.querySelector<HTMLSelectElement>('[data-dev-latin-select]');
-    const rtlSelect = root.querySelector<HTMLSelectElement>('[data-dev-rtl-select]');
+    const bodyFontSelect = root.querySelector<HTMLSelectElement>('[data-dev-body-font-select]');
+    const displayFontSelect = root.querySelector<HTMLSelectElement>('[data-dev-display-font-select]');
+    const lineHeightInput = root.querySelector<HTMLInputElement>('[data-dev-line-height-input]');
+    const letterSpacingSelect = root.querySelector<HTMLSelectElement>(
+      '[data-dev-letter-spacing-select]'
+    );
     const copyBtn = root.querySelector<HTMLButtonElement>('[data-dev-copy-btn]');
     const copyLabelEl = root.querySelector<HTMLElement>('[data-dev-copy-label]');
+
+    const activeLocale = root.dataset.initialLocale || 'en';
+    const activeHtmlLang = root.dataset.initialHtmlLang || activeLocale;
+    const validPresetSet = new Set<string>(TYPOGRAPHY_PRESET_KEYS);
+
+    const parsedLineHeight = Number.parseFloat(root.dataset.initialLineHeight || '1.6');
+    const defaultTypo: LocaleTypographyPreviewState = {
+      bodyPreset: (validPresetSet.has(root.dataset.initialBodyFont || '')
+        ? root.dataset.initialBodyFont
+        : 'system') as TypographyPresetKey,
+      displayPreset: validPresetSet.has(root.dataset.initialDisplayFont || '')
+        ? (root.dataset.initialDisplayFont as TypographyPresetKey)
+        : '',
+      lineHeight: Number.isFinite(parsedLineHeight) ? parsedLineHeight : 1.6,
+      letterSpacing: root.dataset.initialLetterSpacing === 'zero' ? 'zero' : 'natural',
+    };
 
     const defaults = {
       preset: (root.dataset.initialPreset || 'indigo') as NonNullable<BrandThemeInput['preset']>,
@@ -360,26 +439,24 @@ const initialRtlFont = siteConfig.rtlFontPreset ?? 'vazirmatn';
       strictBrandColor: root.dataset.initialStrict === 'true',
       surfaces: parseInitialSurfaces(root.dataset.initialSurfaces),
       radiusPreset: (root.dataset.initialRadius || 'pill') as RadiusPresetKey,
-      fontPreset: (root.dataset.initialFont || 'system') as NonNullable<BrandThemeInput['fontPreset']>,
-      rtlFontPreset: (root.dataset.initialRtlFont || 'vazirmatn') as NonNullable<
-        BrandThemeInput['rtlFontPreset']
-      >,
+      typo: defaultTypo,
     };
 
-    let state = {
+    let state: SavedPreviewState = {
       preset: defaults.preset,
       primaryColor: defaults.primaryColor,
       strictBrandColor: defaults.strictBrandColor,
       radiusPreset: defaults.radiusPreset,
-      fontPreset: defaults.fontPreset,
-      rtlFontPreset: defaults.rtlFontPreset,
+      typographyByLocale: {
+        [activeLocale]: { ...defaults.typo },
+      },
     };
 
     let hasCustomPreview = false;
     try {
       const savedRaw = window.sessionStorage.getItem(STORAGE_KEY);
       if (savedRaw) {
-        const saved = JSON.parse(savedRaw) as Partial<typeof state>;
+        const saved = JSON.parse(savedRaw) as Partial<SavedPreviewState>;
         if (saved.preset && saved.preset in THEME_PRESETS.palettes) state.preset = saved.preset;
         if (typeof saved.primaryColor === 'string') state.primaryColor = saved.primaryColor;
         if (typeof saved.strictBrandColor === 'boolean') {
@@ -391,15 +468,33 @@ const initialRtlFont = siteConfig.rtlFontPreset ?? 'vazirmatn';
         ) {
           state.radiusPreset = saved.radiusPreset;
         }
-        if (saved.fontPreset && saved.fontPreset in THEME_PRESETS.latinFonts) {
-          state.fontPreset = saved.fontPreset;
+        if (saved.typographyByLocale && typeof saved.typographyByLocale === 'object') {
+          state.typographyByLocale = { ...saved.typographyByLocale };
         }
-        if (saved.rtlFontPreset && saved.rtlFontPreset in THEME_PRESETS.rtlFonts) {
-          state.rtlFontPreset = saved.rtlFontPreset;
+        const savedLocaleTypo = state.typographyByLocale[activeLocale];
+        if (savedLocaleTypo && validPresetSet.has(savedLocaleTypo.bodyPreset)) {
+          state.typographyByLocale[activeLocale] = {
+            bodyPreset: savedLocaleTypo.bodyPreset,
+            displayPreset:
+              savedLocaleTypo.displayPreset && validPresetSet.has(savedLocaleTypo.displayPreset)
+                ? savedLocaleTypo.displayPreset
+                : '',
+            lineHeight:
+              typeof savedLocaleTypo.lineHeight === 'number' &&
+              Number.isFinite(savedLocaleTypo.lineHeight)
+                ? savedLocaleTypo.lineHeight
+                : defaults.typo.lineHeight,
+            letterSpacing: savedLocaleTypo.letterSpacing === 'zero' ? 'zero' : 'natural',
+          };
+        } else {
+          state.typographyByLocale[activeLocale] = { ...defaults.typo };
         }
         hasCustomPreview = true;
       }
     } catch (_) {}
+
+    const activeTypo = () =>
+      state.typographyByLocale[activeLocale] ?? (state.typographyByLocale[activeLocale] = { ...defaults.typo });
 
     const persistState = () => {
       try {
@@ -418,9 +513,41 @@ const initialRtlFont = siteConfig.rtlFontPreset ?? 'vazirmatn';
       });
     };
 
+    const syncLocaleTypographyStyle = (typo: LocaleTypographyPreviewState) => {
+      const langTags = new Set<string>([activeHtmlLang, activeLocale]);
+      const rules = [...langTags]
+        .map((tag) =>
+          buildLocaleTypographyRuleCss(
+            tag,
+            {
+              bodyPreset: typo.bodyPreset,
+              ...(typo.displayPreset ? { displayPreset: typo.displayPreset } : {}),
+              lineHeight: typo.lineHeight,
+              letterSpacing: typo.letterSpacing,
+            },
+            activeLocale
+          )
+        )
+        .filter(Boolean)
+        .join('');
+
+      let styleEl = document.getElementById(STYLE_ELEMENT_ID) as HTMLStyleElement | null;
+      if (!rules) {
+        styleEl?.remove();
+        return;
+      }
+      if (!styleEl) {
+        styleEl = document.createElement('style');
+        styleEl.id = STYLE_ELEMENT_ID;
+        document.head.appendChild(styleEl);
+      }
+      styleEl.textContent = `@layer base{${rules}}`;
+    };
+
     const applyPreview = (save = true) => {
       if (save) persistState();
-      void ensurePreviewFontsLoaded(state.fontPreset, state.rtlFontPreset);
+      const typo = activeTypo();
+      void ensurePreviewFontsLoaded(typo.bodyPreset, typo.displayPreset || undefined);
 
       const resolved = resolveBrandTheme({
         preset: state.preset,
@@ -430,8 +557,6 @@ const initialRtlFont = siteConfig.rtlFontPreset ?? 'vazirmatn';
         ...(state.strictBrandColor ? { strictBrandColor: true } : {}),
         ...(defaults.surfaces ? { surfaces: defaults.surfaces } : {}),
         radiusPreset: state.radiusPreset,
-        fontPreset: state.fontPreset,
-        rtlFontPreset: state.rtlFontPreset,
       });
 
       const docStyle = document.documentElement.style;
@@ -442,10 +567,7 @@ const initialRtlFont = siteConfig.rtlFontPreset ?? 'vazirmatn';
       Object.entries(tokens).forEach(([key, value]) => docStyle.setProperty(key, value));
       Object.entries(resolved.radius).forEach(([key, value]) => docStyle.setProperty(key, value));
 
-      docStyle.setProperty('--font-sans', resolved.fonts.sans);
-      docStyle.setProperty('--font-display', resolved.fonts.display);
-      docStyle.setProperty('--font-fa', resolved.fonts.fa);
-      docStyle.setProperty('--font-ar', resolved.fonts.fa);
+      syncLocaleTypographyStyle(typo);
 
       presetButtons.forEach((btn) => {
         const active = !state.primaryColor && btn.dataset.devPresetBtn === state.preset;
@@ -459,8 +581,10 @@ const initialRtlFont = siteConfig.rtlFontPreset ?? 'vazirmatn';
       if (primaryReadout) primaryReadout.textContent = displayHex;
       if (strictCheckbox) strictCheckbox.checked = state.strictBrandColor;
       if (radiusSelect) radiusSelect.value = state.radiusPreset;
-      if (latinSelect) latinSelect.value = state.fontPreset;
-      if (rtlSelect) rtlSelect.value = state.rtlFontPreset;
+      if (bodyFontSelect) bodyFontSelect.value = typo.bodyPreset;
+      if (displayFontSelect) displayFontSelect.value = typo.displayPreset;
+      if (lineHeightInput) lineHeightInput.value = String(typo.lineHeight);
+      if (letterSpacingSelect) letterSpacingSelect.value = typo.letterSpacing;
       syncModeButtons();
     };
 
@@ -512,13 +636,37 @@ const initialRtlFont = siteConfig.rtlFontPreset ?? 'vazirmatn';
       applyPreview(true);
     });
 
-    latinSelect?.addEventListener('change', () => {
-      state.fontPreset = latinSelect.value as NonNullable<BrandThemeInput['fontPreset']>;
+    bodyFontSelect?.addEventListener('change', () => {
+      const nextBody = bodyFontSelect.value as TypographyPresetKey;
+      const spec = (THEME_PRESETS.typographyPresets as Record<string, any>)[nextBody];
+      const typo = activeTypo();
+      typo.bodyPreset = nextBody;
+      if (typeof spec?.recommendedLineHeight === 'number') {
+        typo.lineHeight = spec.recommendedLineHeight;
+      }
+      if (spec?.defaultLetterSpacing === 'zero' || spec?.defaultLetterSpacing === 'natural') {
+        typo.letterSpacing = spec.defaultLetterSpacing;
+      }
       applyPreview(true);
     });
 
-    rtlSelect?.addEventListener('change', () => {
-      state.rtlFontPreset = rtlSelect.value as NonNullable<BrandThemeInput['rtlFontPreset']>;
+    displayFontSelect?.addEventListener('change', () => {
+      const typo = activeTypo();
+      typo.displayPreset = displayFontSelect.value
+        ? (displayFontSelect.value as TypographyPresetKey)
+        : '';
+      applyPreview(true);
+    });
+
+    lineHeightInput?.addEventListener('input', () => {
+      const val = Number.parseFloat(lineHeightInput.value);
+      if (!Number.isFinite(val) || val < 0.9 || val > 3) return;
+      activeTypo().lineHeight = Math.round(val * 100) / 100;
+      applyPreview(true);
+    });
+
+    letterSpacingSelect?.addEventListener('change', () => {
+      activeTypo().letterSpacing = letterSpacingSelect.value === 'zero' ? 'zero' : 'natural';
       applyPreview(true);
     });
 
@@ -528,22 +676,27 @@ const initialRtlFont = siteConfig.rtlFontPreset ?? 'vazirmatn';
         primaryColor: defaults.primaryColor,
         strictBrandColor: defaults.strictBrandColor,
         radiusPreset: defaults.radiusPreset,
-        fontPreset: defaults.fontPreset,
-        rtlFontPreset: defaults.rtlFontPreset,
+        typographyByLocale: {
+          [activeLocale]: { ...defaults.typo },
+        },
       };
       hasCustomPreview = false;
       try {
         window.sessionStorage.removeItem(STORAGE_KEY);
       } catch (_) {}
       THEME_TOKEN_KEYS.forEach((key) => document.documentElement.style.removeProperty(key));
+      document.getElementById(STYLE_ELEMENT_ID)?.remove();
+
       const paletteHex =
         defaults.primaryColor || THEME_PRESETS.palettes[defaults.preset]?.primary || defaults.primary;
       if (primaryInput) primaryInput.value = paletteHex;
       if (primaryReadout) primaryReadout.textContent = paletteHex;
       if (strictCheckbox) strictCheckbox.checked = defaults.strictBrandColor;
       if (radiusSelect) radiusSelect.value = defaults.radiusPreset;
-      if (latinSelect) latinSelect.value = defaults.fontPreset;
-      if (rtlSelect) rtlSelect.value = defaults.rtlFontPreset;
+      if (bodyFontSelect) bodyFontSelect.value = defaults.typo.bodyPreset;
+      if (displayFontSelect) displayFontSelect.value = defaults.typo.displayPreset;
+      if (lineHeightInput) lineHeightInput.value = String(defaults.typo.lineHeight);
+      if (letterSpacingSelect) letterSpacingSelect.value = defaults.typo.letterSpacing;
       presetButtons.forEach((btn) => {
         const active = !defaults.primaryColor && btn.dataset.devPresetBtn === defaults.preset;
         btn.classList.toggle('border-primary', active);
@@ -557,6 +710,7 @@ const initialRtlFont = siteConfig.rtlFontPreset ?? 'vazirmatn';
     copyBtn?.addEventListener('click', async () => {
       const themeHex =
         state.primaryColor || THEME_PRESETS.palettes[state.preset]?.primary || defaults.primary;
+      const typo = activeTypo();
       const snippet = {
         brand: {
           preset: state.preset,
@@ -565,9 +719,19 @@ const initialRtlFont = siteConfig.rtlFontPreset ?? 'vazirmatn';
           ...(state.strictBrandColor ? { strictBrandColor: true } : {}),
           ...(state.radiusPreset !== 'pill' ? { radiusPreset: state.radiusPreset } : {}),
           ...(defaults.surfaces ? { surfaces: defaults.surfaces } : {}),
-          fontPreset: state.fontPreset,
-          rtlFontPreset: state.rtlFontPreset,
           themeColor: themeHex,
+        },
+        locales: {
+          [activeLocale]: {
+            typography: {
+              bodyPreset: typo.bodyPreset,
+              ...(typo.displayPreset && typo.displayPreset !== typo.bodyPreset
+                ? { displayPreset: typo.displayPreset }
+                : {}),
+              lineHeight: typo.lineHeight,
+              letterSpacing: typo.letterSpacing,
+            },
+          },
         },
       };
       try {
@@ -577,7 +741,7 @@ const initialRtlFont = siteConfig.rtlFontPreset ?? 'vazirmatn';
           window.clearTimeout(copyTimer);
           copyTimer = window.setTimeout(() => {
             if (copyLabelEl) {
-              copyLabelEl.textContent = root.dataset.copyLabel || 'Copy config';
+              copyLabelEl.textContent = root.dataset.copyLabel || 'Copy theme & typography JSON';
             }
           }, 1800);
         }

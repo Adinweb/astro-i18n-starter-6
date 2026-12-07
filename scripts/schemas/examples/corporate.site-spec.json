@@ -15,10 +15,14 @@
   },
   "brand": {
     "preset": "cobalt",
-    "fontPreset": "jakarta",
-    "rtlFontPreset": "vazirmatn",
     "socialCardMode": "branded",
     "defaultTheme": "system"
+  },
+  "locale": {
+    "typography": {
+      "en": { "bodyPreset": "jakarta" },
+      "fa": { "bodyPreset": "vazirmatn" }
+    }
   },
   "business": {
     "type": "Organization",

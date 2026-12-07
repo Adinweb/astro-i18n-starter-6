@@ -9,15 +9,29 @@
       "dir": "ltr",
       "htmlLang": "en",
       "name": "English",
-      "fontFamily": "var(--font-sans)",
-      "calendar": "gregorian"
+      "calendar": "gregorian",
+      "typography": {
+        "bodyPreset": "system",
+        "weights": [400, 500, 600, 700],
+        "italic": true,
+        "opsz": false,
+        "lineHeight": 1.6,
+        "letterSpacing": "natural"
+      }
     },
     "fa": {
       "dir": "rtl",
       "htmlLang": "fa",
       "name": "فارسی",
-      "fontFamily": "var(--font-fa)",
-      "calendar": "persian"
+      "calendar": "persian",
+      "typography": {
+        "bodyPreset": "vazirmatn",
+        "weights": [400, 500, 600, 700, 800],
+        "italic": false,
+        "opsz": false,
+        "lineHeight": 1.75,
+        "letterSpacing": "zero"
+      }
     }
   }
 }

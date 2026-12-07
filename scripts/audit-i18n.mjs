@@ -6,7 +6,11 @@ import { localeConfigPathFor, readLocaleConfig } from './lib/locales.mjs';
 import { parseFrontmatter } from './lib/frontmatter.mjs';
 import { readContentTypes } from './lib/content-types.mjs';
 import { readMergedConfig } from './lib/config.mjs';
-import { VALID_HERO_VALUES } from './lib/schema-rules.mjs';
+import {
+  TYPOGRAPHY_LETTER_SPACING_MODES,
+  TYPOGRAPHY_PRESET_KEYS,
+  VALID_HERO_VALUES,
+} from './lib/schema-rules.mjs';
 import {
   extractMessagePlaceholders,
   readClientMessages,
@@ -104,8 +108,36 @@ if (!fs.existsSync(localesJsonPath)) {
     if (!meta.name?.trim()) {
       recordLocaleFatal(`client/locales.json metadata["${locale}"].name is empty`);
     }
-    if (!meta.fontFamily?.trim()) {
-      recordLocaleFatal(`client/locales.json metadata["${locale}"].fontFamily is empty`);
+    const typo = meta.typography;
+    if (!typo || typeof typo !== 'object') {
+      recordLocaleFatal(`client/locales.json metadata["${locale}"].typography is missing`);
+    } else {
+      if (!typo.bodyPreset || !TYPOGRAPHY_PRESET_KEYS.includes(typo.bodyPreset)) {
+        recordLocaleFatal(
+          `client/locales.json metadata["${locale}"].typography.bodyPreset "${typo.bodyPreset ?? ''}" is invalid (valid: ${TYPOGRAPHY_PRESET_KEYS.join(', ')})`
+        );
+      }
+      if (typo.displayPreset !== undefined && !TYPOGRAPHY_PRESET_KEYS.includes(typo.displayPreset)) {
+        recordLocaleFatal(
+          `client/locales.json metadata["${locale}"].typography.displayPreset "${typo.displayPreset}" is invalid (valid: ${TYPOGRAPHY_PRESET_KEYS.join(', ')})`
+        );
+      }
+      if (
+        typo.letterSpacing !== undefined &&
+        !TYPOGRAPHY_LETTER_SPACING_MODES.includes(typo.letterSpacing)
+      ) {
+        recordLocaleFatal(
+          `client/locales.json metadata["${locale}"].typography.letterSpacing "${typo.letterSpacing}" must be "zero" or "natural"`
+        );
+      }
+      if (
+        typo.lineHeight !== undefined &&
+        (typeof typo.lineHeight !== 'number' || !Number.isFinite(typo.lineHeight) || typo.lineHeight <= 0.8)
+      ) {
+        recordLocaleFatal(
+          `client/locales.json metadata["${locale}"].typography.lineHeight must be a number greater than 0.8`
+        );
+      }
     }
   }
 
@@ -673,6 +705,133 @@ for (const file of [
       `⚠️ [WARN] Potential unextracted text in ${path.relative(rootDir, file)}:${lineIndex + 1}: "${text}"`
     );
   });
+}
+
+// 5b. Scan translatable site config strings (`client/config.json` / `client/cms.json` merged)
+if (LOCALES.length > 1) {
+  const nonBaseLocales = LOCALES.filter((loc) => loc !== BASE_LOCALE);
+
+  const checkConfigTranslation = (configPath, baseText, localizedMap) => {
+    const map =
+      localizedMap && typeof localizedMap === 'object' && !Array.isArray(localizedMap)
+        ? localizedMap
+        : null;
+    const hasBaseText = typeof baseText === 'string' && baseText.trim().length > 0;
+    const mapKeys = map ? LOCALES.filter((loc) => typeof map[loc] === 'string' && map[loc].trim().length > 0) : [];
+
+    if (hasBaseText) {
+      const missing = nonBaseLocales.filter((loc) => !map || !String(map[loc] ?? '').trim());
+      if (missing.length > 0) {
+        logWarn(
+          `⚠️ [WARN] Untranslated config string at "${configPath}" (missing locale(s): ${missing.join(', ')})`
+        );
+      }
+    } else if (mapKeys.length > 0 && mapKeys.length < LOCALES.length) {
+      const missing = LOCALES.filter((loc) => !mapKeys.includes(loc));
+      logWarn(
+        `⚠️ [WARN] Partial config translations at "${configPath}" (missing locale(s): ${missing.join(', ')})`
+      );
+    }
+  };
+
+  // Navigation overrides (`ui.navigation`)
+  const nav = appConfig?.ui?.navigation;
+  if (nav && typeof nav === 'object') {
+    if (Array.isArray(nav.pages)) {
+      nav.pages.forEach((p, idx) => {
+        checkConfigTranslation(`ui.navigation.pages[${idx}].labels`, p?.label, p?.labels);
+      });
+    }
+    if (Array.isArray(nav.footerColumns)) {
+      nav.footerColumns.forEach((col, colIdx) => {
+        checkConfigTranslation(`ui.navigation.footerColumns[${colIdx}].titles`, col?.title, col?.titles);
+        if (Array.isArray(col?.items)) {
+          col.items.forEach((item, itemIdx) => {
+            checkConfigTranslation(
+              `ui.navigation.footerColumns[${colIdx}].items[${itemIdx}].labels`,
+              item?.label,
+              item?.labels
+            );
+          });
+        }
+      });
+    }
+    const scanMenuItems = (items, prefix) => {
+      if (!Array.isArray(items)) return;
+      items.forEach((item, idx) => {
+        checkConfigTranslation(`${prefix}[${idx}].labels`, item?.label, item?.labels);
+        if (Array.isArray(item?.children)) {
+          scanMenuItems(item.children, `${prefix}[${idx}].children`);
+        }
+      });
+    };
+    if (Array.isArray(nav.menus)) {
+      nav.menus.forEach((menu, menuIdx) => {
+        checkConfigTranslation(`ui.navigation.menus[${menuIdx}].titles`, menu?.title, menu?.titles);
+        scanMenuItems(menu?.items, `ui.navigation.menus[${menuIdx}].items`);
+      });
+    }
+  }
+
+  // Top banner strings (`ui.topBanner` & `ui.topBanner.items[]`)
+  const banner = appConfig?.ui?.topBanner;
+  if (banner && banner.enabled) {
+    for (const field of ['badge', 'message', 'ctaLabel']) {
+      checkConfigTranslation(`ui.topBanner.${field}ByLocale`, banner[field], banner[`${field}ByLocale`]);
+    }
+    if (Array.isArray(banner.items)) {
+      banner.items.forEach((item, idx) => {
+        if (!item || item.enabled === false) return;
+        for (const field of ['badge', 'message', 'ctaLabel']) {
+          checkConfigTranslation(
+            `ui.topBanner.items[${idx}].${field}ByLocale`,
+            item[field],
+            item[`${field}ByLocale`]
+          );
+        }
+      });
+    }
+  }
+
+  // Contact form topics (`api.topics[]`)
+  if (Array.isArray(appConfig?.api?.topics)) {
+    appConfig.api.topics.forEach((tp, idx) => {
+      checkConfigTranslation(`api.topics[${idx}].labels`, tp?.label, tp?.labels);
+    });
+  }
+
+  // Content types (`content.types.*`: labels, descriptions, search placeholder, fields, options, filters)
+  const typesObj = appConfig?.content?.types;
+  if (typesObj && typeof typesObj === 'object') {
+    for (const [typeKey, typeCfg] of Object.entries(typesObj)) {
+      if (!typeCfg || typeCfg.enabled === false) continue;
+      checkConfigTranslation(`content.types.${typeKey}.labels`, undefined, typeCfg.labels);
+      checkConfigTranslation(`content.types.${typeKey}.descriptions`, undefined, typeCfg.descriptions);
+      if (typeCfg.search?.placeholder) {
+        checkConfigTranslation(
+          `content.types.${typeKey}.search.placeholder`,
+          undefined,
+          typeCfg.search.placeholder
+        );
+      }
+      if (Array.isArray(typeCfg.fields)) {
+        typeCfg.fields.forEach((field, fIdx) => {
+          const basePath = `content.types.${typeKey}.fields[${fIdx}]`;
+          checkConfigTranslation(`${basePath}.labels`, field?.label, field?.labels);
+          checkConfigTranslation(`${basePath}.groupLabels`, field?.group, field?.groupLabels);
+          if (field?.optionLabels && typeof field.optionLabels === 'object') {
+            for (const [optKey, optMap] of Object.entries(field.optionLabels)) {
+              checkConfigTranslation(`${basePath}.optionLabels.${optKey}`, optKey, optMap);
+            }
+          }
+          if (field?.filter && field.filter.enabled !== false) {
+            checkConfigTranslation(`${basePath}.filter.labels`, field.filter.label, field.filter.labels);
+            checkConfigTranslation(`${basePath}.filter.allLabel`, undefined, field.filter.allLabel);
+          }
+        });
+      }
+    }
+  }
 }
 
 if (warningCount === 0) {

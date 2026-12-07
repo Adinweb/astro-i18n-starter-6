@@ -41,12 +41,23 @@ export interface BentoGridWorkflowRow {
   badge?: string;
 }
 
+export interface BentoGridCardItem {
+  slot?: 'metric' | 'security' | 'speed' | 'analytics' | 'collaboration';
+  title: string;
+  description?: string;
+  metric?: string;
+  icon?: string;
+  badge?: string;
+  href?: string;
+}
+
 interface Props {
   id?: string;
   eyebrow?: string | null;
   heading?: string | null;
   subheading?: string | null;
   locale?: Locale | string;
+  cards?: readonly BentoGridCardItem[];
   metricCard?: BentoGridMetricCard;
   securityCard?: BentoGridFeatureCard;
   speedCard?: BentoGridFeatureCard;
@@ -72,6 +83,7 @@ const {
   heading,
   subheading,
   locale,
+  cards,
   metricCard,
   securityCard,
   speedCard,
@@ -92,12 +104,28 @@ const {
 } = Astro.props;
 
 const activeLocale = resolveComponentLocale(locale, Astro.url.pathname);
+const hasCardsList = Array.isArray(cards) && cards.length > 0;
 const usingDefaults =
+  !hasCardsList &&
   metricCard === undefined &&
   securityCard === undefined &&
   speedCard === undefined &&
   analyticsCard === undefined &&
   collaborationCard === undefined;
+
+const findCardBySlot = (
+  slot: NonNullable<BentoGridCardItem['slot']>,
+  fallbackIndex: number
+): BentoGridCardItem | undefined => {
+  if (!cards?.length) return undefined;
+  return cards.find((card) => card.slot === slot) ?? (cards[fallbackIndex]?.slot ? undefined : cards[fallbackIndex]);
+};
+
+const cardFromListMetric = findCardBySlot('metric', 0);
+const cardFromListSecurity = findCardBySlot('security', 1);
+const cardFromListSpeed = findCardBySlot('speed', 2);
+const cardFromListAnalytics = findCardBySlot('analytics', 3);
+const cardFromListCollaboration = findCardBySlot('collaboration', 4);
 
 const resolvedEyebrow = resolveOptionalHeader(
   eyebrow,
@@ -115,34 +143,84 @@ const resolvedSubheading = resolveOptionalHeader(
   m.block_bento_grid_subheading({}, { locale: activeLocale })
 );
 
-const resolvedMetric: BentoGridMetricCard = metricCard ?? {
-  metric: m.block_bento_grid_1_metric({}, { locale: activeLocale }),
-  title: m.block_bento_grid_1_title({}, { locale: activeLocale }),
-};
+const resolvedMetric: BentoGridMetricCard =
+  metricCard ??
+  (cardFromListMetric
+    ? {
+        metric: cardFromListMetric.metric ?? m.block_bento_grid_1_metric({}, { locale: activeLocale }),
+        title: cardFromListMetric.title,
+        description: cardFromListMetric.description,
+        badge: cardFromListMetric.badge,
+        href: cardFromListMetric.href,
+      }
+    : {
+        metric: m.block_bento_grid_1_metric({}, { locale: activeLocale }),
+        title: m.block_bento_grid_1_title({}, { locale: activeLocale }),
+      });
 
-const resolvedSecurity: BentoGridFeatureCard = securityCard ?? {
-  title: m.block_bento_grid_2_title({}, { locale: activeLocale }),
-  description: m.block_bento_grid_2_desc({}, { locale: activeLocale }),
-  icon: 'shield',
-};
+const resolvedSecurity: BentoGridFeatureCard =
+  securityCard ??
+  (cardFromListSecurity
+    ? {
+        title: cardFromListSecurity.title,
+        description: cardFromListSecurity.description ?? '',
+        icon: cardFromListSecurity.icon ?? 'shield',
+        badge: cardFromListSecurity.badge,
+        href: cardFromListSecurity.href,
+      }
+    : {
+        title: m.block_bento_grid_2_title({}, { locale: activeLocale }),
+        description: m.block_bento_grid_2_desc({}, { locale: activeLocale }),
+        icon: 'shield',
+      });
 
-const resolvedSpeed: BentoGridFeatureCard = speedCard ?? {
-  title: m.block_bento_grid_3_title({}, { locale: activeLocale }),
-  description: m.block_bento_grid_3_desc({}, { locale: activeLocale }),
-  icon: 'bolt',
-};
+const resolvedSpeed: BentoGridFeatureCard =
+  speedCard ??
+  (cardFromListSpeed
+    ? {
+        title: cardFromListSpeed.title,
+        description: cardFromListSpeed.description ?? '',
+        icon: cardFromListSpeed.icon ?? 'bolt',
+        badge: cardFromListSpeed.badge,
+        href: cardFromListSpeed.href,
+      }
+    : {
+        title: m.block_bento_grid_3_title({}, { locale: activeLocale }),
+        description: m.block_bento_grid_3_desc({}, { locale: activeLocale }),
+        icon: 'bolt',
+      });
 
-const resolvedAnalytics: BentoGridFeatureCard = analyticsCard ?? {
-  title: m.block_bento_grid_4_title({}, { locale: activeLocale }),
-  description: m.block_bento_grid_4_desc({}, { locale: activeLocale }),
-  icon: 'sparkles',
-};
+const resolvedAnalytics: BentoGridFeatureCard =
+  analyticsCard ??
+  (cardFromListAnalytics
+    ? {
+        title: cardFromListAnalytics.title,
+        description: cardFromListAnalytics.description ?? '',
+        icon: cardFromListAnalytics.icon ?? 'sparkles',
+        badge: cardFromListAnalytics.badge,
+        href: cardFromListAnalytics.href,
+      }
+    : {
+        title: m.block_bento_grid_4_title({}, { locale: activeLocale }),
+        description: m.block_bento_grid_4_desc({}, { locale: activeLocale }),
+        icon: 'sparkles',
+      });
 
-const resolvedCollaboration: BentoGridFeatureCard = collaborationCard ?? {
-  title: m.block_bento_grid_5_title({}, { locale: activeLocale }),
-  description: m.block_bento_grid_5_desc({}, { locale: activeLocale }),
-  icon: 'users',
-};
+const resolvedCollaboration: BentoGridFeatureCard =
+  collaborationCard ??
+  (cardFromListCollaboration
+    ? {
+        title: cardFromListCollaboration.title,
+        description: cardFromListCollaboration.description ?? '',
+        icon: cardFromListCollaboration.icon ?? 'users',
+        badge: cardFromListCollaboration.badge,
+        href: cardFromListCollaboration.href,
+      }
+    : {
+        title: m.block_bento_grid_5_title({}, { locale: activeLocale }),
+        description: m.block_bento_grid_5_desc({}, { locale: activeLocale }),
+        icon: 'users',
+      });
 
 const hasHeader = Boolean(resolvedEyebrow || resolvedHeading || resolvedSubheading);
 const isInvertedSurface = !contained && surface === 'surface';

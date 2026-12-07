@@ -54,27 +54,60 @@ describe('astro.config.mjs — the astro/components alias', () => {
 });
 
 import presets from './theme-presets.json';
-import { resolveBrandFontPackages } from '../../../scripts/lib/brand-fonts.mjs';
+import { resolveLocaleFontPackages } from '../../../scripts/lib/brand-fonts.mjs';
 
-describe('resolveBrandFontPackages — selective font bundle loading', () => {
-  it('loads only the active font presets in production build mode', () => {
-    expect(resolveBrandFontPackages(presets, { fontPreset: 'system', rtlFontPreset: 'vazirmatn' }, false)).toEqual([
-      '@fontsource-variable/vazirmatn',
-    ]);
-    expect(resolveBrandFontPackages(presets, { fontPreset: 'outfit', rtlFontPreset: 'noto-arabic' }, false)).toEqual([
+describe('resolveLocaleFontPackages — selective per-locale font bundle loading', () => {
+  it('loads only the active locale font presets in production build mode', () => {
+    expect(
+      resolveLocaleFontPackages(
+        presets,
+        {
+          locales: ['en', 'fa'],
+          metadata: {
+            en: { dir: 'ltr', typography: { bodyPreset: 'system', italic: false, opsz: false } },
+            fa: { dir: 'rtl', typography: { bodyPreset: 'vazirmatn', italic: false, opsz: false } },
+          },
+        },
+        false
+      )
+    ).toEqual(['@fontsource-variable/vazirmatn']);
+
+    expect(
+      resolveLocaleFontPackages(
+        presets,
+        {
+          locales: ['de', 'ar'],
+          metadata: {
+            de: {
+              dir: 'ltr',
+              typography: { bodyPreset: 'manrope', displayPreset: 'outfit', italic: false, opsz: false },
+            },
+            ar: { dir: 'rtl', typography: { bodyPreset: 'noto-arabic', italic: false, opsz: false } },
+          },
+        },
+        false
+      )
+    ).toEqual([
+      '@fontsource-variable/manrope',
       '@fontsource-variable/outfit',
       '@fontsource-variable/dm-sans',
       '@fontsource-variable/noto-sans-arabic',
     ]);
   });
 
-  it('loads all 7 font packages in dev mode so DevThemePreview works instantaneously', () => {
-    const devPackages = resolveBrandFontPackages(
+  it('loads all font packages in dev mode so DevThemePreview works instantaneously', () => {
+    const devPackages = resolveLocaleFontPackages(
       presets,
-      { fontPreset: 'system', rtlFontPreset: 'vazirmatn' },
+      {
+        locales: ['en', 'fa'],
+        metadata: {
+          en: { dir: 'ltr', typography: { bodyPreset: 'system' } },
+          fa: { dir: 'rtl', typography: { bodyPreset: 'vazirmatn' } },
+        },
+      },
       true
     );
-    expect(devPackages).toHaveLength(7);
+    expect(devPackages.length).toBeGreaterThanOrEqual(7);
     expect(devPackages).toContain('@fontsource-variable/fraunces');
     expect(devPackages).toContain('@fontsource-variable/noto-sans-arabic');
   });

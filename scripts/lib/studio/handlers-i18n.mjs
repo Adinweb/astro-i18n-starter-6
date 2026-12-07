@@ -11,13 +11,104 @@ import {
   stripSchema,
   writeClientMessages,
 } from '../merge-messages.mjs';
+import { resolveDefaultLocaleTypography } from '../brand-fonts.mjs';
 import {
   LOCALE_CALENDARS,
   SAFE_I18N_KEY_RE,
+  TYPOGRAPHY_LETTER_SPACING_MODES,
+  TYPOGRAPHY_PRESET_KEYS,
   VALID_LOCALE_CALENDARS,
   assertSafeLocale,
   isPlainObject,
 } from '../schema-rules.mjs';
+import { validateCustomOgFontPath } from '../validate.mjs';
+
+const VALID_TYPOGRAPHY_PRESETS = new Set(TYPOGRAPHY_PRESET_KEYS);
+const VALID_LETTER_SPACINGS = new Set(TYPOGRAPHY_LETTER_SPACING_MODES);
+
+export function sanitizeLocaleTypography(rawTypo, locale, dir = 'ltr', rootDir = process.cwd()) {
+  if (!isPlainObject(rawTypo)) {
+    throw new Error('Locale typography must be an object.');
+  }
+  const fallback = resolveDefaultLocaleTypography(locale, dir);
+  const bodyPreset = String(rawTypo.bodyPreset ?? fallback.bodyPreset).trim();
+  if (!VALID_TYPOGRAPHY_PRESETS.has(bodyPreset)) {
+    throw new Error(
+      `Invalid typography.bodyPreset "${bodyPreset}". Expected one of: ${TYPOGRAPHY_PRESET_KEYS.join(', ')}.`
+    );
+  }
+  const next = { bodyPreset };
+
+  if (rawTypo.displayPreset !== undefined && String(rawTypo.displayPreset).trim() !== '') {
+    const displayPreset = String(rawTypo.displayPreset).trim();
+    if (!VALID_TYPOGRAPHY_PRESETS.has(displayPreset)) {
+      throw new Error(
+        `Invalid typography.displayPreset "${displayPreset}". Expected one of: ${TYPOGRAPHY_PRESET_KEYS.join(', ')}.`
+      );
+    }
+    if (displayPreset !== bodyPreset) {
+      next.displayPreset = displayPreset;
+    }
+  }
+
+  if (rawTypo.weights !== undefined) {
+    if (!Array.isArray(rawTypo.weights) || rawTypo.weights.length === 0) {
+      throw new Error('typography.weights must be a non-empty array of integers (100..900).');
+    }
+    const cleanWeights = rawTypo.weights.map((w) => Number(w));
+    if (cleanWeights.some((w) => !Number.isInteger(w) || w < 100 || w > 900)) {
+      throw new Error('typography.weights must contain integers between 100 and 900.');
+    }
+    next.weights = [...new Set(cleanWeights)];
+  }
+
+  if (rawTypo.italic !== undefined) {
+    if (typeof rawTypo.italic !== 'boolean') {
+      throw new Error('typography.italic must be a boolean.');
+    }
+    next.italic = rawTypo.italic;
+  }
+
+  if (rawTypo.opsz !== undefined) {
+    if (typeof rawTypo.opsz !== 'boolean') {
+      throw new Error('typography.opsz must be a boolean.');
+    }
+    next.opsz = rawTypo.opsz;
+  }
+
+  if (rawTypo.lineHeight !== undefined && rawTypo.lineHeight !== '' && rawTypo.lineHeight !== null) {
+    const lh = Number(rawTypo.lineHeight);
+    if (!Number.isFinite(lh) || lh < 0.9 || lh > 3) {
+      throw new Error('typography.lineHeight must be a number between 0.9 and 3.0.');
+    }
+    next.lineHeight = lh;
+  }
+
+  if (rawTypo.letterSpacing !== undefined && String(rawTypo.letterSpacing).trim() !== '') {
+    const ls = String(rawTypo.letterSpacing).trim();
+    if (!VALID_LETTER_SPACINGS.has(ls)) {
+      throw new Error(
+        `Invalid typography.letterSpacing "${ls}". Expected one of: ${TYPOGRAPHY_LETTER_SPACING_MODES.join(', ')}.`
+      );
+    }
+    next.letterSpacing = ls;
+  }
+
+  if (rawTypo.ogFontPath !== undefined) {
+    const rawOg = String(rawTypo.ogFontPath ?? '').trim();
+    if (rawOg) {
+      const check = validateCustomOgFontPath(rawOg, rootDir);
+      if (!check.ok && check.reason === 'missing') {
+        throw new Error(`typography.ogFontPath ("${check.cleanFont}") does not exist inside the workspace.`);
+      } else if (!check.ok && check.reason === 'format') {
+        throw new Error(`typography.ogFontPath ("${check.cleanFont}") must use .ttf, .otf, or .woff2.`);
+      }
+      next.ogFontPath = check.cleanFont;
+    }
+  }
+
+  return next;
+}
 
 export function listArchivedLocales(rootDir) {
   const archiveDir = path.join(rootDir, '.locale-archive');
@@ -128,12 +219,10 @@ export function saveLocaleMeta(rootDir, payload) {
     const hl = assertSafeLocale(payload.htmlLang);
     currentMeta.htmlLang = hl;
   }
-  if (payload.fontFamily !== undefined) {
-    const ff = String(payload.fontFamily).trim();
-    if (!ff || /[;{}]/.test(ff)) {
-      throw new Error('Invalid fontFamily value.');
-    }
-    currentMeta.fontFamily = ff;
+  if (payload.typography !== undefined) {
+    const effectiveDir = currentMeta.dir === 'rtl' ? 'rtl' : 'ltr';
+    currentMeta.typography = sanitizeLocaleTypography(payload.typography, locale, effectiveDir, rootDir);
+    delete currentMeta.fontFamily;
   }
   if (payload.calendar !== undefined) {
     const cal = String(payload.calendar).trim().toLowerCase();

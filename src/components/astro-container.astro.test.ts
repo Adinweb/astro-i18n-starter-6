@@ -487,6 +487,27 @@ describe('.astro component rendering (AstroContainer)', () => {
     expect(bentoCustomHtml).toContain('height: 95%');
     expect(bentoCustomHtml).toContain('height: 85%');
 
+    const bentoCardsHtml = await container.renderToString(BentoGrid, {
+      props: {
+        locale: DEFAULT_LOCALE,
+        heading: 'Custom Bento Cards',
+        cards: [
+          { metric: '99.99%', title: 'Zero Downtime', badge: 'SLA' },
+          { title: 'Isolated Security', description: 'Defense in depth.', icon: 'lock' },
+          { title: 'Edge Caching', description: 'Sub-20ms TTFB.', icon: 'bolt' },
+          { title: 'Realtime Metrics', description: 'Live traffic view.', icon: 'sparkles' },
+          { title: 'Shared Workflows', description: 'Role-based signoff.', icon: 'users' },
+        ],
+      },
+      request: new Request('http://localhost:3000/'),
+    });
+    expect(bentoCardsHtml).toContain('Custom Bento Cards');
+    expect(bentoCardsHtml).toContain('99.99%');
+    expect(bentoCardsHtml).toContain('Zero Downtime');
+    expect(bentoCardsHtml).toContain('Isolated Security');
+    expect(bentoCardsHtml).toContain('Realtime Metrics');
+    expect(bentoCardsHtml).toContain('Shared Workflows');
+
     const promoHtml = await container.renderToString(PromoBanner, {
       props: {
         locale: DEFAULT_LOCALE,

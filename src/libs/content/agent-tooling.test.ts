@@ -74,8 +74,20 @@ function createSandboxWorkspace(tmpRoot: string) {
         defaultLocale: 'en',
         locales: ['en', 'fa'],
         metadata: {
-          en: { dir: 'ltr', htmlLang: 'en', name: 'English', fontFamily: 'var(--font-sans)', calendar: 'gregorian' },
-          fa: { dir: 'rtl', htmlLang: 'fa', name: 'فارسی', fontFamily: 'var(--font-fa)', calendar: 'jalali' },
+          en: {
+            dir: 'ltr',
+            htmlLang: 'en',
+            name: 'English',
+            calendar: 'gregorian',
+            typography: { bodyPreset: 'system', letterSpacing: 'natural', lineHeight: 1.6 },
+          },
+          fa: {
+            dir: 'rtl',
+            htmlLang: 'fa',
+            name: 'فارسی',
+            calendar: 'jalali',
+            typography: { bodyPreset: 'vazirmatn', letterSpacing: 'zero', lineHeight: 1.75 },
+          },
         },
       },
       null,
@@ -494,10 +506,14 @@ describe('Nested YAML Frontmatter & Agent DX Automation Tools', () => {
         },
         brand: {
           preset: 'emerald',
-          rtlFontPreset: 'vazirmatn',
           logo: {
             light: 'logo-source.svg',
             showText: true,
+          },
+        },
+        locale: {
+          typography: {
+            fa: { bodyPreset: 'vazirmatn' },
           },
         },
         ui: {
@@ -703,8 +719,10 @@ describe('Nested YAML Frontmatter & Agent DX Automation Tools', () => {
       expect(schema.properties.blueprint.enum).toEqual(VALID_BLUEPRINTS);
       expect(schema.properties.site.properties.robotsPolicy.enum).toEqual([...schemaRules.VALID_ROBOTS_POLICIES]);
       expect(schema.properties.brand.properties.preset.enum).toEqual([...schemaRules.BRAND_PRESET_KEYS]);
-      expect(schema.properties.brand.properties.fontPreset.enum).toEqual([...schemaRules.FONT_PRESET_KEYS]);
-      expect(schema.properties.brand.properties.rtlFontPreset.enum).toEqual([...schemaRules.RTL_FONT_PRESET_KEYS]);
+      expect(schema.definitions.localeTypography.properties.bodyPreset.enum).toEqual([...schemaRules.TYPOGRAPHY_PRESET_KEYS]);
+      expect(schema.definitions.localeTypography.properties.letterSpacing.enum).toEqual([
+        ...schemaRules.TYPOGRAPHY_LETTER_SPACING_MODES,
+      ]);
       expect(schema.properties.brand.properties.socialCardMode.enum).toEqual([...schemaRules.SOCIAL_CARD_MODES]);
       expect(schema.properties.brand.properties.defaultTheme.enum).toEqual([...schemaRules.THEME_MODES]);
       expect(schema.properties.business.properties.type.enum).toEqual([...schemaRules.BUSINESS_TYPES]);
@@ -778,13 +796,15 @@ describe('Nested YAML Frontmatter & Agent DX Automation Tools', () => {
         name: 'Amini Law Partners',
         contactEmail: 'info@amini-law.example',
         robotsPolicy: 'staging-noindex',
-        fontPreset: 'jakarta',
-        rtlFontPreset: 'vazirmatn',
+        typography: {
+          en: { bodyPreset: 'jakarta' },
+          fa: { bodyPreset: 'vazirmatn' },
+        },
         defaultLocale: 'fa',
       });
       expect(wizardSpec.site.robotsPolicy).toBe('staging-noindex');
-      expect(wizardSpec.brand.fontPreset).toBe('jakarta');
-      expect(wizardSpec.brand.rtlFontPreset).toBe('vazirmatn');
+      expect(wizardSpec.locale.typography.en.bodyPreset).toBe('jakarta');
+      expect(wizardSpec.locale.typography.fa.bodyPreset).toBe('vazirmatn');
       expect(validateSiteSpec(wizardSpec, { rootDir: tmpRoot })).toEqual([]);
       const legalRes = applySiteSpec(wizardSpec, { rootDir: tmpRoot, dryRun: false, skipAssets: true });
       expect(legalRes.ok).toBe(true);

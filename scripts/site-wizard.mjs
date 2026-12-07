@@ -16,7 +16,7 @@ import path from 'node:path';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { VALID_BLUEPRINTS } from './lib/blueprints.mjs';
-import { inspectCommercialRtlFontSetup } from './lib/brand-fonts.mjs';
+import { inspectCommercialFontSetup } from './lib/brand-fonts.mjs';
 import { readLocaleConfig } from './lib/locales.mjs';
 import { applySiteSpec, validateSiteSpec } from './lib/site-apply.mjs';
 import { listSpecExamples, resolveSpecExampleOrFile } from './lib/spec-examples.mjs';
@@ -26,6 +26,25 @@ function loadThemePresets(rootDir) {
   return JSON.parse(fs.readFileSync(target, 'utf-8'));
 }
 
+/**
+ * Builds a complete site-spec payload from interactive or CLI wizard selections.
+ *
+ * @param {{
+ *   baseSpec?: Record<string, any> | null;
+ *   blueprint?: string;
+ *   name?: string;
+ *   shortName?: string;
+ *   description?: string;
+ *   contactEmail?: string;
+ *   author?: string;
+ *   robotsPolicy?: string;
+ *   preset?: string;
+ *   typography?: Record<string, any> | null;
+ *   defaultLocale?: string;
+ *   solo?: boolean;
+ *   allowDraft?: boolean;
+ * }} [options]
+ */
 export function buildWizardSpecFromChoices({
   baseSpec = null,
   blueprint = '',
@@ -36,8 +55,7 @@ export function buildWizardSpecFromChoices({
   author = '',
   robotsPolicy = '',
   preset = '',
-  fontPreset = '',
-  rtlFontPreset = '',
+  typography = null,
   defaultLocale = '',
   solo = false,
   allowDraft = false,
@@ -62,21 +80,30 @@ export function buildWizardSpecFromChoices({
   if (author) spec.site.author = author;
   if (robotsPolicy) spec.site.robotsPolicy = robotsPolicy;
 
-  if (preset || fontPreset || rtlFontPreset) {
+  if (preset) {
     spec.brand = {
       ...(spec.brand ?? {}),
-      ...(preset ? { preset } : {}),
-      ...(fontPreset ? { fontPreset } : {}),
-      ...(rtlFontPreset ? { rtlFontPreset } : {}),
+      preset,
     };
   }
+  if (spec.brand) {
+    delete spec.brand.fontPreset;
+    delete spec.brand.rtlFontPreset;
+    delete spec.brand.ogRtlFontPath;
+  }
 
-  if (defaultLocale || solo || allowDraft) {
+  const nextTypography = {
+    ...(spec.locale?.typography ?? {}),
+    ...(typography && typeof typography === 'object' ? typography : {}),
+  };
+
+  if (defaultLocale || solo || allowDraft || Object.keys(nextTypography).length > 0) {
     spec.locale = {
       ...(spec.locale ?? {}),
       ...(defaultLocale ? { defaultLocale } : {}),
       ...(solo ? { solo: true } : {}),
       ...(allowDraft ? { allowDraft: true } : {}),
+      ...(Object.keys(nextTypography).length > 0 ? { typography: nextTypography } : {}),
     };
   }
 
@@ -109,8 +136,9 @@ function parseWizardArgs(argv) {
     else if (key === 'author') opts.author = val;
     else if (key === 'robots-policy') opts.robotsPolicy = val;
     else if (key === 'preset') opts.preset = val;
-    else if (key === 'font' || key === 'font-preset') opts.fontPreset = val;
-    else if (key === 'rtl-font' || key === 'rtl-font-preset') opts.rtlFontPreset = val;
+    else if (key === 'font' || key === 'body-font') opts.bodyFont = val;
+    else if (key === 'display-font') opts.displayFont = val;
+    else if (key === 'rtl-font') opts.rtlFont = val;
     else if (key === 'default-locale') opts.defaultLocale = val;
     else if (key === 'write-spec') opts.writeSpec = val;
   }
@@ -151,8 +179,9 @@ Options:
   --desc="<Description>"     Override site.description
   --robots-policy=<mode>     Set site.robotsPolicy (index|staging-noindex)
   --preset=<palette>         Override brand.preset
-  --font=<latinFont>         Override brand.fontPreset
-  --rtl-font=<rtlFont>       Override brand.rtlFontPreset (vazirmatn|noto-arabic|iransans|yekan-bakh|peyda)
+  --font=<preset>            Override default-locale body typography preset
+  --display-font=<preset>    Override default-locale display typography preset
+  --rtl-font=<preset>        Override RTL locales body typography preset
   --default-locale=<code>    Set default locale (e.g. en, fa)
   --solo / --single-lang     Enable single-language mode
   --allow-draft              Allow switching default locale to a draft home page
@@ -187,7 +216,7 @@ Options:
   const localeConfig = readLocaleConfig(rootDir);
   const themePresets = loadThemePresets(rootDir);
   const validPalettes = Object.keys(themePresets.palettes || {});
-  const validRtlFonts = Object.keys(themePresets.rtlFonts || {});
+  const validTypography = Object.keys(themePresets.typographyPresets || {});
 
   let baseSpec = null;
   let chosenSourceLabel = 'custom';
@@ -199,8 +228,9 @@ Options:
   let author = opts.author || '';
   let robotsPolicy = opts.robotsPolicy || '';
   let preset = opts.preset || '';
-  let fontPreset = opts.fontPreset || '';
-  let rtlFontPreset = opts.rtlFontPreset || '';
+  let bodyFont = opts.bodyFont || '';
+  let displayFont = opts.displayFont || '';
+  let rtlFont = opts.rtlFont || '';
   let defaultLocale = opts.defaultLocale || localeConfig.defaultLocale || 'en';
   let solo = Boolean(opts.solo);
   let dryRun = Boolean(opts.dryRun);
@@ -263,13 +293,16 @@ Options:
         `Brand Palette (${validPalettes.join('/')})`,
         preset || baseSpec?.brand?.preset || 'indigo'
       );
-      rtlFontPreset = await ask(
-        `RTL Font Preset (${validRtlFonts.join('/')})`,
-        rtlFontPreset || baseSpec?.brand?.rtlFontPreset || 'vazirmatn'
-      );
       defaultLocale = await ask(
         `Default Locale (${localeConfig.locales.join('/')})`,
         defaultLocale
+      );
+      bodyFont = await ask(
+        `Body Typography for "${defaultLocale}" (${validTypography.join('/')})`,
+        bodyFont ||
+          baseSpec?.locale?.typography?.[defaultLocale]?.bodyPreset ||
+          localeConfig.metadata?.[defaultLocale]?.typography?.bodyPreset ||
+          'system'
       );
       const soloAns = await ask('Single-language solo mode? (yes/no)', solo ? 'yes' : 'no');
       solo = ['y', 'yes', 'true', '1'].includes(soloAns.toLowerCase());
@@ -283,6 +316,25 @@ Options:
     }
   }
 
+  const wizardTypography = { ...(baseSpec?.locale?.typography ?? {}) };
+  if (rtlFont) {
+    for (const loc of localeConfig.locales ?? []) {
+      if (localeConfig.metadata?.[loc]?.dir === 'rtl') {
+        wizardTypography[loc] = { ...(wizardTypography[loc] ?? {}), bodyPreset: rtlFont };
+      }
+    }
+  }
+  if (bodyFont || displayFont) {
+    const existingDefaultTypo =
+      wizardTypography[defaultLocale] ?? localeConfig.metadata?.[defaultLocale]?.typography ?? {};
+    const nextBody = bodyFont || existingDefaultTypo.bodyPreset || 'system';
+    wizardTypography[defaultLocale] = {
+      ...existingDefaultTypo,
+      bodyPreset: nextBody,
+      ...(displayFont ? { displayPreset: displayFont } : {}),
+    };
+  }
+
   const finalSpec = buildWizardSpecFromChoices({
     baseSpec,
     blueprint,
@@ -293,8 +345,7 @@ Options:
     author,
     robotsPolicy,
     preset,
-    fontPreset,
-    rtlFontPreset,
+    typography: wizardTypography,
     defaultLocale,
     solo,
     allowDraft: opts.allowDraft,
@@ -325,11 +376,13 @@ Options:
   console.log(`   - Pages affected: ${result.pages.length}`);
   console.log(`   - Collection entries affected: ${result.entries.length}`);
   console.log(`   - Default locale: ${result.locale.defaultLocale} (${result.locale.locales.join(', ')})`);
-  const rtlFontCheck = inspectCommercialRtlFontSetup(rootDir, finalSpec.brand?.rtlFontPreset);
-  if (rtlFontCheck.isCommercial && !rtlFontCheck.ok) {
-    console.log(
-      `   Note: Commercial RTL font "${rtlFontCheck.preset}" (${rtlFontCheck.label}) requires placing licensed .woff2 files in public/fonts/ and uncommenting @font-face in client/styles.css.`
-    );
+  for (const [loc, typo] of Object.entries(finalSpec.locale?.typography ?? {})) {
+    const fontCheck = inspectCommercialFontSetup(rootDir, typo?.bodyPreset);
+    if (fontCheck.isCommercial && !fontCheck.ok) {
+      console.log(
+        `   Note: Locale "${loc}" commercial font "${fontCheck.preset}" (${fontCheck.label}) requires placing licensed .woff2 files in public/fonts/ and uncommenting @font-face in client/styles.css.`
+      );
+    }
   }
   if (!dryRun) {
     console.log('   Next: run `npm run studio` to refine content or `npm run check:quick && npm run build`.');

@@ -3,8 +3,9 @@
  *
  * `client/locales.json` is the single source of truth for active locales,
  * `defaultLocale`, and each locale's metadata (`dir`, `htmlLang`, `name`,
- * `fontFamily`). `src/i18n/locales.ts`, `merge-messages.mjs`, `audit:i18n`,
- * `doctor`, `smoke`, and the locale lifecycle scripts all consume this file.
+ * `calendar`, `typography`). `src/i18n/locales.ts`, `merge-messages.mjs`,
+ * `audit:i18n`, `doctor`, `smoke`, and the locale lifecycle scripts all consume
+ * this file.
  */
 
 import fs from 'node:fs';
@@ -65,7 +66,7 @@ export function parseLocaleConfig(source) {
  * @returns {{
  *   locales: string[],
  *   defaultLocale: string | undefined,
- *   metadata: Record<string, { dir?: string, htmlLang?: string, name?: string, fontFamily?: string }>,
+ *   metadata: Record<string, { dir?: string, htmlLang?: string, name?: string, calendar?: string, typography?: Record<string, any> }>,
  * }}
  */
 export function readLocaleConfig(rootDir = defaultRootDir) {

@@ -148,7 +148,7 @@ const {
 
 const meta = getLocaleMeta(locale);
 const siteName = resolveLocalizedSiteName(siteConfig, locale, m.site_name({}, { locale }));
-const brandThemeCss = buildBrandThemeCss(siteConfig);
+const brandThemeCss = buildBrandThemeCss(siteConfig, LOCALE_METADATA);
 const showLanguageSwitcher = siteConfig.ui.showLanguageSwitcher && LOCALES.length > 1;
 const switcherLocales = resolveLocaleOrder(LOCALES, siteConfig.ui.languageSwitcherOrder);
 const { header: headerNav, drawer: drawerNav, footer: footerNav, legal: legalNav } =
@@ -172,7 +172,6 @@ const effectiveInitialTopOffset = headerVariant === 'floating' ? navbarConfig.in
 const effectiveStickyTopOffset = headerVariant === 'floating' ? navbarConfig.stickyTopOffset : 0;
 const effectiveManualBannerOffset = navbarConfig.autoBannerOffset ? 0 : navbarConfig.manualBannerOffset;
 const rootStyle = [
-  `font-family: ${meta.fontFamily}`,
   `--navbar-initial-top: ${effectiveInitialTopOffset}px`,
   `--navbar-sticky-top: ${effectiveStickyTopOffset}px`,
   `--navbar-manual-banner-offset: ${effectiveManualBannerOffset}px`,

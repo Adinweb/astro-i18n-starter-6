@@ -1,24 +1,30 @@
 import presets from './theme-presets.json';
 import {
+  LOCALE_METADATA,
+  resolveLocaleTypography,
+  type LocaleMeta,
+  type LocaleTypography,
+} from '../../i18n/locales';
+import {
   BRAND_PRESET_KEYS,
   BRAND_SURFACE_KEYS,
-  FONT_PRESET_KEYS,
   RADIUS_PRESET_KEYS,
-  RTL_FONT_PRESET_KEYS,
   SOCIAL_CARD_MODES,
+  TYPOGRAPHY_LETTER_SPACING_MODES,
+  TYPOGRAPHY_PRESET_KEYS,
 } from '../../../scripts/lib/schema-rules.mjs';
 
 export {
   BRAND_PRESET_KEYS,
   BRAND_SURFACE_KEYS,
-  FONT_PRESET_KEYS,
   RADIUS_PRESET_KEYS,
-  RTL_FONT_PRESET_KEYS,
   SOCIAL_CARD_MODES,
+  TYPOGRAPHY_LETTER_SPACING_MODES,
+  TYPOGRAPHY_PRESET_KEYS,
 };
 type BrandPresetKey = (typeof BRAND_PRESET_KEYS)[number];
-type FontPresetKey = (typeof FONT_PRESET_KEYS)[number];
-type RtlFontPresetKey = (typeof RTL_FONT_PRESET_KEYS)[number];
+export type TypographyPresetKey = (typeof TYPOGRAPHY_PRESET_KEYS)[number];
+export type TypographyLetterSpacingMode = (typeof TYPOGRAPHY_LETTER_SPACING_MODES)[number];
 export type RadiusPresetKey = (typeof RADIUS_PRESET_KEYS)[number];
 export type BrandSurfaceKey = (typeof BRAND_SURFACE_KEYS)[number];
 export type BrandSurfaceOverrides = Partial<Record<BrandSurfaceKey, string>>;
@@ -68,10 +74,7 @@ export interface BrandThemeInput {
   strictBrandColor?: boolean;
   radiusPreset?: RadiusPresetKey;
   surfaces?: BrandSurfacesInput;
-  fontPreset?: FontPresetKey;
-  rtlFontPreset?: RtlFontPresetKey;
   ogFontPath?: string;
-  ogRtlFontPath?: string;
 }
 
 export interface OklchColor {
@@ -90,11 +93,6 @@ export interface ResolvedBrandTheme {
   light: Record<string, string>;
   dark: Record<string, string>;
   radius: Record<string, string>;
-  fonts: {
-    sans: string;
-    display: string;
-    fa: string;
-  };
 }
 
 const DEFAULT_INDIGO_HEX = '#4338ca';
@@ -355,10 +353,6 @@ export function resolveBrandTheme(input: BrandThemeInput): ResolvedBrandTheme {
       ? { ...(RADIUS_PRESET_TOKENS[input.radiusPreset] ?? {}) }
       : {};
 
-  const latinSpec = presets.latinFonts[input.fontPreset ?? 'system'] ?? presets.latinFonts.system;
-  const rtlSpec =
-    presets.rtlFonts[input.rtlFontPreset ?? 'vazirmatn'] ?? presets.rtlFonts.vazirmatn;
-
   return {
     isCustomPalette:
       !isDefaultColor || Object.keys(lightSurfaces).length > 0 || Object.keys(darkSurfaces).length > 0,
@@ -367,34 +361,101 @@ export function resolveBrandTheme(input: BrandThemeInput): ResolvedBrandTheme {
     light,
     dark,
     radius,
-    fonts: {
-      sans: latinSpec.body,
-      display: latinSpec.display,
-      fa: rtlSpec.stack,
-    },
   };
 }
 
 /**
- * Generates compact `<style>` rules overriding `--theme-*`, `--theme-radius-*`,
- * and `--font-*` tokens when a client customizes brand colors, surfaces, radii,
- * or font pairings in `app.config.json` / `client/config.json`.
+ * Generates `@layer base` `:where(:lang(...))` CSS rules mapping each configured
+ * locale to its independent font stacks, line-height, and cursive tracking guard.
  */
-export function buildBrandThemeCss(input: BrandThemeInput): string {
+export function buildLocaleTypographyRuleCss(
+  langTag: string,
+  typography: LocaleTypography | { bodyPreset?: string; displayPreset?: string; lineHeight?: number; letterSpacing?: string },
+  localeHint = langTag
+): string {
+  const safeTag = String(langTag || '').replace(/[^A-Za-z0-9_-]/g, '');
+  if (!safeTag) return '';
+  const resolved = resolveLocaleTypography(localeHint, {
+    typography: typography as LocaleTypography,
+  });
+
+  const declarations = [
+    `--locale-font-sans:${resolved.bodyStack}`,
+    `--locale-font-display:${resolved.displayStack}`,
+    `--locale-leading:${resolved.lineHeight}`,
+    `font-family:var(--locale-font-sans)`,
+    `line-height:var(--locale-leading)`,
+  ];
+
+  if (resolved.letterSpacing === 'zero') {
+    declarations.push(
+      '--tracking-tighter:0',
+      '--tracking-tight:0',
+      '--tracking-normal:0',
+      '--tracking-wide:0',
+      '--tracking-wider:0',
+      '--tracking-widest:0',
+      'letter-spacing:0'
+    );
+  } else {
+    declarations.push(
+      '--tracking-tighter:-0.05em',
+      '--tracking-tight:-0.025em',
+      '--tracking-normal:0em',
+      '--tracking-wide:0.025em',
+      '--tracking-wider:0.05em',
+      '--tracking-widest:0.1em',
+      'letter-spacing:normal'
+    );
+  }
+
+  return `:where(:lang(${safeTag})){${declarations.join(';')}}`;
+}
+
+/**
+ * Builds the `@layer base` CSS block covering every configured locale so both
+ * top-level `<html lang="...">` pages and inline foreign `<span lang="...">`
+ * passages resolve their exact script typography cleanly.
+ */
+export function buildLocaleTypographyCss(
+  localeMetadata: Record<string, Partial<LocaleMeta>> = LOCALE_METADATA
+): string {
+  const rules: string[] = [];
+  for (const [loc, meta] of Object.entries(localeMetadata ?? {})) {
+    const selectors = new Set<string>([loc]);
+    if (meta?.htmlLang) selectors.add(meta.htmlLang);
+    const resolved = resolveLocaleTypography(loc, meta);
+    for (const sel of selectors) {
+      const rule = buildLocaleTypographyRuleCss(
+        sel,
+        {
+          bodyPreset: resolved.bodyPreset,
+          displayPreset: resolved.displayPreset,
+          lineHeight: resolved.lineHeight,
+          letterSpacing: resolved.letterSpacing,
+        },
+        loc
+      );
+      if (rule) rules.push(rule);
+    }
+  }
+  if (rules.length === 0) return '';
+  return `@layer base{${rules.join('')}}`;
+}
+
+/**
+ * Generates compact `<style>` rules overriding `--theme-*`, `--theme-radius-*`,
+ * and `@layer base` per-locale `:lang(...)` typography tokens.
+ */
+export function buildBrandThemeCss(
+  input: BrandThemeInput,
+  localeMetadata: Record<string, Partial<LocaleMeta>> = LOCALE_METADATA
+): string {
   const resolved = resolveBrandTheme(input);
   const rootEntries: [string, string][] = [
     ...Object.entries(resolved.light),
     ...Object.entries(resolved.radius),
   ];
-
-  if (input.fontPreset && input.fontPreset !== 'system') {
-    rootEntries.push(['--font-sans', resolved.fonts.sans]);
-    rootEntries.push(['--font-display', resolved.fonts.display]);
-  }
-  if (input.rtlFontPreset && input.rtlFontPreset !== 'vazirmatn') {
-    rootEntries.push(['--font-fa', resolved.fonts.fa]);
-    rootEntries.push(['--font-ar', resolved.fonts.fa]);
-  }
 
   const darkEntries = Object.entries(resolved.dark);
   const blocks: string[] = [];
@@ -405,6 +466,10 @@ export function buildBrandThemeCss(input: BrandThemeInput): string {
     blocks.push(
       `:root[data-theme="dark"]{${darkEntries.map(([k, v]) => `${k}:${v}`).join(';')}}`
     );
+  }
+  const localeTypoCss = buildLocaleTypographyCss(localeMetadata);
+  if (localeTypoCss) {
+    blocks.push(localeTypoCss);
   }
   return blocks.join('');
 }

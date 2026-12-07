@@ -35,7 +35,8 @@ import { getKnownTypes } from './content-types.mjs';
 import { parseFrontmatter, stringifyFrontmatter } from './frontmatter.mjs';
 import { syncDictionaryKeys } from './i18n-sync.mjs';
 import { contentAssetDir, contentAssetRef, placeArtworkFor } from './image-reference.mjs';
-import { readLocaleConfig } from './locales.mjs';
+import { resolveDefaultLocaleTypography } from './brand-fonts.mjs';
+import { readLocaleConfig, writeLocaleConfig } from './locales.mjs';
 import { switchDefaultLocale, switchToSingleLocale } from './locale-mutations.mjs';
 import {
   readClientMessages,
@@ -55,6 +56,7 @@ import {
   isPlainObject,
   isUnsafeProtocolHref,
   SAFE_MENU_ID_RE,
+  TYPOGRAPHY_LETTER_SPACING_MODES,
   VALID_API_PROVIDERS,
   VALID_BACKDROP_VARIANTS,
   VALID_BANNER_DISMISS_MODES,
@@ -186,8 +188,7 @@ export function validateSiteSpec(spec, { rootDir = defaultRootDir } = {}) {
   const { blockKeys: clientBlockKeys } = inspectClientBlockRegistrations(rootDir);
   const themePresets = loadThemePresets(rootDir);
   const validPresets = new Set(Object.keys(themePresets.palettes ?? {}));
-  const validFonts = new Set(Object.keys(themePresets.latinFonts ?? {}));
-  const validRtlFonts = new Set(Object.keys(themePresets.rtlFonts ?? {}));
+  const validTypographyPresets = new Set(Object.keys(themePresets.typographyPresets ?? {}));
 
   if (spec.blueprint !== undefined && !VALID_BLUEPRINTS.includes(spec.blueprint)) {
     errors.push(
@@ -245,12 +246,6 @@ export function validateSiteSpec(spec, { rootDir = defaultRootDir } = {}) {
           errors.push(`Invalid spec.brand.${hexKey} "${b[hexKey]}". Expected 6-digit hex like #1e40af.`);
         }
       }
-      if (b.fontPreset !== undefined && !validFonts.has(b.fontPreset)) {
-        errors.push(`Invalid spec.brand.fontPreset "${b.fontPreset}". Valid: ${[...validFonts].join(', ')}.`);
-      }
-      if (b.rtlFontPreset !== undefined && !validRtlFonts.has(b.rtlFontPreset)) {
-        errors.push(`Invalid spec.brand.rtlFontPreset "${b.rtlFontPreset}". Valid: ${[...validRtlFonts].join(', ')}.`);
-      }
       if (b.socialCardMode !== undefined && !VALID_SOCIAL_CARD_MODES.has(b.socialCardMode)) {
         errors.push(`Invalid spec.brand.socialCardMode "${b.socialCardMode}". Valid: branded, artwork, default.`);
       }
@@ -283,15 +278,16 @@ export function validateSiteSpec(spec, { rootDir = defaultRootDir } = {}) {
           }
         }
       }
-      for (const fontPathKey of ['ogFontPath', 'ogRtlFontPath']) {
-        const check = validateCustomOgFontPath(b[fontPathKey], rootDir);
-        if (check.empty) continue;
-        if (!check.ok && check.reason === 'missing') {
-          errors.push(`Font file not found for spec.brand.${fontPathKey}: "${check.cleanFont}".`);
-        } else if (!check.ok && check.reason === 'format') {
-          errors.push(
-            `Unsupported font format for spec.brand.${fontPathKey}: "${check.ext || 'none'}". Use .ttf, .otf, or .woff2.`
-          );
+      if (b.ogFontPath !== undefined) {
+        const check = validateCustomOgFontPath(b.ogFontPath, rootDir);
+        if (!check.empty) {
+          if (!check.ok && check.reason === 'missing') {
+            errors.push(`Font file not found for spec.brand.ogFontPath: "${check.cleanFont}".`);
+          } else if (!check.ok && check.reason === 'format') {
+            errors.push(
+              `Unsupported font format for spec.brand.ogFontPath: "${check.ext || 'none'}". Use .ttf, .otf, or .woff2.`
+            );
+          }
         }
       }
       if (b.logo !== undefined) {
@@ -852,13 +848,71 @@ export function validateSiteSpec(spec, { rootDir = defaultRootDir } = {}) {
   if (spec.locale !== undefined) {
     if (!isPlainObject(spec.locale)) {
       errors.push('spec.locale must be an object.');
-    } else if (
-      spec.locale.defaultLocale !== undefined &&
-      !localeConfig.locales.includes(spec.locale.defaultLocale)
-    ) {
-      errors.push(
-        `spec.locale.defaultLocale "${spec.locale.defaultLocale}" is not registered (${localeConfig.locales.join(', ')}).`
-      );
+    } else {
+      if (
+        spec.locale.defaultLocale !== undefined &&
+        !localeConfig.locales.includes(spec.locale.defaultLocale)
+      ) {
+        errors.push(
+          `spec.locale.defaultLocale "${spec.locale.defaultLocale}" is not registered (${localeConfig.locales.join(', ')}).`
+        );
+      }
+      if (spec.locale.typography !== undefined) {
+        if (!isPlainObject(spec.locale.typography)) {
+          errors.push('spec.locale.typography must be an object keyed by locale.');
+        } else {
+          for (const [loc, typo] of Object.entries(spec.locale.typography)) {
+            if (!localeConfig.locales.includes(loc)) {
+              errors.push(`spec.locale.typography.${loc} refers to an unregistered locale.`);
+              continue;
+            }
+            if (!isPlainObject(typo)) {
+              errors.push(`spec.locale.typography.${loc} must be an object.`);
+              continue;
+            }
+            if (!typo.bodyPreset || !validTypographyPresets.has(typo.bodyPreset)) {
+              errors.push(
+                `Invalid spec.locale.typography.${loc}.bodyPreset "${typo.bodyPreset ?? ''}". Valid: ${[...validTypographyPresets].join(', ')}.`
+              );
+            }
+            if (typo.displayPreset !== undefined && !validTypographyPresets.has(typo.displayPreset)) {
+              errors.push(
+                `Invalid spec.locale.typography.${loc}.displayPreset "${typo.displayPreset}". Valid: ${[...validTypographyPresets].join(', ')}.`
+              );
+            }
+            if (
+              typo.letterSpacing !== undefined &&
+              !TYPOGRAPHY_LETTER_SPACING_MODES.includes(typo.letterSpacing)
+            ) {
+              errors.push(
+                `Invalid spec.locale.typography.${loc}.letterSpacing "${typo.letterSpacing}". Valid: zero, natural.`
+              );
+            }
+            if (
+              typo.lineHeight !== undefined &&
+              (typeof typo.lineHeight !== 'number' || !Number.isFinite(typo.lineHeight) || typo.lineHeight <= 0.8)
+            ) {
+              errors.push(
+                `Invalid spec.locale.typography.${loc}.lineHeight "${typo.lineHeight}". Expected a number > 0.8.`
+              );
+            }
+            if (typo.ogFontPath !== undefined) {
+              const check = validateCustomOgFontPath(typo.ogFontPath, rootDir);
+              if (!check.empty) {
+                if (!check.ok && check.reason === 'missing') {
+                  errors.push(
+                    `Font file not found for spec.locale.typography.${loc}.ogFontPath: "${check.cleanFont}".`
+                  );
+                } else if (!check.ok && check.reason === 'format') {
+                  errors.push(
+                    `Unsupported font format for spec.locale.typography.${loc}.ogFontPath: "${check.ext || 'none'}". Use .ttf, .otf, or .woff2.`
+                  );
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 
@@ -1053,7 +1107,11 @@ function buildConfigFromSpec(spec, rootDir, { dryRun = false } = {}) {
 
   const initialPreset = config.brand?.preset;
   if (spec.blueprint) {
-    applyBlueprintToConfig(config, spec.blueprint, { rootPresets: themePresets });
+    applyBlueprintToConfig(config, spec.blueprint, {
+      rootPresets: themePresets,
+      rootDir,
+      dryRun,
+    });
     if (config.brand?.preset !== initialPreset) {
       delete config.brand.primaryColor;
       delete config.brand.accentColor;
@@ -1706,6 +1764,46 @@ export function applySiteSpec(
           }
         }
       }
+    }
+  }
+
+  if (!dryRun && spec.locale?.typography && isPlainObject(spec.locale.typography)) {
+    const nextLocaleCfg = readLocaleConfig(rootDir);
+    const presetsMap = loadThemePresets(rootDir).typographyPresets ?? {};
+    let typoChanged = false;
+    for (const [loc, typoPatch] of Object.entries(spec.locale.typography)) {
+      const meta = nextLocaleCfg.metadata?.[loc];
+      if (!meta || !isPlainObject(typoPatch)) continue;
+      const baseTypo = resolveDefaultLocaleTypography(loc, meta.dir);
+      const bodySpec = presetsMap[typoPatch.bodyPreset] ?? {};
+      const nextTypo = {
+        ...baseTypo,
+        ...(meta.typography ?? {}),
+        ...typoPatch,
+        ...(typoPatch.lineHeight === undefined && typeof bodySpec.recommendedLineHeight === 'number'
+          ? { lineHeight: bodySpec.recommendedLineHeight }
+          : {}),
+        ...(typoPatch.letterSpacing === undefined && bodySpec.defaultLetterSpacing
+          ? { letterSpacing: bodySpec.defaultLetterSpacing }
+          : {}),
+      };
+      if (typoPatch.italic === undefined && typeof bodySpec.supportsItalic === 'boolean') {
+        nextTypo.italic = bodySpec.supportsItalic;
+      }
+      if (typoPatch.opsz === undefined && typeof bodySpec.supportsOpsz === 'boolean') {
+        nextTypo.opsz = bodySpec.supportsOpsz;
+      }
+      if (nextTypo.displayPreset === nextTypo.bodyPreset) {
+        delete nextTypo.displayPreset;
+      }
+      if (nextTypo.ogFontPath === '') {
+        delete nextTypo.ogFontPath;
+      }
+      meta.typography = nextTypo;
+      typoChanged = true;
+    }
+    if (typoChanged) {
+      writeLocaleConfig(nextLocaleCfg, rootDir);
     }
   }
 

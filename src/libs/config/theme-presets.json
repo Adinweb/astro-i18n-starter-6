@@ -1,93 +1,199 @@
 {
   "palettes": {
     "indigo": {
-      "label": "Indigo Studio",
+      "label": "Indigo & Emerald",
       "primary": "#4338ca",
-      "accent": "#06b6d4"
-    },
-    "cobalt": {
-      "label": "Electric Cobalt",
-      "primary": "#1e40af",
-      "accent": "#f59e0b"
+      "secondary": "#a855f7",
+      "accent": "#10b981",
+      "darkPrimary": "#818cf8",
+      "darkAccent": "#34d399"
     },
     "emerald": {
-      "label": "Emerald Pine",
+      "label": "Emerald & Sky",
       "primary": "#047857",
-      "accent": "#0ea5e9"
+      "secondary": "#0d9488",
+      "accent": "#0ea5e9",
+      "darkPrimary": "#34d399",
+      "darkAccent": "#38bdf8"
     },
-    "amber": {
-      "label": "Warm Marigold",
-      "primary": "#b45309",
-      "accent": "#0284c7"
-    },
-    "slate": {
-      "label": "Industrial Slate",
-      "primary": "#0f172a",
-      "accent": "#0284c7"
+    "cobalt": {
+      "label": "Cobalt & Amber",
+      "primary": "#1d4ed8",
+      "secondary": "#4f46e5",
+      "accent": "#f59e0b",
+      "darkPrimary": "#60a5fa",
+      "darkAccent": "#fbbf24"
     },
     "rose": {
-      "label": "Crimson Rose",
+      "label": "Rose & Gold",
       "primary": "#be123c",
-      "accent": "#0d9488"
+      "secondary": "#9333ea",
+      "accent": "#eab308",
+      "darkPrimary": "#fb7185",
+      "darkAccent": "#facc15"
+    },
+    "amber": {
+      "label": "Amber & Teal",
+      "primary": "#b45309",
+      "secondary": "#c2410c",
+      "accent": "#0f766e",
+      "darkPrimary": "#fbbf24",
+      "darkAccent": "#2dd4bf"
+    },
+    "slate": {
+      "label": "Slate Monochrome",
+      "primary": "#334155",
+      "secondary": "#475569",
+      "accent": "#0284c7",
+      "darkPrimary": "#94a3b8",
+      "darkAccent": "#38bdf8"
     }
   },
-  "latinFonts": {
+  "typographyPresets": {
     "system": {
-      "label": "System Sans",
-      "display": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif",
-      "body": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif",
-      "packages": []
+      "label": "System UI / Clean Sans",
+      "script": "system",
+      "display": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
+      "body": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
+      "packages": [],
+      "italicPackages": [],
+      "opszPackages": [],
+      "defaultWeights": [400, 500, 600, 700],
+      "supportsItalic": true,
+      "supportsOpsz": false,
+      "recommendedLineHeight": 1.6,
+      "defaultLetterSpacing": "natural"
     },
     "jakarta": {
-      "label": "Jakarta Geometric",
-      "display": "'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', 'Avenir Next', 'Segoe UI', system-ui, sans-serif",
-      "body": "'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', 'DM Sans', 'Segoe UI', system-ui, sans-serif",
-      "packages": ["@fontsource-variable/plus-jakarta-sans"]
+      "label": "Plus Jakarta Sans",
+      "script": "latin",
+      "display": "'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      "body": "'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      "packages": ["@fontsource-variable/plus-jakarta-sans"],
+      "italicPackages": ["@fontsource-variable/plus-jakarta-sans/wght-italic.css"],
+      "opszPackages": [],
+      "defaultWeights": [400, 500, 600, 700],
+      "supportsItalic": true,
+      "supportsOpsz": false,
+      "recommendedLineHeight": 1.6,
+      "defaultLetterSpacing": "natural"
     },
     "manrope": {
-      "label": "Manrope Neo-Grotesk",
-      "display": "'Manrope Variable', 'Manrope', 'Segoe UI', system-ui, sans-serif",
-      "body": "'Manrope Variable', 'Manrope', 'Public Sans', system-ui, sans-serif",
-      "packages": ["@fontsource-variable/manrope"]
+      "label": "Manrope",
+      "script": "latin",
+      "display": "'Manrope Variable', 'Manrope', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      "body": "'Manrope Variable', 'Manrope', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      "packages": ["@fontsource-variable/manrope"],
+      "italicPackages": [],
+      "opszPackages": [],
+      "defaultWeights": [400, 500, 600, 700],
+      "supportsItalic": false,
+      "supportsOpsz": false,
+      "recommendedLineHeight": 1.6,
+      "defaultLetterSpacing": "natural"
     },
     "outfit": {
-      "label": "Outfit Modern",
-      "display": "'Outfit Variable', 'Outfit', 'Avenir Next', system-ui, sans-serif",
-      "body": "'DM Sans Variable', 'DM Sans', 'Segoe UI', system-ui, sans-serif",
-      "packages": ["@fontsource-variable/outfit", "@fontsource-variable/dm-sans"]
+      "label": "Outfit + DM Sans",
+      "script": "latin",
+      "display": "'Outfit Variable', 'Outfit', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      "body": "'DM Sans Variable', 'DM Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      "packages": ["@fontsource-variable/outfit", "@fontsource-variable/dm-sans"],
+      "italicPackages": ["@fontsource-variable/dm-sans/wght-italic.css"],
+      "opszPackages": ["@fontsource-variable/dm-sans/opsz.css", "@fontsource-variable/dm-sans/opsz-italic.css"],
+      "defaultWeights": [400, 500, 600, 700],
+      "supportsItalic": true,
+      "supportsOpsz": true,
+      "recommendedLineHeight": 1.6,
+      "defaultLetterSpacing": "natural"
     },
     "editorial": {
-      "label": "Editorial Serif + Sans",
-      "display": "'Fraunces Variable', 'Fraunces', 'Playfair Display', Georgia, 'Times New Roman', serif",
-      "body": "'DM Sans Variable', 'DM Sans', 'Public Sans', system-ui, sans-serif",
-      "packages": ["@fontsource-variable/fraunces", "@fontsource-variable/dm-sans"]
-    }
-  },
-  "rtlFonts": {
+      "label": "Fraunces Editorial + DM Sans",
+      "script": "latin",
+      "display": "'Fraunces Variable', 'Fraunces', Georgia, 'Times New Roman', serif",
+      "body": "'DM Sans Variable', 'DM Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      "packages": ["@fontsource-variable/fraunces", "@fontsource-variable/dm-sans"],
+      "italicPackages": ["@fontsource-variable/fraunces/wght-italic.css", "@fontsource-variable/dm-sans/wght-italic.css"],
+      "opszPackages": [
+        "@fontsource-variable/fraunces/opsz.css",
+        "@fontsource-variable/fraunces/opsz-italic.css",
+        "@fontsource-variable/dm-sans/opsz.css",
+        "@fontsource-variable/dm-sans/opsz-italic.css"
+      ],
+      "defaultWeights": [400, 500, 600, 700],
+      "supportsItalic": true,
+      "supportsOpsz": true,
+      "recommendedLineHeight": 1.65,
+      "defaultLetterSpacing": "natural"
+    },
     "vazirmatn": {
-      "label": "Vazirmatn (Persian/Arabic Sans)",
-      "stack": "'Vazirmatn Variable', 'Vazirmatn', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, sans-serif",
-      "packages": ["@fontsource-variable/vazirmatn"]
+      "label": "Vazirmatn (وزیرمتن)",
+      "script": "arabic",
+      "display": "'Vazirmatn Variable', 'Vazirmatn', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, sans-serif",
+      "body": "'Vazirmatn Variable', 'Vazirmatn', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, sans-serif",
+      "packages": ["@fontsource-variable/vazirmatn"],
+      "italicPackages": [],
+      "opszPackages": [],
+      "defaultWeights": [400, 500, 600, 700, 800],
+      "supportsItalic": false,
+      "supportsOpsz": false,
+      "recommendedLineHeight": 1.75,
+      "defaultLetterSpacing": "zero"
     },
     "noto-arabic": {
       "label": "Noto Sans Arabic",
-      "stack": "'Noto Sans Arabic Variable', 'Noto Sans Arabic', 'Geeza Pro', 'Al Bayan', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, sans-serif",
-      "packages": ["@fontsource-variable/noto-sans-arabic"]
+      "script": "arabic",
+      "display": "'Noto Sans Arabic Variable', 'Noto Sans Arabic', 'Geeza Pro', 'Al Bayan', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, sans-serif",
+      "body": "'Noto Sans Arabic Variable', 'Noto Sans Arabic', 'Geeza Pro', 'Al Bayan', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, sans-serif",
+      "packages": ["@fontsource-variable/noto-sans-arabic"],
+      "italicPackages": [],
+      "opszPackages": [],
+      "defaultWeights": [400, 500, 600, 700],
+      "supportsItalic": false,
+      "supportsOpsz": false,
+      "recommendedLineHeight": 1.8,
+      "defaultLetterSpacing": "zero"
     },
     "iransans": {
-      "label": "IRANSansX (Commercial Stack + Vazirmatn Fallback)",
-      "stack": "'IRANSansX', 'IRANSans', 'Vazirmatn Variable', 'Vazirmatn', system-ui, -apple-system, Tahoma, sans-serif",
-      "packages": ["@fontsource-variable/vazirmatn"]
+      "label": "IRANSansX / IRANSans (تجاری)",
+      "script": "commercial-arabic",
+      "display": "'IRANSansX', 'IRANSans', 'Vazirmatn Variable', 'Vazirmatn', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, sans-serif",
+      "body": "'IRANSansX', 'IRANSans', 'Vazirmatn Variable', 'Vazirmatn', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, sans-serif",
+      "packages": ["@fontsource-variable/vazirmatn"],
+      "italicPackages": [],
+      "opszPackages": [],
+      "defaultWeights": [400, 500, 600, 700],
+      "supportsItalic": false,
+      "supportsOpsz": false,
+      "recommendedLineHeight": 1.75,
+      "defaultLetterSpacing": "zero"
     },
     "yekan-bakh": {
-      "label": "Yekan Bakh (Commercial Stack + Vazirmatn Fallback)",
-      "stack": "'Yekan Bakh', 'YekanBakh', 'Vazirmatn Variable', 'Vazirmatn', system-ui, -apple-system, Tahoma, sans-serif",
-      "packages": ["@fontsource-variable/vazirmatn"]
+      "label": "YekanBakh (یکان بخ - تجاری)",
+      "script": "commercial-arabic",
+      "display": "'YekanBakh', 'Vazirmatn Variable', 'Vazirmatn', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, sans-serif",
+      "body": "'YekanBakh', 'Vazirmatn Variable', 'Vazirmatn', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, sans-serif",
+      "packages": ["@fontsource-variable/vazirmatn"],
+      "italicPackages": [],
+      "opszPackages": [],
+      "defaultWeights": [400, 500, 600, 700],
+      "supportsItalic": false,
+      "supportsOpsz": false,
+      "recommendedLineHeight": 1.75,
+      "defaultLetterSpacing": "zero"
     },
     "peyda": {
-      "label": "Peyda (Commercial Editorial + Vazirmatn Fallback)",
-      "stack": "'Peyda', 'PeydaWeb', 'Vazirmatn Variable', 'Vazirmatn', system-ui, -apple-system, Tahoma, sans-serif",
-      "packages": ["@fontsource-variable/vazirmatn"]
+      "label": "Peyda (پیدا - تجاری)",
+      "script": "commercial-arabic",
+      "display": "'Peyda', 'Vazirmatn Variable', 'Vazirmatn', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, sans-serif",
+      "body": "'Peyda', 'Vazirmatn Variable', 'Vazirmatn', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, sans-serif",
+      "packages": ["@fontsource-variable/vazirmatn"],
+      "italicPackages": [],
+      "opszPackages": [],
+      "defaultWeights": [400, 500, 600, 700],
+      "supportsItalic": false,
+      "supportsOpsz": false,
+      "recommendedLineHeight": 1.75,
+      "defaultLetterSpacing": "zero"
     }
   }
 }

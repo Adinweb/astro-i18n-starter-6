@@ -888,6 +888,7 @@ try {
     '--yes',
   ]);
   const initedMerged = readMergedConfig(sandbox);
+  const initedLocales = JSON.parse(read('client/locales.json'));
   const initedClient = JSON.parse(read('client/config.json'));
   const untouchedCore = JSON.parse(read('app.config.json'));
   record(
@@ -895,8 +896,10 @@ try {
       initedMerged.site.name === 'Acme Digital' &&
       initedMerged.brand.preset === 'emerald' &&
       initedMerged.brand.themeColor === '#047857' &&
-      initedMerged.brand.fontPreset === 'jakarta' &&
-      initedMerged.brand.rtlFontPreset === 'noto-arabic' &&
+      initedMerged.brand.fontPreset === undefined &&
+      initedMerged.brand.rtlFontPreset === undefined &&
+      initedLocales.metadata?.en?.typography?.bodyPreset === 'jakarta' &&
+      initedLocales.metadata?.fa?.typography?.bodyPreset === 'noto-arabic' &&
       initedMerged.brand.socialCardMode === 'branded' &&
       initedMerged.brand.logo?.light === 'src/assets/brand/logo.svg' &&
       exists('src/assets/brand/logo.svg') &&
@@ -904,7 +907,7 @@ try {
       initedMerged.content.types.blog.enabled === false &&
       initedClient.site?.name === 'Acme Digital' &&
       untouchedCore.site.name !== 'Acme Digital',
-    'site:init writes sparse client/config.json overrides + --logo asset while disabling demo banner and keeping app.config.json clean'
+    'site:init writes sparse client/config.json overrides, per-locale typography in client/locales.json, and --logo asset while keeping app.config.json clean'
   );
 
   result = run(sandbox, 'node', [

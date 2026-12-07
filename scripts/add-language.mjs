@@ -15,8 +15,14 @@ import { syncCollections } from './content-sync.mjs';
 import { syncDictionaryKeys } from './lib/i18n-sync.mjs';
 import { localeCodeError } from './lib/validate.mjs';
 import { parseFrontmatter, stringifyFrontmatter } from './lib/frontmatter.mjs';
+import { resolveDefaultLocaleTypography } from './lib/brand-fonts.mjs';
 import { readLocaleConfig, writeLocaleConfig } from './lib/locales.mjs';
-import { LOCALE_CALENDARS, VALID_LOCALE_CALENDARS } from './lib/schema-rules.mjs';
+import {
+  LOCALE_CALENDARS,
+  TYPOGRAPHY_LETTER_SPACING_MODES,
+  TYPOGRAPHY_PRESET_KEYS,
+  VALID_LOCALE_CALENDARS,
+} from './lib/schema-rules.mjs';
 import { resolveSeedPack, SEED_PACK_LOCALES } from './lib/locale-seed-translations.mjs';
 import {
   readClientMessages,
@@ -32,7 +38,11 @@ let langName = '';
 let dir = 'ltr';
 let dirExplicit = false;
 let customHtmlLang = '';
-let customFont = '';
+let customBodyFont = '';
+let customDisplayFont = '';
+let customLineHeight = null;
+let customLetterSpacing = '';
+let customOgFont = '';
 let customCalendar = '';
 let contentOption = null;
 let fromLocale = '';
@@ -50,10 +60,23 @@ for (const arg of args) {
     dirExplicit = true;
   } else if (arg.startsWith('--html-lang=')) {
     customHtmlLang = arg.slice(12).trim();
+  } else if (arg.startsWith('--body-font=')) {
+    customBodyFont = arg.slice(12).trim();
   } else if (arg.startsWith('--font=')) {
-    customFont = arg.slice(7).trim();
-  } else if (arg.startsWith('--font-family=')) {
-    customFont = arg.slice(14).trim();
+    customBodyFont = arg.slice(7).trim();
+  } else if (arg.startsWith('--display-font=')) {
+    customDisplayFont = arg.slice(15).trim();
+  } else if (arg.startsWith('--line-height=')) {
+    const parsed = Number.parseFloat(arg.slice(14).trim());
+    if (!Number.isFinite(parsed) || parsed <= 0.8 || parsed > 3) {
+      console.error(`Invalid --line-height="${arg.slice(14)}". Expected a number between 0.9 and 3.`);
+      process.exit(1);
+    }
+    customLineHeight = Math.round(parsed * 100) / 100;
+  } else if (arg.startsWith('--letter-spacing=')) {
+    customLetterSpacing = arg.slice(17).trim();
+  } else if (arg.startsWith('--og-font=')) {
+    customOgFont = arg.slice(10).trim();
   } else if (arg.startsWith('--calendar=')) {
     customCalendar = arg.slice(11).trim().toLowerCase();
     if (!VALID_LOCALE_CALENDARS.has(customCalendar)) {
@@ -86,7 +109,7 @@ for (const arg of args) {
 
 if (!langCode || args.includes('--help') || args.includes('-h')) {
   console.log(
-    `Usage: npm run i18n:add-lang -- <locale-code> [--name="<Display Name>"] [--dir="ltr|rtl"] [--html-lang=<bcp47>] [--font="<css-font>"] [--calendar="gregorian|persian|islamic|islamic-umalqura"] [--from=<source-locale>] [--with-content|--no-content] [--draft=true|false]\n\nCurated UI seed translation packs built-in for: ${SEED_PACK_LOCALES.join(', ')}.`
+    `Usage: npm run i18n:add-lang -- <locale-code> [--name="<Display Name>"] [--dir="ltr|rtl"] [--html-lang=<bcp47>] [--body-font=<preset>] [--display-font=<preset>] [--line-height=<num>] [--letter-spacing=zero|natural] [--og-font=<path>] [--calendar="gregorian|persian|islamic|islamic-umalqura"] [--from=<source-locale>] [--with-content|--no-content] [--draft=true|false]\n\nTypography presets: ${TYPOGRAPHY_PRESET_KEYS.join(', ')}\nCurated UI seed translation packs built-in for: ${SEED_PACK_LOCALES.join(', ')}.`
   );
   process.exit(langCode ? 0 : 1);
 }
@@ -99,8 +122,22 @@ if (customHtmlLang) {
   }
 }
 
-if (customFont && /[;{}]/.test(customFont)) {
-  console.error(`Invalid --font="${customFont}". CSS delimiters ";", "{", "}" are not allowed.`);
+if (customBodyFont && !TYPOGRAPHY_PRESET_KEYS.includes(customBodyFont)) {
+  console.error(
+    `Invalid --body-font="${customBodyFont}". Valid presets: ${TYPOGRAPHY_PRESET_KEYS.join(', ')}.`
+  );
+  process.exit(1);
+}
+if (customDisplayFont && !TYPOGRAPHY_PRESET_KEYS.includes(customDisplayFont)) {
+  console.error(
+    `Invalid --display-font="${customDisplayFont}". Valid presets: ${TYPOGRAPHY_PRESET_KEYS.join(', ')}.`
+  );
+  process.exit(1);
+}
+if (customLetterSpacing && !TYPOGRAPHY_LETTER_SPACING_MODES.includes(customLetterSpacing)) {
+  console.error(
+    `Invalid --letter-spacing="${customLetterSpacing}". Valid modes: ${TYPOGRAPHY_LETTER_SPACING_MODES.join(', ')}.`
+  );
   process.exit(1);
 }
 
@@ -201,17 +238,28 @@ async function resolveContentOptions() {
 const { shouldCreate: shouldPopulateContent, source: sourceLocale } = await resolveContentOptions();
 
 // 1. Update client/locales.json
-const PERSIAN_FONT_LANGS = new Set(['fa', 'prs']);
-const ARABIC_FONT_LANGS = new Set(['ar', 'ur', 'ps', 'ckb', 'sd', 'ug']);
-const fontVar = PERSIAN_FONT_LANGS.has(baseLang)
-  ? 'var(--font-fa)'
-  : ARABIC_FONT_LANGS.has(baseLang)
-    ? 'var(--font-ar)'
-    : 'var(--font-sans)';
-
+const PERSIAN_CALENDAR_LANGS = new Set(['fa', 'prs']);
+const ISLAMIC_CALENDAR_LANGS = new Set(['ar']);
 const resolvedHtmlLang = customHtmlLang || langCode;
-const resolvedFontFamily = customFont || fontVar;
-const resolvedCalendar = customCalendar || (PERSIAN_FONT_LANGS.has(baseLang) ? 'persian' : 'gregorian');
+const resolvedCalendar =
+  customCalendar ||
+  (PERSIAN_CALENDAR_LANGS.has(baseLang)
+    ? 'persian'
+    : ISLAMIC_CALENDAR_LANGS.has(baseLang)
+      ? 'islamic-umalqura'
+      : 'gregorian');
+
+const baseTypography = resolveDefaultLocaleTypography(langCode, dir);
+const typography = {
+  ...baseTypography,
+  ...(customBodyFont ? { bodyPreset: customBodyFont } : {}),
+  ...(customDisplayFont && customDisplayFont !== (customBodyFont || baseTypography.bodyPreset)
+    ? { displayPreset: customDisplayFont }
+    : {}),
+  ...(customLineHeight !== null ? { lineHeight: customLineHeight } : {}),
+  ...(customLetterSpacing ? { letterSpacing: customLetterSpacing } : {}),
+  ...(customOgFont ? { ogFontPath: customOgFont } : {}),
+};
 
 let localesChanged = false;
 if (!localeConfig.locales.includes(langCode)) {
@@ -223,8 +271,8 @@ if (!localeConfig.metadata[langCode]) {
     dir,
     htmlLang: resolvedHtmlLang,
     name: langName,
-    fontFamily: resolvedFontFamily,
     calendar: resolvedCalendar,
+    typography,
   };
   localesChanged = true;
 }
@@ -233,7 +281,9 @@ if (localesChanged) {
   if (fs.existsSync(coreConfigPathFor(rootDir)) && fs.existsSync(path.join(rootDir, '.pages.yml'))) {
     syncCollections(rootDir, { check: false });
   }
-  console.log(`✅ Updated client/locales.json with "${langCode}" (${langName}, dir=${dir})`);
+  console.log(
+    `✅ Updated client/locales.json with "${langCode}" (${langName}, dir=${dir}, bodyPreset=${typography.bodyPreset})`
+  );
 }
 
 // 2. Create or restore client/messages/<locale>.json

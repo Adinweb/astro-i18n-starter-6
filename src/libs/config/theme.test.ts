@@ -80,44 +80,68 @@ describe('src/libs/config/theme.ts', () => {
     }
   });
 
-  it('emits empty CSS when using the default indigo preset and system/vazirmatn fonts', () => {
-    const css = buildBrandThemeCss({
-      preset: 'indigo',
-      themeColor: '#4338ca',
-      fontPreset: 'system',
-      rtlFontPreset: 'vazirmatn',
-    });
+  it('emits empty CSS when using the default indigo preset and no locale overrides', () => {
+    const css = buildBrandThemeCss(
+      {
+        preset: 'indigo',
+        themeColor: '#4338ca',
+      },
+      {}
+    );
     expect(css).toBe('');
   });
 
-  it('emits light, dark, and font variable overrides for customized presets', () => {
-    const css = buildBrandThemeCss({
-      preset: 'emerald',
-      themeColor: '#047857',
-      fontPreset: 'editorial',
-      rtlFontPreset: 'noto-arabic',
-    });
+  it('emits light, dark, and per-locale :lang() typography rules in @layer base', () => {
+    const css = buildBrandThemeCss(
+      {
+        preset: 'emerald',
+        themeColor: '#047857',
+      },
+      {
+        en: {
+          dir: 'ltr',
+          htmlLang: 'en',
+          typography: { bodyPreset: 'editorial', letterSpacing: 'natural', lineHeight: 1.65 },
+        },
+        ar: {
+          dir: 'rtl',
+          htmlLang: 'ar-SA',
+          typography: { bodyPreset: 'noto-arabic', letterSpacing: 'zero', lineHeight: 1.8 },
+        },
+      }
+    );
     expect(css).toContain(':root{');
     expect(css).toContain(':root[data-theme="dark"]{');
     expect(css).toContain('--theme-primary:');
     expect(css).toContain('--theme-primary-fg:');
-    expect(css).toContain('--font-sans:');
-    expect(css).toContain('--font-display:');
+    expect(css).toContain('@layer base{');
+    expect(css).toContain(':where(:lang(en)){');
     expect(css).toContain('Fraunces Variable');
-    expect(css).toContain('--font-fa:');
-    expect(css).toContain('--font-ar:');
+    expect(css).toContain(':where(:lang(ar)){');
+    expect(css).toContain(':where(:lang(ar-SA)){');
     expect(css).toContain('Noto Sans Arabic');
+    expect(css).toContain('letter-spacing:0');
   });
 
   it('supports commercial Persian RTL font presets (IRANSansX, Yekan Bakh, Peyda) with Vazirmatn fallback', () => {
     for (const preset of ['iransans', 'yekan-bakh', 'peyda'] as const) {
-      const css = buildBrandThemeCss({
-        preset: 'indigo',
-        themeColor: '#4338ca',
-        rtlFontPreset: preset,
-      });
-      expect(css).toContain('--font-fa:');
+      const css = buildBrandThemeCss(
+        {
+          preset: 'indigo',
+          themeColor: '#4338ca',
+        },
+        {
+          fa: {
+            dir: 'rtl',
+            htmlLang: 'fa',
+            typography: { bodyPreset: preset, letterSpacing: 'zero', lineHeight: 1.75 },
+          },
+        }
+      );
+      expect(css).toContain(':where(:lang(fa)){');
+      expect(css).toContain('--locale-font-sans:');
       expect(css).toContain('Vazirmatn Variable');
+      expect(css).toContain('letter-spacing:0');
     }
   });
 

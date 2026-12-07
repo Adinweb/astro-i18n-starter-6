@@ -15,10 +15,14 @@
   },
   "brand": {
     "preset": "emerald",
-    "fontPreset": "manrope",
-    "rtlFontPreset": "vazirmatn",
     "socialCardMode": "branded",
     "defaultTheme": "light"
+  },
+  "locale": {
+    "typography": {
+      "en": { "bodyPreset": "manrope" },
+      "fa": { "bodyPreset": "vazirmatn" }
+    }
   },
   "business": {
     "type": "MedicalBusiness",

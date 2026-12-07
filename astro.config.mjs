@@ -42,7 +42,7 @@ const mode = isBuild ? 'production' : 'development';
 import { readMergedConfig } from './scripts/lib/config.mjs';
 import {
   injectFontPreloadsIntoDist,
-  resolveBrandFontPackages,
+  resolveLocaleFontPackages,
 } from './scripts/lib/brand-fonts.mjs';
 import {
   buildHtaccessRedirects,
@@ -68,14 +68,21 @@ const { host: serverHost, port: serverPort } = appConfig.server;
 const fallbackSite = `http://localhost:${serverPort}`;
 
 /**
- * @param {Record<string, { packages?: string[] }> | undefined} presetGroup
+ * @param {Record<string, { packages?: string[]; italicPackages?: string[]; opszPackages?: string[] }> | undefined} presetGroup
  */
 function formatFontLoaderEntries(presetGroup) {
   return Object.entries(presetGroup ?? {})
     .map(([key, cfg]) => {
-      const pkgs = Array.isArray(cfg?.packages) ? cfg.packages : [];
+      const pkgs = [
+        ...(Array.isArray(cfg?.packages) ? cfg.packages : []),
+        ...(Array.isArray(cfg?.italicPackages) ? cfg.italicPackages : []),
+        ...(Array.isArray(cfg?.opszPackages) ? cfg.opszPackages : []),
+      ];
       if (pkgs.length === 0) return null;
-      const imports = pkgs.map((/** @type {string} */ pkg) => `import(${JSON.stringify(pkg)})`).join(', ');
+      const uniquePkgs = [...new Set(pkgs)];
+      const imports = uniquePkgs
+        .map((/** @type {string} */ pkg) => `import(${JSON.stringify(pkg)})`)
+        .join(', ');
       return `  ${JSON.stringify(key)}: () => Promise.all([${imports}]),`;
     })
     .filter(Boolean)
@@ -103,21 +110,19 @@ function brandFontsPlugin() {
           String(process.env.DEV_ALL_FONTS ?? readEnvValue('DEV_ALL_FONTS') ?? '').toLowerCase()
         );
         const includeAll = !isBuild && devAllFonts;
-        const packages = resolveBrandFontPackages(themePresets, appConfig.brand, includeAll);
+        const localeConfig = readLocaleConfig(rootDir);
+        const packages = resolveLocaleFontPackages(themePresets, localeConfig, includeAll);
         return packages.length > 0
           ? packages.map((pkg) => `import '${pkg}';`).join('\n')
           : '/* system font stack active; no external font packages required */';
       }
       if (id === resolvedLoadersId) {
         if (isBuild) {
-          return 'export const latinFontLoaders = {};\nexport const rtlFontLoaders = {};';
+          return 'export const typographyFontLoaders = {};';
         }
         return [
-          'export const latinFontLoaders = {',
-          formatFontLoaderEntries(themePresets.latinFonts),
-          '};',
-          'export const rtlFontLoaders = {',
-          formatFontLoaderEntries(themePresets.rtlFonts),
+          'export const typographyFontLoaders = {',
+          formatFontLoaderEntries(themePresets.typographyPresets),
           '};',
         ].join('\n');
       }
@@ -148,7 +153,7 @@ function agencyRedirectsIntegration() {
           }
         }
         fs.rmSync(path.join(outDir, '__studio'), { recursive: true, force: true });
-        injectFontPreloadsIntoDist(outDir, themePresets, appConfig.brand);
+        injectFontPreloadsIntoDist(outDir, themePresets, readLocaleConfig(rootDir));
         pruneUnusedAstroRawAssets(outDir);
 
         const typesConfig = appConfig.content?.types ?? {};

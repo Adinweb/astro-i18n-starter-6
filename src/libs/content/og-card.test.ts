@@ -128,17 +128,20 @@ describe('src/libs/content/og-card.ts & faq.ts', () => {
     expect(rightSideBrightPixels).toBeGreaterThan(150);
   });
 
-  it('supports brand fontPreset and rtlFontPreset overrides in SVG and rasterized PNGs', async () => {
-    const manropeSvg = renderBrandedOgSvg(
+  it('supports per-locale typography preset overrides in SVG and rasterized PNGs', async () => {
+    const editorialSvg = renderBrandedOgSvg(
       {
         routeKey: 'pages/about/en',
         title: 'Custom Typography Preset',
         subtitle: 'Matches brand font selection.',
         locale: 'en',
       },
-      { brand: { themeColor: '#10b981', preset: 'emerald', fontPreset: 'editorial', rtlFontPreset: 'noto-arabic' } }
+      {
+        brand: { themeColor: '#10b981', preset: 'emerald' },
+        typography: { bodyPreset: 'editorial' },
+      }
     );
-    expect(manropeSvg).toContain('Fraunces');
+    expect(editorialSvg).toContain('Fraunces');
 
     const notoRtlSvg = renderBrandedOgSvg(
       {
@@ -147,15 +150,18 @@ describe('src/libs/content/og-card.ts & faq.ts', () => {
         subtitle: 'هماهنگ با فونت برند.',
         locale: 'fa',
       },
-      { brand: { themeColor: '#10b981', preset: 'emerald', fontPreset: 'manrope', rtlFontPreset: 'noto-arabic' } }
+      {
+        brand: { themeColor: '#10b981', preset: 'emerald' },
+        typography: { bodyPreset: 'noto-arabic' },
+      }
     );
     expect(notoRtlSvg).toContain('Noto Sans Arabic');
 
     const presetFonts = await loadDeterministicOgFonts({
-      fontPreset: 'outfit',
-      rtlFontPreset: 'noto-arabic',
+      locale: 'en',
+      typography: { bodyPreset: 'outfit' },
     });
-    expect(presetFonts.length).toBeGreaterThanOrEqual(3);
+    expect(presetFonts.length).toBeGreaterThanOrEqual(1);
 
     const pngPreset = await renderBrandedOgPng(
       {
@@ -163,7 +169,10 @@ describe('src/libs/content/og-card.ts & faq.ts', () => {
         title: 'Outfit Branded Card',
         locale: 'en',
       },
-      { brand: { themeColor: '#4f46e5', preset: 'indigo', fontPreset: 'outfit', rtlFontPreset: 'vazirmatn' } }
+      {
+        brand: { themeColor: '#4f46e5', preset: 'indigo' },
+        typography: { bodyPreset: 'outfit' },
+      }
     );
     expect(pngPreset.readUInt32BE(16)).toBe(1200);
     expect(pngPreset.readUInt32BE(20)).toBe(630);
@@ -242,17 +251,21 @@ describe('src/libs/content/og-card.ts & faq.ts', () => {
         {
           brand: {
             themeColor: '#4f46e5',
-            ogRtlFontPath: ttfRel,
+          },
+          typography: {
+            bodyPreset: 'vazirmatn',
+            ogFontPath: ttfRel,
           },
         }
       );
       expect(svg).toMatch(/font-family="[^"]*Vazirmatn/);
 
       const loadedCustomFonts = await loadDeterministicOgFonts({
-        ogFontPath: woff2CopyRel,
-        ogRtlFontPath: ttfRel,
+        locale: 'fa',
+        brand: { ogFontPath: woff2CopyRel },
+        typography: { bodyPreset: 'vazirmatn', ogFontPath: ttfRel },
       });
-      expect(loadedCustomFonts.length).toBeGreaterThanOrEqual(4);
+      expect(loadedCustomFonts.length).toBeGreaterThanOrEqual(2);
 
       const png = await renderBrandedOgPng(
         {
@@ -265,7 +278,10 @@ describe('src/libs/content/og-card.ts & faq.ts', () => {
           brand: {
             themeColor: '#4f46e5',
             ogFontPath: woff2CopyRel,
-            ogRtlFontPath: ttfRel,
+          },
+          typography: {
+            bodyPreset: 'vazirmatn',
+            ogFontPath: ttfRel,
           },
         }
       );

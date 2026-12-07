@@ -25,9 +25,16 @@ function resolveNumberLocale(locale: string): string {
   return locale || 'en';
 }
 
-export function resolveLocaleCalendar(locale: string, calendarOverride?: LocaleCalendar): LocaleCalendar {
+export type LocaleCalendarMetadataMap = Record<string, { calendar?: string } | undefined>;
+
+export function resolveLocaleCalendar(
+  locale: string,
+  calendarOverride?: LocaleCalendar,
+  metadataOverride?: LocaleCalendarMetadataMap
+): LocaleCalendar {
   if (calendarOverride) return calendarOverride;
-  const configured = metadataByLocale[locale]?.calendar;
+  const sourceMetadata = metadataOverride ?? metadataByLocale;
+  const configured = sourceMetadata[locale]?.calendar;
   if (
     configured === 'persian' ||
     configured === 'gregorian' ||
@@ -41,9 +48,13 @@ export function resolveLocaleCalendar(locale: string, calendarOverride?: LocaleC
   return 'gregorian';
 }
 
-function resolveDateLocale(locale: string, calendarOverride?: LocaleCalendar): string {
+function resolveDateLocale(
+  locale: string,
+  calendarOverride?: LocaleCalendar,
+  metadataOverride?: LocaleCalendarMetadataMap
+): string {
   const primary = locale.split(/[-_]/)[0]?.toLowerCase() ?? 'en';
-  const calendar = resolveLocaleCalendar(locale, calendarOverride);
+  const calendar = resolveLocaleCalendar(locale, calendarOverride, metadataOverride);
   const intlCal = calendar === 'gregorian' ? 'gregory' : calendar;
   if (primary === 'fa') return `fa-IR-u-ca-${intlCal}`;
   if (primary === 'ar') return `ar-u-ca-${intlCal}-nu-arab`;
@@ -97,9 +108,10 @@ export function formatDate(
   date: Date,
   locale: string,
   monthStyle: 'short' | 'long' = 'short',
-  calendarOverride?: LocaleCalendar
+  calendarOverride?: LocaleCalendar,
+  metadataOverride?: LocaleCalendarMetadataMap
 ): string {
-  const resolved = resolveDateLocale(locale, calendarOverride);
+  const resolved = resolveDateLocale(locale, calendarOverride, metadataOverride);
   const cacheKey = `${resolved}:${monthStyle}`;
   let formatter = dateFormatters.get(cacheKey);
   if (!formatter) {
@@ -127,9 +139,10 @@ export function formatDate(
 export function formatDateTime(
   date: Date,
   locale: string,
-  calendarOverride?: LocaleCalendar
+  calendarOverride?: LocaleCalendar,
+  metadataOverride?: LocaleCalendarMetadataMap
 ): string {
-  const resolved = resolveDateLocale(locale, calendarOverride);
+  const resolved = resolveDateLocale(locale, calendarOverride, metadataOverride);
   let formatter = dateTimeFormatters.get(resolved);
   if (!formatter) {
     const options: Intl.DateTimeFormatOptions = {

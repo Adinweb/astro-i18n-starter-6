@@ -51,8 +51,20 @@ function createSandbox(tmpRoot: string) {
         defaultLocale: 'en',
         locales: ['en', 'fa'],
         metadata: {
-          en: { dir: 'ltr', htmlLang: 'en', name: 'English', fontFamily: 'var(--font-sans)', calendar: 'gregorian' },
-          fa: { dir: 'rtl', htmlLang: 'fa', name: 'فارسی', fontFamily: 'var(--font-fa)', calendar: 'jalali' },
+          en: {
+            dir: 'ltr',
+            htmlLang: 'en',
+            name: 'English',
+            calendar: 'gregorian',
+            typography: { bodyPreset: 'system', letterSpacing: 'natural', lineHeight: 1.6 },
+          },
+          fa: {
+            dir: 'rtl',
+            htmlLang: 'fa',
+            name: 'فارسی',
+            calendar: 'jalali',
+            typography: { bodyPreset: 'vazirmatn', letterSpacing: 'zero', lineHeight: 1.75 },
+          },
         },
       },
       null,
@@ -428,13 +440,23 @@ describe('Dev Studio API & UI (studio-api.mjs / studio-ui.mjs)', () => {
 
     const addLangSpec = buildAllowListedCommand(
       'i18n:add-lang',
-      { code: 'ar', name: 'العربية', dir: 'rtl', htmlLang: 'ar-SA', fontFamily: 'var(--font-ar)' },
+      {
+        code: 'ar',
+        name: 'العربية',
+        dir: 'rtl',
+        htmlLang: 'ar-SA',
+        bodyPreset: 'noto-arabic',
+        letterSpacing: 'zero',
+        lineHeight: 1.8,
+      },
       tmpRoot
     );
     expect('args' in addLangSpec).toBe(true);
     if ('args' in addLangSpec) {
       expect(addLangSpec.args).toContain('--html-lang=ar-SA');
-      expect(addLangSpec.args).toContain('--font=var(--font-ar)');
+      expect(addLangSpec.args).toContain('--body-font=noto-arabic');
+      expect(addLangSpec.args).toContain('--letter-spacing=zero');
+      expect(addLangSpec.args).toContain('--line-height=1.8');
     }
   }, 30000);
 
@@ -790,7 +812,6 @@ describe('Dev Studio API & UI (studio-api.mjs / studio-ui.mjs)', () => {
           },
           brand: {
             ogFontPath: '',
-            ogRtlFontPath: '',
           },
           ui: {
             topBanner: {
@@ -1719,7 +1740,7 @@ describe('Dev Studio API & UI (studio-api.mjs / studio-ui.mjs)', () => {
     expect(checkMessages.some((m: string) => m.includes('Staging'))).toBe(true);
     expect(checkMessages.some((m: string) => m.includes('brand.ogFontPath'))).toBe(true);
 
-    // 4. Studio UI contains controls for STAGING_NOINDEX, site.robotsPolicy, ogFontPath, ogRtlFontPath, and handoff:report
+    // 4. Studio UI contains controls for STAGING_NOINDEX, site.robotsPolicy, ogFontPath, typography controls, and handoff:report
     const uiRes = await invokeStudio(handler, { method: 'GET', url: '/' });
     expect(uiRes.status).toBe(200);
     const html = uiRes.text || '';
@@ -1728,7 +1749,7 @@ describe('Dev Studio API & UI (studio-api.mjs / studio-ui.mjs)', () => {
     expect(html).toContain('env.STAGING_NOINDEX');
     expect(html).toContain('site.robotsPolicy');
     expect(html).toContain('brand.ogFontPath');
-    expect(html).toContain('brand.ogRtlFontPath');
+    expect(html).toContain('typography.bodyPreset');
     expect(html).toContain('data-cli="handoff:report"');
     expect(html).toContain('data-cli-stdout="1"');
   });
@@ -1820,18 +1841,18 @@ describe('Dev Studio API & UI (studio-api.mjs / studio-ui.mjs)', () => {
     expect(html).toContain('data-wiz-import-spec');
     expect(html).toContain('wiz-download-spec');
 
-    // Commercial RTL font health warning in /api/health
+    // Commercial font health warning in /api/health
     await invokeStudio(handler, {
       method: 'POST',
-      url: '/api/config-save',
-      body: { patch: { brand: { rtlFontPreset: 'iransans' } } },
+      url: '/api/locale-meta',
+      body: { locale: 'fa', typography: { bodyPreset: 'iransans' } },
     });
     const fontHealth = await invokeStudio(handler, { method: 'GET', url: '/api/health' });
     expect(fontHealth.status).toBe(200);
     expect(
       fontHealth.json.checks.some(
         (c: { level: string; tab: string; message: string }) =>
-          c.level === 'warn' && c.tab === 'config' && c.message.includes('iransans')
+          c.level === 'warn' && c.tab === 'i18n' && c.message.includes('iransans')
       )
     ).toBe(true);
 
@@ -1849,7 +1870,7 @@ describe('Dev Studio API & UI (studio-api.mjs / studio-ui.mjs)', () => {
     expect(buildEntryPreviewUrl('pages', 'home', 'fa', '')).toBe('/fa/');
     expect(buildEntryPreviewUrl('pages', 'about', 'en', '')).toBe('');
     expect(buildEntryPreviewUrl('pages', 'about', 'fa', 'درباره-ما')).toBe('/fa/درباره-ما/');
-  });
+  }, 25000);
 
   it('suggests source page sections for missing translations and preserves [] for array fields with non-empty defaults while rejecting empty required arrays', async () => {
     const handler = createStudioHandler({ rootDir: tmpRoot });
@@ -2511,8 +2532,6 @@ Hello
         preset: 'emerald',
         primaryColor: '',
         accentColor: '',
-        fontPreset: 'system',
-        rtlFontPreset: 'vazirmatn',
         socialCardMode: 'branded',
         defaultTheme: 'system',
         logoLight: '',
@@ -2525,7 +2544,15 @@ Hello
         turnstileSiteKey: '',
         requirePrivacyConsent: false,
       },
-      locales: { defaultLocale: 'en', solo: false, allowDraft: false },
+      locales: {
+        defaultLocale: 'en',
+        solo: false,
+        allowDraft: false,
+        typography: {
+          en: { bodyPreset: 'system', lineHeight: 1.6, letterSpacing: 'natural' },
+          fa: { bodyPreset: 'vazirmatn', lineHeight: 1.75, letterSpacing: 'zero' },
+        },
+      },
       selectedPages: new Set(),
       homeSections: [],
     });

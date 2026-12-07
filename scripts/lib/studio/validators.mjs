@@ -255,12 +255,6 @@ export function validateConfigObject(cfg, rootDir) {
       if (cfg.brand.preset && !(cfg.brand.preset in (presets.palettes ?? {}))) {
         errors.push(`Invalid brand.preset "${cfg.brand.preset}".`);
       }
-      if (cfg.brand.fontPreset && !(cfg.brand.fontPreset in (presets.latinFonts ?? {}))) {
-        errors.push(`Invalid brand.fontPreset "${cfg.brand.fontPreset}".`);
-      }
-      if (cfg.brand.rtlFontPreset && !(cfg.brand.rtlFontPreset in (presets.rtlFonts ?? {}))) {
-        errors.push(`Invalid brand.rtlFontPreset "${cfg.brand.rtlFontPreset}".`);
-      }
       if (cfg.brand.defaultTheme !== undefined && !VALID_THEME_MODES.has(cfg.brand.defaultTheme)) {
         errors.push(`Invalid brand.defaultTheme "${cfg.brand.defaultTheme}".`);
       }
@@ -294,13 +288,14 @@ export function validateConfigObject(cfg, rootDir) {
       if (cfg.brand.socialCardMode !== undefined && !VALID_SOCIAL_CARD_MODES.has(cfg.brand.socialCardMode)) {
         errors.push(`Invalid brand.socialCardMode "${cfg.brand.socialCardMode}".`);
       }
-      for (const fontKey of ['ogFontPath', 'ogRtlFontPath']) {
-        const check = validateCustomOgFontPath(cfg.brand[fontKey], rootDir);
-        if (check.empty) continue;
-        if (!check.ok && check.reason === 'missing') {
-          errors.push(`brand.${fontKey} ("${check.cleanFont}") does not exist inside the workspace.`);
-        } else if (!check.ok && check.reason === 'format') {
-          errors.push(`brand.${fontKey} ("${check.cleanFont}") must use .ttf, .otf, or .woff2.`);
+      {
+        const check = validateCustomOgFontPath(cfg.brand.ogFontPath, rootDir);
+        if (!check.empty) {
+          if (!check.ok && check.reason === 'missing') {
+            errors.push(`brand.ogFontPath ("${check.cleanFont}") does not exist inside the workspace.`);
+          } else if (!check.ok && check.reason === 'format') {
+            errors.push(`brand.ogFontPath ("${check.cleanFont}") must use .ttf, .otf, or .woff2.`);
+          }
         }
       }
       for (const reqHexKey of ['themeColor', 'backgroundColor']) {
@@ -944,11 +939,9 @@ export function cleanConfigBeforeWrite(cfg) {
         delete next.brand.surfaces;
       }
     }
-    for (const fontKey of ['ogFontPath', 'ogRtlFontPath']) {
-      if (typeof next.brand[fontKey] === 'string') {
-        next.brand[fontKey] = next.brand[fontKey].trim();
-        if (next.brand[fontKey] === '') delete next.brand[fontKey];
-      }
+    if (typeof next.brand.ogFontPath === 'string') {
+      next.brand.ogFontPath = next.brand.ogFontPath.trim();
+      if (next.brand.ogFontPath === '') delete next.brand.ogFontPath;
     }
     if (isPlainObject(next.brand.logo)) {
       if (next.brand.logo.width === '' || next.brand.logo.width === 0 || next.brand.logo.width === null) {

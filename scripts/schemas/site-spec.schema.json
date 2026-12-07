@@ -90,14 +90,6 @@
         "themeColor": { "type": "string", "pattern": "^$|^#[0-9a-fA-F]{6}$" },
         "darkThemeColor": { "type": "string", "pattern": "^$|^#[0-9a-fA-F]{6}$" },
         "backgroundColor": { "type": "string", "pattern": "^$|^#[0-9a-fA-F]{6}$" },
-        "fontPreset": {
-          "type": "string",
-          "enum": ["system", "jakarta", "manrope", "outfit", "editorial"]
-        },
-        "rtlFontPreset": {
-          "type": "string",
-          "enum": ["vazirmatn", "noto-arabic", "iransans", "yekan-bakh", "peyda"]
-        },
         "socialCardMode": {
           "type": "string",
           "enum": ["branded", "artwork", "default"]
@@ -116,7 +108,6 @@
           }
         },
         "ogFontPath": { "type": "string" },
-        "ogRtlFontPath": { "type": "string" },
         "appleTouchIcon": {
           "oneOf": [
             { "type": "string", "minLength": 1 },
@@ -616,7 +607,11 @@
         "defaultLocale": { "type": "string" },
         "solo": { "type": "boolean" },
         "deleteContent": { "type": "boolean" },
-        "allowDraft": { "type": "boolean" }
+        "allowDraft": { "type": "boolean" },
+        "typography": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/definitions/localeTypography" }
+        }
       }
     },
     "messages": {
@@ -848,6 +843,55 @@
         "startsAt": { "type": "string" },
         "endsAt": { "type": "string" },
         "excludePaths": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "localeTypography": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bodyPreset"],
+      "properties": {
+        "bodyPreset": {
+          "type": "string",
+          "enum": [
+            "system",
+            "jakarta",
+            "manrope",
+            "outfit",
+            "editorial",
+            "vazirmatn",
+            "noto-arabic",
+            "iransans",
+            "yekan-bakh",
+            "peyda"
+          ]
+        },
+        "displayPreset": {
+          "type": "string",
+          "enum": [
+            "system",
+            "jakarta",
+            "manrope",
+            "outfit",
+            "editorial",
+            "vazirmatn",
+            "noto-arabic",
+            "iransans",
+            "yekan-bakh",
+            "peyda"
+          ]
+        },
+        "weights": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 100, "maximum": 900 }
+        },
+        "italic": { "type": "boolean" },
+        "opsz": { "type": "boolean" },
+        "lineHeight": { "type": "number", "minimum": 0.9, "maximum": 3 },
+        "letterSpacing": {
+          "type": "string",
+          "enum": ["zero", "natural"]
+        },
+        "ogFontPath": { "type": "string" }
       }
     },
     "menuItem": {

@@ -4,12 +4,17 @@
  * client projects rapidly.
  */
 
+import { resolveDefaultLocaleTypography } from './brand-fonts.mjs';
+import { readLocaleConfig, writeLocaleConfig } from './locales.mjs';
+
 export const BLUEPRINTS = {
   corporate: {
     label: 'Corporate / B2B Enterprise',
     preset: 'cobalt',
-    fontPreset: 'jakarta',
-    rtlFontPreset: 'vazirmatn',
+    typography: {
+      ltr: { bodyPreset: 'jakarta' },
+      rtl: { bodyPreset: 'vazirmatn' },
+    },
     socialCardMode: 'branded',
     businessType: 'Organization',
     ctaPage: 'contact',
@@ -56,8 +61,10 @@ export const BLUEPRINTS = {
   agency: {
     label: 'Creative & Digital Agency',
     preset: 'indigo',
-    fontPreset: 'outfit',
-    rtlFontPreset: 'vazirmatn',
+    typography: {
+      ltr: { bodyPreset: 'outfit' },
+      rtl: { bodyPreset: 'vazirmatn' },
+    },
     socialCardMode: 'branded',
     businessType: 'ProfessionalService',
     ctaPage: 'pricing',
@@ -101,8 +108,10 @@ export const BLUEPRINTS = {
   portfolio: {
     label: 'Studio / Portfolio Showcase',
     preset: 'slate',
-    fontPreset: 'manrope',
-    rtlFontPreset: 'vazirmatn',
+    typography: {
+      ltr: { bodyPreset: 'manrope' },
+      rtl: { bodyPreset: 'vazirmatn' },
+    },
     socialCardMode: 'artwork',
     businessType: 'ProfessionalService',
     ctaPage: 'contact',
@@ -146,8 +155,10 @@ export const BLUEPRINTS = {
   medical: {
     label: 'Medical Clinic & Healthcare',
     preset: 'emerald',
-    fontPreset: 'jakarta',
-    rtlFontPreset: 'vazirmatn',
+    typography: {
+      ltr: { bodyPreset: 'jakarta' },
+      rtl: { bodyPreset: 'vazirmatn' },
+    },
     socialCardMode: 'branded',
     businessType: 'MedicalBusiness',
     ctaPage: 'contact',
@@ -189,8 +200,10 @@ export const BLUEPRINTS = {
   catalog: {
     label: 'Product Catalog & Showcase',
     preset: 'amber',
-    fontPreset: 'jakarta',
-    rtlFontPreset: 'vazirmatn',
+    typography: {
+      ltr: { bodyPreset: 'jakarta' },
+      rtl: { bodyPreset: 'vazirmatn' },
+    },
     socialCardMode: 'artwork',
     businessType: 'Store',
     ctaPage: 'contact',
@@ -251,8 +264,10 @@ export const BLUEPRINTS = {
   legal: {
     label: 'Legal, Consulting & Advisory',
     preset: 'slate',
-    fontPreset: 'editorial',
-    rtlFontPreset: 'vazirmatn',
+    typography: {
+      ltr: { bodyPreset: 'editorial' },
+      rtl: { bodyPreset: 'vazirmatn' },
+    },
     socialCardMode: 'branded',
     businessType: 'ProfessionalService',
     ctaPage: 'contact',
@@ -293,7 +308,55 @@ export const BLUEPRINTS = {
 
 export const VALID_BLUEPRINTS = Object.keys(BLUEPRINTS);
 
-export function applyBlueprintToConfig(config, blueprintKey, { rootPresets } = {}) {
+export function applyBlueprintTypographyToLocales(
+  blueprintKey,
+  { rootDir, rootPresets, dryRun = false } = {}
+) {
+  const spec = BLUEPRINTS[blueprintKey];
+  if (!spec || !rootDir || !spec.typography) return false;
+  const localeConfig = readLocaleConfig(rootDir);
+  const presetMap = rootPresets?.typographyPresets ?? {};
+  let changed = false;
+
+  for (const loc of localeConfig.locales ?? []) {
+    const meta = localeConfig.metadata?.[loc];
+    if (!meta) continue;
+    const dirKey = meta.dir === 'rtl' ? 'rtl' : 'ltr';
+    const override = spec.typography[dirKey];
+    if (!override?.bodyPreset) continue;
+    const baseTypo = resolveDefaultLocaleTypography(loc, dirKey);
+    const presetSpec = presetMap[override.bodyPreset] ?? {};
+    const nextTypo = {
+      ...baseTypo,
+      ...(meta.typography ?? {}),
+      bodyPreset: override.bodyPreset,
+      ...(typeof presetSpec.recommendedLineHeight === 'number'
+        ? { lineHeight: presetSpec.recommendedLineHeight }
+        : {}),
+      ...(presetSpec.defaultLetterSpacing
+        ? { letterSpacing: presetSpec.defaultLetterSpacing }
+        : {}),
+    };
+    if (typeof presetSpec.supportsItalic === 'boolean') {
+      nextTypo.italic = presetSpec.supportsItalic;
+    }
+    if (typeof presetSpec.supportsOpsz === 'boolean') {
+      nextTypo.opsz = presetSpec.supportsOpsz;
+    }
+    if (nextTypo.displayPreset === nextTypo.bodyPreset) {
+      delete nextTypo.displayPreset;
+    }
+    meta.typography = nextTypo;
+    changed = true;
+  }
+
+  if (changed && !dryRun) {
+    writeLocaleConfig(localeConfig, rootDir);
+  }
+  return changed;
+}
+
+export function applyBlueprintToConfig(config, blueprintKey, { rootPresets, rootDir, dryRun = false } = {}) {
   const spec = BLUEPRINTS[blueprintKey];
   if (!spec) {
     throw new Error(
@@ -304,12 +367,13 @@ export function applyBlueprintToConfig(config, blueprintKey, { rootPresets } = {
   config.brand = {
     ...(config.brand ?? {}),
     preset: spec.preset,
-    fontPreset: spec.fontPreset,
-    rtlFontPreset: spec.rtlFontPreset,
     socialCardMode: spec.socialCardMode,
   };
   if (rootPresets?.palettes?.[spec.preset]?.primary) {
     config.brand.themeColor = rootPresets.palettes[spec.preset].primary.toLowerCase();
+  }
+  if (rootDir) {
+    applyBlueprintTypographyToLocales(blueprintKey, { rootDir, rootPresets, dryRun });
   }
   config.ui = {
     ...(config.ui ?? {}),
