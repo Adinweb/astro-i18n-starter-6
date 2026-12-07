@@ -33,7 +33,7 @@ describe('src/i18n/paths.ts', () => {
       expect(withTrailingSlash('/')).toBe('/');
       expect(withTrailingSlash('/about')).toBe('/about/');
       expect(withTrailingSlash('/about/')).toBe('/about/');
-      expect(withTrailingSlash('/fa/blog')).toBe('/fa/blog/');
+      expect(withTrailingSlash('/fr/blog')).toBe('/fr/blog/');
     });
 
     it('preserves file extensions, queries, and hashes', () => {

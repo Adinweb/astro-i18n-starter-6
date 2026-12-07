@@ -1,6 +1,7 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DEFAULT_LOCALE, LOCALES, type Locale } from '../i18n/locales';
+import * as m from '../paraglide/messages';
 import AuthFormCard from './blocks/AuthFormCard.astro';
 import BentoGrid from './blocks/BentoGrid.astro';
 import ContactSplitSection from './blocks/ContactSplitSection.astro';
@@ -979,30 +980,30 @@ describe('.astro component rendering (AstroContainer)', () => {
     expect(beforeMoreHtml).toContain('data-nav-link="nav-4"');
     expect(beforeMoreHtml).not.toContain('data-nav-link="nav-5"');
     expect(moreSubtreeHtml).toContain('data-dropdown-label="more"');
-    expect(moreSubtreeHtml).toContain('More');
+    expect(moreSubtreeHtml).toContain(m.nav_more({}, { locale: DEFAULT_LOCALE }));
     expect(moreSubtreeHtml).toContain('data-nav-link="nav-5"');
     expect(moreSubtreeHtml).toContain('data-nav-link="guides"');
     expect(moreSubtreeHtml).toContain('data-nav-link="contact"');
 
-    if (secondaryLocale === 'fa') {
-      const faOverflowHeaderHtml = await container.renderToString(DefaultHeader, {
+    if (secondaryLocale) {
+      const secondaryOverflowHeaderHtml = await container.renderToString(DefaultHeader, {
         props: {
           locale: secondaryLocale,
-          url: '/fa/',
-          homeHref: '/fa/',
-          siteName: 'سایت تست',
+          url: `${secondaryPrefix}/`,
+          homeHref: `${secondaryPrefix}/`,
+          siteName: 'Test Secondary Site',
           headerNav: sevenItems,
           brandLogo: {},
-          logoAlt: 'لوگو',
+          logoAlt: 'Logo',
           showBrandText: true,
           shouldSyncAlt: false,
           showSearch: false,
-          alternates: { [DEFAULT_LOCALE]: '/', fa: '/fa/' },
+          alternates: { [DEFAULT_LOCALE]: '/', [secondaryLocale]: `${secondaryPrefix}/` } as Partial<Record<Locale, string>>,
         },
-        request: new Request('http://localhost:3000/fa/'),
+        request: new Request(`http://localhost:3000${secondaryPrefix}/`),
       });
-      expect(faOverflowHeaderHtml).toContain('data-dropdown-label="more"');
-      expect(faOverflowHeaderHtml).toContain('بیشتر');
+      expect(secondaryOverflowHeaderHtml).toContain('data-dropdown-label="more"');
+      expect(secondaryOverflowHeaderHtml).toContain(m.nav_more({}, { locale: secondaryLocale }));
     }
 
     const drawerHtml = await container.renderToString(DefaultMobileDrawer, {
@@ -1257,4 +1258,36 @@ describe('.astro component rendering (AstroContainer)', () => {
     expect(stackedHtml).not.toContain('hidden-everywhere');
     expect(stackedHtml).not.toContain('Should not render');
   });
+
+  it('renders custom BentoGrid cards list without falling back to starter defaults for omitted slots', async () => {
+    const container = await AstroContainer.create();
+
+    const partialCardsHtml = await container.renderToString(BentoGrid, {
+      props: {
+        locale: DEFAULT_LOCALE,
+        heading: 'Custom Bento',
+        cards: [
+          { slot: 'metric', metric: '99.9%', title: 'SLA Uptime', badge: 'Verified' },
+          { slot: 'security', title: 'Zero Trust', description: 'Strict isolation.' },
+          {
+            slot: 'collaboration',
+            title: 'Global Editorial',
+            description: 'Team approvals.',
+            workflowRows: [{ icon: 'check', tone: 'success', title: 'QA Gate', subtitle: 'Ready', badge: 'OK' }],
+          },
+        ],
+      },
+      request: new Request('http://localhost:3000/'),
+    });
+
+    expect((partialCardsHtml.match(/data-bento-card/g) ?? []).length).toBe(3);
+    expect(partialCardsHtml).toContain('Custom Bento');
+    expect(partialCardsHtml).toContain('SLA Uptime');
+    expect(partialCardsHtml).toContain('Zero Trust');
+    expect(partialCardsHtml).toContain('Global Editorial');
+    expect(partialCardsHtml).toContain('QA Gate');
+    expect(partialCardsHtml).not.toContain(m.block_bento_grid_3_title({}, { locale: DEFAULT_LOCALE }));
+    expect(partialCardsHtml).not.toContain(m.block_bento_grid_4_title({}, { locale: DEFAULT_LOCALE }));
+  });
 });
+

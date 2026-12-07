@@ -734,6 +734,14 @@ if (LOCALES.length > 1) {
     }
   };
 
+  // Site localized strings (`site.localizedNames` / `site.localizedDescriptions`)
+  checkConfigTranslation('site.localizedNames', undefined, appConfig?.site?.localizedNames);
+  checkConfigTranslation(
+    'site.localizedDescriptions',
+    undefined,
+    appConfig?.site?.localizedDescriptions
+  );
+
   // Navigation overrides (`ui.navigation`)
   const nav = appConfig?.ui?.navigation;
   if (nav && typeof nav === 'object') {
@@ -820,8 +828,16 @@ if (LOCALES.length > 1) {
           checkConfigTranslation(`${basePath}.labels`, field?.label, field?.labels);
           checkConfigTranslation(`${basePath}.groupLabels`, field?.group, field?.groupLabels);
           if (field?.optionLabels && typeof field.optionLabels === 'object') {
-            for (const [optKey, optMap] of Object.entries(field.optionLabels)) {
-              checkConfigTranslation(`${basePath}.optionLabels.${optKey}`, optKey, optMap);
+            const optionKeys = new Set([
+              ...(Array.isArray(field.options) ? field.options.map((v) => String(v)) : []),
+              ...Object.keys(field.optionLabels),
+            ]);
+            for (const optKey of optionKeys) {
+              checkConfigTranslation(
+                `${basePath}.optionLabels.${optKey}`,
+                optKey,
+                field.optionLabels[optKey]
+              );
             }
           }
           if (field?.filter && field.filter.enabled !== false) {

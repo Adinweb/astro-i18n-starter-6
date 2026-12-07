@@ -8,7 +8,7 @@ import { setupParallax, initParallaxStages, destroyParallaxStages } from './para
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '../..');
 
-describe('ChronoTrig v6.1.0 Integration & Lifecycle', () => {
+describe('ChronoTrig v6.2.0 Integration & Lifecycle', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
   });
@@ -45,7 +45,7 @@ describe('ChronoTrig v6.1.0 Integration & Lifecycle', () => {
     expect(remove).toHaveBeenCalledWith('js');
   });
 
-  it('auto-tags prose headings and [data-prose-reveal] with data-trig and data-trig-once, invoking v6.1.0 refresh()', () => {
+  it('auto-tags prose headings and [data-prose-reveal] with data-trig and data-trig-once, invoking v6.2.0 refresh()', () => {
     const refreshSpy = vi.fn();
     const scanSpy = vi.fn();
     const trigScrollSpy = vi.fn();
@@ -612,7 +612,7 @@ describe('ChronoTrig v6.1.0 Integration & Lifecycle', () => {
     }
   });
 
-  it('configures chronotrig.css, global.css, and BaseLayout.astro for v6.1.0 performance & accessibility', () => {
+  it('configures chronotrig.css, global.css, and BaseLayout.astro for v6.2.0 performance & accessibility', () => {
     const css = fs.readFileSync(path.join(rootDir, 'src/styles/chronotrig.css'), 'utf-8');
     const globalCss = fs.readFileSync(path.join(rootDir, 'src/styles/global.css'), 'utf-8');
     const layout = fs.readFileSync(path.join(rootDir, 'src/layouts/BaseLayout.astro'), 'utf-8');
@@ -682,7 +682,7 @@ describe('ChronoTrig v6.1.0 Integration & Lifecycle', () => {
     expect(doc).toContain('[content-visibility:auto]');
     expect(pageHero).toContain("loading={compact ? 'lazy' : 'eager'}");
 
-    // ChronoTrig v6.1.0 bundle: version 6.1.0, settled one-shot tracking, hidden child exclusion,
+    // ChronoTrig v6.2.0 bundle: version 6.2.0, settled one-shot tracking, hidden child exclusion,
     // isExternalScroll(), and opt-in :root --scroll-progress / --scroll-y mutations
     expect(minJs).toContain('version="6.2.0"');
     expect(minJs).toContain('rootScrollVars:!1');
@@ -776,7 +776,7 @@ describe('ChronoTrig v6.1.0 Integration & Lifecycle', () => {
     expect(layout).toContain("import '@/scripts/chronotrig';");
   });
 
-  it('syncs Lenis scroll callback synchronously with ChronoTrig v6.1.0 sync() and dispatches lenis:scroll', () => {
+  it('syncs Lenis scroll callback synchronously with ChronoTrig v6.2.0 sync() and dispatches lenis:scroll', () => {
     const lenisSrc = fs.readFileSync(path.join(rootDir, 'src/scripts/lenis.ts'), 'utf-8');
     expect(lenisSrc).toContain('CLIENT_MOTION_CONFIG');
     expect(lenisSrc).toContain('0.125');
@@ -791,8 +791,6 @@ describe('ChronoTrig v6.1.0 Integration & Lifecycle', () => {
     const css = fs.readFileSync(path.join(rootDir, 'src/styles/chronotrig.css'), 'utf-8');
     const progress = fs.readFileSync(path.join(rootDir, 'src/components/ui/UiProgress.astro'), 'utf-8');
     const doc = fs.readFileSync(path.join(rootDir, 'src/components/core/ComponentDoc.astro'), 'utf-8');
-    const enMdx = fs.readFileSync(path.join(rootDir, 'src/content/pages/components/en.mdx'), 'utf-8');
-    const faMdx = fs.readFileSync(path.join(rootDir, 'src/content/pages/components/fa.mdx'), 'utf-8');
 
     expect(progress).toContain('data-ui-progress-bar');
     expect(progress).toContain('data-ui-progress-fill');
@@ -825,8 +823,6 @@ describe('ChronoTrig v6.1.0 Integration & Lifecycle', () => {
 
     // ComponentDoc previews skip heavy outer [data-trig] promotion by default
     expect(doc).toContain('animatePreview = false');
-    expect(enMdx).toContain('id="doc-progress"');
-    expect(faMdx).toContain('id="doc-progress"');
   });
 
   it('integrates ParallaxSection with viewport-gated --parallax-y scrubbing and reduced-motion flattening', () => {
@@ -834,12 +830,11 @@ describe('ChronoTrig v6.1.0 Integration & Lifecycle', () => {
     const parallax = fs.readFileSync(path.join(rootDir, 'src/components/blocks/ParallaxSection.astro'), 'utf-8');
     const parallaxRuntime = fs.readFileSync(path.join(rootDir, 'src/scripts/parallax.ts'), 'utf-8');
     const motionRuntime = fs.readFileSync(path.join(rootDir, 'src/scripts/motion.ts'), 'utf-8');
-    const enMdx = fs.readFileSync(path.join(rootDir, 'src/content/pages/components/en.mdx'), 'utf-8');
-    const faMdx = fs.readFileSync(path.join(rootDir, 'src/content/pages/components/fa.mdx'), 'utf-8');
 
     expect(parallax).toContain('data-parallax-stage');
     expect(parallax).toContain('data-parallax-media');
     expect(parallax).toContain('data-parallax-speed');
+    expect(parallax).toContain('contentAuto={false}');
     expect(parallax).not.toContain('data-trig-pixels="true"');
     expect(parallax).toContain("import { setupParallax } from '@/scripts/parallax'");
     expect(parallax).toContain('setupParallax()');
@@ -861,9 +856,6 @@ describe('ChronoTrig v6.1.0 Integration & Lifecycle', () => {
     expect(css).toContain('var(--trig-px, 0px)');
     expect(css).toContain('html[data-motion="reduced"] [data-parallax-stage] [data-parallax-media]');
     expect(css).toContain('html:not([data-motion="full"]) body.chronotrig-mobile-disabled [data-parallax-stage] [data-parallax-media]');
-
-    expect(enMdx).toContain('id="doc-parallax-section"');
-    expect(faMdx).toContain('id="doc-parallax-section"');
 
     // Behavioral check: simulate off-screen pre-clamping -> viewport gating -> smooth Lenis/native scrubbing -> reduced-motion reset
     const setProps: Record<string, string> = {};

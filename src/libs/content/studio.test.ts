@@ -37,12 +37,17 @@ function createSandbox(tmpRoot: string) {
   }
 
   copyDirRecursive(path.join(repoRoot, 'client'), path.join(tmpRoot, 'client'));
+  // Ensure sandbox client/messages & client/navigation.ts match its synthetic ['en', 'fa'] locales regardless of live repo locales
+  fs.writeFileSync(
+    path.join(tmpRoot, 'client', 'navigation.ts'),
+    'export const CLIENT_NAVIGATION_OVERRIDES = {};\n',
+    'utf-8'
+  );
+  const sandboxClientMsgsDir = path.join(tmpRoot, 'client', 'messages');
+  fs.rmSync(sandboxClientMsgsDir, { recursive: true, force: true });
+  fs.mkdirSync(sandboxClientMsgsDir, { recursive: true });
   for (const loc of ['en', 'fa']) {
-    const msgPath = path.join(tmpRoot, 'client', 'messages', `${loc}.json`);
-    if (!fs.existsSync(msgPath)) {
-      fs.mkdirSync(path.dirname(msgPath), { recursive: true });
-      fs.writeFileSync(msgPath, '{}\n', 'utf-8');
-    }
+    fs.writeFileSync(path.join(sandboxClientMsgsDir, `${loc}.json`), '{}\n', 'utf-8');
   }
   fs.writeFileSync(
     path.join(tmpRoot, 'client', 'locales.json'),
@@ -73,16 +78,36 @@ function createSandbox(tmpRoot: string) {
     'utf-8'
   );
   copyDirRecursive(path.join(repoRoot, 'messages'), path.join(tmpRoot, 'messages'));
-  copyDirRecursive(path.join(repoRoot, 'src/content/pages/home'), path.join(tmpRoot, 'src/content/pages/home'));
+  const sandboxHomeDir = path.join(tmpRoot, 'src/content/pages/home');
+  fs.mkdirSync(sandboxHomeDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(sandboxHomeDir, 'en.mdx'),
+    '---\ntitle: "Home"\nslug: ""\ndescription: "Sandbox home page"\nhero: "none"\ncontainer: "canvas"\ndraft: false\n---\n\nSandbox home content.\n',
+    'utf-8'
+  );
+  fs.writeFileSync(
+    path.join(sandboxHomeDir, 'fa.mdx'),
+    '---\ntitle: "خانه"\nslug: ""\ndescription: "صفحه اصلی آزمایشی"\nhero: "none"\ncontainer: "canvas"\ndraft: false\n---\n\nمحتوای آزمایشی.\n',
+    'utf-8'
+  );
   if (fs.existsSync(path.join(repoRoot, 'src/assets/content/pages/home'))) {
     copyDirRecursive(
       path.join(repoRoot, 'src/assets/content/pages/home'),
       path.join(tmpRoot, 'src/assets/content/pages/home')
     );
   }
-  if (fs.existsSync(path.join(repoRoot, 'src/content/blog'))) {
-    copyDirRecursive(path.join(repoRoot, 'src/content/blog'), path.join(tmpRoot, 'src/content/blog'));
-  }
+  const sandboxBlogDir = path.join(tmpRoot, 'src/content/blog/sample-post');
+  fs.mkdirSync(sandboxBlogDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(sandboxBlogDir, 'en.mdx'),
+    '---\ntitle: "Sample Post"\nslug: "sample-post"\ndescription: "Sandbox blog post"\npublishedAt: 2026-01-15\ndraft: false\n---\n\nSample post body.\n',
+    'utf-8'
+  );
+  fs.writeFileSync(
+    path.join(sandboxBlogDir, 'fa.mdx'),
+    '---\ntitle: "پست نمونه"\nslug: "sample-post"\ndescription: "پست وبلاگ آزمایشی"\npublishedAt: 2026-01-15\ndraft: false\n---\n\nمتن نمونه.\n',
+    'utf-8'
+  );
   if (fs.existsSync(path.join(repoRoot, 'src/assets/content/blog'))) {
     copyDirRecursive(
       path.join(repoRoot, 'src/assets/content/blog'),

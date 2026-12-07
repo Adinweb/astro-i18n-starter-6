@@ -7,7 +7,7 @@
  * - 100% RTL-native CSS logical properties (`ms-`, `me-`, `start-`, `border-s`, `rounded-ss-2xl`).
  * - Zero raw inline SVG markup: uses `<Icon />` and pure CSS geometric visuals.
  * - Paraglide compiled i18n defaults with full prop customization.
- * - ChronoTrig v6.1.0 linear top-to-bottom stagger (`data-trig-once="true"`).
+ * - ChronoTrig v6.2.0 linear top-to-bottom stagger (`data-trig-once="true"`).
  */
 import PageSection from '@/components/core/PageSection.astro';
 import type { BackdropVariant } from '@/components/ui/BackdropLayer.astro';
@@ -49,6 +49,9 @@ export interface BentoGridCardItem {
   icon?: string;
   badge?: string;
   href?: string;
+  sparklineBars?: readonly number[];
+  chartBars?: readonly number[];
+  workflowRows?: readonly BentoGridWorkflowRow[];
 }
 
 interface Props {
@@ -126,6 +129,12 @@ const cardFromListSecurity = findCardBySlot('security', 1);
 const cardFromListSpeed = findCardBySlot('speed', 2);
 const cardFromListAnalytics = findCardBySlot('analytics', 3);
 const cardFromListCollaboration = findCardBySlot('collaboration', 4);
+
+const showMetric = Boolean(metricCard || cardFromListMetric || !hasCardsList);
+const showSecurity = Boolean(securityCard || cardFromListSecurity || !hasCardsList);
+const showSpeed = Boolean(speedCard || cardFromListSpeed || !hasCardsList);
+const showAnalytics = Boolean(analyticsCard || cardFromListAnalytics || !hasCardsList);
+const showCollaboration = Boolean(collaborationCard || cardFromListCollaboration || !hasCardsList);
 
 const resolvedEyebrow = resolveOptionalHeader(
   eyebrow,
@@ -286,10 +295,14 @@ const DEFAULT_CHART_BARS = [34, 52, 44, 68, 60, 82, 74, 96, 88] as const;
 const clampBarPercent = (val: number) =>
   Math.min(100, Math.max(8, Number.isFinite(val) ? Math.round(val) : 50));
 
-const resolvedSparklineBars = (sparklineBars?.length ? sparklineBars : DEFAULT_SPARKLINE_BARS).map(
+const activeSparklineInput = cardFromListSpeed?.sparklineBars ?? sparklineBars;
+const activeChartInput = cardFromListAnalytics?.chartBars ?? chartBars;
+const activeWorkflowInput = cardFromListCollaboration?.workflowRows ?? workflowRows;
+
+const resolvedSparklineBars = (activeSparklineInput?.length ? activeSparklineInput : DEFAULT_SPARKLINE_BARS).map(
   clampBarPercent
 );
-const resolvedChartBars = (chartBars?.length ? chartBars : DEFAULT_CHART_BARS).map(clampBarPercent);
+const resolvedChartBars = (activeChartInput?.length ? activeChartInput : DEFAULT_CHART_BARS).map(clampBarPercent);
 
 const DEFAULT_WORKFLOW_ROWS = [
   { icon: 'layers', dot: 'bg-success', barA: 'w-24', barB: 'w-14', hoverDelay: 'group-hover:delay-0' },
@@ -297,7 +310,7 @@ const DEFAULT_WORKFLOW_ROWS = [
   { icon: 'rocket', dot: 'bg-accent', barA: 'w-28', barB: 'w-12', hoverDelay: 'group-hover:delay-150' },
 ] as const;
 
-const hasCustomWorkflowText = Boolean(workflowRows?.some((r) => r.title || r.subtitle || r.badge));
+const hasCustomWorkflowText = Boolean(activeWorkflowInput?.some((r) => r.title || r.subtitle || r.badge));
 const WORKFLOW_TONE_DOT = {
   success: 'bg-success',
   primary: 'bg-primary',
@@ -310,7 +323,7 @@ const WORKFLOW_BAR_WIDTHS = [
   ['w-28', 'w-12'],
 ] as const;
 
-const resolvedWorkflowRows = (workflowRows?.length ? workflowRows : DEFAULT_WORKFLOW_ROWS).map(
+const resolvedWorkflowRows = (activeWorkflowInput?.length ? activeWorkflowInput : DEFAULT_WORKFLOW_ROWS).map(
   (row, idx) => {
     const tone = 'tone' in row && row.tone ? WORKFLOW_TONE_DOT[row.tone] : undefined;
     const defaultWidths = WORKFLOW_BAR_WIDTHS[idx % WORKFLOW_BAR_WIDTHS.length];
@@ -375,6 +388,7 @@ const resolvedChartPoints = resolvedChartBars.map((val, idx) => ({
     data-trig-once="true"
   >
     <!-- Card 1: Big Metric Highlight -->
+    {showMetric && (
     <article
       data-trig
       data-trig-once="true"
@@ -470,8 +484,10 @@ const resolvedChartPoints = resolvedChartBars.map((val, idx) => ({
       }
       </div>
     </article>
+    )}
 
     <!-- Card 2: Security / Radar Ring Emblem -->
+    {showSecurity && (
     <article
       data-trig
       data-trig-once="true"
@@ -547,8 +563,10 @@ const resolvedChartPoints = resolvedChartBars.map((val, idx) => ({
       </div>
       </div>
     </article>
+    )}
 
     <!-- Card 3: Performance / Equalizer Sparkline Visual -->
+    {showSpeed && (
     <article
       data-trig
       data-trig-once="true"
@@ -640,8 +658,10 @@ const resolvedChartPoints = resolvedChartBars.map((val, idx) => ({
       </div>
       </div>
     </article>
+    )}
 
     <!-- Card 4: Wide Split Card (Analytics Window Preview) -->
+    {showAnalytics && (
     <article
       data-trig
       data-trig-once="true"
@@ -798,8 +818,10 @@ const resolvedChartPoints = resolvedChartBars.map((val, idx) => ({
       </div>
       </div>
     </article>
+    )}
 
     <!-- Card 5: Wide Split Card (Workflow / Team Stack Preview) -->
+    {showCollaboration && (
     <article
       data-trig
       data-trig-once="true"
@@ -926,5 +948,6 @@ const resolvedChartPoints = resolvedChartBars.map((val, idx) => ({
       </div>
       </div>
     </article>
+    )}
   </div>
 </PageSection>

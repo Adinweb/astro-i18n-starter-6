@@ -433,6 +433,15 @@ describe('Nested YAML Frontmatter & Agent DX Automation Tools', () => {
     });
 
     it('extracts collection-scoped taxonomy keys for non-blog collections unless already covered by blog taxonomy', () => {
+      // Seed blog taxonomy coverage explicitly in isolated fixture (independent of live client/messages)
+      for (const loc of ['en', 'fa']) {
+        const msgPath = path.join(tmpRoot, `client/messages/${loc}.json`);
+        const current = JSON.parse(fs.readFileSync(msgPath, 'utf-8'));
+        current.blog_category_engineering = loc === 'fa' ? 'مهندسی' : 'Engineering';
+        current.blog_tag_i18n = loc === 'fa' ? 'چندزبانه‌سازی' : 'i18n';
+        fs.writeFileSync(msgPath, JSON.stringify(current, null, 2), 'utf-8');
+      }
+
       const servicesEntryDir = path.join(tmpRoot, 'src/content/services/cardiology');
       fs.mkdirSync(servicesEntryDir, { recursive: true });
       fs.writeFileSync(

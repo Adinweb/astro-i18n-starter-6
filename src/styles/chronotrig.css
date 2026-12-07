@@ -216,7 +216,7 @@
 }
 
 /* --------------------------------------------------------------------------
-   2. ChronoTrig v6.1.0 Reveal Presets (Scoped Under .js for Zero CLS)
+   2. ChronoTrig v6.2.0 Reveal Presets (Scoped Under .js for Zero CLS)
    -------------------------------------------------------------------------- */
 .js [data-trig].fadeInUpSm:not(.trig) {
   translate: 0 var(--trig-distance-sm, 18px);

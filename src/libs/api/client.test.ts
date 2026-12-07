@@ -595,8 +595,9 @@ describe('src/libs/api/client.ts', () => {
       const configuredFetch = vi.fn().mockResolvedValue({ ok: true, status: 201 });
       const cfgRes = await submitConfiguredForm(
         'quote',
-        { locale: 'fa', fields: { email: 'lead@example.com' } },
+        { locale: 'xx', fields: { email: 'lead@example.com' } },
         {
+          provider: 'custom',
           baseUrl: 'https://api.example.com',
           endpoints: { quote: '/quote-req' },
           fetchImpl: configuredFetch as unknown as typeof fetch,

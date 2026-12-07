@@ -945,11 +945,12 @@ export const CLIENT_SECTION_YAML_EXAMPLES = {
       variant: "elevated"
       eyebrow: "Architecture"
       heading: "Built for Measurable Uptime"
-      metricCard: { metric: "99.9%", title: "Audit Pass Rate", badge: "Verified" }
-      securityCard: { title: "Strict Isolation", description: "Defense-in-depth defaults.", icon: "shield" }
-      speedCard: { title: "Instant TTFB", description: "Pre-rendered HTML on global edge.", icon: "bolt" }
-      analyticsCard: { title: "Live Telemetry", description: "Track conversion and speed budgets.", icon: "sparkles" }
-      collaborationCard: { title: "Multilingual CMS", description: "Symmetrical editorial workflows.", icon: "users" }`,
+      cards:
+        - { slot: "metric", metric: "99.9%", title: "Audit Pass Rate", badge: "Verified" }
+        - { slot: "security", title: "Strict Isolation", description: "Defense-in-depth defaults.", icon: "shield" }
+        - { slot: "speed", title: "Instant TTFB", description: "Pre-rendered HTML on global edge.", icon: "bolt" }
+        - { slot: "analytics", title: "Live Telemetry", description: "Track conversion and speed budgets.", icon: "sparkles" }
+        - { slot: "collaboration", title: "Multilingual CMS", description: "Symmetrical editorial workflows.", icon: "users" }`,
   CarouselSection: `  - block: CarouselSection
     props:
       eyebrow: "Highlights"

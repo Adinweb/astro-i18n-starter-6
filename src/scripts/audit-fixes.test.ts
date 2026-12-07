@@ -1022,7 +1022,137 @@ describe('Template Audit Fixes & Agency CLI Guards', () => {
     );
     expect(strPreload).toEqual({ href: '/uploads/banner.webp' });
   });
+
+  it('audit-i18n.mjs scans site config translations (menus, footer, topBanner, topics, collection fields/options, search placeholder)', async () => {
+    const os = await import('node:os');
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-cfg-i18n-'));
+    try {
+      fs.copyFileSync(path.join(rootDir, 'app.config.json'), path.join(tmpRoot, 'app.config.json'));
+      fs.mkdirSync(path.join(tmpRoot, 'client/messages'), { recursive: true });
+      fs.copyFileSync(path.join(rootDir, 'client/cms.json'), path.join(tmpRoot, 'client/cms.json'));
+      fs.cpSync(path.join(rootDir, 'messages'), path.join(tmpRoot, 'messages'), { recursive: true });
+      fs.cpSync(path.join(rootDir, 'scripts'), path.join(tmpRoot, 'scripts'), { recursive: true });
+
+      fs.writeFileSync(
+        path.join(tmpRoot, 'client/locales.json'),
+        JSON.stringify(
+          {
+            defaultLocale: 'de',
+            locales: ['de', 'fr'],
+            metadata: {
+              de: {
+                dir: 'ltr',
+                htmlLang: 'de',
+                name: 'Deutsch',
+                typography: { bodyPreset: 'system', letterSpacing: 'natural', lineHeight: 1.6 },
+              },
+              fr: {
+                dir: 'ltr',
+                htmlLang: 'fr',
+                name: 'Français',
+                typography: { bodyPreset: 'system', letterSpacing: 'natural', lineHeight: 1.6 },
+              },
+            },
+          },
+          null,
+          2
+        ),
+        'utf-8'
+      );
+      fs.writeFileSync(path.join(tmpRoot, 'client/messages/de.json'), '{}', 'utf-8');
+      fs.writeFileSync(path.join(tmpRoot, 'client/messages/fr.json'), '{}', 'utf-8');
+      fs.mkdirSync(path.join(tmpRoot, 'src/content/pages/home'), { recursive: true });
+      fs.writeFileSync(
+        path.join(tmpRoot, 'src/content/pages/home/de.mdx'),
+        '---\ntitle: "Start"\nslug: ""\ndraft: false\n---\n',
+        'utf-8'
+      );
+      fs.writeFileSync(
+        path.join(tmpRoot, 'src/content/pages/home/fr.mdx'),
+        '---\ntitle: "Accueil"\nslug: ""\ndraft: false\n---\n',
+        'utf-8'
+      );
+
+      // Config missing French translations across all Section 5b categories
+      fs.writeFileSync(
+        path.join(tmpRoot, 'client/config.json'),
+        JSON.stringify(
+          {
+            ui: {
+              topBanner: {
+                enabled: true,
+                message: 'Wartungsfenster am Sonntag',
+                messageByLocale: { de: 'Wartungsfenster am Sonntag' },
+              },
+              navigation: {
+                menus: [
+                  {
+                    id: 'main',
+                    title: 'Hauptmenü',
+                    items: [{ label: 'Leistungen', href: '/services/' }],
+                  },
+                ],
+                footerColumns: [
+                  {
+                    title: 'Unternehmen',
+                    items: [{ label: 'Über uns', href: '/about/' }],
+                  },
+                ],
+              },
+            },
+            api: {
+              topics: [{ value: 'sales', label: 'Vertrieb' }],
+            },
+            content: {
+              types: {
+                catalog: {
+                  enabled: true,
+                  base: 'catalog',
+                  labels: { de: 'Katalog' },
+                  descriptions: { de: 'Produktübersicht' },
+                  search: { placeholder: { de: 'Suchen...' } },
+                  fields: [
+                    {
+                      name: 'tier',
+                      type: 'enum',
+                      label: 'Stufe',
+                      options: ['pro', 'enterprise'],
+                      optionLabels: {
+                        pro: { de: 'Profi', fr: 'Pro' },
+                      },
+                      filter: { enabled: true, label: 'Stufe filtern', allLabel: { de: 'Alle' } },
+                    },
+                  ],
+                },
+              },
+            },
+          },
+          null,
+          2
+        ),
+        'utf-8'
+      );
+
+      const warnOut = execFileSync(
+        process.execPath,
+        [path.join(tmpRoot, 'scripts/audit-i18n.mjs'), '--json'],
+        { cwd: tmpRoot, encoding: 'utf-8' }
+      );
+      const warnParsed = JSON.parse(warnOut) as { errors: string[]; warnings: string[] };
+      expect(warnParsed.errors).toEqual([]);
+      expect(warnParsed.warnings.some((w) => w.includes('ui.topBanner.messageByLocale'))).toBe(true);
+      expect(warnParsed.warnings.some((w) => w.includes('ui.navigation.menus[0].items[0].labels'))).toBe(true);
+      expect(warnParsed.warnings.some((w) => w.includes('ui.navigation.footerColumns[0].titles'))).toBe(true);
+      expect(warnParsed.warnings.some((w) => w.includes('api.topics[0].labels'))).toBe(true);
+      expect(warnParsed.warnings.some((w) => w.includes('content.types.catalog.search.placeholder'))).toBe(true);
+      expect(warnParsed.warnings.some((w) => w.includes('content.types.catalog.fields[0].optionLabels.enterprise'))).toBe(true);
+      expect(warnParsed.warnings.some((w) => w.includes('content.types.catalog.fields[0].filter.allLabel'))).toBe(true);
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
+  });
 });
+
 
 
 

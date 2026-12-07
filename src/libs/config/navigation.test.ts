@@ -21,8 +21,10 @@ import {
 } from './navigation';
 import * as service from '@/libs/content/service';
 import { siteConfig } from '@/libs/config/app';
-import { DEFAULT_LOCALE, isLocale, resolveLocaleOrder, type Locale } from '@/i18n/locales';
+import { DEFAULT_LOCALE, LOCALES, resolveLocaleOrder, type Locale } from '@/i18n/locales';
 import * as m from '@/paraglide/messages';
+
+const secondaryLocale = LOCALES.find((loc) => loc !== DEFAULT_LOCALE);
 
 const demoPageItems = [
   { group: 'home', icon: 'home', label: (locale: Locale) => m.nav_home({}, { locale }) },
@@ -195,29 +197,40 @@ describe('src/libs/config/navigation.ts', () => {
       expect(legalKeys).toContain('terms');
     });
 
-    it('works across different locales (e.g. Persian/fa) and localizes home fallback', async () => {
-      if (!isLocale('fa') || (DEFAULT_LOCALE as string) === 'fa') return;
-      const faLocale = 'fa' as Locale;
-      const slotsFa = await getNavigationSlots(faLocale, 'https://example.com/fa/features/', sampleNavOptions);
-      expect(slotsFa.footer.length).toBe(3);
-      expect(slotsFa.footer[0].title).toBe(m.footer_col_pages({}, { locale: faLocale }));
-      expect(slotsFa.footer[1].title).toBe(m.footer_col_resources({}, { locale: faLocale }));
-      expect(slotsFa.footer[2].title).toBe(m.footer_col_company({}, { locale: faLocale }));
+    it.runIf(Boolean(secondaryLocale))('works across non-default locales and localizes home fallback', async () => {
+      const targetLocale = secondaryLocale!;
+      const slotsSecondary = await getNavigationSlots(
+        targetLocale,
+        `https://example.com/${targetLocale}/features/`,
+        sampleNavOptions
+      );
+      expect(slotsSecondary.footer.length).toBe(3);
+      expect(slotsSecondary.footer[0].title).toBe(m.footer_col_pages({}, { locale: targetLocale }));
+      expect(slotsSecondary.footer[1].title).toBe(m.footer_col_resources({}, { locale: targetLocale }));
+      expect(slotsSecondary.footer[2].title).toBe(m.footer_col_company({}, { locale: targetLocale }));
 
       vi.spyOn(service, 'getPageUrl').mockImplementationOnce(async (group: string) =>
-        group === 'home' ? null : '/fa/about/'
+        group === 'home' ? null : `/${targetLocale}/about/`
       );
-      const fallbackFooter = await getFooterNavigation(faLocale, '/fa/about/', sampleNavOptions);
+      const fallbackFooter = await getFooterNavigation(
+        targetLocale,
+        `/${targetLocale}/about/`,
+        sampleNavOptions
+      );
       const productHome = fallbackFooter
         .find((col) => col.key === 'product')
         ?.items.find((item) => item.key === 'home');
-      expect(productHome?.href).toBe('/fa/');
+      expect(productHome?.href).toBe(`/${targetLocale}/`);
 
       vi.spyOn(service, 'getPageUrl').mockImplementationOnce(async (group: string) =>
-        group === 'home' ? null : '/fa/about/'
+        group === 'home' ? null : `/${targetLocale}/about/`
       );
-      const fallbackHeader = await getHeaderNavigation(faLocale, '/fa/about/', sampleNavOptions);
-      expect(fallbackHeader.find((item) => item.key === 'home')?.href).toBe('/fa/');
+      const fallbackHeader = await getHeaderNavigation(
+        targetLocale,
+        `/${targetLocale}/about/`,
+        sampleNavOptions
+      );
+      expect(fallbackHeader.find((item) => item.key === 'home')?.href).toBe(`/${targetLocale}/`);
     });
   });
 
@@ -350,9 +363,9 @@ describe('src/libs/config/navigation.ts', () => {
         ...sampleNavOptions,
         uiNavigation: {
           pages: [
-            { group: 'features', icon: 'rocket', labels: { [DEFAULT_LOCALE]: 'Capabilities', en: 'Capabilities', fa: 'امکانات' } },
-            { group: 'services', icon: 'sparkles', labels: { [DEFAULT_LOCALE]: 'Services', en: 'Services', fa: 'خدمات' } },
-            { group: 'draft-only', icon: 'lock', labels: { [DEFAULT_LOCALE]: 'Secret', en: 'Secret', fa: 'محرمانه' } },
+            { group: 'features', icon: 'rocket', labels: { [DEFAULT_LOCALE]: 'Capabilities', ...(secondaryLocale ? { [secondaryLocale]: 'Secondary Capabilities' } : {}) } },
+            { group: 'services', icon: 'sparkles', labels: { [DEFAULT_LOCALE]: 'Services', ...(secondaryLocale ? { [secondaryLocale]: 'Secondary Services' } : {}) } },
+            { group: 'draft-only', icon: 'lock', labels: { [DEFAULT_LOCALE]: 'Secret', ...(secondaryLocale ? { [secondaryLocale]: 'Secondary Secret' } : {}) } },
           ],
           footerColumns: [],
         },
@@ -388,10 +401,10 @@ describe('src/libs/config/navigation.ts', () => {
           footerColumns: [
             {
               key: 'legal_links',
-              titles: { [DEFAULT_LOCALE]: 'Support', en: 'Support', fa: 'پشتیبانی' },
+              titles: { [DEFAULT_LOCALE]: 'Support', ...(secondaryLocale ? { [secondaryLocale]: 'Secondary Support' } : {}) },
               items: [
-                { group: 'about', labels: { [DEFAULT_LOCALE]: 'About Us', en: 'About Us', fa: 'درباره ما' }, external: false },
-                { group: 'missing', labels: { [DEFAULT_LOCALE]: 'Missing', en: 'Missing' }, external: false },
+                { group: 'about', labels: { [DEFAULT_LOCALE]: 'About Us', ...(secondaryLocale ? { [secondaryLocale]: 'Secondary About' } : {}) }, external: false },
+                { group: 'missing', labels: { [DEFAULT_LOCALE]: 'Missing' }, external: false },
                 { href: 'https://status.example.com', external: true, label: 'Status' },
               ],
             },
@@ -423,10 +436,10 @@ describe('src/libs/config/navigation.ts', () => {
           footerColumns: [
             {
               key: 'catalogs',
-              titles: { [DEFAULT_LOCALE]: 'Catalogs', en: 'Catalogs' },
+              titles: { [DEFAULT_LOCALE]: 'Catalogs' },
               items: [
                 { contentType: 'blog', external: false },
-                { contentType: 'projects', labels: { [DEFAULT_LOCALE]: 'Case Studies', en: 'Case Studies' }, external: false },
+                { contentType: 'projects', labels: { [DEFAULT_LOCALE]: 'Case Studies' }, external: false },
                 { contentType: 'disabled-type', label: 'Ignored', external: false },
               ],
             },
@@ -464,14 +477,20 @@ describe('src/libs/config/navigation.ts', () => {
         menus: [
           {
             id: 'main-header',
-            titles: { [DEFAULT_LOCALE]: 'Main Header', en: 'Main Header', fa: 'منوی هدر' },
+            titles: {
+              [DEFAULT_LOCALE]: 'Main Header',
+              ...(secondaryLocale ? { [secondaryLocale]: 'Secondary Header' } : {}),
+            },
             displayMode: 'dropdown' as const,
             items: [
               { group: 'home', icon: 'home' },
               {
                 id: 'solutions',
                 label: 'Solutions',
-                labels: { [DEFAULT_LOCALE]: 'Solutions', en: 'Solutions', fa: 'راهکارها' },
+                labels: {
+                  [DEFAULT_LOCALE]: 'Solutions',
+                  ...(secondaryLocale ? { [secondaryLocale]: 'Secondary Solutions' } : {}),
+                },
                 childrenDisplay: 'list' as const,
                 children: [
                   { group: 'unpublished', label: 'Hidden Draft' },
@@ -492,10 +511,19 @@ describe('src/libs/config/navigation.ts', () => {
           },
           {
             id: 'footer-company',
-            titles: { [DEFAULT_LOCALE]: 'Company Menu', en: 'Company Menu', fa: 'شرکت' },
+            titles: {
+              [DEFAULT_LOCALE]: 'Company Menu',
+              ...(secondaryLocale ? { [secondaryLocale]: 'Secondary Company' } : {}),
+            },
             displayMode: 'list' as const,
             items: [
-              { group: 'about', labels: { [DEFAULT_LOCALE]: 'About Us', en: 'About Us', fa: 'درباره ما' } },
+              {
+                group: 'about',
+                labels: {
+                  [DEFAULT_LOCALE]: 'About Us',
+                  ...(secondaryLocale ? { [secondaryLocale]: 'Secondary About' } : {}),
+                },
+              },
               { href: '/contact/#support', label: 'Support' },
             ],
           },
@@ -532,10 +560,15 @@ describe('src/libs/config/navigation.ts', () => {
         active: false,
       });
 
-      if (isLocale('fa') && (DEFAULT_LOCALE as string) !== 'fa') {
-        const resolvedFa = await getMenuById('main-header', 'fa' as Locale, '/fa/features/', { uiNavigation });
-        expect(resolvedFa?.title).toBe('منوی هدر');
-        expect(resolvedFa?.items.find((i) => i.key === 'solutions')?.label).toBe('راهکارها');
+      if (secondaryLocale) {
+        const resolvedSecondary = await getMenuById(
+          'main-header',
+          secondaryLocale,
+          `/${secondaryLocale}/features/`,
+          { uiNavigation }
+        );
+        expect(resolvedSecondary?.title).toBe('Secondary Header');
+        expect(resolvedSecondary?.items.find((i) => i.key === 'solutions')?.label).toBe('Secondary Solutions');
       }
 
       const allMenus = await getAllMenus(DEFAULT_LOCALE, '/', { uiNavigation });
@@ -657,11 +690,11 @@ describe('src/libs/config/navigation.ts', () => {
     });
 
     it('orders locales by preferredOrder, ignoring unknowns/duplicates and appending remaining locales', () => {
-      const active = ['en', 'fa', 'ar'] as unknown as readonly Locale[];
-      expect(resolveLocaleOrder(active)).toEqual(['en', 'fa', 'ar']);
-      expect(resolveLocaleOrder(active, [])).toEqual(['en', 'fa', 'ar']);
-      expect(resolveLocaleOrder(active, ['fa', 'fa', 'xx', 'en'])).toEqual(['fa', 'en', 'ar']);
-      expect(resolveLocaleOrder(active, ['ar'])).toEqual(['ar', 'en', 'fa']);
+      const active = ['xx', 'yy', 'zz'] as unknown as readonly Locale[];
+      expect(resolveLocaleOrder(active)).toEqual(['xx', 'yy', 'zz']);
+      expect(resolveLocaleOrder(active, [])).toEqual(['xx', 'yy', 'zz']);
+      expect(resolveLocaleOrder(active, ['yy', 'yy', 'unknown', 'xx'])).toEqual(['yy', 'xx', 'zz']);
+      expect(resolveLocaleOrder(active, ['zz'])).toEqual(['zz', 'xx', 'yy']);
     });
   });
 
@@ -705,9 +738,9 @@ describe('src/libs/config/navigation.ts', () => {
       });
       expect(moreDefault?.children?.map((c) => c.key)).toEqual(['item-5', 'item-6', 'item-7']);
 
-      if (isLocale('fa') && (DEFAULT_LOCALE as string) !== 'fa') {
-        const collapsedFa = collapseHeaderOverflowNav(seven, 'fa' as Locale);
-        expect(collapsedFa[4]?.label).toBe('بیشتر');
+      if (secondaryLocale) {
+        const collapsedSecondary = collapseHeaderOverflowNav(seven, secondaryLocale);
+        expect(collapsedSecondary[4]?.label).toBe(m.nav_more({}, { locale: secondaryLocale }));
       }
     });
 

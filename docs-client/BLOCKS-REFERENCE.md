@@ -216,7 +216,7 @@ Asymmetric numbered bento grid highlighting core product or service capabilities
 ### BentoGrid
 Asymmetric 5-card feature showcase grid with metric orbital, radar icon, sparkline, chart window, and workflow stack.
 - **Props**: `eyebrow?: string`, `heading?: string`, `subheading?: string`, `cards?: BentoGridCardItem[]`, `metricCard?: BentoGridMetricCard`, `securityCard?: BentoGridFeatureCard`, `speedCard?: BentoGridFeatureCard`, `analyticsCard?: BentoGridFeatureCard`, `collaborationCard?: BentoGridFeatureCard`, `workflowRows?: BentoGridWorkflowRow[]`, `sparklineBars?: number[]`, `chartBars?: number[]`, `layout?: 'classic'|'spotlight'|'mosaic'|'showcase' = 'classic'`, `variant?: 'default'|'elevated'|'tinted' = 'default'`, `chartType?: 'bar'|'line' = 'bar'`, `flat?: boolean = false`
-- **`cards` items**: `slot?`: `'metric'|'security'|'speed'|'analytics'|'collaboration'` · `title`: `string` · `description?`: `string` · `metric?`: `string` · `icon?`: `string` (icon) · `badge?`: `string` · `href?`: `string`
+- **`cards` items**: `slot?`: `'metric'|'security'|'speed'|'analytics'|'collaboration'` · `title`: `string` · `description?`: `string` · `metric?`: `string` · `icon?`: `string` (icon) · `badge?`: `string` · `href?`: `string` · `sparklineBars?`: `json` · `chartBars?`: `json` · `workflowRows?`: `json`
 - **`metricCard` items**: `metric`: `string` · `title`: `string` · `description?`: `string` · `badge?`: `string` · `href?`: `string`
 - **`securityCard` items**: `title`: `string` · `description`: `string` · `icon?`: `string` (icon) · `badge?`: `string` · `href?`: `string`
 - **`speedCard` items**: `title`: `string` · `description`: `string` · `icon?`: `string` (icon) · `badge?`: `string` · `href?`: `string`
@@ -230,11 +230,12 @@ Asymmetric 5-card feature showcase grid with metric orbital, radar icon, sparkli
       variant: "elevated"
       eyebrow: "Architecture"
       heading: "Built for Measurable Uptime"
-      metricCard: { metric: "99.9%", title: "Audit Pass Rate", badge: "Verified" }
-      securityCard: { title: "Strict Isolation", description: "Defense-in-depth defaults.", icon: "shield" }
-      speedCard: { title: "Instant TTFB", description: "Pre-rendered HTML on global edge.", icon: "bolt" }
-      analyticsCard: { title: "Live Telemetry", description: "Track conversion and speed budgets.", icon: "sparkles" }
-      collaborationCard: { title: "Multilingual CMS", description: "Symmetrical editorial workflows.", icon: "users" }
+      cards:
+        - { slot: "metric", metric: "99.9%", title: "Audit Pass Rate", badge: "Verified" }
+        - { slot: "security", title: "Strict Isolation", description: "Defense-in-depth defaults.", icon: "shield" }
+        - { slot: "speed", title: "Instant TTFB", description: "Pre-rendered HTML on global edge.", icon: "bolt" }
+        - { slot: "analytics", title: "Live Telemetry", description: "Track conversion and speed budgets.", icon: "sparkles" }
+        - { slot: "collaboration", title: "Multilingual CMS", description: "Symmetrical editorial workflows.", icon: "users" }
 ```
 
 ### CarouselSection
