@@ -1,0 +1,46 @@
+---
+title: "تماس با ما"
+slug: "تماس"
+description: "ارتباط برای راه‌اندازی وب‌سایت چندزبانه با Astro، طراحی سیستم بصری اختصاصی، اتصال APIهای خارجی یا پشتیبانی فنی."
+image: "src/assets/content/pages/contact/contact.png"
+hero: "minimal"
+container: "canvas"
+draft: false
+---
+
+import ContactSplitSection from '@/components/blocks/ContactSplitSection.astro';
+import FaqAccordion from '@/components/blocks/FaqAccordion.astro';
+
+<ContactSplitSection
+  id="contact-inquiry"
+  surface="default"
+  spacing="md"
+  locale="fa"
+  eyebrow="ارتباط مستقیم"
+  heading="گفتگو درباره پروژه شما"
+  subheading="قصد راه‌اندازی وب‌سایت شرکتی دو‌زبانه، پایگاه دانش یا صفحه معرفی محصول با Astro v7 را دارید؟ جزئیات پروژه، زبان‌های هدف و نیازمندی‌های خود را از طریق کانال‌های ارتباطی یا فرم زیر با ما در میان بگذارید."
+/>
+
+<FaqAccordion
+  emitSchema={false}
+  surface="surface"
+  spacing="md"
+  locale="fa"
+  eyebrow="پرسش‌های پرتکرار"
+  heading="پیش از ارسال پیام"
+  subheading="پاسخ کوتاه به سوالات متداول درباره فرم‌های بدون سرور، میزبانی استاتیک و چندزبانه‌سازی."
+  items={[
+    {
+      question: "فرم تماس در میزبانی استاتیک خالص چگونه کار می‌کند؟",
+      answer: "با تنظیم PUBLIC_CONTACT_API_URL درخواست‌ها مستقیماً به سرویس خارجی شما ارسال می‌شوند و در نبود آن، یک کارت تماس با ایمیل تنظیم‌شده در app.config.json نمایش داده می‌شود."
+    },
+    {
+      question: "آیا می‌توان زبان‌های جدید راست‌چین یا چپ‌چین اضافه کرد؟",
+      answer: "بله؛ با اجرای دستور npm run i18n:add-lang زبان جدید همراه با کلیدهای ترجمه و پوشه‌های متقارن صفحات به‌صورت خودکار ایجاد می‌شود."
+    },
+    {
+      question: "تنظیمات اختصاصی هر مشتری در کدام پوشه قرار می‌گیرد؟",
+      answer: "تمام شخصی‌سازی‌ها در پوشه client/ ذخیره می‌شوند تا هسته اصلی قالب در src/ برای به‌روزرسانی‌های آینده تمیز و دست‌نخورده بماند."
+    }
+  ]}
+/>

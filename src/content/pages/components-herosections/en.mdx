@@ -1,0 +1,48 @@
+---
+title: "Hero Sections"
+slug: "components-herosections"
+description: "Explore full-bleed, split, editorial, CLI, and interactive hero sections built with pure-CSS above-the-fold reveals and RTL/LTR support."
+image: "src/assets/content/pages/components-herosections/herosections.jpg"
+hero: "minimal"
+container: "canvas"
+draft: false
+---
+
+import HeroCenteredEditorial from '@/components/blocks/HeroCenteredEditorial.astro';
+import HeroCommandCli from '@/components/blocks/HeroCommandCli.astro';
+import HeroFloatingOrbSplit from '@/components/blocks/HeroFloatingOrbSplit.astro';
+import herosectionsImage from '@/assets/content/pages/components-herosections/herosections.jpg';
+
+<HeroFloatingOrbSplit
+  surface="surface"
+  locale="en"
+  headingLevel="h2"
+  eyebrow="Hero Variants"
+  titleLead="Floating Orb & Split"
+  titleAccent="Hero Showcase"
+  description="Pure-CSS entrance choreography keeps LCP elements immediately visible while supporting directional RTL/LTR mirroring."
+  image={herosectionsImage}
+  imageAlt="Hero section showcase preview"
+  primaryCta={{ label: 'Explore Components', href: '/components/', icon: 'arrow-right' }}
+/>
+
+<HeroCenteredEditorial
+  surface="default"
+  locale="en"
+  headingLevel="h2"
+  eyebrow="Editorial Layout"
+  titleLead="Centered Typography"
+  titleAccent="Without Layout Shift"
+  description="Balanced headline hierarchy, semantic OKLCH surfaces, and accessible contrast across light and dark themes."
+  primaryCta={{ label: 'View Features', href: '/features/', icon: 'sparkles' }}
+/>
+
+<HeroCommandCli
+  surface="surface"
+  locale="en"
+  headingLevel="h2"
+  eyebrow="Developer Experience"
+  titleLead="CLI-First"
+  titleAccent="Provisioning"
+  description="Scaffold pages, locales, and brand presets directly from the command line with zero manual boilerplate."
+/>

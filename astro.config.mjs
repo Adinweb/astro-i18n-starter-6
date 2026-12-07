@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { defineConfig } from 'astro/config';
 import tailwindcss from '@tailwindcss/vite';
 import mdx from '@astrojs/mdx';
@@ -329,12 +329,25 @@ function studioDevPlugin() {
   return {
     name: 'astro-dev-studio',
     /** @param {import('vite').ViteDevServer} server */
-    async configureServer(server) {
+    configureServer(server) {
       if (isBuild || disableStudio) return;
-      const { createStudioHandler } = await import('./scripts/lib/studio-api.mjs');
-      const handler = createStudioHandler({ rootDir });
+      const studioApiUrl = pathToFileURL(
+        path.join(rootDir, 'scripts', 'lib', 'studio-api.mjs')
+      ).href;
+      /** @type {Promise<(req: import('node:http').IncomingMessage, res: import('node:http').ServerResponse) => Promise<void>> | null} */
+      let handlerPromise = null;
+      const getHandler = () => {
+        if (!handlerPromise) {
+          handlerPromise = import(/* @vite-ignore */ studioApiUrl).then(({ createStudioHandler }) =>
+            createStudioHandler({ rootDir })
+          );
+        }
+        return handlerPromise;
+      };
       server.middlewares.use('/__studio', (req, res, next) => {
-        Promise.resolve(handler(req, res)).catch(next);
+        getHandler()
+          .then((handler) => handler(req, res))
+          .catch(next);
       });
     },
   };
