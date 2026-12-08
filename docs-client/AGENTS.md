@@ -35,7 +35,7 @@ Resolve client needs in strict order: **1) Config First (`client/config.json` / 
 
 ## 3. Non-Negotiable Client Rules
 
-1. **Never Read Core Files**: Never inspect `src/components/`, `src/layouts/`, `src/views/`, `src/libs/`, or `scripts/`. Read `docs/BLOCKS-REFERENCE.md` and `.agents/skills/client-site-builder/references/page-composition.md`.
+1. **Never Read Core Files**: Never inspect `src/components/`, `src/layouts/`, `src/views/`, `src/libs/`, or `scripts/`. Query components via **`ui-kit` CLI / MCP** (`npm run ui-kit -- list|search|get|docs|inspect|example`) or read `docs/BLOCKS-REFERENCE.md` and `.agents/skills/client-site-builder/references/page-composition.md`.
 2. **Pure SSG (Zero Backend)**: Never add SSR routes. Forms (`ContactForm`, `NewsletterBanner`, `AuthFormCard`, Hero inline forms — lazily hydrated when scrolled near/focused) use `api` config + `.env` or fall back to `site.contactEmail` `mailto:`.
 3. **Prefix-less Default Locale**: Default locale has no URL prefix (`/`, `/about/`); secondary locales are prefixed (`/fa/درباره-ما/`). Never hardcode `/en/` or `/fa/`.
 4. **RTL-Native Logical CSS**: Use logical Tailwind utilities (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`, `text-start`, `text-end`, `border-s-*`, `rounded-s-*`) and mirror horizontal gradients (`bg-linear-to-r rtl:bg-linear-l`). Keep `<pre>`/`<code>` LTR and wrap inline ASCII tokens in `<bdi dir="ltr">`.
@@ -46,7 +46,8 @@ Resolve client needs in strict order: **1) Config First (`client/config.json` / 
 
 ## 4. Commands & References
 
+- **Component Discovery (`ui-kit` CLI / MCP)**: `ui-kit list|search|get|docs|inspect|example|options|validate` (`npm run ui-kit -- ... --json` · `npm run ui-kit:mcp`)
 - **Provision**: `site:reset -- --clean-starter --yes` · `site:apply -- --spec=site-spec.json [--dry-run]` · `client:bootstrap` · `site:init` · `studio` (`/__studio/`)
 - **Content & i18n**: `new:page` · `new:post` · `content:new` · `content:sync` · `content:enable|disable` · `block:adapt` · `block:override` · `upstream:diff` · `upstream:sync` · `i18n:extract` · `i18n:sync-keys` · `i18n:add-batch` · `i18n:set-default` · `i18n:add-lang|remove-lang|solo`
 - **Verify & Ship**: `check:client` · `check:quick` · `upstream:check` · `content:sync -- --check` · `audit:i18n -- --quiet` · `doctor:handoff` · `handoff:report` · `build` · `smoke -- --quiet` · `link:check -- --quiet` · `qa:browser` · `qa:lighthouse`
-- **References**: `docs/BLOCKS-REFERENCE.md` (blocks & props) · `.agents/skills/client-site-builder/SKILL.md` (workflow & references) · `docs/GUIDE-FA.md` (human Persian guide)
+- **References**: `ui-kit` CLI/MCP (preferred) · `docs/BLOCKS-REFERENCE.md` (blocks & props) · `.agents/skills/client-site-builder/SKILL.md` (workflow & references) · `docs/GUIDE-FA.md` (human Persian guide)

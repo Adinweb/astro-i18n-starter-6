@@ -10,13 +10,13 @@ Build and ship a production client website inside `client/`, `src/content/`, `sr
 ## Context, Core-Isolation & Capability-First Rules
 
 - **NEVER read, grep, or edit locked UI/core layers**: `src/components/{ui,core,chrome,blocks}/`, `src/layouts/`, `src/views/`, `src/pages/`, `src/libs/`, `src/styles/`, `src/i18n/`, `src/scripts/`, `src/paraglide/`, `src/content.config.ts`, `app.config.json`, `astro.config.mjs`, `messages/core/`, or `scripts/`.
-- **Do not browse `src/` or `scripts/`** for props or CLI flags — read `docs/BLOCKS-REFERENCE.md` and the single reference file needed for your active step.
+- **Do not browse `src/` or `scripts/`** for props or CLI flags — query components on demand via **`ui-kit` CLI or `ui_kit_*` MCP tools** (`npm run ui-kit -- list|search|get|docs|inspect|example`, `--json`), or check the single reference file needed for your active step.
 - **Template-First Binding (Never Reinvent)**: Configure → Compose Built-ins → Extend in `client/`. Use `brand.*` OKLCH presets, `ui.motion` + ChronoTrig v6.2.0 / Lenis, Paraglide `m.*()` + `@/i18n/format`, `<CollectionBrowser />`, `api.*` forms, and `@/components/ui/*` primitives. Never install GSAP, AOS, Swiper, i18next, moment, or duplicate icon/UI libraries.
 
 ## 5-Step Build Sequence
 
-1. **Reset & Check Blocks**
-   - Strip demo content (`npm run site:reset -- --clean-starter --yes`), then read `docs/BLOCKS-REFERENCE.md` before designing pages or writing specs.
+1. **Reset & Discover Blocks**
+   - Strip demo content (`npm run site:reset -- --clean-starter --yes`), then discover blocks & props interactively via `ui-kit list` / `ui-kit search <term>` / `ui-kit inspect <name>` / `ui-kit example <name>` (or `docs/BLOCKS-REFERENCE.md`) before writing pages.
 
 2. **Provision Site, Brand & Motion Config**
    - Apply a JSON spec: `npm run site:apply -- --spec=site-spec.json --dry-run` → `npm run site:apply -- --spec=site-spec.json` (`--skip-assets` while iterating), or run `npm run client:bootstrap` / `/__studio/` (`npm run dev`; `DEV_ALL_FONTS=true` previews all fonts live).

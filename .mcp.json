@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "ui-kit": {
+      "command": "node",
+      "args": ["scripts/ui-kit-mcp.mjs"]
+    }
+  }
+}

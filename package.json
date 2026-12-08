@@ -4,6 +4,9 @@
   "version": "1.0.0",
   "private": true,
   "license": "MIT",
+  "bin": {
+    "ui-kit": "./scripts/ui-kit.mjs"
+  },
   "engines": {
     "node": ">=22.12.0"
   },
@@ -22,6 +25,8 @@
     "assets:generate": "node scripts/generate-assets.mjs",
     "media:optimize": "node scripts/media-optimize.mjs",
     "blocks:catalog": "node scripts/blocks-catalog.mjs",
+    "ui-kit": "node scripts/ui-kit.mjs",
+    "ui-kit:mcp": "node scripts/ui-kit-mcp.mjs",
     "clean": "node -e \"const fs=require('node:fs'); for (const p of ['dist','.astro','src/paraglide','.paraglide-work']) fs.rmSync(p,{recursive:true,force:true})\"",
     "block:adapt": "node scripts/block-adapt.mjs",
     "block:override": "node scripts/block-override.mjs",

@@ -108,9 +108,12 @@ npm run i18n:sync-keys [-- --dry-run] [--json] [--quiet]
 npm run block:adapt -- --file=<path-to-component>
 npm run block:override -- <BlockName> [--hero] [--force]
 npm run blocks:catalog [-- --check] [--core-only] [--client-only] [--json] [--quiet]
+npm run ui-kit -- list [library] | search <q> | get <name> [--source] | docs <name> | inspect <name> | example <name> [--variant=] | options | validate [--json]
+npm run ui-kit:mcp                      # Local stdio MCP server (ui_kit_* tools)
 npm run assets:generate [-- --from-logo=path/to/logo.svg --brand-only --force]
 npm run media:optimize [-- --dry-run] [--quiet] [--json]
 ```
+- `ui-kit` provides live token-efficient component discovery, TypeScript `Props`/enum/nested inspection, variant examples, and pre-write MDX/section validation without reading `.md` docs (`npm run ui-kit -- --help`).
 - `blocks:catalog` parses AST `Props` across all `104` components (`src/components/{blocks,core,chrome,ui}`) to maintain `< 5 KB` `docs/BLOCKS-API.md` and `docs-client/BLOCKS-REFERENCE.md`.
 - `media:optimize` moves legacy `public/uploads/*` raster images into `src/assets/uploads/*.webp` and updates references across `client/` and `src/content/`.
 - `scripts/index-pagefind.mjs` runs at the end of `npm run build` (Perso-Arabic normalization + ZWNJ in memory without altering `dist/*.html`) and prints categorized `dist/` sizes (`scripts/lib/dist-assets.mjs`).

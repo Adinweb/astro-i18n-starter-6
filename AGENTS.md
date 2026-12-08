@@ -39,6 +39,7 @@
 | :--- | :--- |
 | `npm run check:quick` | Fast loop: `messages:compile` + `tsc --noEmit` + Vitest (`--no-isolate`) |
 | `npm run lint` / `test` / `knip` | Full Astro+TS check / Vitest suite / unused exports audit |
+| `npm run ui-kit -- <list\|search\|get\|docs\|inspect\|example>` | Low-token AI component discovery CLI (`--json`) & stdio MCP (`npm run ui-kit:mcp`) |
 | `npm run blocks:catalog` | Regenerate `docs/BLOCKS-API.md` (< 5 KB) & `docs-client/BLOCKS-REFERENCE.md` (`--check`, `--json`) |
 | `npm run mode:client` / `mode:template` / `mode:status` | Switch root docs & skills between `template-dev` and `client` (`/docs-client`) |
 | `npm run audit:i18n` / `upstream:check\|diff\|sync` / `content:sync -- --check` | 6-stage i18n parity, 3-tier contract/sync & `.pages.yml` sync checks |
