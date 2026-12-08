@@ -49,8 +49,8 @@ export function resolveLocaleOrder(
 }
 
 type LocaleCalendar = 'persian' | 'gregorian' | 'islamic' | 'islamic-umalqura';
-export type TypographyPresetKey = keyof typeof themePresets.typographyPresets;
-export type LetterSpacingMode = 'zero' | 'natural';
+type TypographyPresetKey = keyof typeof themePresets.typographyPresets;
+type LetterSpacingMode = 'zero' | 'natural';
 
 export interface LocaleTypography {
   bodyPreset: TypographyPresetKey;

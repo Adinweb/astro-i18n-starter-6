@@ -13,6 +13,7 @@ import {
   serializeCollectionEntries,
   sortCollectionEntries,
 } from './catalog-utils';
+import { formatYear } from '@/i18n/format';
 import { DEFAULT_LOCALE } from '@/i18n/locales';
 import { buildSyncedPagesYml } from '../../../scripts/content-sync.mjs';
 import { getKnownTypes } from '../../../scripts/lib/content-types.mjs';
@@ -119,9 +120,12 @@ describe('src/libs/content/schema-config.ts & collection browser integration', (
       key: 'projects',
       ...resolveCollectionSchema('projects'),
     };
+    const expectedYear = formatYear(2025, DEFAULT_LOCALE);
     const sorted = sortCollectionEntries([...entries], config, DEFAULT_LOCALE);
     expect(sorted.map((item) => item.data.slug)).toEqual(['alpha', 'beta']);
-    expect(formatEntryFieldForDisplay('projects', 'year', 2025, config, DEFAULT_LOCALE)).toBe('2025');
+    expect(formatEntryFieldForDisplay('projects', 'year', 2025, config, DEFAULT_LOCALE)).toBe(
+      expectedYear
+    );
 
     const catalog = await serializeCollectionEntries('projects', entries, config, DEFAULT_LOCALE);
     expect(catalog).toHaveLength(2);
@@ -130,7 +134,7 @@ describe('src/libs/content/schema-config.ts & collection browser integration', (
       client: 'Nova',
       year: 2025,
       badges: ['React', 'Tailwind'],
-      metaText: 'Nova · 2025',
+      metaText: `Nova · ${expectedYear}`,
     });
     expect(catalog[0]?.values).toMatchObject({
       client: 'Nova',

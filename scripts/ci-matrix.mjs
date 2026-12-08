@@ -19,7 +19,6 @@
  * Pass `--in-place` on ephemeral CI runners to execute directly in `process.cwd()`.
  */
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
@@ -39,7 +38,8 @@ const PROFILES = {
   'multi-de-en-fr-es-ar': {
     matrix: '2 (de + en + fr + es + ar)',
     description: 'Multilingual without fa (editorial/outfit opsz+italic + standalone ar)',
-    setup: [
+    publishLocales: ['de', 'fr', 'es', 'ar'],
+    setupBeforePublish: [
       [
         'scripts/add-language.mjs',
         'de',
@@ -85,6 +85,8 @@ const PROFILES = {
         '--with-content',
         '--draft=false',
       ],
+    ],
+    setup: [
       ['scripts/set-default-language.mjs', 'de'],
       ['scripts/remove-language.mjs', 'fa', '--with-content', '--force'],
     ],
@@ -92,7 +94,8 @@ const PROFILES = {
   'solo-de': {
     matrix: '3a (solo de)',
     description: 'Single-locale LTR independence (de)',
-    setup: [
+    publishLocales: ['de'],
+    setupBeforePublish: [
       [
         'scripts/add-language.mjs',
         'de',
@@ -104,8 +107,8 @@ const PROFILES = {
         '--with-content',
         '--draft=false',
       ],
-      ['scripts/set-language-mode.mjs', 'de', '--delete-content', '--force'],
     ],
+    setup: [['scripts/set-language-mode.mjs', 'de', '--delete-content', '--force']],
   },
   'solo-fa': {
     matrix: '3b (solo fa)',
@@ -132,25 +135,33 @@ if (inPlace && selectedProfiles.length > 1) {
 }
 
 const SANDBOX_COPY_ENTRIES = [
+  '.agents',
   '.gitignore',
   '.pages.yml',
+  'AGENTS.md',
   'app.config.json',
   'astro.config.mjs',
   'bunfig.toml',
+  'client',
+  'docs',
+  'docs-client',
   'knip.json',
+  'messages',
+  'metadata.json',
   'package.json',
+  'public',
+  'scripts',
+  'src',
+  'starter-kit',
   'tsconfig.json',
   'tsconfig.check.json',
   'vitest.config.ts',
-  'client',
-  'messages',
-  'scripts',
-  'public',
-  'src',
 ];
 
 function createSandbox(sourceDir) {
-  const sandboxRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'astro-ci-matrix-'));
+  const qaTmpBase = path.join(sourceDir, '.qa-tmp');
+  fs.mkdirSync(qaTmpBase, { recursive: true });
+  const sandboxRoot = fs.mkdtempSync(path.join(qaTmpBase, 'ci-matrix-'));
   for (const entry of SANDBOX_COPY_ENTRIES) {
     const src = path.join(sourceDir, entry);
     if (!fs.existsSync(src)) continue;
@@ -200,6 +211,86 @@ function runCmd(cwd, cmd, cmdArgs) {
 
 const results = [];
 
+function stripTodoMarkers(value) {
+  if (typeof value === 'string') {
+    return value.replace(/\[TODO:\s*[A-Za-z0-9-]+\]\s*/g, '');
+  }
+  if (Array.isArray(value)) {
+    return value.map(stripTodoMarkers);
+  }
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([k, v]) => [k, stripTodoMarkers(v)])
+    );
+  }
+  return value;
+}
+
+function rewriteClonedPageHrefs(raw, pagesDir, loc) {
+  const fmMatch = raw.match(/^(---\r?\n[\s\S]*?\r?\n---\r?\n)([\s\S]*)$/);
+  if (!fmMatch) return raw;
+  const [, frontmatter, body] = fmMatch;
+
+  const pageGroups = fs
+    .readdirSync(pagesDir, { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .map((d) => d.name)
+    .filter((group) => group !== 'home');
+
+  let updatedBody = body;
+  for (const group of pageGroups) {
+    const targetMdx = path.join(pagesDir, group, `${loc}.mdx`);
+    if (!fs.existsSync(targetMdx)) continue;
+    const slugMatch = fs.readFileSync(targetMdx, 'utf-8').match(/^slug:\s*["']?([^"'\r\n]+)["']?$/m);
+    const targetSlug = slugMatch?.[1]?.trim();
+    if (!targetSlug || targetSlug === group) continue;
+
+    const escaped = group.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    // Rewrite quoted page links like "/features/" or '/features/#design' to "/features-de/" / "/features-de/#design"
+    const hrefRe = new RegExp(`(["'\`])/${escaped}/((?:#[^"'\`\\s]*)?)\\1`, 'g');
+    updatedBody = updatedBody.replace(hrefRe, `$1/${targetSlug}/$2$1`);
+  }
+  return `${frontmatter}${updatedBody}`;
+}
+
+function finalizeMatrixLocaleFixtures(sandboxDir, locales = []) {
+  for (const loc of locales) {
+    const msgPath = path.join(sandboxDir, 'client', 'messages', `${loc}.json`);
+    if (fs.existsSync(msgPath)) {
+      const parsed = JSON.parse(fs.readFileSync(msgPath, 'utf-8'));
+      fs.writeFileSync(msgPath, `${JSON.stringify(stripTodoMarkers(parsed), null, 2)}\n`, 'utf-8');
+    }
+  }
+
+  const contentRoot = path.join(sandboxDir, 'src', 'content');
+  if (!fs.existsSync(contentRoot) || locales.length === 0) return;
+  const targetFiles = new Set(locales.map((loc) => `${loc}.mdx`));
+  const pagesDir = path.join(contentRoot, 'pages');
+
+  for (const colEntry of fs.readdirSync(contentRoot, { withFileTypes: true })) {
+    if (!colEntry.isDirectory()) continue;
+    const colDir = path.join(contentRoot, colEntry.name);
+    for (const grpEntry of fs.readdirSync(colDir, { withFileTypes: true })) {
+      if (!grpEntry.isDirectory()) continue;
+      const grpDir = path.join(colDir, grpEntry.name);
+      for (const fileEntry of fs.readdirSync(grpDir, { withFileTypes: true })) {
+        if (!fileEntry.isFile() || !targetFiles.has(fileEntry.name)) continue;
+        const loc = path.basename(fileEntry.name, '.mdx');
+        const filePath = path.join(grpDir, fileEntry.name);
+        let raw = fs.readFileSync(filePath, 'utf-8');
+        raw = raw
+          .replace(/\[TODO:\s*[A-Za-z0-9-]+\]\s*/g, '')
+          .replace(/\{\/\*\s*TODO\([^)]*\):[\s\S]*?\*\/\}\s*\n?/g, '')
+          .replace(/^draft:\s*true$/m, 'draft: false');
+        if (colEntry.name === 'pages' && fs.existsSync(pagesDir)) {
+          raw = rewriteClonedPageHrefs(raw, pagesDir, loc);
+        }
+        fs.writeFileSync(filePath, raw, 'utf-8');
+      }
+    }
+  }
+}
+
 for (const profileName of selectedProfiles) {
   const profile = PROFILES[profileName];
   const targetDir = inPlace ? rootDir : createSandbox(rootDir);
@@ -219,8 +310,8 @@ for (const profileName of selectedProfiles) {
   let profileOk = true;
 
   try {
-    // 0. Setup locale profile
-    for (const setupArgs of profile.setup) {
+    // 0a. Add any synthetic languages first
+    for (const setupArgs of profile.setupBeforePublish ?? []) {
       const label = `setup: ${setupArgs[0]} ${setupArgs[1] ?? ''}`.trim();
       const out = runCmd(targetDir, process.execPath, setupArgs);
       if (!out.ok) {
@@ -234,6 +325,29 @@ for (const profileName of selectedProfiles) {
         break;
       }
       if (!wantsJson) console.log(`  ✅ ${label} (${out.durationMs}ms)`);
+    }
+
+    if (profileOk && Array.isArray(profile.publishLocales) && profile.publishLocales.length > 0) {
+      finalizeMatrixLocaleFixtures(targetDir, profile.publishLocales);
+    }
+
+    // 0b. Switch default / solo locale cleanly
+    if (profileOk) {
+      for (const setupArgs of profile.setup) {
+        const label = `setup: ${setupArgs[0]} ${setupArgs[1] ?? ''}`.trim();
+        const out = runCmd(targetDir, process.execPath, setupArgs);
+        if (!out.ok) {
+          profileOk = false;
+          stageResults.push({ stage: label, ok: false, durationMs: out.durationMs });
+          if (!wantsJson) {
+            console.error(`❌ ${label} failed (exit ${out.code})`);
+            if (out.stdout) console.error(out.stdout.slice(-1500));
+            if (out.stderr) console.error(out.stderr.slice(-1500));
+          }
+          break;
+        }
+        if (!wantsJson) console.log(`  ✅ ${label} (${out.durationMs}ms)`);
+      }
     }
 
     if (profileOk) {

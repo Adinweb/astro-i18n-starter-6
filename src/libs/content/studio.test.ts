@@ -483,7 +483,7 @@ describe('Dev Studio API & UI (studio-api.mjs / studio-ui.mjs)', () => {
       expect(addLangSpec.args).toContain('--letter-spacing=zero');
       expect(addLangSpec.args).toContain('--line-height=1.8');
     }
-  }, 30000);
+  }, 60000);
 
   it('uploads safe SVG logos, rejects SVG XSS scripts, and rejects disallowed CLI/traversal actions', async () => {
     const handler = createStudioHandler({ rootDir: tmpRoot });

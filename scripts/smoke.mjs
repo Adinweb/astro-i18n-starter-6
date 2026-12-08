@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readLocaleConfig } from './lib/locales.mjs';
 import { readMergedConfig } from './lib/config.mjs';
+import { readMergedMessages } from './lib/merge-messages.mjs';
 import { contentStub, postStub } from './lib/content-stub.mjs';
 import { inspectClientTemplateRegistrations } from './lib/client-templates.mjs';
 import { parseFrontmatter } from './lib/frontmatter.mjs';
@@ -458,8 +459,14 @@ if (sitemap) {
 
 assert(fs.existsSync(path.join(distDir, 'llms.txt')), 'dist/llms.txt exists');
 const llmsTxt = readHtml('llms.txt');
+const defaultLocaleMessages = readMergedMessages(DEFAULT_LOCALE, rootDir);
+const localizedMessageSiteName =
+  typeof defaultLocaleMessages?.site_name === 'string' ? defaultLocaleMessages.site_name.trim() : '';
 const resolvedDefaultSiteName =
-  appConfig.site.localizedNames?.[DEFAULT_LOCALE]?.trim() || appConfig.site.name;
+  appConfig.site.localizedNames?.[DEFAULT_LOCALE]?.trim() ||
+  (appConfig.site.name.trim() === 'Astro i18n Starter' && localizedMessageSiteName
+    ? localizedMessageSiteName
+    : appConfig.site.name);
 if (llmsTxt) {
   assert(
     llmsTxt.includes(`# ${resolvedDefaultSiteName}`) && llmsTxt.includes('Sitemap:'),

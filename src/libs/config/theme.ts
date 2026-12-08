@@ -19,7 +19,6 @@ export {
   BRAND_SURFACE_KEYS,
   RADIUS_PRESET_KEYS,
   SOCIAL_CARD_MODES,
-  TYPOGRAPHY_LETTER_SPACING_MODES,
   TYPOGRAPHY_PRESET_KEYS,
 };
 type BrandPresetKey = (typeof BRAND_PRESET_KEYS)[number];
@@ -418,7 +417,7 @@ export function buildLocaleTypographyRuleCss(
  * top-level `<html lang="...">` pages and inline foreign `<span lang="...">`
  * passages resolve their exact script typography cleanly.
  */
-export function buildLocaleTypographyCss(
+function buildLocaleTypographyCss(
   localeMetadata: Record<string, Partial<LocaleMeta>> = LOCALE_METADATA
 ): string {
   const rules: string[] = [];

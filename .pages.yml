@@ -361,8 +361,11 @@ content:
                 label: Badge Label by Locale
                 type: object
                 fields:
-                  - name: de
-                    label: German (de)
+                  - name: en
+                    label: English (en)
+                    type: string
+                  - name: fa
+                    label: Persian (fa)
                     type: string
               - name: message
                 label: Announcement Text (Fallback)
@@ -371,8 +374,11 @@ content:
                 label: Announcement Text by Locale
                 type: object
                 fields:
-                  - name: de
-                    label: German (de)
+                  - name: en
+                    label: English (en)
+                    type: string
+                  - name: fa
+                    label: Persian (fa)
                     type: string
               - name: ctaLabel
                 label: Button Label (Fallback)
@@ -381,8 +387,11 @@ content:
                 label: Button Label by Locale
                 type: object
                 fields:
-                  - name: de
-                    label: German (de)
+                  - name: en
+                    label: English (en)
+                    type: string
+                  - name: fa
+                    label: Persian (fa)
                     type: string
               - name: ctaHref
                 label: Button Link (Fallback)
@@ -391,8 +400,11 @@ content:
                 label: Button Link by Locale
                 type: object
                 fields:
-                  - name: de
-                    label: German (de)
+                  - name: en
+                    label: English (en)
+                    type: string
+                  - name: fa
+                    label: Persian (fa)
                     type: string
               - name: external
                 label: Open Link in New Tab
@@ -469,8 +481,11 @@ content:
                     label: Badge Label by Locale
                     type: object
                     fields:
-                      - name: de
-                        label: German (de)
+                      - name: en
+                        label: English (en)
+                        type: string
+                      - name: fa
+                        label: Persian (fa)
                         type: string
                   - name: message
                     label: Announcement Text (Fallback)
@@ -479,8 +494,11 @@ content:
                     label: Announcement Text by Locale
                     type: object
                     fields:
-                      - name: de
-                        label: German (de)
+                      - name: en
+                        label: English (en)
+                        type: string
+                      - name: fa
+                        label: Persian (fa)
                         type: string
                   - name: ctaLabel
                     label: Button Label (Fallback)
@@ -489,8 +507,11 @@ content:
                     label: Button Label by Locale
                     type: object
                     fields:
-                      - name: de
-                        label: German (de)
+                      - name: en
+                        label: English (en)
+                        type: string
+                      - name: fa
+                        label: Persian (fa)
                         type: string
                   - name: ctaHref
                     label: Button Link (Fallback)
@@ -499,8 +520,11 @@ content:
                     label: Button Link by Locale
                     type: object
                     fields:
-                      - name: de
-                        label: German (de)
+                      - name: en
+                        label: English (en)
+                        type: string
+                      - name: fa
+                        label: Persian (fa)
                         type: string
                   - name: external
                     label: Open Link in New Tab

@@ -3,7 +3,8 @@ import {
   renderComponent,
   renderTemplate,
 } from 'astro/runtime/server/index.js';
-import type { Locale } from '@/i18n/locales';
+import { isLocale, type Locale } from '@/i18n/locales';
+import { localizeHref } from '@/i18n/paths';
 import { resolveAssetImage } from '@/libs/content/assets';
 import { HERO_SECTION_NAMES, SECTION_BLOCK_NAMES } from '@/libs/ui/sections';
 import { SECTION_IMAGE_PROP_KEYS } from '../../../scripts/lib/image-reference.mjs';
@@ -207,14 +208,44 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return proto === Object.prototype || proto === null;
 }
 
+const SECTION_LINK_PROP_KEYS = new Set(['href', 'primaryHref', 'secondaryHref', 'ctaHref']);
+const SECTION_SKIP_LINK_LOCALIZE_KEYS = new Set(['usage', 'code', 'propsList', 'props']);
+
+function localizeMdxHref(raw: string, locale: Locale): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return raw;
+  if (
+    trimmed.startsWith('#') ||
+    trimmed.startsWith('//') ||
+    /^[a-z][a-z0-9+.-]*:/i.test(trimmed) ||
+    !trimmed.startsWith('/')
+  ) {
+    return raw;
+  }
+  const [pathOnly] = trimmed.split(/[?#]/, 1);
+  if (
+    pathOnly.startsWith('/api/') ||
+    pathOnly.startsWith('/_astro/') ||
+    pathOnly.startsWith('/pagefind/') ||
+    /\.[a-z0-9]+$/i.test(pathOnly)
+  ) {
+    return raw;
+  }
+  return localizeHref(trimmed, locale);
+}
+
 /**
  * Recursively resolves string image paths (`"src/assets/..."`, `"./..."`, `"/..."`)
- * for known image prop keys using Astro's `resolveAssetImage(raw, entryDir)`.
+ * for known image prop keys using Astro's `resolveAssetImage(raw, entryDir)`, and
+ * optionally localizes internal link props (`href`, `primaryHref`, `secondaryHref`, `ctaHref`)
+ * for the active component locale.
  */
 export async function resolveSectionPropsImages(
   value: unknown,
   propKey: string | undefined,
-  entryDir?: string
+  entryDir?: string,
+  targetLocale?: Locale,
+  localizeLinks = false
 ): Promise<unknown> {
   if (propKey && SECTION_IMAGE_PROP_KEYS.has(propKey)) {
     if (typeof value === 'string') {
@@ -223,16 +254,29 @@ export async function resolveSectionPropsImages(
     return value;
   }
 
+  if (
+    localizeLinks &&
+    targetLocale &&
+    propKey &&
+    SECTION_LINK_PROP_KEYS.has(propKey) &&
+    typeof value === 'string'
+  ) {
+    return localizeMdxHref(value, targetLocale);
+  }
+
   if (Array.isArray(value)) {
     return Promise.all(
-      value.map((item) => resolveSectionPropsImages(item, undefined, entryDir))
+      value.map((item) =>
+        resolveSectionPropsImages(item, undefined, entryDir, targetLocale, localizeLinks)
+      )
     );
   }
 
   if (isPlainRecord(value)) {
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(value)) {
-      const resolved = await resolveSectionPropsImages(v, k, entryDir);
+      const nextLocalize = localizeLinks && !SECTION_SKIP_LINK_LOCALIZE_KEYS.has(k);
+      const resolved = await resolveSectionPropsImages(v, k, entryDir, targetLocale, nextLocalize);
       if (resolved !== undefined) {
         out[k] = resolved;
       }
@@ -298,6 +342,12 @@ export function createMdxComponents(context: MdxComponentsContext): Record<strin
 
   const components: Record<string, any> = {};
 
+  const resolveEffectiveLocale = (rawProps: Record<string, unknown>): Locale | undefined => {
+    const rawCandidate = typeof rawProps.locale === 'string' ? rawProps.locale.trim() : '';
+    if (rawCandidate && isLocale(rawCandidate)) return rawCandidate;
+    return isLocale(String(locale)) ? (String(locale) as Locale) : undefined;
+  };
+
   for (const [name, BlockComponent] of Object.entries(ALL_SECTION_COMPONENTS)) {
     const isHero = HERO_COMPONENT_SET.has(name);
 
@@ -326,13 +376,17 @@ export function createMdxComponents(context: MdxComponentsContext): Record<strin
         }
       }
 
-      const resolved = (await resolveSectionPropsImages(rawProps, undefined, entryDir)) as Record<
-        string,
-        unknown
-      >;
+      const effectiveLocale = resolveEffectiveLocale(rawProps);
+      const resolved = (await resolveSectionPropsImages(
+        rawProps,
+        undefined,
+        entryDir,
+        effectiveLocale,
+        true
+      )) as Record<string, unknown>;
       const nextProps: Record<string, unknown> = {
         ...resolved,
-        locale: resolved.locale ?? locale,
+        locale: effectiveLocale ?? locale,
       };
 
       if (isHero && assignedHeadingTag !== undefined) {
@@ -356,10 +410,13 @@ export function createMdxComponents(context: MdxComponentsContext): Record<strin
     state.seenFirstTopLevel = true;
     const assignFirstContentAuto =
       isFirstTopLevel && !state.seenHero && rawProps.contentAuto === undefined;
-    const resolved = (await resolveSectionPropsImages(rawProps, undefined, entryDir)) as Record<
-      string,
-      unknown
-    >;
+    const resolved = (await resolveSectionPropsImages(
+      rawProps,
+      undefined,
+      entryDir,
+      resolveEffectiveLocale(rawProps),
+      true
+    )) as Record<string, unknown>;
     if (assignFirstContentAuto) {
       resolved.contentAuto = false;
     }
@@ -368,23 +425,28 @@ export function createMdxComponents(context: MdxComponentsContext): Record<strin
 
   for (const [name, Component] of Object.entries(LOCALE_AWARE_CORE_AND_UI)) {
     components[name] = wrapMdxComponent(name, Component, async (rawProps) => {
-      const resolved = (await resolveSectionPropsImages(rawProps, undefined, entryDir)) as Record<
-        string,
-        unknown
-      >;
-      if (resolved.locale === undefined) {
-        resolved.locale = locale;
-      }
+      const effectiveLocale = resolveEffectiveLocale(rawProps);
+      const resolved = (await resolveSectionPropsImages(
+        rawProps,
+        undefined,
+        entryDir,
+        effectiveLocale,
+        true
+      )) as Record<string, unknown>;
+      resolved.locale = effectiveLocale ?? locale;
       return resolved;
     });
   }
 
   for (const [name, Component] of Object.entries(PASS_THROUGH_CORE_AND_UI)) {
     components[name] = wrapMdxComponent(name, Component, async (rawProps) => {
-      return (await resolveSectionPropsImages(rawProps, undefined, entryDir)) as Record<
-        string,
-        unknown
-      >;
+      return (await resolveSectionPropsImages(
+        rawProps,
+        undefined,
+        entryDir,
+        resolveEffectiveLocale(rawProps),
+        true
+      )) as Record<string, unknown>;
     });
   }
 
