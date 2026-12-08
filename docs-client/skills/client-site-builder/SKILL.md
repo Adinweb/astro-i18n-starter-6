@@ -16,7 +16,7 @@ Build and ship a production client website inside `client/`, `src/content/`, `sr
 ## 5-Step Build Sequence
 
 1. **Reset & Discover Blocks**
-   - Strip demo content (`npm run site:reset -- --clean-starter --yes`), then discover blocks & props interactively via `ui-kit list` / `ui-kit search <term>` / `ui-kit inspect <name>` / `ui-kit example <name>` (or `docs/BLOCKS-REFERENCE.md`) before writing pages.
+   - Strip demo content (`npm run site:reset -- --clean-starter --yes`), then discover blocks, UI primitives, design tokens, and sprite icons interactively via `npm run ui-kit -- list|search|get|docs|inspect|example|options` (or `ui_kit_*` MCP tools) before writing pages (`docs/BLOCKS-REFERENCE.md` is an optional static fallback).
 
 2. **Provision Site, Brand & Motion Config**
    - Apply a JSON spec: `npm run site:apply -- --spec=site-spec.json --dry-run` → `npm run site:apply -- --spec=site-spec.json` (`--skip-assets` while iterating), or run `npm run client:bootstrap` / `/__studio/` (`npm run dev`; `DEV_ALL_FONTS=true` previews all fonts live).
@@ -33,7 +33,7 @@ Build and ship a production client website inside `client/`, `src/content/`, `sr
    - Format dates/numbers via `@/i18n/format`; ensure native `--slug:<locale>`, unique `description`, descriptive `imageAlt`, and production `SITE_URL` in `.env`.
 
 5. **Verify & Deliver**
-   - Iterate with `npm run check:client` / `npm run check:quick`.
+   - Validate sections/MDX before build via `npm run ui-kit -- validate --mdx-file=<page.mdx>` (`--json`), and iterate with `npm run check:client` / `npm run check:quick`.
    - Gate delivery with `npm run upstream:check`, `npm run content:sync -- --check`, `npm run audit:i18n -- --quiet`, `npm run doctor:handoff`, `npm run build && npm run smoke -- --quiet && npm run link:check -- --quiet`, `npm run qa:browser` (verifies `CLS <= 0.05`, tracked `/_astro/*.js <= 180 KB`, WCAG AA, `< 700` live homepage DOM nodes), and `npm run handoff:report` (checks `dist/_redirects`, `dist/_headers` incl. `X-Frame-Options: DENY` & CSP report-only).
 
 ## Domain Routing Table
@@ -42,8 +42,9 @@ Load ONLY the single reference needed for your active step:
 
 | Task / Area | Reference File |
 | :--- | :--- |
+| **Component Search, Docs, Props API, Examples, Options & Pre-Validation** | `npm run ui-kit -- <cmd>` / `ui_kit_*` MCP |
 | **Branding (`brand.*`), `ui.motion`, `site:apply`, Navigation, Banner, Forms & `.env`** | `references/provisioning-and-config.md` |
 | **YAML/MDX Composition, Custom Blocks (`CLIENT_BLOCKS`), ChronoTrig v6.2.0 & Templates** | `references/page-composition.md` |
 | **Collections, Two-Tier i18n, `@/i18n/format`, RTL CSS, OKLCH Tokens, Fonts & Icons** | `references/content-i18n-rtl.md` |
 | **Fast Checks, `dist/` Budgets, Playwright/Lighthouse QA & Handoff Gates** | `references/delivery-qa.md` |
-| **Full Block Props, Nested Item Schemas & YAML Examples** | `docs/BLOCKS-REFERENCE.md` |
+| **Full Block Props, Nested Item Schemas & YAML Examples (Static Fallback)** | `docs/BLOCKS-REFERENCE.md` |

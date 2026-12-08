@@ -55,6 +55,7 @@ Alternatives: `npm run client:bootstrap`, `npm run site:wizard`, `npm run site:i
 ```
 
 ### Valid Fields & Enums
+Query live design tokens, header/brand/backdrop/motion presets, and sprite icons via `npm run ui-kit -- options` (or generate navbar/cta configs via `npm run ui-kit -- example navbar --variant=responsive|floating|bar|minimal`):
 - `blueprint`: `"corporate" | "agency" | "portfolio" | "medical" | "catalog" | "legal"`.
 - `site`: `name`, `localizedNames`, `shortName`, `description`, `author`, `authors` (`{ [id]: { name, jobTitle?, description?, url?, sameAs?, image? } }`), `contactEmail`, `robotsPolicy` (`"index" | "staging-noindex"`), `socialImage` (`"src/assets/..."` or `{ path, width, height }`), `url` (in `site-spec.json`; omit in `client/config.json` — canonical origin uses `SITE_URL` in `.env`).
 - `brand`:

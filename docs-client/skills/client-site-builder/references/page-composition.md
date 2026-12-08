@@ -41,7 +41,7 @@ flushTop: true
 />
 ```
 
-Prefer YAML `sections:` inside `site:apply` specs or `ui.homeSections` in `client/config.json`. Consult `docs/BLOCKS-REFERENCE.md` for all **8 Hero blocks**, **26 Structural Sections**, exact props, nested item fields, and YAML examples. **Never open `.astro` files under `src/`**.
+Prefer YAML `sections:` inside `site:apply` specs or `ui.homeSections` in `client/config.json`. Query any of the **8 Hero blocks**, **26 Structural Sections**, exact props, variants, nested item fields, or YAML/MDX examples on demand via `npm run ui-kit -- list|search|get|docs|inspect|example|validate` (`--json` · or `ui_kit_*` MCP tools), using `docs/BLOCKS-REFERENCE.md` only as a static fallback. **Never open `.astro` files under `src/`**.
 
 ### Composition Rules & Top Hero / Backdrop Presets
 - **Single `<h1>`**: Every page emits exactly one `<h1>`. First Hero block in `sections:` or MDX becomes `<h1>` automatically; subsequent Heroes become `<h2>` (or set `headingTag: "h2"`).
@@ -189,6 +189,7 @@ Register in `client/templates/index.ts`:
   - Entry Props: `collection`, `view`, `contentType?`, `entry`, `Content`, `headings?`, `locale`, `alternates`, `url`, `indexHref?`, `feedHref?`, `feedTitle?`, `schema`, `ogContext`, `breadcrumbs`, `relatedPosts?`, `newerPost?`, `olderPost?`, `heroConfig`.
 
 ### Safe Core & UI Imports (Do Not Read Their Source)
+Query exact live `Props`, enums, slots, and variant examples for any UI/core primitive (`Button`, `UiModal`, `Accordion`, `UiBadge`, `UiTabs`, `PageHero`, `PageSection`, etc.) via `npm run ui-kit -- docs|inspect|example <name>` (`--json`) or `ui_kit_*` MCP without reading `src/`:
 ```ts
 import BaseLayout from '@/layouts/BaseLayout.astro';               // title, description?, locale, url, activeUrl?, alternates, switcherAlternates?, hero?, flushTop?, canvas?, image?, ogContext?, type?, publishedTime?, modifiedTime?, schema?, noindex?, noPagefind?, prevUrl?, nextUrl?, <slot name="hero" />
 import PageHero from '@/components/core/PageHero.astro';           // image?, imageAlt?, icon?, background?, backdrop?, surface?, layout?, overlay?, preloadImage?, headingId?, compact?, persistKey?, class?

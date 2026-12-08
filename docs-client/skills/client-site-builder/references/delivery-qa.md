@@ -5,6 +5,7 @@ Pass `--quiet` or `--json` when available to minimize terminal output.
 ## 1. Fast Development Loop
 
 ```bash
+npm run ui-kit -- validate --mdx-file=src/content/pages/<group>/<locale>.mdx [--json]
 npm run check:client       # Paraglide compile + audit:i18n --quiet + astro check + doctor
 npm run check:quick        # Paraglide compile + tsc --noEmit + Vitest (--no-isolate)
 npm run blocks:catalog -- --check --quiet

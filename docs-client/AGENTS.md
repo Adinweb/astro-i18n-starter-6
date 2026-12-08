@@ -1,7 +1,7 @@
 # AGENTS.md — Client Website Build Manual
 
 > **Scope:** Build & ship a client website on Astro v7 SSG (Multilingual RTL/LTR, Tailwind v4, Paraglide JS).
-> **Strict Read/Write Boundary:** Edit ONLY `client/`, `src/content/`, `src/assets/`, `public/`, and `.env`. **NEVER read, search, or edit locked UI/core layers** (`src/components/{ui,core,chrome,blocks}/`, `src/layouts/`, `src/views/`, `src/pages/`, `src/libs/`, `src/styles/`, `src/i18n/`, `src/scripts/`, `src/paraglide/`, `src/content.config.ts`, `app.config.json`, `astro.config.mjs`, `messages/core/`, `scripts/`). Everything you need is in `docs/BLOCKS-REFERENCE.md` and `.agents/skills/client-site-builder/`.
+> **Strict Read/Write Boundary:** Edit ONLY `client/`, `src/content/`, `src/assets/`, `public/`, and `.env`. **NEVER read, search, or edit locked UI/core layers** (`src/components/{ui,core,chrome,blocks}/`, `src/layouts/`, `src/views/`, `src/pages/`, `src/libs/`, `src/styles/`, `src/i18n/`, `src/scripts/`, `src/paraglide/`, `src/content.config.ts`, `app.config.json`, `astro.config.mjs`, `messages/core/`, `scripts/`). Query components, props, and options via `ui-kit` CLI/MCP (`npm run ui-kit -- ...`), `docs/BLOCKS-REFERENCE.md`, and `.agents/skills/client-site-builder/`.
 
 ---
 
@@ -13,7 +13,7 @@
 | **Brand, palette, fonts, logos, SEO, analytics, motion, banner, navbar** | Sparse JSON in `client/config.json` (`brand.preset`, `primaryColor`, `accentColor`, `defaultTheme`, `ui.surfaceStyle`) + `client/locales.json` (`typography`) + `client/styles.css` |
 | **Menus, header/drawer/footer/legal & CTA** | `ui.navigation` & `ui.ctaPage` in `client/config.json`, or `client/navigation.ts` |
 | **Default header / drawer / footer override** | Export `CLIENT_LAYOUT_TEMPLATES: { header, mobileDrawer, footer }` in `client/templates/index.ts` (`references/page-composition.md`) |
-| **Home page, default & custom page layouts** | `ui.homeSections`, clean import-free MDX JSX / `sections:` (`docs/BLOCKS-REFERENCE.md`), or `CLIENT_PAGE_TEMPLATES` (`default`, `home`, `<name>`) |
+| **Home page, default & custom page layouts** | `ui.homeSections`, clean import-free MDX JSX / `sections:` (`ui-kit` CLI/MCP or `docs/BLOCKS-REFERENCE.md`), or `CLIENT_PAGE_TEMPLATES` (`default`, `home`, `<name>`) |
 | **Top hero & backdrops of pages/collections** | `content.types.<key>.hero.{index,entry}` (`mode`, `background` incl. `"geometric"`, `backdrop`, `surface`, `overlay`, `image`, `icon`) or entry frontmatter `hero*` |
 | **Custom or overridden section blocks** | `npm run block:override -- <BlockName>` or `client/blocks/index.ts` (`CLIENT_BLOCKS` / `CLIENT_HERO_BLOCKS`); sync updates via `upstream:diff` & `upstream:sync` |
 | **Custom collections, fields, filters & views** | `content.types.<key>` in `client/config.json` → `npm run content:sync` → `npm run content:new`; optional `client/content.ts` & `CLIENT_COLLECTION_TEMPLATES` |
@@ -25,7 +25,7 @@
 
 ## 2. Capability-First Hierarchy (Do Not Reinvent Template Features)
 
-Resolve client needs in strict order: **1) Config First (`client/config.json` / `site:apply`)** → **2) Built-In Blocks & Primitives (`docs/BLOCKS-REFERENCE.md`)** → **3) `client/` Extensions (`client/blocks/`, `client/templates/`, `client/styles.css`)**. **NEVER install external UI, animation, slider, form, i18n, or date/calendar packages**:
+Resolve client needs in strict order: **1) Config First (`client/config.json` / `site:apply`)** → **2) Built-In Blocks & Primitives (`ui-kit` CLI/MCP or `docs/BLOCKS-REFERENCE.md`)** → **3) `client/` Extensions (`client/blocks/`, `client/templates/`, `client/styles.css`)**. **NEVER install external UI, animation, slider, form, i18n, or date/calendar packages**:
 
 - **Design, Theme & Backdrops**: Configure `brand.preset` or `brand.primaryColor`/`accentColor` (OKLCH + WCAG `*-fg` derived automatically), `brand.defaultTheme`, `metadata.<loc>.typography` (`DEV_ALL_FONTS=true` previews all fonts in dev; `bunfig.toml` uses `linker = "hoisted"`), `brand.logo.byLocale`, and `npm run assets:generate -- --brand-only`. Override `--theme-*` vars in `client/styles.css`. All `34` section blocks, `<PageSection>`, `<PageHero>`, `<PageHeader>`, and `<BackdropLayer>` share 11 OKLCH `backdrop` presets. Compose with semantic tokens (`bg-bg`, `bg-surface`, `text-fg`, `text-primary`, `border-border`), `.layout-container`, `.glass-surface`, `<Button>`, `<IconButton>`, and `<Icon>` (`block:adapt` converts HTML/JSX snippets).
 - **Motion & Scroll (`ui.motion` + ChronoTrig v6.2.0 + Lenis)**: Tune via `ui.motionPreset` / `ui.motion` (`smoothScroll: false` default) and built-in motion blocks before custom JS. Above-the-fold Heroes use pure CSS `.hero-enter-lcp` / `.hero-enter` (zero `data-trig`); below the fold use `data-trig data-trig-once="true"`, `data-trig-direction="start|end"`, `.trig-delay-*`, `.trig-duration-*`, `.trig-ease-*`. Lenis auto-gates to desktop (`min-width: 768px`) on idle when enabled.

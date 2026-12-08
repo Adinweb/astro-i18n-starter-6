@@ -39,6 +39,8 @@ This document holds the full directory layout and step-by-step verified playbook
 │   ├── mode-switch.mjs        # Dual-mode switcher (`npm run mode:client` / `mode:template` / `mode:status`)
 │   ├── handoff-report.mjs     # Client delivery handoff markdown/JSON summary (`HANDOFF-REPORT.md`)
 │   ├── blocks-catalog.mjs     # Auto-generates `docs/BLOCKS-API.md` & `docs-client/BLOCKS-REFERENCE.md` (`--check`, `--json`, `--quiet`)
+│   ├── ui-kit.mjs             # Token-efficient AI discovery CLI (`list|search|get|docs|inspect|example|options|validate`)
+│   ├── ui-kit-mcp.mjs         # Zero-dependency local stdio MCP server exposing `ui_kit_*` tools
 │   ├── i18n-sync-keys.mjs     # Scans static `m.*()`, `content.types`, nav & frontmatter to fill missing dictionary keys
 │   ├── schemas/               # JSON Schemas (e.g. `site-spec.schema.json` for `npm run site:apply`)
 │   └── lib/                   # Shared modules (config, blueprints, blocks-catalog, docs-mode, site-apply, i18n-sync, frontmatter, redirects, ...)
@@ -130,8 +132,8 @@ npm run check:quick && npm run upstream:check && npm run doctor && npm run build
 
 ## Playbook 3: Composable Blocks, Blueprints & Declarative Composition
 
-1. **Inspect `docs/BLOCKS-API.md` First (`npm run blocks:catalog`)**:
-   Before reading source `.astro` files, check `docs/BLOCKS-API.md` (< 5 KB) for exact Props & defaults across all **8 heroes**, **26 structural sections + `SectionComposer`**, **3 chrome**, **28 core**, and **38 UI primitives**.
+1. **Query via `ui-kit` CLI/MCP or `docs/BLOCKS-API.md` First (`npm run ui-kit` / `npm run blocks:catalog`)**:
+   Before reading source `.astro` or `.md` files, query `npm run ui-kit -- list|search|get|docs|inspect|example|options|validate` (or `ui_kit_*` MCP tools) or check `docs/BLOCKS-API.md` (< 5 KB) for exact Props & defaults across all **8 heroes**, **26 structural sections + `SectionComposer`**, **3 chrome**, **28 core**, and **38 UI primitives**.
 2. **Industry Blueprints (`corporate`, `agency`, `portfolio`, `medical`, `catalog`, `legal`)**:
    Every blueprint in `scripts/lib/blueprints.mjs` configures palette, font pairing, enabled built-ins (`blog`/`projects`), and **domain `content.types`**, automatically invoking `content:sync` without seeding dummy entries.
 3. **Dual-Mode Page Composition — Self-Injecting MDX & Declarative `sections:`**:
@@ -238,4 +240,4 @@ Always use `--from`, `--title:<locale>`, `--slug:<locale>`, `npm run new:page`, 
 * **Playbook E (Blog Pagination)**: Set `blog.postsPerPage` in `client/config.json`; use `getBlogPageHref` + `paginate()`.
 * **Playbook F (ChronoTrig & Lenis)**: See Playbook 7 & `references/scroll-and-motion.md`.
 * **Playbook G (Content Types)**: Declare `content.types.<key>` -> `npm run content:sync` -> `npm run i18n:sync-keys` -> `npm run content:new` -> `<CollectionBrowser collection="<key>" />`.
-* **Playbook H (UI/Core/Chrome/Blocks Architecture — 104 Components)**: Consult `docs/BLOCKS-API.md` (`npm run blocks:catalog`); compose via `SectionComposer` (`sections` / `ui.homeSections`) or clean import-free MDX, and customize client blocks or chrome cleanly via `client/blocks/index.ts` (`CLIENT_BLOCKS`) and `client/templates/index.ts` (`CLIENT_LAYOUT_TEMPLATES`).
+* **Playbook H (UI/Core/Chrome/Blocks Architecture — 104 Components)**: Query via `npm run ui-kit -- ...` (`ui_kit_*` MCP) or `docs/BLOCKS-API.md` (`npm run blocks:catalog`); compose via `SectionComposer` (`sections` / `ui.homeSections`) or clean import-free MDX, and customize client blocks or chrome cleanly via `client/blocks/index.ts` (`CLIENT_BLOCKS`) and `client/templates/index.ts` (`CLIENT_LAYOUT_TEMPLATES`).

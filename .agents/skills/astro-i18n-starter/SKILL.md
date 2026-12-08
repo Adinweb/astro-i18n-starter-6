@@ -38,7 +38,7 @@ Coordinates architecture, invariant enforcement, CLI/Studio tooling, and QA when
 
 6. **Search, OG Cards, Redirects & Component Counts**
    - Build-time Pagefind (`scripts/index-pagefind.mjs`, logging categorized `dist/` sizes) + Perso-Arabic normalization & ZWNJ expansion (`src/libs/search/persian.ts`); deterministic RTL/LTR SVG→PNG OG cards (`src/libs/content/og-card.ts` via `@resvg/resvg-js` + `wawoff2`); JSON-LD (`src/libs/content/schema.ts`); `/llms.txt`; exact & `/*` → `:splat` redirects (`dist/_redirects`, `deploy/nginx-redirects.conf`, `deploy/.htaccess-redirects`).
-   - **104 cataloged components (`docs/BLOCKS-API.md`)**: `34` blocks (`8` Heroes + `26` structural sections) + `29` core (`SectionComposer` + `28` core components) + `3` chrome + `38` UI primitives. `src/libs/ui/blocks.test.ts` guards `72` composable blocks & UI primitives.
+   - **104 cataloged components (`ui-kit` CLI/MCP & `docs/BLOCKS-API.md`)**: `34` blocks (`8` Heroes + `26` structural sections) + `29` core (`SectionComposer` + `28` core components) + `3` chrome + `38` UI primitives. Query props, variants, slots, tokens, and source on demand via `npm run ui-kit -- list|search|get|docs|inspect|example|options|validate` (`--json` · `npm run ui-kit:mcp` MCP `ui_kit_*`) without reading `.md` or `.astro` files; `src/libs/ui/blocks.test.ts` guards `72` composable blocks & UI primitives.
    - Semantic OKLCH tokens (`src/styles/global.css` zero-specificity `:where(...)`, zero `!` utilities, `ui.surfaceStyle: 'editorial-flat'`), logical CSS only (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`, `text-start`, `rtl:bg-linear-l`), `<Button>`/`<IconButton>`, `69` core icons via cached `/icons.svg` SVG sprite (clone `<template data-icon-template>` in JS, zero raw `<svg>`), and 11-mode `<BackdropLayer>`.
 
 7. **ChronoTrig v6.2.0, Lenis & LCP Budget**
@@ -59,6 +59,7 @@ Load only the reference needed for your active task:
 | **RTL Logical CSS, OKLCH Tokens, Bundled/Commercial Fonts & `/icons.svg` Sprite** | `references/rtl-styling.md` |
 | **ChronoTrig v6.2.0 Motion, `ui.motion`, GPU Guardrails & Lenis Smooth Scroll** | `references/scroll-and-motion.md` |
 | **Vitest/`AstroContainer`, CI Matrix (`ci-matrix.mjs`), `verify:cli`, Playwright & Lighthouse** | `references/verification.md` |
+| **Live Component Discovery, Props API & MDX Validation (No `.md` read)** | `npm run ui-kit -- <cmd>` / `ui_kit_*` MCP |
 | **Compact Component Props & Defaults API (< 5 KB)** | `docs/BLOCKS-API.md` |
 
 ---
@@ -66,6 +67,7 @@ Load only the reference needed for your active task:
 ## Template-Dev Verification Loop
 
 ```bash
+npm run ui-kit -- validate --mdx-file=<page.mdx>   # Pre-validate MDX JSX, props, icons & assets
 npm run check:quick                     # messages:compile + tsc --noEmit + Vitest (--no-isolate)
 npm run blocks:catalog -- --check       # Verify docs/BLOCKS-API.md & docs-client/BLOCKS-REFERENCE.md
 npm run upstream:check                  # Verify 3-tier Core / client/ / starter-kit/ contracts
