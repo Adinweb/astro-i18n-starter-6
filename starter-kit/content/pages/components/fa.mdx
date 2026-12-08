@@ -8,53 +8,6 @@ container: "canvas"
 flushTop: true
 draft: false
 ---
-import AboutSplitSection from '@/components/blocks/AboutSplitSection.astro';
-import AuthFormCard from '@/components/blocks/AuthFormCard.astro';
-import AvatarGroup from '@/components/ui/AvatarGroup.astro';
-import BentoCapabilities from '@/components/blocks/BentoCapabilities.astro';
-import BlogPostHeroContent from '@/components/core/BlogPostHeroContent.astro';
-import Breadcrumbs from '@/components/ui/Breadcrumbs.astro';
-import Button from '@/components/ui/Button.astro';
-import CarouselSection from '@/components/blocks/CarouselSection.astro';
-import ComparisonTable from '@/components/blocks/ComparisonTable.astro';
-import ComponentDoc from '@/components/core/ComponentDoc.astro';
-import ContactForm from '@/components/core/ContactForm.astro';
-import ContactSplitSection from '@/components/blocks/ContactSplitSection.astro';
-import CtaBanner from '@/components/blocks/CtaBanner.astro';
-import FaqAccordion from '@/components/blocks/FaqAccordion.astro';
-import FeatureCardGrid from '@/components/blocks/FeatureCardGrid.astro';
-import FeatureTabsSection from '@/components/blocks/FeatureTabsSection.astro';
-import HeroCopy from '@/components/core/HeroCopy.astro';
-import HomeHero from '@/components/blocks/HomeHero.astro';
-import Icon from '@/components/ui/Icon.astro';
-import IconButton from '@/components/ui/IconButton.astro';
-import ImageGallerySection from '@/components/blocks/ImageGallerySection.astro';
-import LandingHeroSplit from '@/components/blocks/LandingHeroSplit.astro';
-import LatestPostsSection from '@/components/blocks/LatestPostsSection.astro';
-import NewsletterBanner from '@/components/blocks/NewsletterBanner.astro';
-import PageHeader from '@/components/core/PageHeader.astro';
-import PageHero from '@/components/core/PageHero.astro';
-import PageSection from '@/components/core/PageSection.astro';
-import PartnerLogos from '@/components/blocks/PartnerLogos.astro';
-import PricingSection from '@/components/blocks/PricingSection.astro';
-import ProcessSteps from '@/components/blocks/ProcessSteps.astro';
-import ProductShowcaseGrid from '@/components/blocks/ProductShowcaseGrid.astro';
-import PromoBanner from '@/components/blocks/PromoBanner.astro';
-import ProofStatsRow from '@/components/blocks/ProofStatsRow.astro';
-import SectionHeader from '@/components/ui/SectionHeader.astro';
-import SocialLinks from '@/components/ui/SocialLinks.astro';
-import TeamSection from '@/components/blocks/TeamSection.astro';
-import TestimonialGrid from '@/components/blocks/TestimonialGrid.astro';
-import UiAlert from '@/components/ui/UiAlert.astro';
-import UiBadge from '@/components/ui/UiBadge.astro';
-import UiCheckbox from '@/components/ui/UiCheckbox.astro';
-import UiDropdown from '@/components/ui/UiDropdown.astro';
-import UiInput from '@/components/ui/UiInput.astro';
-import UiModal from '@/components/ui/UiModal.astro';
-import UiPagination from '@/components/ui/UiPagination.astro';
-import UiProgress from '@/components/ui/UiProgress.astro';
-import UiSwitch from '@/components/ui/UiSwitch.astro';
-import UiTooltip from '@/components/ui/UiTooltip.astro';
 import heroVisual from '@/assets/content/pages/components/components.png';
 
 <LandingHeroSplit
@@ -747,7 +700,6 @@ import SectionHeader from '@/components/ui/SectionHeader.astro';
     <div class="space-y-8">
       <PageHeader
         headingTag="h2"
-        locale="fa"
         kicker="سرصفحه مینیمال · تراز ابتدا"
         title="سرصفحه تایپوگرافیک یکپارچه"
         description="در صفحات hero: 'minimal' و تمپلیت‌های سفارشی به‌صورت خودکار استفاده می‌شود و مسیر راهنمای <Breadcrumbs /> را رندر می‌کند."
@@ -760,7 +712,6 @@ import SectionHeader from '@/components/ui/SectionHeader.astro';
       <PageHeader
         headingTag="h2"
         align="center"
-        locale="fa"
         title="حالت وسط‌چین PageHeader"
         description="در نبود پراپ kicker، به‌صورت خودکار یک نوار رنگی تاکیدی بالای تیتر نمایش می‌دهد."
       />
@@ -812,7 +763,6 @@ import HeroCopy from '@/components/core/HeroCopy.astro';
       <PageHero image={heroVisual} compact headingId={null}>
         <BlogPostHeroContent
           headingTag="h2"
-          locale="fa"
           title="محتوای هدر مقاله BlogPostHeroContent"
           description="ترکیب HeroCopy و Breadcrumbs به همراه برچسب دسته‌بندی، زمان مطالعه فارسی و تاریخ انتشار هجری شمسی."
           categories={["architecture"]}
@@ -858,7 +808,6 @@ import LandingHeroSplit from '@/components/blocks/LandingHeroSplit.astro';
       </div>
 
       <LandingHeroSplit
-        locale="fa"
         surface="subtle"
         compact
         headingTag="h2"
@@ -888,7 +837,6 @@ import LandingHeroSplit from '@/components/blocks/LandingHeroSplit.astro';
       </LandingHeroSplit>
 
       <HomeHero
-        locale="fa"
         compact
         headingTag="h2"
         description="هیروی صفحه اصلی با ترکیب رنگ گرادیانی OKLCH و ۳ ستون دستاورد با حاشیه منطقی border-s طراحی شده است."
@@ -1494,7 +1442,7 @@ import ContactSplitSection from '@/components/blocks/ContactSplitSection.astro';
         <p class="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-primary rtl:tracking-normal">
           حالت مستقل &lt;ContactForm /&gt;
         </p>
-        <ContactForm id="demo-contact-standalone" locale="fa" />
+        <ContactForm id="demo-contact-standalone" />
       </div>
     </div>
   </ComponentDoc>
