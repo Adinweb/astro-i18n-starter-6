@@ -68,13 +68,15 @@ npm run site:apply -- --spec=site-spec.json
 
 ---
 
-## ۵. کار با بلوک‌ها و چیدمان YAML (`BLOCKS-REFERENCE.md`)
+## ۵. کار با بلوک‌ها، MDX خودتزریق و چیدمان YAML (`BLOCKS-REFERENCE.md`)
 
-فایل `docs/BLOCKS-REFERENCE.md` شامل **تمام ۲۹ بلوک سکشن (۷ هیرو + ۲۲ سکشن ساختاری)، ۵ شوکیس تعاملی (از جمله `HomeHero`)، `<CollectionBrowser />` و ۳۸ هلپر پایهٔ UI** با نمونهٔ آمادهٔ YAML است.
+فایل `docs/BLOCKS-REFERENCE.md` شامل **تمام ۳۴ بلوک سکشن (۸ هیرو + ۲۶ سکشن ساختاری)، `<CollectionBrowser />` و هلپرهای پایهٔ UI** است و در هر دو حالت زیر کار می‌کند:
+- **حالت ۱ — نویسندگی تمیز MDX بدون `import` (پیشنهادی برای ویرایش دستی)**: داخل فایل‌های `.mdx` نیازی به نوشتن خط `import` یا تکرار `locale="fa"` نیست. تمام ۳۴ بلوک، `CLIENT_BLOCKS`، `<PageSection>`، `<CollectionBrowser />` و پریمیتیوهای UI به‌صورت خودکار تزریق می‌شوند، مسیر `"src/assets/..."` یا `./photo.jpg` خودکار به WebP تبدیل می‌شود، اولین بلوک Hero پیش‌بارگذاری LCP در `<head>` می‌گیرد و توالی `<h1>`/`<h2>` خودکار حفظ می‌شود.
+- **حالت ۲ — آرایهٔ اعلان‌محور `sections:` در فرانت‌متر / `ui.homeSections` و همگام‌سازی در Studio (`/__studio/`)**: Studio صفحات نوشته‌شده با MDX تمیز را هم می‌خواند و امکان جابه‌جایی بین ذخیرهٔ YAML و خروجی MDX تمیز را (بدون تخریب متن یا کدهای دستی) فراهم می‌کند.
 - پس‌زمینهٔ سکشن‌های پشت‌سرهم را بین `surface: "default"` و `"surface"` یا `"subtle"` متناوب کنید و در هر بلوک یا `<PageSection>` می‌توانید یکی از **۱۱ پترن آمادهٔ پس‌زمینه (`backdrop`)** را انتخاب کنید (`glow`، `grid`، `dots`، `orbital`، `wash`، `noise`، `net`، `aurora`، `stripes`، `spotlight` یا `none`).
 - **تغییر طرح و پس‌زمینهٔ بالای صفحات `blog`، `projects`، مجموعه‌های سفارشی و `pages`**: بدون اجبار به تصویر بلور شدهٔ پیش‌فرض، می‌توانید از طریق `content.types.<key>.hero.{index,entry}` در `client/config.json` (یا مستقیم در فرانت‌متر هر ورودی) حالت `hero` (`"default"`، `"minimal"`، `"split"` با تصویر شفاف، یا `"none"`) و `heroBackground` (`"image-blur"`، `"image"` شفاف، `"backdrop"` بدون عکس با پترن، یا `"none"` سطح یک‌دست) به همراه `heroBackdrop` و `heroSurface` را تنظیم کنید.
-- هر صفحه باید **فقط یک `<h1>`** داشته باشد (اولین هیرو در `sections:` یا عضو `CLIENT_HERO_BLOCKS` خودکار `<h1>` می‌شود).
-- تمام تصاویر را داخل `src/assets/` قرار دهید و با مسیر `"src/assets/..."` ارجاع دهید تا در بیلد به WebP بهینه‌سازی شوند.
+- هر صفحه باید **فقط یک `<h1>`** داشته باشد (اولین هیرو در `sections:` یا بدنهٔ MDX یا عضو `CLIENT_HERO_BLOCKS` خودکار `<h1>` می‌شود).
+- تمام تصاویر را داخل `src/assets/` قرار دهید و با مسیر `"src/assets/..."` یا نسبی `./` ارجاع دهید تا در بیلد به WebP بهینه‌سازی شوند.
 - در `<CollectionBrowser />` می‌توانید با `initialFilters` و `lockedFilters` فهرست‌های ازپیش‌فیلترشده برای صفحات لندینگ بسازید.
 
 ---

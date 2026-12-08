@@ -7,17 +7,10 @@ hero: "minimal"
 container: "canvas"
 draft: false
 ---
-
-import ComparisonTable from '@/components/blocks/ComparisonTable.astro';
-import ContactSplitSection from '@/components/blocks/ContactSplitSection.astro';
-import FaqAccordion from '@/components/blocks/FaqAccordion.astro';
-import PricingSection from '@/components/blocks/PricingSection.astro';
-
 <PricingSection
   billingToggle
   surface="default"
   spacing="md"
-  locale="fa"
   heading="طرح‌های انعطاف‌پذیر راه‌اندازی"
   subheading="از پایه استاندارد استارتر به‌صورت مستقیم استفاده کنید یا پیاده‌سازی اختصاصی با سیستم طراحی برند خودتان را سفارش دهید."
   tiers={[
@@ -75,7 +68,6 @@ import PricingSection from '@/components/blocks/PricingSection.astro';
 <ComparisonTable
   surface="surface"
   spacing="md"
-  locale="fa"
   eyebrow="مقایسه جزئیات"
   heading="مقایسه نسخه‌های راه‌اندازی"
   subheading="تمام طرح‌ها از هسته تایپ‌سیف Astro v7 و زنجیره خودکار تست و ممیزی بهره‌مند هستند."
@@ -85,7 +77,6 @@ import PricingSection from '@/components/blocks/PricingSection.astro';
   emitSchema
   surface="default"
   spacing="md"
-  locale="fa"
   eyebrow="شفافیت همکاری"
   heading="پرسش‌های متداول تعرفه"
   items={[
@@ -108,7 +99,6 @@ import PricingSection from '@/components/blocks/PricingSection.astro';
   id="contact-inquiry"
   surface="surface"
   spacing="md"
-  locale="fa"
   eyebrow="درخواست پروژه"
   heading="ثبت سفارش و مشاوره"
   subheading="زبان‌های هدف، زمان‌بندی پروژه و نیازمندی‌های طراحی خود را بنویسید تا پیشنهاد فنی اختصاصی دریافت کنید."

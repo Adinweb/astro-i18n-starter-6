@@ -55,6 +55,16 @@ export async function resolveAssetImage(
   } else if ((trimmed.startsWith('./') || trimmed.startsWith('../')) && entryDir) {
     const cleanDir = entryDir.startsWith('/') ? entryDir : `/${entryDir}`;
     candidates.push(normalizePosixAssetPath(`${cleanDir}/${trimmed}`));
+    if (cleanDir.startsWith('/src/content/')) {
+      candidates.push(
+        normalizePosixAssetPath(
+          `${cleanDir.replace(/^\/src\/content\//, '/src/assets/content/')}/${trimmed}`
+        )
+      );
+    } else if (!cleanDir.startsWith('/src/')) {
+      candidates.push(normalizePosixAssetPath(`/src/assets/content${cleanDir}/${trimmed}`));
+      candidates.push(normalizePosixAssetPath(`/src/assets${cleanDir}/${trimmed}`));
+    }
   } else {
     if (entryDir) {
       const cleanDir = entryDir.startsWith('/') ? entryDir : `/${entryDir}`;

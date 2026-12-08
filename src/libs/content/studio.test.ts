@@ -3045,6 +3045,153 @@ export const CLIENT_HERO_BLOCKS: Record<string, AstroComponentFactory> = {};
     expect(script).toContain('data-cms-optbool="ui.topBanner.showMobile"');
     expect(script).toContain('ui.topBanner.items.');
   }, 20000);
+
+  it('reads MDX-authored page sections, converts bidirectionally between YAML and clean MDX, and guards custom prose bodies', async () => {
+    const mdxPageDir = path.join(tmpRoot, 'src/content/pages/services');
+    fs.mkdirSync(mdxPageDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(mdxPageDir, 'en.mdx'),
+      `---
+title: "Services"
+slug: "services"
+hero: "none"
+container: "canvas"
+draft: false
+---
+
+<LandingHeroSplit
+  eyebrow="Consulting"
+  title="Clean MDX Services"
+  image="src/assets/hero/hero-0.jpg"
+  imageAlt="Services hero"
+/>
+
+<CtaBanner
+  surface="hero"
+  title="Work With Us"
+  primaryCta={{ label: 'Contact', href: '/contact/' }}
+/>
+`,
+      'utf-8'
+    );
+
+    const customPageDir = path.join(tmpRoot, 'src/content/pages/editorial');
+    fs.mkdirSync(customPageDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(customPageDir, 'en.mdx'),
+      `---
+title: "Editorial"
+slug: "editorial"
+hero: "minimal"
+container: "canvas"
+draft: false
+---
+
+<AboutSplitSection heading="Intro" />
+
+## Custom Manual Prose Section
+
+Hand-crafted editorial copy that must not be silently erased.
+`,
+      'utf-8'
+    );
+
+    const handler = createStudioHandler({ rootDir: tmpRoot });
+
+    // 1. /api/state reads clean MDX sections and detects custom prose bodies
+    const listRes = await invokeStudio(handler, {
+      method: 'GET',
+      url: '/api/state',
+    });
+    expect(listRes.status).toBe(200);
+    const servicesGroup = listRes.json.pages.find((g: any) => g.group === 'services');
+    expect(servicesGroup?.locales?.en?.sectionsMode).toBe('mdx');
+    expect(servicesGroup?.locales?.en?.hasCustomBody).toBe(false);
+    expect(servicesGroup?.locales?.en?.sections.map((s: any) => s.block)).toEqual([
+      'LandingHeroSplit',
+      'CtaBanner',
+    ]);
+
+    const editorialGroup = listRes.json.pages.find((g: any) => g.group === 'editorial');
+    expect(editorialGroup?.locales?.en?.hasCustomBody).toBe(true);
+    expect(editorialGroup?.locales?.en?.sectionsMode).toBe('hybrid');
+
+    // 2. Converting clean MDX -> YAML moves sections to frontmatter & clears body
+    const toYamlRes = await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/page-sections',
+      body: {
+        group: 'services',
+        locale: 'en',
+        storageMode: 'yaml',
+        sections: servicesGroup.locales.en.sections,
+      },
+    });
+    expect(toYamlRes.status).toBe(200);
+    expect(toYamlRes.json.storageMode).toBe('yaml');
+    expect(toYamlRes.json.data.sections).toHaveLength(2);
+    const yamlDisk = fs.readFileSync(path.join(mdxPageDir, 'en.mdx'), 'utf-8');
+    expect(yamlDisk).toContain('sections:');
+    expect(yamlDisk).not.toContain('<LandingHeroSplit');
+
+    // 3. Converting YAML -> clean MDX removes frontmatter sections & emits import-free JSX
+    const toMdxRes = await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/page-sections',
+      body: {
+        group: 'services',
+        locale: 'en',
+        storageMode: 'mdx',
+        sections: [
+          {
+            block: 'LandingHeroSplit',
+            props: { eyebrow: 'Consulting', title: 'Updated Hero', locale: 'en' },
+          },
+          {
+            block: 'CtaBanner',
+            props: { surface: 'hero', title: 'Updated CTA' },
+          },
+        ],
+      },
+    });
+    expect(toMdxRes.status).toBe(200);
+    expect(toMdxRes.json.storageMode).toBe('mdx');
+    expect(toMdxRes.json.data.sections).toBeUndefined();
+    const mdxDisk = fs.readFileSync(path.join(mdxPageDir, 'en.mdx'), 'utf-8');
+    expect(mdxDisk).not.toContain('sections:');
+    expect(mdxDisk).not.toContain('import ');
+    expect(mdxDisk).not.toContain('locale="en"');
+    expect(mdxDisk).toContain('<LandingHeroSplit');
+    expect(mdxDisk).toContain('title="Updated Hero"');
+
+    // 4. Reject overwriting custom prose body into MDX mode without forceOverwriteBody
+    const blockedRes = await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/page-sections',
+      body: {
+        group: 'editorial',
+        locale: 'en',
+        storageMode: 'mdx',
+        sections: [{ block: 'AboutSplitSection', props: { heading: 'Intro' } }],
+      },
+    });
+    expect(blockedRes.status).toBe(400);
+    expect(blockedRes.json.error).toContain('forceOverwriteBody');
+    expect(fs.readFileSync(path.join(customPageDir, 'en.mdx'), 'utf-8')).toContain(
+      'Hand-crafted editorial copy'
+    );
+
+    // 5. Studio UI renders YAML / MDX toggle script hooks
+    const htmlRes = await invokeStudio(handler, {
+      method: 'GET',
+      url: '/',
+      originalUrl: '/__studio/',
+    });
+    const script = htmlRes.text!.match(/<script\b[^>]*>([\s\S]*?)<\/script>/)![1];
+    expect(() => new Function(script)).not.toThrow();
+    expect(script).toContain('data-psec-mode');
+    expect(script).toContain('storageMode');
+  }, 20000);
 });
 
 

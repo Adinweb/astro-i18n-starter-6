@@ -708,7 +708,7 @@ npm run content:new projects atlas -- --title="Atlas" --publish
 | `container` | `'canvas' \| 'contained' \| 'prose'` | — (فقط `pages`) | پیش‌فرض `'canvas'` (تمام‌عرض آزاد)؛ `'contained'` = ظرف استاندارد `1280px` (`.layout-container` + `.prose-wide`)؛ `'prose'` = ستون خوانایی `72ch`. از نام `layout` استفاده نمی‌شود چون در `@astrojs/mdx` رزرو شده است |
 | `flushTop` | boolean | — (فقط `pages`) | پیش‌فرض `false`؛ در حالت `hero: 'none'` فاصلهٔ بالای `<main>` را برمی‌دارد تا بخش سفارشی زیر هدر شیشه‌ای قرار گیرد |
 | `template` | string (اختیاری) | — | واگذاری رندر به یک نمای اختصاصی `.astro` ثبت‌شده در `CLIENT_PAGE_TEMPLATES` / `CLIENT_COLLECTION_TEMPLATES` (`client/templates/index.ts`) یا `src/views/` |
-| `sections` | `Array<{ block, props }>` (اختیاری) | — (فقط `pages`) | آرایهٔ اعلان‌محور بلوک‌های سکشن که توسط `SectionComposer.astro` رندر می‌شوند |
+| `sections` | `Array<{ block, props }>` (اختیاری) | — (فقط `pages`) | آرایهٔ اعلان‌محور بلوک‌های سکشن (`SectionComposer.astro`)؛ همچنین می‌توانید بلوک‌ها، `CLIENT_BLOCKS` و اجزای UI را مستقیم و بدون خط `import` در بدنهٔ `.mdx` بنویسید (`locale`، ترتیب `<h1>`/`<h2>`، رزولوشن `"src/assets/..."` و Preload هیروی اول خودکار انجام می‌شود و در Studio هم با YAML قابل همگام‌سازی است) |
 
 \* برای صفحهٔ `home` اسلاگ خالی مجاز است.
 

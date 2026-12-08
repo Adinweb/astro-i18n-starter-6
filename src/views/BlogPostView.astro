@@ -30,6 +30,7 @@ import { resolveLocalizedSiteName } from '@/libs/content/seo';
 import { getCategoryLabel, getTagLabel } from '@/libs/content/taxonomy';
 import { getContentType } from '@/libs/content/types';
 import { extractHeroFrontmatter, resolveViewHeroConfig } from '@/libs/ui/hero';
+import { createMdxComponents } from '@/libs/ui/mdx-components';
 import { absoluteUrl, DEFAULT_HERO_IMAGE, siteConfig } from '@/libs/config/app';
 import { formatDate, formatNumber } from '@/i18n/format';
 import { getLocaleMeta, type Locale } from '@/i18n/locales';
@@ -104,6 +105,12 @@ const preloadImage = CustomTemplate
       getImageFn: getImage,
       resolveAssetFn: (value) => resolveAssetImage(value, entryDir),
     });
+const mdxComponents = createMdxComponents({
+  locale,
+  entryDir,
+  contained: true,
+  hasPageH1: heroConfig.isFullHero || heroConfig.isMinimalHero,
+});
 
 const categoryHref = (category: string) =>
   `${blogIndexHref}${buildBlogFilterQuery({ category, tags: [] })}`;
@@ -310,7 +317,7 @@ const schema = [
       <article class:list={['w-full', tocHeadings.length === 0 && 'max-w-5xl']}>
         <CollectionHooks hook="before-content" collection="blog" view="entry" locale={locale} url={url} entry={entry} />
         <div class="prose max-w-none">
-          <Content />
+          <Content components={mdxComponents} />
         </div>
         <CollectionHooks hook="after-content" collection="blog" view="entry" locale={locale} url={url} entry={entry} />
 

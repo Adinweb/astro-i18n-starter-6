@@ -4915,7 +4915,7 @@
                 <div class="row">
                   <button type="button" class="btn btn-sm btn-primary" data-entry-edit="${esc(activeCollection)}|${esc(g.group)}|${esc(loc)}">${L('ویرایش', 'Edit')}</button>
                   ${resolvePreviewBaseUrl() && entryPreviewUrl ? `<button type="button" class="btn btn-sm" title="${L('پیش‌نمایش زنده صفحه', 'Open in Live Preview')}" data-preview-url="${esc(entryPreviewUrl)}">👁</button>` : ''}
-                  ${activeCollection === 'pages' ? `<button type="button" class="btn btn-sm" data-sec-modal="${esc(g.group)}|${esc(loc)}">${L('سکشن‌ها', 'Sections')} (${info.sections?.length || 0})</button>` : ''}
+                  ${activeCollection === 'pages' ? `<button type="button" class="btn btn-sm" data-sec-modal="${esc(g.group)}|${esc(loc)}">${L('سکشن‌ها', 'Sections')} (${info.sections?.length || 0})${info.sectionsMode === 'mdx' ? ' · MDX' : ''}</button>` : ''}
                   ${canDelLocale ? (
                     isLocArmed
                       ? `<button type="button" class="btn btn-sm btn-danger" data-entry-del-loc-exec="${esc(activeCollection)}|${esc(g.group)}|${esc(loc)}">${L('تأیید حذف', 'Del')} ${esc(loc)}</button><button type="button" class="btn btn-sm" data-confirm-cancel="1">✕</button>`
@@ -5627,18 +5627,31 @@
               <select data-psec="heroOverlay"><option value="">(auto)</option>${HERO_OVERLAYS.map((v) => `<option value="${v}" ${d.heroOverlay === v ? 'selected' : ''}>${v}</option>`).join('')}</select>
             </div>
           </div>
-          <div class="between" style="margin:8px 0;">
-            <strong>Sections (${d.sections.length})</strong>
-            <div class="row">
+          <div class="between" style="margin:8px 0; flex-wrap:wrap; gap:8px;">
+            <div class="row" style="gap:6px;">
+              <strong>Sections (${d.sections.length})</strong>
+              <span class="badge ${d.storageMode === 'mdx' ? 'ok' : ''}">${d.storageMode === 'mdx' ? 'Clean MDX JSX' : 'YAML sections:'}</span>
+            </div>
+            <div class="row" style="flex-wrap:wrap; gap:6px;">
+              <button type="button" class="btn btn-sm ${d.storageMode !== 'mdx' ? 'btn-primary' : ''}" data-psec-mode="yaml" title="${L('ذخیره در آرایه sections داخل frontmatter', 'Store declarative blocks in frontmatter sections:')}">${L('حالت YAML', 'YAML')}</button>
+              <button type="button" class="btn btn-sm ${d.storageMode === 'mdx' ? 'btn-primary' : ''}" data-psec-mode="mdx" ${(d.hasCustomBody || d.hasDynamicExpr) ? 'disabled' : ''} title="${L('تبدیل به تگ‌های تمیز MDX بدون import', 'Store as clean import-free MDX JSX in file body')}">${L('حالت MDX تمیز', 'Clean MDX')}</button>
               ${renderSectionHistoryButtons('modal')}
               <select id="modal-add-block-sel" style="width:auto;">${blockOpts}</select>
               <button type="button" class="btn btn-sm btn-primary" data-action="modal-add-sec">+ Add Section</button>
             </div>
           </div>
+          ${(d.hasCustomBody || d.hasDynamicExpr) ? `
+            <p class="muted" style="margin:0 0 8px; padding:8px 10px; border:1px solid var(--border); border-radius:8px;">
+              ${L(
+                'این صفحه در بدنه خود محتوای دستی MDX یا import پویا دارد. ویرایش در حالت YAML محتوای دستی بدنه را حفظ می‌کند؛ تبدیل کامل بدنه به MDX تمیز برای جلوگیری از حذف کدهای دستی غیرفعال شده است.',
+                'This page has custom MDX prose/JSX or dynamic expressions in its body. Saving in YAML preserves your body untouched; converting the body to pure MDX sections is disabled to protect manual edits.'
+              )}
+            </p>
+          ` : ''}
           ${renderSectionList(d.sections, 'modal')}
           <div class="between" style="margin-top:12px;">
             <button type="button" class="btn" data-modal-close="1">${L('بستن', 'Close')}</button>
-            <button type="button" class="btn btn-primary" data-action="save-page-sections">${L('ذخیره سکشن‌ها', 'Save Sections')}</button>
+            <button type="button" class="btn btn-primary" data-action="save-page-sections">${d.storageMode === 'mdx' ? L('ذخیره به‌عنوان MDX تمیز', 'Save Clean MDX') : L('ذخیره سکشن‌ها', 'Save Sections')}</button>
           </div>
         `;
       } else if (modalState.type === 'contentType') {
@@ -7575,8 +7588,17 @@
             heroBackground: info.heroBackground || '', heroBackdrop: info.heroBackdrop || '',
             heroSurface: info.heroSurface || '', heroOverlay: info.heroOverlay || '',
             container: info.container || 'canvas', flushTop: Boolean(info.flushTop), sections: deepClone(info.sections || []),
+            sectionsMode: info.sectionsMode || 'yaml',
+            storageMode: info.sectionsMode === 'mdx' ? 'mdx' : 'yaml',
+            hasCustomBody: Boolean(info.hasCustomBody),
+            hasDynamicExpr: Boolean(info.hasDynamicExpr),
           });
         }
+        return;
+      }
+      if (btn.dataset.psecMode && modalState?.type === 'sections') {
+        modalState.data.storageMode = btn.dataset.psecMode === 'mdx' ? 'mdx' : 'yaml';
+        renderModal();
         return;
       }
       if (btn.dataset.entryDelExec) {
@@ -8108,6 +8130,7 @@
               heroBackground: d.heroBackground || '', heroBackdrop: d.heroBackdrop || '',
               heroSurface: d.heroSurface || '', heroOverlay: d.heroOverlay || '',
               container: d.container, flushTop: d.flushTop, sections: d.sections,
+              storageMode: d.storageMode || 'yaml',
             });
             logConsole('page-sections', 'Updated ' + res.file, true);
             closeModal();

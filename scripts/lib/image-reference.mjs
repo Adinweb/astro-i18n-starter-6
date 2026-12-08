@@ -241,6 +241,8 @@ export const SECTION_IMAGE_PROP_KEYS = new Set([
   'parallaxImage',
   'bottomImage',
   'avatar',
+  'sideImage',
+  'backdropImage',
 ]);
 
 /**

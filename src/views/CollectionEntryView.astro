@@ -36,6 +36,7 @@ import { getCollectionCategoryLabel, getCollectionTagLabel } from '@/libs/conten
 import { resolveLocalizedSiteName } from '@/libs/content/seo';
 import { buildOgRouteKey, getSocialCard, type SocialCardContext } from '@/libs/content/social';
 import { extractHeroFrontmatter, resolveViewHeroConfig } from '@/libs/ui/hero';
+import { createMdxComponents } from '@/libs/ui/mdx-components';
 import { resolveSafeHttpUrl } from '@/libs/ui/contact';
 import { lookupCatalog } from '@/i18n/catalog';
 import { absoluteUrl, DEFAULT_HERO_IMAGE, siteConfig } from '@/libs/config/app';
@@ -329,6 +330,12 @@ const heroConfig = resolveViewHeroConfig({
 const heroImage =
   image ??
   (heroConfig.configImage ? await resolveAssetImage(heroConfig.configImage, entryDir) : undefined);
+const mdxComponents = createMdxComponents({
+  locale,
+  entryDir,
+  contained: true,
+  hasPageH1: heroConfig.isFullHero || heroConfig.isMinimalHero,
+});
 const preloadImage = CustomTemplate
   ? undefined
   : await resolvePageHeroPreload({
@@ -661,7 +668,7 @@ const preloadImage = CustomTemplate
     <CollectionHooks hook="before-content" collection={contentType} view="entry" locale={locale} url={url} entry={entry} />
 
     <div class="prose max-w-none">
-      <Content />
+      <Content components={mdxComponents} />
     </div>
 
     <CollectionHooks hook="after-content" collection={contentType} view="entry" locale={locale} url={url} entry={entry} />

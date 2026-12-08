@@ -7,29 +7,19 @@ hero: "minimal"
 container: "canvas"
 draft: false
 ---
-
-import HeroCenteredEditorial from '@/components/blocks/HeroCenteredEditorial.astro';
-import HeroCommandCli from '@/components/blocks/HeroCommandCli.astro';
-import HeroFloatingOrbSplit from '@/components/blocks/HeroFloatingOrbSplit.astro';
-import herosectionsImage from '@/assets/content/pages/components-herosections/herosections.jpg';
-
 <HeroFloatingOrbSplit
   surface="surface"
-  locale="en"
-  headingLevel="h2"
   eyebrow="Hero Variants"
   titleLead="Floating Orb & Split"
   titleAccent="Hero Showcase"
   description="Pure-CSS entrance choreography keeps LCP elements immediately visible while supporting directional RTL/LTR mirroring."
-  image={herosectionsImage}
+  image="src/assets/content/pages/components-herosections/herosections.jpg"
   imageAlt="Hero section showcase preview"
   primaryCta={{ label: 'Explore Components', href: '/components/', icon: 'arrow-right' }}
 />
 
 <HeroCenteredEditorial
   surface="default"
-  locale="en"
-  headingLevel="h2"
   eyebrow="Editorial Layout"
   titleLead="Centered Typography"
   titleAccent="Without Layout Shift"
@@ -39,8 +29,6 @@ import herosectionsImage from '@/assets/content/pages/components-herosections/he
 
 <HeroCommandCli
   surface="surface"
-  locale="en"
-  headingLevel="h2"
   eyebrow="Developer Experience"
   titleLead="CLI-First"
   titleAccent="Provisioning"

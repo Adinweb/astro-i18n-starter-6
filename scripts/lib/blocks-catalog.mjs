@@ -266,7 +266,7 @@ export function renderBlocksApiMarkdown(catalog) {
       '# BLOCKS-API',
       '',
       '> `npm run blocks:catalog`. Shared section props: `id?`,`locale?`,`surface?`(default|hero|surface|subtle),`backdrop?`,`spacing?`(sm|md|lg),`contained?`,`class?`.',
-      '> Shared hero props: `headingTag?`(h1|h2),`backdrop?`,`parallaxImage?`,`showPreviewNav?`,`topBanner?`,`compact?`. Compose: `sections: [{block,props}]`.',
+      '> Hero: `headingTag?`(h1|h2),`backdrop?`,`parallaxImage?`,`compact?`. Compose: `sections: [{block,props}]` or import-free MDX `<BlockName ... />`.',
       '',
       `## Heroes (${catalog.heroes.length})`,
       ...catalog.heroes.map((e) => renderSectionLine(e, heroMax, typed, true, compact)),
@@ -1244,10 +1244,13 @@ export function renderClientBlocksReferenceMarkdown(catalog, detailedSchemas) {
   const lines = [];
   lines.push('# Client Blocks Reference');
   lines.push('');
-  lines.push('> Auto-generated from block `Props` (`npm run blocks:catalog`). Use inside `ui.homeSections` (`client/config.json`) or page frontmatter `sections:` — **do NOT read `src/components/` source files**.');
+  lines.push('> Auto-generated from block `Props` (`npm run blocks:catalog`). Use inside `ui.homeSections` (`client/config.json`), frontmatter `sections:`, **or directly as import-free MDX JSX (`<BlockName ... />`)** — **do NOT read `src/components/` source files**.');
   lines.push('');
   lines.push('## Shared Conventions');
   lines.push('');
+  lines.push(
+    `- **Self-Injecting MDX Authoring (Zero Imports)**: Every ${ALL_SECTION_BLOCK_NAMES.length} built-in block, \`CLIENT_BLOCKS\`, \`<PageSection>\`, \`<CollectionBrowser />\`, and public UI primitive is auto-injected into \`.mdx\` pages. Write \`<FeatureCardGrid surface="surface" items={[...]} />\` directly without \`import\` lines or repetitive \`locale\` props — \`locale\`, sequential \`<h1>\`/\`<h2>\`, \`"src/assets/..."\`/\`./\` WebP optimization, and first-Hero \`<head>\` preload apply automatically. Studio (\`/__studio/\`) syncs cleanly between YAML \`sections:\` and clean MDX.`
+  );
   lines.push(`- **Section Props (all ${ALL_SECTION_BLOCK_NAMES.length} blocks)**: \`id?: string\`, \`locale?: Locale\`, \`surface?: "default" | "hero" | "surface" | "subtle"\`, \`backdrop?: "glow" | "grid" | "dots" | "orbital" | "wash" | "noise" | "net" | "aurora" | "stripes" | "spotlight" | "none"\`, \`spacing?: "sm" | "md" | "lg"\`, \`contained?: boolean\`, \`class?: string\`. Alternate \`"default"\` with \`"surface"\`/\`"subtle"\` across adjacent sections. Optional copy/CTA props also accept \`null\` to suppress fallback text.`);
   lines.push(`- **Hero Props (all ${HERO_SECTION_NAMES.length} Heroes)**: \`headingTag?: "h1" | "h2"\` (default \`"h1"\`), \`backdrop?: "glow" | "grid" | "dots" | "orbital" | "wash" | "noise" | "net" | "aurora" | "stripes" | "spotlight" | "none"\`, \`framedRails?: "none" | "dashed" | "solid"\`, \`parallaxImage?: Image\`, \`parallaxAlt?: string\`, \`parallaxSpeed?: "subtle" | "medium" | "deep"\`, \`parallaxOverlay?: "hero" | "gradient" | "dark" | "subtle"\`, \`topBanner?: { badge?, label, href?, ctaLabel? }\`, \`showPreviewNav?: boolean\`, \`previewNavVariant?: "minimal" | "pill"\`, \`previewBrand?: string\`, \`previewLinks?: { label, href }[]\`, \`previewCta?: HeroCtaAction\`, \`compact?: boolean\`. First Hero emits \`<h1>\` automatically; subsequent Heroes emit \`<h2>\` (or override manually via \`headingTag: "h2"\`).`);
   lines.push('- **Collection & Page Top Heroes**: Configure per-collection index/entry heroes in `client/config.json` -> `content.types.<key>.hero.{index,entry}` (`mode`: `"default"|"minimal"|"split"|"none"`, `background`: `"image-blur"|"image"|"backdrop"|"none"`, `backdrop`, `surface`, `overlay`, `image`) or override per page/entry via frontmatter (`hero`, `heroBackground`, `heroBackdrop`, `heroSurface`, `heroOverlay`).');
@@ -1285,7 +1288,7 @@ export function renderClientBlocksReferenceMarkdown(catalog, detailedSchemas) {
       .join(', ');
     lines.push(`- **Props**: ${cbProps}`);
     lines.push('```mdx');
-    lines.push('import CollectionBrowser from "@/components/core/CollectionBrowser.astro";');
+    lines.push('<!-- Auto-injected in MDX pages (no import needed) -->');
     lines.push('<CollectionBrowser collection="projects" columns={3} contained />');
     lines.push('```');
     lines.push('');

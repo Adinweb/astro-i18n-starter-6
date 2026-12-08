@@ -1,7 +1,7 @@
 # BLOCKS-API
 
 > `npm run blocks:catalog`. Shared section props: `id?`,`locale?`,`surface?`(default|hero|surface|subtle),`backdrop?`,`spacing?`(sm|md|lg),`contained?`,`class?`.
-> Shared hero props: `headingTag?`(h1|h2),`backdrop?`,`parallaxImage?`,`showPreviewNav?`,`topBanner?`,`compact?`. Compose: `sections: [{block,props}]`.
+> Hero: `headingTag?`(h1|h2),`backdrop?`,`parallaxImage?`,`compact?`. Compose: `sections: [{block,props}]` or import-free MDX `<BlockName ... />`.
 
 ## Heroes (8)
 HeroCenteredEditorial: titleLead?,titleAccent?,description?,eyebrow?,+18

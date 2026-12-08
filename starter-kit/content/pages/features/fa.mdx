@@ -7,20 +7,9 @@ hero: "default"
 container: "canvas"
 draft: false
 ---
-
-import AboutSplitSection from '@/components/blocks/AboutSplitSection.astro';
-import BentoCapabilities from '@/components/blocks/BentoCapabilities.astro';
-import BentoGrid from '@/components/blocks/BentoGrid.astro';
-import CtaBanner from '@/components/blocks/CtaBanner.astro';
-import ProcessSteps from '@/components/blocks/ProcessSteps.astro';
-import ProofStatsRow from '@/components/blocks/ProofStatsRow.astro';
-import SwipeableTabs from '@/components/blocks/SwipeableTabs.astro';
-import featuresImage from '@/assets/content/pages/features/features.png';
-
 <ProofStatsRow
   surface="surface"
   spacing="md"
-  locale="fa"
   eyebrow="شاخص‌های معماری"
   heading="طراحی‌شده برای سرعت، دسترس‌پذیری و یکپارچگی"
   subheading="تمام مسیرها به‌صورت HTML استاتیک پیش‌رندر‌شده با چیدمان منطقی CSS و بدون نیاز به سرور زمان اجرا تولید می‌شوند."
@@ -35,7 +24,6 @@ import featuresImage from '@/assets/content/pages/features/features.png';
 <BentoCapabilities
   surface="default"
   spacing="md"
-  locale="fa"
   heading="امکانات آماده در قلب استارتر"
   subheading="معماری ماژولار برای راه‌اندازی سریع پروژه‌های مشتریان، امنیت نوعی کامل و تایپوگرافی دقیق در زبان‌های فارسی و انگلیسی."
   numbered
@@ -70,7 +58,6 @@ import featuresImage from '@/assets/content/pages/features/features.png';
 <SwipeableTabs
   surface="surface"
   spacing="md"
-  locale="fa"
   variant="underline"
   eyebrow="ساختار لایه‌ای"
   heading="بررسی هر لایه از نزدیک"
@@ -81,8 +68,7 @@ import featuresImage from '@/assets/content/pages/features/features.png';
   id="rtl"
   surface="default"
   spacing="md"
-  locale="fa"
-  image={featuresImage}
+  image="src/assets/content/pages/features/features.png"
   imageAlt="معماری چیدمان بومی راست‌به‌چپ و چپ‌به‌راست"
   mediaPosition="end"
   eyebrow="پشتیبانی دوجانبه"
@@ -102,7 +88,6 @@ import featuresImage from '@/assets/content/pages/features/features.png';
   spacing="md"
   layout="classic"
   variant="elevated"
-  locale="fa"
   eyebrow="سیستم طراحی"
   heading="سیستم طراحی و توکن‌های برند"
   subheading="نقش‌های رنگی معنایی OKLCH، سطوح شیشه‌ای و کامپوننت‌های پایه رابط کاربری هماهنگی بصری را در تمام صفحات حفظ می‌کنند."
@@ -139,7 +124,6 @@ import featuresImage from '@/assets/content/pages/features/features.png';
 <ProcessSteps
   surface="default"
   spacing="md"
-  locale="fa"
   variant="timeline"
   eyebrow="فرآیند تحویل پروژه"
   heading="از کلون خام تا استقرار نهایی"
@@ -147,7 +131,6 @@ import featuresImage from '@/assets/content/pages/features/features.png';
 />
 
 <CtaBanner
-  locale="fa"
   surface="hero"
   spacing="md"
   eyebrow="کاتالوگ تعاملی"

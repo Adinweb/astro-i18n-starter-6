@@ -4,6 +4,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { localeConfigPathFor, readLocaleConfig } from './lib/locales.mjs';
 import { parseFrontmatter } from './lib/frontmatter.mjs';
+import { collectSectionAssetRefs, isExistingAssetRef } from './lib/image-reference.mjs';
+import { collectMdxAssetRefs } from './lib/mdx-sections.mjs';
 import { readContentTypes } from './lib/content-types.mjs';
 import { readMergedConfig } from './lib/config.mjs';
 import {
@@ -465,7 +467,12 @@ for (const { collection, group, groupDir } of groups) {
     const file = localeFile(groupDir, locale);
     if (!file) continue;
 
-    const frontmatter = readFrontmatter(file);
+    const rawContent = fs.readFileSync(file, 'utf-8');
+    const parsedFile = /^---\r?\n[\s\S]*?\r?\n---/.test(rawContent)
+      ? parseFrontmatter(rawContent)
+      : null;
+    const frontmatter = parsedFile ? parsedFile.data : null;
+    const body = parsedFile ? parsedFile.body : '';
     const relative = path.relative(rootDir, file);
 
     if (!frontmatter) {
@@ -618,6 +625,19 @@ for (const { collection, group, groupDir } of groups) {
           `Image "${image}" in ${relative} must point inside src/assets/ (for example "src/assets/content/...")`
         );
         slugFatal = true;
+      }
+    }
+
+    const nestedAssetRefs = [
+      ...(Array.isArray(frontmatter.sections) ? collectSectionAssetRefs(frontmatter.sections) : []),
+      ...collectMdxAssetRefs(body),
+    ];
+    for (const ref of nestedAssetRefs) {
+      if (typeof ref !== 'string') continue;
+      const trimmedRef = ref.trim();
+      if (!trimmedRef || /^https?:\/\//i.test(trimmedRef) || /^data:image\//i.test(trimmedRef)) continue;
+      if (/^\/?src\/assets\/|^\.\.?\//.test(trimmedRef) && !isExistingAssetRef(trimmedRef, rootDir, groupDir)) {
+        logWarn(`⚠️ [WARN] Image "${trimmedRef}" in ${relative} points at a missing file`);
       }
     }
   }

@@ -134,27 +134,22 @@ npm run check:quick && npm run upstream:check && npm run doctor && npm run build
    Before reading source `.astro` files, check `docs/BLOCKS-API.md` (< 5 KB) for exact Props & defaults across all **8 heroes**, **26 structural sections + `SectionComposer`**, **3 chrome**, **28 core**, and **38 UI primitives**.
 2. **Industry Blueprints (`corporate`, `agency`, `portfolio`, `medical`, `catalog`, `legal`)**:
    Every blueprint in `scripts/lib/blueprints.mjs` configures palette, font pairing, enabled built-ins (`blog`/`projects`), and **domain `content.types`**, automatically invoking `content:sync` without seeding dummy entries.
-3. **Declarative Page Composition via `SectionComposer.astro` (`sections` / `ui.homeSections`)**:
-   Instead of authoring custom `.astro` wrappers, pass declarative section arrays in either page MDX frontmatter (`sections: [{ block, props }]`) or `client/config.json` (`ui.homeSections`):
-   ```yaml
-   ---
-   title: "Services"
-   slug: "services"
-   hero: "none"
-   container: "canvas"
-   flushTop: true
-   sections:
-     - block: LandingHeroSplit
-       props:
-         title: "Precision Engineering"
-         image: "./hero.jpg"
-     - block: FeatureCardGrid
-       props:
-         surface: "surface"
-     - block: CtaBanner
-   ---
-   ```
-   `src/components/core/SectionComposer.astro` supports all **34 built-in section blocks** (8 heroes + 26 structural/interactive sections under `src/components/blocks/`, all sharing `surface`, `flat`, and 11-mode `backdrop` via `<BackdropLayer>`) plus any custom or overridden blocks exported in `client/blocks/index.ts` (`CLIENT_BLOCKS` / `CLIENT_HERO_BLOCKS`), resolves relative `image` / `parallaxImage` / `bottomImage` / `avatar` paths cleanly, assigns `h1` vs `h2` based on `hasPageH1`, and applies `contained` automatically.
+3. **Dual-Mode Page Composition — Self-Injecting MDX & Declarative `sections:`**:
+   Pages support two interoperable ways to compose sections through one unified Astro rendering pipeline:
+   - **Self-Injecting MDX JSX (Human IDE Authoring — Zero `import` Lines)**: Write any of the **34 built-in section/hero blocks**, `CLIENT_BLOCKS`, `<PageSection>`, `<CollectionBrowser />`, or public UI helpers directly inside `src/content/pages/<group>/<locale>.mdx` without `import` statements or repeated `locale` attributes (`src/libs/ui/mdx-components.ts` auto-injects them). String paths (`"src/assets/..."`, `"./hero.jpg"`) resolve to Astro-optimized WebP automatically, sequential Heroes receive `<h1>` then `<h2>`, `contained` / top `contentAuto={false}` apply automatically, and a first-band Hero in a clean MDX body emits `<link rel="preload" as="image">` in `<head>`:
+     ```mdx
+     ---
+     title: "Services"
+     slug: "services"
+     hero: "none"
+     container: "canvas"
+     flushTop: true
+     ---
+     <LandingHeroSplit title="Precision Engineering" image="src/assets/uploads/hero.jpg" />
+     <FeatureCardGrid surface="surface" />
+     <CtaBanner />
+     ```
+   - **Declarative `sections:` / `ui.homeSections` (`SectionComposer.astro`)**: For machine-generated specs (`site:apply`, `client/config.json`) or YAML-first editing, pass declarative `sections: [{ block, props }]` in frontmatter or `ui.homeSections` (`client/config.json`).
 4. **One-Shot Provisioning (`npm run site:apply`)**:
    Apply brand, config, blueprint, `ui.navigation`, `ui.homeSections`, pages (`sections`), collection entries, localized messages, locale modes, `i18n:sync-keys`, and brand assets in one declarative JSON pass (validated against `scripts/schemas/site-spec.schema.json`):
    ```bash
@@ -163,7 +158,7 @@ npm run check:quick && npm run upstream:check && npm run doctor && npm run build
    ```
    Use `--skip-assets` during quick iterations, `--clear-cms` to reset active `client/cms.json` Layer 3 overrides, or `--json` for structured output.
 5. **Visual Setup & Control Panel (`npm run studio` or `/__studio/` in `npm run dev`)**:
-   Open `http://localhost:3000/__studio/` while `npm run dev` runs (or run standalone `npm run studio`) for a bilingual RTL/LTR GUI covering the New Site Wizard (`site:apply`), `client/config.json` & `ui.navigation` editor (including `brand.radiusPreset`, `brand.strictBrandColor`, `brand.surfaces`, `ui.headerVariant`, `ui.motionPreset`, `ui.surfaceStyle`), visual Page `SectionComposer` (auto-introspecting both the 34 built-in blocks and custom/overridden `CLIENT_BLOCKS` from `client/blocks/index.ts`), locale/dictionary management (`i18n:sync-keys`), live site health diagnostics (`/api/health`), and allow-listed CLI checks. Disabled automatically in `npm run build` so `dist/` remains 100% pure SSG.
+   Open `http://localhost:3000/__studio/` while `npm run dev` runs (or run standalone `npm run studio`) for a bilingual RTL/LTR GUI covering the New Site Wizard (`site:apply`), `client/config.json` & `ui.navigation` editor (including `brand.radiusPreset`, `brand.strictBrandColor`, `brand.surfaces`, `ui.headerVariant`, `ui.motionPreset`, `ui.surfaceStyle`), visual Page Section Editor (reads both YAML `sections:` and clean MDX-authored pages via `scripts/lib/mdx-sections.mjs`, switches cleanly between YAML and clean import-free MDX while refusing to overwrite custom manual prose/expressions), locale/dictionary management (`i18n:sync-keys`), live site health diagnostics (`/api/health`), and allow-listed CLI checks. Disabled automatically in `npm run build` so `dist/` remains 100% pure SSG.
 6. **Tailwind RTL, Flat Editorial & Button Rules**:
    Use `npm run block:adapt -- --file=...`, `npm run block:override -- <BlockName> [--hero] [--force]`, `npm run upstream:diff`, `npm run upstream:sync -- --source=... --dry-run`, `npm run i18n:extract -- --target=...`, `<Button>` (`src/components/ui/Button.astro` / `buttonClasses()`), `<IconButton>`, and `<Icon>` (custom client icons in `client/icons.ts` + `client/ClientIcons.astro`). Set `"ui": { "surfaceStyle": "editorial-flat" }` for global clean flat surfaces alongside per-block `flat: true` overrides and `HeroHeadline` `accentStyle: "solid"`.
 

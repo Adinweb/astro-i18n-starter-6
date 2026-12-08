@@ -7,22 +7,10 @@ hero: "minimal"
 container: "canvas"
 draft: false
 ---
-
-import AboutSplitSection from '@/components/blocks/AboutSplitSection.astro';
-import FeatureCardGrid from '@/components/blocks/FeatureCardGrid.astro';
-import PageSection from '@/components/core/PageSection.astro';
-import Button from '@/components/ui/Button.astro';
-import Card from '@/components/ui/Card.astro';
-import SectionHeader from '@/components/ui/SectionHeader.astro';
-import SocialLinks from '@/components/ui/SocialLinks.astro';
-import UiAlert from '@/components/ui/UiAlert.astro';
-import aboutImage from '@/assets/content/pages/about/about.png';
-
 <AboutSplitSection
   surface="default"
   spacing="md"
-  locale="en"
-  image={aboutImage}
+  image="src/assets/content/pages/about/about.png"
   imageAlt="Astro i18n Starter architecture overview"
   eyebrow="Architecture Overview"
   heading="Single Source of Truth for Multilingual Web Delivery"
@@ -45,7 +33,6 @@ import aboutImage from '@/assets/content/pages/about/about.png';
   surface="surface"
   spacing="md"
   columns={3}
-  locale="en"
   eyebrow="Foundation"
   heading="Core Design Principles"
   subheading="Built-in discipline so client customizations scale cleanly without accumulating technical debt."
@@ -73,7 +60,6 @@ import aboutImage from '@/assets/content/pages/about/about.png';
 
 <PageSection id="workspace" surface="default" spacing="sm">
   <UiAlert
-    locale="en"
     variant="info"
     title="Three-Tier Upgradeable Workspace"
     description="Core logic stays in src/, client overrides live cleanly in client/, and optional demo content ships inside starter-kit/."

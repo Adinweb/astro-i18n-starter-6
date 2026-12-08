@@ -26,6 +26,12 @@ import { resolveLocalizedSiteName } from '@/libs/content/seo';
 import { buildOgRouteKey, type SocialCardContext } from '@/libs/content/social';
 import { getContentType } from '@/libs/content/types';
 import { extractHeroFrontmatter, resolveViewHeroConfig } from '@/libs/ui/hero';
+import {
+  createMdxComponents,
+  HERO_COMPONENT_SET,
+  KNOWN_SECTION_BLOCK_SET,
+} from '@/libs/ui/mdx-components';
+import { parseMdxSections } from '../../scripts/lib/mdx-sections.mjs';
 import HomePageTemplate from '@/views/pages/HomePageTemplate.astro';
 import CollectionHooks from '@client/CollectionHooks.astro';
 import { CLIENT_PAGE_TEMPLATES } from '@client/templates/index';
@@ -116,6 +122,22 @@ const hasStyledMinimalHeader =
   isMinimalHero && (heroConfig.backdrop !== 'none' || heroConfig.surface !== 'default');
 const sections = entry.data.sections ?? [];
 const hasSections = sections.length > 0;
+const parsedMdx = !hasSections && entry.body ? parseMdxSections(entry.body, KNOWN_SECTION_BLOCK_SET) : null;
+const preloadSections = hasSections
+  ? sections
+  : parsedMdx && parsedMdx.startsWithSection && parsedMdx.sections.length > 0
+    ? parsedMdx.sections
+    : [];
+const hasPageH1 = heroConfig.isFullHero || isMinimalHero;
+const sectionsHaveHero = sections.some((sec) => HERO_COMPONENT_SET.has(sec.block));
+const mdxComponents = Content
+  ? createMdxComponents({
+      locale,
+      entryDir,
+      contained: !isCanvas,
+      hasPageH1: hasPageH1 || sectionsHaveHero,
+    })
+  : undefined;
 const preloadImage = CustomTemplate
   ? undefined
   : heroConfig.isFullHero
@@ -126,9 +148,9 @@ const preloadImage = CustomTemplate
         getImageFn: getImage,
         resolveAssetFn: (value) => resolveAssetImage(value, entryDir),
       })
-    : hasSections
+    : preloadSections.length > 0
       ? await resolveFirstSectionHeroPreload({
-          sections,
+          sections: preloadSections,
           defaultHeroImage: DEFAULT_HERO_IMAGE,
           getImageFn: getImage,
           resolveAssetFn: (value) => resolveAssetImage(value, entryDir),
@@ -141,6 +163,7 @@ const preloadImage = CustomTemplate
     <CustomTemplate
       entry={entry}
       Content={Content}
+      mdxComponents={mdxComponents}
       headings={headings}
       locale={locale}
       alternates={alternates}
@@ -247,7 +270,7 @@ const preloadImage = CustomTemplate
               hasPageH1={heroConfig.isFullHero || isMinimalHero}
             />
           )}
-          {Content && <Content />}
+          {Content && <Content components={mdxComponents} />}
           <CollectionHooks hook="after-content" collection="pages" view="page" locale={locale} url={url} entry={entry} />
         </>
       ) : (
@@ -275,7 +298,7 @@ const preloadImage = CustomTemplate
                   hasPageH1={heroConfig.isFullHero || isMinimalHero}
                 />
               )}
-              {Content && <Content />}
+              {Content && <Content components={mdxComponents} />}
               <CollectionHooks hook="after-content" collection="pages" view="page" locale={locale} url={url} entry={entry} />
             </div>
           ) : (
@@ -290,7 +313,7 @@ const preloadImage = CustomTemplate
                   hasPageH1={heroConfig.isFullHero || isMinimalHero}
                 />
               )}
-              {Content && <Content />}
+              {Content && <Content components={mdxComponents} />}
               <CollectionHooks hook="after-content" collection="pages" view="page" locale={locale} url={url} entry={entry} />
             </article>
           )}

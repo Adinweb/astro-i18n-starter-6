@@ -7,20 +7,9 @@ hero: "default"
 container: "canvas"
 draft: false
 ---
-
-import AboutSplitSection from '@/components/blocks/AboutSplitSection.astro';
-import BentoCapabilities from '@/components/blocks/BentoCapabilities.astro';
-import BentoGrid from '@/components/blocks/BentoGrid.astro';
-import CtaBanner from '@/components/blocks/CtaBanner.astro';
-import ProcessSteps from '@/components/blocks/ProcessSteps.astro';
-import ProofStatsRow from '@/components/blocks/ProofStatsRow.astro';
-import SwipeableTabs from '@/components/blocks/SwipeableTabs.astro';
-import featuresImage from '@/assets/content/pages/features/features.png';
-
 <ProofStatsRow
   surface="surface"
   spacing="md"
-  locale="en"
   eyebrow="Architecture Metrics"
   heading="Built for Speed, Reach, and Consistency"
   subheading="Every route ships pre-rendered HTML with logical CSS geometry and zero server runtime overhead."
@@ -35,7 +24,6 @@ import featuresImage from '@/assets/content/pages/features/features.png';
 <BentoCapabilities
   surface="default"
   spacing="md"
-  locale="en"
   heading="Everything Included Out of the Box"
   subheading="Modular architecture engineered for fast client onboarding, strict type safety, and polished typography in every script."
   numbered
@@ -70,7 +58,6 @@ import featuresImage from '@/assets/content/pages/features/features.png';
 <SwipeableTabs
   surface="surface"
   spacing="md"
-  locale="en"
   variant="underline"
   eyebrow="Interactive Architecture"
   heading="Inspect Each Layer"
@@ -81,8 +68,7 @@ import featuresImage from '@/assets/content/pages/features/features.png';
   id="rtl"
   surface="default"
   spacing="md"
-  locale="en"
-  image={featuresImage}
+  image="src/assets/content/pages/features/features.png"
   imageAlt="Bidirectional RTL and LTR layout geometry"
   mediaPosition="end"
   eyebrow="Bidirectional UI"
@@ -102,7 +88,6 @@ import featuresImage from '@/assets/content/pages/features/features.png';
   spacing="md"
   layout="classic"
   variant="elevated"
-  locale="en"
   eyebrow="Design Tokens"
   heading="Design System & Brand Tokens"
   subheading="Semantic OKLCH color roles, composable surface primitives, and typography presets stay aligned across every page."
@@ -139,7 +124,6 @@ import featuresImage from '@/assets/content/pages/features/features.png';
 <ProcessSteps
   surface="default"
   spacing="md"
-  locale="en"
   variant="timeline"
   eyebrow="Client Delivery Flow"
   heading="From Blank Clone to Production Launch"
@@ -147,7 +131,6 @@ import featuresImage from '@/assets/content/pages/features/features.png';
 />
 
 <CtaBanner
-  locale="en"
   surface="hero"
   spacing="md"
   eyebrow="Interactive Catalog"

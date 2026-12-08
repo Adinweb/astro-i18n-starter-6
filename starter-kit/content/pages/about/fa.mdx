@@ -7,22 +7,10 @@ hero: "minimal"
 container: "canvas"
 draft: false
 ---
-
-import AboutSplitSection from '@/components/blocks/AboutSplitSection.astro';
-import FeatureCardGrid from '@/components/blocks/FeatureCardGrid.astro';
-import PageSection from '@/components/core/PageSection.astro';
-import Button from '@/components/ui/Button.astro';
-import Card from '@/components/ui/Card.astro';
-import SectionHeader from '@/components/ui/SectionHeader.astro';
-import SocialLinks from '@/components/ui/SocialLinks.astro';
-import UiAlert from '@/components/ui/UiAlert.astro';
-import aboutImage from '@/assets/content/pages/about/about.png';
-
 <AboutSplitSection
   surface="default"
   spacing="md"
-  locale="fa"
-  image={aboutImage}
+  image="src/assets/content/pages/about/about.png"
   imageAlt="نمای کلی معماری استارتر چندزبانه Astro"
   eyebrow="معماری سیستم"
   heading="زیرساخت یکپارچه برای وب‌سایت‌های دو‌زبانه و بین‌المللی"
@@ -45,7 +33,6 @@ import aboutImage from '@/assets/content/pages/about/about.png';
   surface="surface"
   spacing="md"
   columns={3}
-  locale="fa"
   eyebrow="بنیاد مهندسی"
   heading="اصول کلیدی طراحی"
   subheading="ساختاری استاندارد برای اینکه سفارشی‌سازی هر مشتری بدون ایجاد بدهی فنی و به‌سادگی توسعه یابد."
@@ -73,7 +60,6 @@ import aboutImage from '@/assets/content/pages/about/about.png';
 
 <PageSection id="workspace" surface="default" spacing="sm">
   <UiAlert
-    locale="fa"
     variant="info"
     title="معماری سه‌لایه با به‌روزرسانی آسان"
     description="هسته قالب در پوشه src/، سفارشی‌سازی‌های مشتری در client/ و محتوای دمو به‌صورت مجزا در starter-kit/ نگهداری می‌شوند."

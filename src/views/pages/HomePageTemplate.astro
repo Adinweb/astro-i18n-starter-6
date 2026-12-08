@@ -24,6 +24,12 @@ import { resolveFirstSectionHeroPreload } from '@/libs/content/media';
 import { getBlogIndexHref, getPageUrl } from '@/libs/content/service';
 import type { SocialCardContext } from '@/libs/content/social';
 import { getContentType, getContentTypeIndexHref } from '@/libs/content/types';
+import {
+  createMdxComponents,
+  HERO_COMPONENT_SET,
+  KNOWN_SECTION_BLOCK_SET,
+} from '@/libs/ui/mdx-components';
+import { parseMdxSections } from '../../../scripts/lib/mdx-sections.mjs';
 import * as m from '@/paraglide/messages';
 
 interface Props {
@@ -45,17 +51,40 @@ const declarativeSections = entry.data.sections?.length
   : siteConfig.ui.homeSections?.length
     ? siteConfig.ui.homeSections
     : [];
+const parsedMdx =
+  hasCustomContent && declarativeSections.length === 0
+    ? parseMdxSections(entry.body ?? '', KNOWN_SECTION_BLOCK_SET)
+    : null;
+const hasPureMdxSections =
+  declarativeSections.length === 0 && Boolean(parsedMdx?.isPureSections);
 const { group } = parseContentEntryId(entry.id);
 const entryDir = `src/content/pages/${group}`;
-const preloadImage =
+const preloadSections =
   declarativeSections.length > 0
+    ? declarativeSections
+    : hasPureMdxSections && parsedMdx?.startsWithSection
+      ? parsedMdx.sections
+      : [];
+const preloadImage =
+  preloadSections.length > 0
     ? await resolveFirstSectionHeroPreload({
-        sections: declarativeSections,
+        sections: preloadSections,
         defaultHeroImage: DEFAULT_HERO_IMAGE,
         getImageFn: getImage,
         resolveAssetFn: (value) => resolveAssetImage(value, entryDir),
       })
     : undefined;
+const mdxComponents = Content
+  ? createMdxComponents({
+      locale,
+      entryDir,
+      contained: false,
+      hasPageH1:
+        declarativeSections.length > 0
+          ? declarativeSections.some((sec) => HERO_COMPONENT_SET.has(sec.block))
+          : !hasPureMdxSections,
+    })
+  : undefined;
 
 const blogHref = getContentType('blog').enabled ? getBlogIndexHref(locale) : null;
 const projectsHref = getContentType('projects').enabled
@@ -115,8 +144,10 @@ const highlights = [
           locale={locale}
           entryDir={entryDir}
         />
-        {Content ? <Content /> : null}
+        {Content ? <Content components={mdxComponents} /> : null}
       </>
+    ) : hasPureMdxSections && Content ? (
+      <Content components={mdxComponents} />
     ) : (
       <>
         <HomeHero
@@ -142,7 +173,7 @@ const highlights = [
 
         <ProofStatsRow locale={locale} surface="surface" spacing="md" />
 
-        {Content ? <Content /> : null}
+        {Content ? <Content components={mdxComponents} /> : null}
 
         <LatestPostsSection
           locale={locale}

@@ -7,17 +7,10 @@ hero: "minimal"
 container: "canvas"
 draft: false
 ---
-
-import ComparisonTable from '@/components/blocks/ComparisonTable.astro';
-import ContactSplitSection from '@/components/blocks/ContactSplitSection.astro';
-import FaqAccordion from '@/components/blocks/FaqAccordion.astro';
-import PricingSection from '@/components/blocks/PricingSection.astro';
-
 <PricingSection
   billingToggle
   surface="default"
   spacing="md"
-  locale="en"
   heading="Flexible Engagement Options"
   subheading="Use the starter open-source foundation directly or tailor it with bespoke design systems and multilingual workflows."
   tiers={[
@@ -75,7 +68,6 @@ import PricingSection from '@/components/blocks/PricingSection.astro';
 <ComparisonTable
   surface="surface"
   spacing="md"
-  locale="en"
   eyebrow="Capability Breakdown"
   heading="Compare Starter Editions"
   subheading="Every tier shares the same type-safe Astro v7 routing and verification pipeline."
@@ -85,7 +77,6 @@ import PricingSection from '@/components/blocks/PricingSection.astro';
   emitSchema
   surface="default"
   spacing="md"
-  locale="en"
   eyebrow="Licensing & Scope"
   heading="Pricing Questions"
   items={[
@@ -108,7 +99,6 @@ import PricingSection from '@/components/blocks/PricingSection.astro';
   id="contact-inquiry"
   surface="surface"
   spacing="md"
-  locale="en"
   eyebrow="Project Inquiry"
   heading="Request a Custom Scope"
   subheading="Share your target locales, design timeline, and hosting setup to receive a tailored implementation plan."

@@ -55,6 +55,7 @@ import {
   PARAGLIDE_STAMP_FILENAME,
 } from './lib/compile-messages.mjs';
 import { parseFrontmatter } from './lib/frontmatter.mjs';
+import { collectMdxAssetRefs, parseMdxSections } from './lib/mdx-sections.mjs';
 import {
   collectSectionAssetRefs,
   findImagesInContentDir,
@@ -821,6 +822,9 @@ for (const type of types.filter(
           if (!isExistingAssetRef(ref, rootDir, groupDir)) brokenImageRefs.push(ref);
         }
       }
+      for (const ref of collectMdxAssetRefs(body)) {
+        if (!isExistingAssetRef(ref, rootDir, groupDir)) brokenImageRefs.push(ref);
+      }
       if (
         type.key === 'pages' &&
         data.draft !== true &&
@@ -829,12 +833,18 @@ for (const type of types.filter(
         !(group === 'home' && hasClientHomePageTemplate) &&
         (data.hero === undefined || data.hero === 'none' || data.hero === false)
       ) {
+        const parsedMdxBody =
+          !Array.isArray(data.sections) || data.sections.length === 0
+            ? parseMdxSections(body, clientBlockRegistrations.blockKeys)
+            : null;
         const effectiveSections =
           Array.isArray(data.sections) && data.sections.length > 0
             ? data.sections
-            : group === 'home' && Array.isArray(appConfig?.ui?.homeSections)
-              ? appConfig.ui.homeSections
-              : [];
+            : parsedMdxBody?.sections?.length > 0
+              ? parsedMdxBody.sections
+              : group === 'home' && Array.isArray(appConfig?.ui?.homeSections)
+                ? appConfig.ui.homeSections
+                : [];
         const hasSectionHero =
           effectiveSections.some((sec) => sec && HERO_SECTION_SET.has(sec.block)) ||
           (group === 'home' && hasHomeSectionsHero);

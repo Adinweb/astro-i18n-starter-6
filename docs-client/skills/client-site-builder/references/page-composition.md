@@ -2,11 +2,11 @@
 
 Core layers (`src/components/{ui,core,chrome,blocks}/`, `src/layouts/`, `src/views/`) stay untouched. Pages default to `hero: "none"` and `container: "canvas"`, letting you compose full-bleed bands via `sections:` or design bespoke blocks and templates cleanly inside `client/`.
 
-## 1. Declarative Pages (`sections` / `ui.homeSections`)
+## 1. Dual-Mode Page Composition (Clean MDX & Declarative `sections:` / `ui.homeSections`)
 
-Compose pages using `sections: [{ block, props }]` in `src/content/pages/<group>/<locale>.mdx` — or via `ui.homeSections` in `client/config.json` for the homepage:
+Compose pages either directly in clean **import-free MDX JSX** (recommended for manual editing — all 34 built-in blocks, `CLIENT_BLOCKS`, `<PageSection>`, `<CollectionBrowser />`, and public UI helpers are auto-injected with zero `import` lines and automatic `locale`, `<h1>`/`<h2>` order, `"src/assets/..."` WebP optimization, and first-Hero `<head>` preload) OR declaratively via YAML `sections: [{ block, props }]` (`src/content/pages/<group>/<locale>.mdx`) and `ui.homeSections` (`client/config.json`). Dev Studio (`/__studio/`) reads both and converts cleanly between YAML and MDX:
 
-```yaml
+```mdx
 ---
 title: "Precision Industrial Automation"
 description: "Turnkey control and monitoring systems."
@@ -14,31 +14,34 @@ slug: "home"
 hero: "none"
 container: "canvas"
 flushTop: true
-sections:
-  - block: LandingHeroSplit
-    props:
-      eyebrow: "ISO Certified"
-      title: "Engineered for"
-      titleAccent: "Reliability"
-      image: "src/assets/uploads/hero.jpg"
-      imageAlt: "Control room"
-      primaryCta: { label: "Request Quote", href: "/contact/" }
-  - block: FeatureCardGrid
-    props:
-      surface: "surface"
-      heading: "Core Services"
-      columns: 3
-      items:
-        - { icon: "layers", title: "Architecture", description: "Modular PLC & SCADA design." }
-  - block: CtaBanner
-    props:
-      surface: "hero"
-      title: "Ready to Modernize?"
-      primaryCta: { label: "Contact Us", href: "/contact/" }
 ---
+
+<LandingHeroSplit
+  eyebrow="ISO Certified"
+  title="Engineered for"
+  titleAccent="Reliability"
+  image="src/assets/uploads/hero.jpg"
+  imageAlt="Control room"
+  primaryCta={{ label: "Request Quote", href: "/contact/" }}
+/>
+
+<FeatureCardGrid
+  surface="surface"
+  heading="Core Services"
+  columns={3}
+  items={[
+    { icon: "layers", title: "Architecture", description: "Modular PLC & SCADA design." },
+  ]}
+/>
+
+<CtaBanner
+  surface="hero"
+  title="Ready to Modernize?"
+  primaryCta={{ label: "Contact Us", href: "/contact/" }}
+/>
 ```
 
-Consult `docs/BLOCKS-REFERENCE.md` for all **8 Hero blocks**, **26 Structural Sections**, exact props, nested item fields, and YAML examples. **Never open `.astro` files under `src/`**.
+Prefer YAML `sections:` inside `site:apply` specs or `ui.homeSections` in `client/config.json`. Consult `docs/BLOCKS-REFERENCE.md` for all **8 Hero blocks**, **26 Structural Sections**, exact props, nested item fields, and YAML examples. **Never open `.astro` files under `src/`**.
 
 ### Composition Rules & Top Hero / Backdrop Presets
 - **Single `<h1>`**: Every page emits exactly one `<h1>`. First Hero block in `sections:` becomes `<h1>` automatically; subsequent Heroes become `<h2>` (unless `hero: "minimal" | "default" | "split"` already emits the page `<h1>`), or pass `headingTag: "h2"` explicitly.
@@ -252,8 +255,7 @@ export const CLIENT_HERO_BLOCKS = ['HeroBespoke'] as const; // auto assigns head
 ## 5. Embedding `<CollectionBrowser />` & Hooks
 
 ```mdx
-import CollectionBrowser from "@/components/core/CollectionBrowser.astro";
-
+<!-- In .mdx files (auto-injected, zero imports needed) -->
 <CollectionBrowser
   collection="projects"
   columns={3}

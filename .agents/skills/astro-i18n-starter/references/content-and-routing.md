@@ -17,7 +17,7 @@ src/content/{collection}/{group}/{locale}.mdx
   - `heroBackground` / `heroBackdrop` / `heroSurface` / `heroOverlay` / `heroIcon`: optional frontmatter overrides resolved by `resolveViewHeroConfig()` (`src/libs/ui/hero.ts`) across `pages`, `blog`, and custom collections (`heroBackground`: `'image-blur' | 'image' | 'backdrop' | 'geometric' | 'none'`; `heroBackdrop`: `'glow' | 'grid' | 'dots' | 'orbital' | 'wash' | 'noise' | 'net' | 'aurora' | 'stripes' | 'spotlight' | 'none'`; `heroSurface`: `'hero' | 'default' | 'surface' | 'subtle'`; `heroOverlay`: `'hero' | 'gradient' | 'dark' | 'subtle'`; `heroIcon`: optional Tabler icon name).
   - `container`: `'canvas' | 'contained' | 'prose'` (defaults to `'canvas'` — unconstrained `<main>` canvas; `'contained'` uses `.layout-container` (`1280px`) + `.prose-wide`; `'prose'` uses a `72ch` editorial column. Named `container` so it never collides with `@astrojs/mdx`'s reserved `layout` import property).
   - `flushTop`: `boolean` (defaults to `false`; removes header top padding when `hero: 'none'` so custom full-bleed heroes sit under the floating glass header).
-  - `sections`: optional declarative `[{ block, props }]` array rendered automatically by `src/components/core/SectionComposer.astro` across all **34 built-in section blocks** (8 heroes + 26 structural/interactive sections under `src/components/blocks/`, plus custom/overridden blocks registered via `CLIENT_BLOCKS` / `CLIENT_HERO_BLOCKS` in `client/blocks/index.ts`; see `docs/BLOCKS-API.md`). `HomePageTemplate.astro` also supports `ui.homeSections` from `client/config.json` when no page-level `sections` are defined. `SectionComposer` resolves `./` / `../` asset paths in `image`, `parallaxImage`, `bottomImage`, and `avatar`, picks `h1` vs `h2` based on `hasPageH1`, and forwards `contained`. `PageView.astro` and `BaseLayout.astro` also automatically emit `<link rel="preload" as="image" imagesrcset=... imagesizes=... fetchpriority="high">` using `HERO_MEDIA_PRESETS` (`resolvePageHeroPreload()` / `resolveFirstSectionHeroPreload()` in `src/libs/content/media.ts`) for split/image heroes and first-band hero media so WebP LCP images start downloading immediately.
+  - `sections` / **Self-Injecting MDX (`mdx-components.ts` & `mdx-sections.mjs`)**: Compose pages either with declarative YAML `sections: [{ block, props }]` (`src/components/core/SectionComposer.astro`; plus `ui.homeSections` in `client/config.json`) OR directly inside MDX using clean JSX tags (`<LandingHeroSplit ... />`, `<FeatureCardGrid ... />`, `<CollectionBrowser />`, `<PageSection>`, and UI primitives) with **zero `import` lines**. `createMdxComponents()` (`src/libs/ui/mdx-components.ts`) auto-injects all **34 built-in section blocks**, `CLIENT_BLOCKS` / `CLIENT_HERO_BLOCKS`, `PageSection`, and core/UI helpers, injects page `locale`, assigns sequential `h1` vs `h2` (`hasPageH1` aware), applies `contained` and first-band `contentAuto={false}`, and resolves `"src/assets/..."` / `./` / `../` string image paths automatically. `PageView.astro`, `HomePageTemplate.astro`, and `BaseLayout.astro` extract Hero preload candidates from either `sections:` or clean MDX bodies (`parseMdxSections()`) so WebP LCP images emit `<link rel="preload" as="image" imagesrcset=... imagesizes=... fetchpriority="high">` in `<head>`. Dev Studio (`handlers-content.mjs`) reads MDX-authored pages and converts bidirectionally between YAML and clean MDX without overwriting custom prose/expressions.
   - `template`: optional key mapped in `client/templates/index.ts` (`CLIENT_PAGE_TEMPLATES`) or core `src/views/PageView.astro` to render a shared bespoke `.astro` page template across all locales while sourcing localized copy/SEO from MDX.
 * **`blog`**: Chronological articles requiring `publishedAt` and a non-empty `slug`, rendered uniformly through `BlogPostView.astro` (taxonomy, TOC, related posts, feed) with top hero/header styling controlled by `content.types.blog.hero` and per-entry `hero*` frontmatter overrides. Supports optional client-added fields declared in `content.types.blog.fields`.
 * **`projects` & Declarative Collections (`gallery`, `products`, `services`, …)**: `src/content.config.ts` inspects every entry collection configured in `content.types` (`app.config.json` + `client/config.json` + `client/cms.json`) and dynamically generates its Zod schema via `buildConfiguredCollectionSchema()` (`src/libs/content/zod-schema.ts`) from `fields[]` (`schema-config.ts`). Any bespoke collection or custom Zod schema exported inside `clientCollections` in `client/content.ts` overrides or extends the generated definition cleanly. Whether a collection is routed, listed, paginated, fed, or linked is decided by its `content.types` entry.
@@ -37,22 +37,19 @@ container: "canvas"
 flushTop: true          # first band sits under the floating glass header
 ---
 
-import { Image } from 'astro:assets';
-import PageSection from '@/components/core/PageSection.astro';
-import hero from '../../../assets/hero/hero-0.jpg';
-
-<section class="relative isolate flex min-h-[70vh] items-end overflow-hidden">
-  <Image src={hero} alt="" widths={[640, 1280, 1920]} sizes="100vw"
-    class="absolute inset-0 -z-10 h-full w-full object-cover" />
-  <div class="layout-container py-16"><h1>…</h1></div>
-</section>
+<LandingHeroSplit
+  eyebrow="Zero-Import MDX"
+  title="Custom Landing"
+  image="src/assets/hero/hero-0.jpg"
+  imageAlt="Hero workspace"
+/>
 
 <PageSection surface="surface" spacing="lg" bleed>
   <div class="layout-container grid gap-6 sm:grid-cols-3">…</div>
 </PageSection>
 ```
 
-* `PageSection` renders a `w-full` band with `surface` (`default | surface | subtle | hero`), reusable `backdrop` (`<BackdropLayer>` 11 variants: `glow | grid | dots | orbital | wash | noise | net | aurora | stripes | spotlight | none`), `spacing`, and `border-*` props and wraps children in `.layout-container` unless `bleed` is set.
+* `PageSection` renders a `w-full` band with `surface` (`default | surface | subtle | hero`), reusable `backdrop` (`<BackdropLayer>` 11 variants: `glow | grid | dots | orbital | wash | noise | net | aurora | stripes | spotlight | none`), `spacing`, and `border-*` props and wraps children in `.layout-container` unless `bleed` is set. Built-in section blocks, `PageSection`, and MDX UI helpers require no manual imports inside `.mdx` files.
 * **72 Guarded Composable Blocks & UI Primitives (`src/libs/ui/blocks.test.ts`) + 28 Core & 3 Chrome Panels**:
   - **34 section blocks** (`src/components/blocks/`): **8 hero sections** (`LandingHeroSplit`, `HeroCenteredEditorial`, `HeroDashboardShowcase`, `HeroCommandCli`, `HeroInteractivePrompt`, `HeroProofMarquee`, `HeroFloatingOrbSplit`, `HomeHero`) and **26 structural & interactive sections** (`BentoCapabilities`, `BentoGrid`, `ProofStatsRow`, `FaqAccordion` + `src/libs/content/faq.ts`, `CtaBanner`, `PricingSection`, `TestimonialGrid`, `TestimonialMarquee`, `TeamSection`, `PartnerLogos`, `NewsletterBanner`, `PromoBanner`, `AboutSplitSection`, `ProcessSteps`, `FeatureTabsSection`, `SwipeableTabs` — Embla-powered swipeable/keyboard tabs supporting `variant: 'pills' | 'underline'` and `data-motion="reduced"`, `ComparisonTable`, `FeatureCardGrid`, `ImageGallerySection`, `LatestPostsSection`, `LatestPostsCarousel`, `ContactSplitSection`, `CarouselSection`, `ProductShowcaseGrid` with `currency` / `currencyPrefix` / `currencySuffix`, `AuthFormCard`, `ParallaxSection`). All 34 blocks share unified `surface`, `flat` (`ui.surfaceStyle: 'editorial-flat'`), and 11-mode `backdrop` (`<BackdropLayer>`) support.
   - **38 guarded UI primitives** (`src/components/ui/`): 25 localized (`UiBadge`, `UiAlert`, `AvatarGroup`, `Breadcrumbs`, `HeroPreviewNav`, `HeroParallaxLayer`, `HeroShowcaseCard`, `UiPagination`, `UiModal`, `UiTooltip`, `UiProgress`, `UiSwitch`, `UiCheckbox`, `UiInput`, `UiDropdown`, `SocialLinks`, `Accordion`, `AnnouncementPill`, `ChipGroup`, `CodeBlock`, `Divider`, `RatingStars`, `Skeleton`, `StatTile`, `TopBanner`) and 13 pure (`BackdropLayer`, `Button`, `Card`, `FormFallbackCard`, `FormFeedbackBox`, `HeroHeadline`, `Icon`, `IconBox`, `IconButton`, `Kbd`, `PartnerStrip`, `ResponsiveImage`, `SectionHeader`).
@@ -233,10 +230,8 @@ A disabled blog registers **no** routes at all (not even an empty `/blog/`). `ge
 
 **`<CollectionBrowser collection="..." />` (`src/components/core/CollectionBrowser.astro`)** is a standalone, schema-driven browser component you can drop into any page, MDX file, or bespoke template — and which `CollectionIndexView.astro` delegates to automatically:
 
-```astro
----
-import CollectionBrowser from '@/components/core/CollectionBrowser.astro';
----
+```mdx
+<!-- In .mdx files (auto-injected, zero imports needed) -->
 <CollectionBrowser collection="gallery" columns={3} contained />
 ```
 

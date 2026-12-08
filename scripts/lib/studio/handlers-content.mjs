@@ -30,6 +30,7 @@ import {
 import { parseFrontmatter, stringifyFrontmatter } from '../frontmatter.mjs';
 import { syncDictionaryKeys } from '../i18n-sync.mjs';
 import { readLocaleConfig } from '../locales.mjs';
+import { parseMdxSections, serializeSectionsToMdx } from '../mdx-sections.mjs';
 import {
   TAXONOMY_KEY_RE,
   VALID_BACKDROP_VARIANTS,
@@ -71,6 +72,9 @@ export function listContentGroups(rootDir, collectionKey, locales) {
   const colDir = path.join(rootDir, 'src', 'content', collectionKey);
   if (!fs.existsSync(colDir)) return [];
 
+  const clientBlockKeys =
+    collectionKey === 'pages' ? inspectClientBlockRegistrations(rootDir).blockKeys : undefined;
+
   const groups = [];
   for (const entry of fs.readdirSync(colDir, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
@@ -85,6 +89,33 @@ export function listContentGroups(rootDir, collectionKey, locales) {
       if (!target) continue;
       const raw = fs.readFileSync(target, 'utf-8');
       const { data, body } = parseFrontmatter(raw);
+      const yamlSections = Array.isArray(data.sections) ? data.sections : [];
+      const parsedBody =
+        collectionKey === 'pages' ? parseMdxSections(body, clientBlockKeys) : null;
+      const mdxSections = parsedBody
+        ? parsedBody.sections.map((s) => ({
+            block: s.block,
+            props: s.props && typeof s.props === 'object' ? s.props : {},
+          }))
+        : [];
+      const hasYamlSections = yamlSections.length > 0;
+      const hasBodySections = mdxSections.length > 0;
+      const hasCustomBody = Boolean(parsedBody?.hasCustomContent);
+      const hasDynamicExpr = Boolean(parsedBody?.hasDynamicExpr);
+      let sectionsMode = 'yaml';
+      if (hasYamlSections && (hasBodySections || hasCustomBody)) {
+        sectionsMode = 'hybrid';
+      } else if (!hasYamlSections && parsedBody?.isPureSections) {
+        sectionsMode = 'mdx';
+      } else if (!hasYamlSections && (hasBodySections || hasCustomBody)) {
+        sectionsMode = hasBodySections ? 'hybrid' : 'custom';
+      }
+      const effectiveSections = hasYamlSections
+        ? yamlSections
+        : hasBodySections
+          ? mdxSections
+          : [];
+
       localeInfo[loc] = {
         file: path.relative(rootDir, target),
         title: typeof data.title === 'string' ? data.title : '',
@@ -100,7 +131,14 @@ export function listContentGroups(rootDir, collectionKey, locales) {
         container: data.container ?? 'canvas',
         flushTop: Boolean(data.flushTop),
         template: typeof data.template === 'string' ? data.template : undefined,
-        sections: Array.isArray(data.sections) ? data.sections : [],
+        sections: effectiveSections,
+        ...(collectionKey === 'pages'
+          ? {
+              sectionsMode,
+              hasCustomBody,
+              hasDynamicExpr,
+            }
+          : {}),
         words: countWords(body),
         todos: countTodos(raw),
       };
@@ -246,15 +284,25 @@ export function savePageSections(rootDir, payload) {
   if (payload.flushTop !== undefined) {
     nextData.flushTop = Boolean(payload.flushTop);
   }
+  const clientBlocks = inspectClientBlockRegistrations(rootDir);
+  const parsedBody = parseMdxSections(body, clientBlocks.blockKeys);
+  const validSet = new Set([
+    ...SECTION_BLOCKS_META.map((b) => b.name),
+    ...clientBlocks.blockKeys,
+  ]);
+  const hasExistingYaml = Array.isArray(data.sections);
+  const explicitMode =
+    payload.storageMode === 'mdx' || payload.storageMode === 'yaml'
+      ? payload.storageMode
+      : undefined;
+  const requestedMode =
+    explicitMode ?? (!hasExistingYaml && parsedBody.isPureSections ? 'mdx' : 'yaml');
+
+  let normalizedSections = null;
   if (payload.sections !== undefined) {
     if (!Array.isArray(payload.sections)) {
       throw new Error('sections must be an array.');
     }
-    const clientBlocks = inspectClientBlockRegistrations(rootDir);
-    const validSet = new Set([
-      ...SECTION_BLOCKS_META.map((b) => b.name),
-      ...clientBlocks.blockKeys,
-    ]);
     for (const sec of payload.sections) {
       if (!sec || typeof sec !== 'object' || !validSet.has(sec.block)) {
         throw new Error(`Invalid section block "${sec?.block ?? ''}".`);
@@ -263,18 +311,60 @@ export function savePageSections(rootDir, payload) {
         throw new Error(`Section "${sec.block}" props must be a plain JSON object.`);
       }
     }
-    if (payload.sections.length === 0) {
-      delete nextData.sections;
-    } else {
-      nextData.sections = payload.sections.map((s) => ({
-        block: s.block,
-        props: isPlainObject(s.props) ? s.props : {},
-      }));
-    }
+    normalizedSections = payload.sections.map((s) => ({
+      block: s.block,
+      props: isPlainObject(s.props) ? s.props : {},
+    }));
+  } else if (explicitMode === 'mdx') {
+    normalizedSections = (hasExistingYaml ? data.sections : parsedBody.sections).map((s) => ({
+      block: s.block,
+      props: isPlainObject(s.props) ? s.props : {},
+    }));
+  } else if (explicitMode === 'yaml' && !hasExistingYaml && parsedBody.isPureSections) {
+    normalizedSections = parsedBody.sections.map((s) => ({
+      block: s.block,
+      props: isPlainObject(s.props) ? s.props : {},
+    }));
   }
 
-  fs.writeFileSync(filePath, stringifyFrontmatter(nextData, body), 'utf-8');
-  return { file: path.relative(rootDir, filePath), data: nextData };
+  let nextBody = body;
+  let savedStorageMode =
+    !hasExistingYaml && parsedBody.isPureSections ? 'mdx' : 'yaml';
+
+  if (requestedMode === 'mdx' && (explicitMode === 'mdx' || normalizedSections !== null)) {
+    if (!filePath.endsWith('.mdx')) {
+      throw new Error('Clean MDX section storage requires an .mdx page file.');
+    }
+    if (
+      (parsedBody.hasCustomContent || parsedBody.hasDynamicExpr) &&
+      payload.forceOverwriteBody !== true
+    ) {
+      throw new Error(
+        'Page body contains custom prose or dynamic expressions. Cannot overwrite MDX body without forceOverwriteBody.'
+      );
+    }
+    delete nextData.sections;
+    nextBody =
+      normalizedSections && normalizedSections.length > 0
+        ? serializeSectionsToMdx(normalizedSections, { omitLocale: true })
+        : '\n';
+    savedStorageMode = 'mdx';
+  } else if (requestedMode === 'yaml') {
+    if (normalizedSections !== null) {
+      if (normalizedSections.length === 0) {
+        delete nextData.sections;
+      } else {
+        nextData.sections = normalizedSections;
+      }
+    }
+    if (parsedBody.isPureSections && body.trim() !== '') {
+      nextBody = '\n';
+    }
+    savedStorageMode = 'yaml';
+  }
+
+  fs.writeFileSync(filePath, stringifyFrontmatter(nextData, nextBody), 'utf-8');
+  return { file: path.relative(rootDir, filePath), data: nextData, storageMode: savedStorageMode };
 }
 
 export function saveContentType(rootDir, payload) {
