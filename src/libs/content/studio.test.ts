@@ -3233,6 +3233,79 @@ Hand-crafted editorial copy that must not be silently erased.
     expect(script).toContain('data-psec-mode');
     expect(script).toContain('storageMode');
   }, 20000);
+
+  it('resolves .env.local SITE_URL in health/state, surfaces missing i18n keys in checklist, and wires Studio UI modal & block enhancements', async () => {
+    const handler = createStudioHandler({ rootDir: tmpRoot });
+
+    // Remove .env and write SITE_URL in .env.local (matching Vite/Astro/doctor precedence)
+    const envPath = path.join(tmpRoot, '.env');
+    const envLocalPath = path.join(tmpRoot, '.env.local');
+    const coreEnPath = path.join(tmpRoot, 'messages/core/en.json');
+    const prevEnv = fs.existsSync(envPath) ? fs.readFileSync(envPath, 'utf-8') : null;
+    const prevLocal = fs.existsSync(envLocalPath) ? fs.readFileSync(envLocalPath, 'utf-8') : null;
+    const prevCoreEn = fs.readFileSync(coreEnPath, 'utf-8');
+    const prevAppUrl = process.env.APP_URL;
+    const prevSiteUrl = process.env.SITE_URL;
+    try {
+      if (fs.existsSync(envPath)) fs.unlinkSync(envPath);
+      fs.writeFileSync(envLocalPath, 'SITE_URL=https://acme-client-live.com\n', 'utf-8');
+      delete process.env.APP_URL;
+      delete process.env.SITE_URL;
+
+      // Introduce a core-only message key missing from client/messages to trigger syncPreview.totalAdded > 0
+      const coreEn = JSON.parse(prevCoreEn);
+      coreEn.studio_test_missing_health_key = 'Missing Health Key';
+      fs.writeFileSync(coreEnPath, JSON.stringify(coreEn, null, 2) + '\n', 'utf-8');
+
+      const [stateRes, healthRes, htmlRes] = await Promise.all([
+        invokeStudio(handler, { method: 'GET', url: '/api/state' }),
+        invokeStudio(handler, { method: 'GET', url: '/api/health' }),
+        invokeStudio(handler, { method: 'GET', url: '/', originalUrl: '/__studio/' }),
+      ]);
+
+      expect(stateRes.status).toBe(200);
+      expect(stateRes.json.projectMeta?.env?.effectiveSiteUrl).toBe('https://acme-client-live.com');
+
+      expect(healthRes.status).toBe(200);
+      expect(
+        healthRes.json.checks.some(
+          (c: any) => c.level === 'ok' && c.message.includes('Production SITE_URL is set (https://acme-client-live.com)')
+        )
+      ).toBe(true);
+
+      const i18nItem = healthRes.json.handoffChecklist.find((x: any) => x.id === 'i18n-content');
+      expect(i18nItem?.passed).toBe(false);
+      expect(i18nItem?.detail).toContain('missing key(s)');
+      expect(i18nItem?.cli).toBe('i18n:sync-keys');
+
+      expect(htmlRes.status).toBe(200);
+      const script = htmlRes.text!.match(/<script\b[^>]*>([\s\S]*?)<\/script>/)![1];
+      expect(() => new Function(script)).not.toThrow();
+      expect(script).toContain('effectiveSiteUrl');
+      expect(script).toContain('ct:icon');
+      expect(script).toContain('ctHero:');
+      expect(script).toContain('isEntryModalDirty');
+      expect(script).toContain('data-sec-back-entry');
+      expect(script).toContain("modalState?.type === 'health'");
+
+      const propsMatch = script.match(/const DEFAULT_BLOCK_PROPS = (\{[\s\S]*?\n    \});/);
+      expect(propsMatch).toBeTruthy();
+      expect(propsMatch![1]).not.toContain('src/assets/uploads/');
+      const defaultProps = new Function(`return ${propsMatch![1]};`)();
+      expect(Array.isArray(defaultProps.PricingSection?.tiers)).toBe(true);
+      expect(Array.isArray(defaultProps.ComparisonTable?.rows)).toBe(true);
+      expect(Array.isArray(defaultProps.BentoGrid?.cards)).toBe(true);
+      expect(Array.isArray(defaultProps.TestimonialMarquee?.items)).toBe(true);
+      expect(Array.isArray(defaultProps.HeroCommandCli?.commands)).toBe(true);
+    } finally {
+      fs.writeFileSync(coreEnPath, prevCoreEn, 'utf-8');
+      if (fs.existsSync(envLocalPath)) fs.unlinkSync(envLocalPath);
+      if (prevLocal !== null) fs.writeFileSync(envLocalPath, prevLocal, 'utf-8');
+      if (prevEnv !== null) fs.writeFileSync(envPath, prevEnv, 'utf-8');
+      if (prevAppUrl !== undefined) process.env.APP_URL = prevAppUrl;
+      if (prevSiteUrl !== undefined) process.env.SITE_URL = prevSiteUrl;
+    }
+  }, 20000);
 });
 
 

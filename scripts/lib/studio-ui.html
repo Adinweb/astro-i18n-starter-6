@@ -518,6 +518,11 @@
         titleAccent: 'Fast',
         description: 'RTL-native Astro v7 starter configured via Studio.',
         primaryCta: { label: 'Get Started', href: '/contact/', icon: 'arrow-right' },
+        secondaryCta: { label: 'Explore Features', href: '/features/' },
+        featuresRow: [
+          { icon: 'shield', label: 'ISO Certified' },
+          { icon: 'bolt', label: 'Static Speed' },
+        ],
       },
       HeroCenteredEditorial: {
         eyebrow: 'Studio Edition',
@@ -525,38 +530,66 @@
         titleAccent: 'Presence',
         description: 'Fast static delivery across RTL and LTR languages.',
         primaryCta: { label: 'Explore', href: '/about/' },
+        featureCards: [
+          { icon: 'compass', title: 'Structured Architecture', description: 'Modular blocks with zero runtime bloat.' },
+          { icon: 'sparkles', title: 'Multilingual Ready', description: 'Native RTL and LTR layout parity.' },
+        ],
       },
       HeroDashboardShowcase: {
+        badge: 'v2.0 Platform',
         titleLead: 'Analytics Built for',
         titleAccent: 'Teams',
         description: 'Monitor KPIs cleanly in static-first architecture.',
         primaryCta: { label: 'Get Started', href: '/pricing/' },
+        windowTitle: 'operations.example.com',
+        statusText: '99.98% Uptime',
+        stats: [
+          { label: 'Active Nodes', value: '1,420', accent: true },
+          { label: 'Avg Latency', value: '18ms' },
+        ],
       },
       HeroCommandCli: {
         eyebrow: 'Developer First',
         titleLead: 'Ship Websites via',
         titleAccent: 'CLI',
         description: 'Configure your entire multilingual site from one spec.',
+        commands: [
+          { label: 'npm', command: 'npm run dev' },
+        ],
         primaryCta: { label: 'Read Docs', href: '/features/' },
+        metaItems: ['Zero Runtime Bloat', 'RTL & LTR Native'],
       },
       HeroInteractivePrompt: {
         badge: 'Interactive',
         title: 'Build Faster with Structured Content',
         description: 'Declarative sections backed by type-safe Astro collections.',
         mode: 'prompt',
+        placeholder: 'Ask or describe your goal...',
+        submitLabel: 'Continue',
+        chips: ['Architecture', 'Compliance', 'Performance'],
       },
       HeroProofMarquee: {
+        badge: 'Rated 4.9/5',
         titleLead: 'Trusted by',
         titleAccent: 'Industry Leaders',
         description: 'Deliver fast multilingual websites with zero bloat.',
         primaryCta: { label: 'Contact Sales', href: '/contact/' },
+        marqueeLabel: 'Selected Partners',
+        partners: [
+          { name: 'Bavaria Precision', tag: 'ISO 9001', icon: 'award' },
+          { name: 'Rhine Logistics', tag: 'EMS', icon: 'building' },
+        ],
       },
       HeroFloatingOrbSplit: {
+        rating: 5,
         eyebrow: 'Modern Architecture',
         titleLead: 'Design That',
         titleHighlight: 'Moves',
         titleSecondary: 'With Purpose',
         description: 'Logical RTL/LTR motion powered by ChronoTrig.',
+        primaryCta: { label: 'Get Started', href: '/contact/' },
+        topCard: { icon: 'shield', eyebrow: 'Quality Standard', title: 'Verified Delivery' },
+        progressCard: { title: 'Core Web Vitals', label: 'Audit Score', percent: 98 },
       },
       HomeHero: {
         eyebrow: 'Starter Core',
@@ -564,11 +597,21 @@
         titleAccent: 'Infrastructure',
         description: 'Static-first Astro pages ready for RTL and LTR teams.',
         primaryCta: { label: 'Get Started', href: '/contact/', icon: 'arrow-right' },
+        secondaryCta: { label: 'Read Journal', href: '/blog/' },
+        highlights: [
+          { icon: 'shield', title: 'Audit Ready', description: 'Type-safe multilingual routing by default.' },
+          { icon: 'bolt', title: 'Static Speed', description: 'Zero runtime database latency.' },
+        ],
       },
       AboutSplitSection: {
         eyebrow: 'About Us',
         heading: 'Engineering Excellence',
         description: 'Built for speed, accessibility, and multilingual clarity.',
+        highlights: ['Dedicated project lead', 'Full bilingual documentation'],
+        stats: [
+          { count: 15, suffix: '+', label: 'Years Active' },
+          { count: 240, suffix: '+', label: 'Projects Delivered' },
+        ],
         surface: 'default',
         spacing: 'lg',
       },
@@ -577,6 +620,8 @@
         heading: 'Sign in to Your Workspace',
         subheading: 'Access your client portal securely.',
         mode: 'login',
+        allowModeSwitch: true,
+        showSocialButtons: false,
         surface: 'default',
         spacing: 'lg',
       },
@@ -584,6 +629,10 @@
         eyebrow: 'Capabilities',
         heading: 'Core Capabilities',
         subheading: 'Everything configured cleanly through declarative sections.',
+        items: [
+          { icon: 'shield', title: 'Audit Ready', description: 'Traceable standards by default', wide: true },
+          { icon: 'bolt', title: 'Low Latency', description: 'Sub-50ms static delivery' },
+        ],
         surface: 'default',
         spacing: 'lg',
       },
@@ -592,6 +641,13 @@
         variant: 'elevated',
         eyebrow: 'Highlights',
         heading: 'Modern Static Pillars',
+        cards: [
+          { slot: 'metric', metric: '99.9%', title: 'Audit Pass Rate', badge: 'Verified' },
+          { slot: 'security', title: 'Strict Isolation', description: 'Defense-in-depth defaults.', icon: 'shield' },
+          { slot: 'speed', title: 'Instant TTFB', description: 'Pre-rendered HTML on edge CDN.', icon: 'bolt' },
+          { slot: 'analytics', title: 'Live Telemetry', description: 'Zero layout shift architecture.', icon: 'sparkles' },
+          { slot: 'collaboration', title: 'Multilingual CMS', description: 'Symmetrical editorial workflows.', icon: 'users' },
+        ],
         surface: 'default',
         spacing: 'lg',
       },
@@ -599,6 +655,10 @@
         eyebrow: 'Showcase',
         heading: 'Featured Highlights',
         subheading: 'Swipe through curated highlights.',
+        slides: [
+          { badge: '01', title: 'Facility Overview', description: 'Automated quality assurance across every stage.' },
+          { badge: '02', title: 'Global Delivery', description: 'Multilingual edge performance without server overhead.' },
+        ],
         surface: 'surface',
         spacing: 'lg',
       },
@@ -606,6 +666,15 @@
         eyebrow: 'Compare',
         heading: 'Compare Plans',
         subheading: 'Transparent feature breakdown.',
+        featureColumnLabel: 'Capability',
+        columns: [
+          { label: 'Standard' },
+          { label: 'Enterprise', featured: true },
+        ],
+        rows: [
+          { feature: 'SLA Response', values: ['24h', '2h Priority'] },
+          { feature: 'Dedicated Lead', values: [false, true] },
+        ],
         surface: 'default',
         spacing: 'lg',
       },
@@ -613,6 +682,11 @@
         eyebrow: 'Get in Touch',
         heading: 'Talk with Our Team',
         subheading: 'Reach us directly or send a message.',
+        showQuickActions: true,
+        showMap: true,
+        channels: [
+          { icon: 'mail', label: 'Email', value: 'hello@example.com', href: 'mailto:hello@example.com' },
+        ],
         surface: 'surface',
         spacing: 'lg',
       },
@@ -628,6 +702,8 @@
         eyebrow: 'FAQ',
         heading: 'Frequently Asked Questions',
         subheading: 'Answers to common questions.',
+        openFirst: true,
+        emitSchema: true,
         items: [
           { question: 'How is content managed?', answer: 'Directly via localized MDX files and Pages CMS.' },
         ],
@@ -651,6 +727,11 @@
         eyebrow: 'Workflow',
         heading: 'Built for Every Team',
         subheading: 'Switch between capabilities interactively.',
+        variant: 'pills',
+        tabs: [
+          { label: 'Planning', icon: 'compass', title: 'Structured Discovery', description: 'Clear scope definition and milestones.', highlights: ['Requirements audit', 'Risk matrix'] },
+          { label: 'Launch', icon: 'rocket', title: 'Verified Delivery', description: 'Static output checked for SEO and speed.', highlights: ['Link verification', 'Accessibility checks'] },
+        ],
         surface: 'surface',
         spacing: 'lg',
       },
@@ -659,6 +740,11 @@
         heading: 'Visual Showcase',
         subheading: 'Explore recent photography and project stills.',
         columns: 3,
+        enableFilter: true,
+        enableLightbox: true,
+        items: [
+          { title: 'Featured Showcase', category: 'Highlights', image: 'src/assets/og-default.png', alt: 'Featured Showcase' },
+        ],
         surface: 'default',
         spacing: 'lg',
       },
@@ -667,6 +753,8 @@
         heading: 'Latest Articles',
         subheading: 'Insights and updates from our team.',
         limit: 3,
+        viewAllHref: '/blog/',
+        viewAllLabel: 'All Articles',
         surface: 'default',
         spacing: 'lg',
       },
@@ -675,6 +763,8 @@
         heading: 'Featured Articles',
         subheading: 'Swipe through recent guides and releases.',
         limit: 6,
+        viewAllHref: '/blog/',
+        viewAllLabel: 'All Articles',
         surface: 'default',
         spacing: 'lg',
       },
@@ -686,15 +776,25 @@
         spacing: 'md',
       },
       ParallaxSection: {
+        variant: 'full',
+        height: 'md',
         eyebrow: 'Craftsmanship',
         title: 'Precision at Scale',
         description: 'Subtle motion with hardware-accelerated layers.',
+        primaryCta: { label: 'See Projects', href: '/projects/' },
         surface: 'default',
         spacing: 'md',
       },
       PartnerLogos: {
         eyebrow: 'Partners',
         heading: 'Trusted Worldwide',
+        columns: 4,
+        items: [
+          { name: 'EuroCert', tagline: 'Auditing', icon: 'shield' },
+          { name: 'NordicGrid', tagline: 'Energy', icon: 'bolt' },
+          { name: 'AlpineSystems', tagline: 'Engineering', icon: 'layers' },
+          { name: 'MeridianLab', tagline: 'Testing', icon: 'sparkles' },
+        ],
         surface: 'surface',
         spacing: 'md',
       },
@@ -702,6 +802,11 @@
         eyebrow: 'Pricing',
         heading: 'Simple, Transparent Pricing',
         subheading: 'Choose the tier that matches your team.',
+        billingToggle: true,
+        tiers: [
+          { name: 'Starter', price: '$1,200', annualPrice: '$990', period: '/mo', features: ['Monthly audit', 'Email support'], cta: { label: 'Choose Starter', href: '/contact/' } },
+          { name: 'Growth', price: '$2,800', annualPrice: '$2,400', period: '/mo', featured: true, badge: 'Popular', features: ['Weekly sync', 'Priority SLA'], cta: { label: 'Choose Growth', href: '/contact/' } },
+        ],
         surface: 'default',
         spacing: 'lg',
       },
@@ -709,6 +814,11 @@
         eyebrow: 'Process',
         heading: 'How It Works',
         subheading: 'From discovery to launch in clear milestones.',
+        variant: 'cards',
+        steps: [
+          { stepLabel: '01', icon: 'compass', title: 'Discovery', description: 'Assess current requirements and goals.' },
+          { stepLabel: '02', icon: 'rocket', title: 'Launch', description: 'Deploy and verify production quality.' },
+        ],
         surface: 'default',
         spacing: 'lg',
       },
@@ -717,18 +827,30 @@
         heading: 'Featured Solutions',
         subheading: 'Built for demanding environments.',
         columns: 3,
+        priceCurrency: 'USD',
+        emitSchema: true,
+        items: [
+          { title: 'Core Unit X1', description: 'High-reliability industrial module.', category: 'Hardware', price: 450, availability: 'InStock', image: 'src/assets/og-default.png', alt: 'Core Unit X1' },
+        ],
         surface: 'default',
         spacing: 'lg',
       },
       PromoBanner: {
         badge: 'New',
+        icon: 'sparkles',
         message: 'Explore our latest release features today.',
+        cta: { label: 'Learn More', href: '/contact/' },
         variant: 'primary',
         spacing: 'sm',
       },
       ProofStatsRow: {
         eyebrow: 'Impact',
         heading: 'Proven Metrics',
+        items: [
+          { count: 99, suffix: '%', label: 'On-Time Delivery' },
+          { count: 14, suffix: '+', label: 'Regions Served' },
+          { value: 'ISO 9001', label: 'Certified Quality' },
+        ],
         surface: 'surface',
         spacing: 'md',
       },
@@ -737,6 +859,10 @@
         heading: 'Interactive Modules',
         subheading: 'Explore each workflow step with swipe or keyboard navigation.',
         variant: 'pills',
+        tabs: [
+          { label: 'Audit', icon: 'shield', title: 'Automated QA Checks', description: 'Verify links, SEO, and accessibility before deploy.', highlights: ['Zero broken links', 'WCAG checks'] },
+          { label: 'Deploy', icon: 'rocket', title: 'Global Edge Output', description: 'Pure static output deployable anywhere.', highlights: ['Pagefind search', 'Static sitemap'] },
+        ],
         surface: 'default',
         spacing: 'lg',
       },
@@ -744,6 +870,10 @@
         eyebrow: 'Team',
         heading: 'Meet the Experts',
         subheading: 'Experienced specialists across engineering and design.',
+        members: [
+          { name: 'Sara Rahimi', role: 'Lead Architect', bio: '12 years designing resilient multilingual web platforms.' },
+          { name: 'Jonas Weber', role: 'Operations Lead', bio: 'Focuses on QA automation and performance standards.' },
+        ],
         surface: 'default',
         spacing: 'lg',
       },
@@ -751,6 +881,10 @@
         eyebrow: 'Testimonials',
         heading: 'What Clients Say',
         subheading: 'Feedback from long-term partners.',
+        items: [
+          { quote: 'Delivered ahead of schedule with zero defects.', author: 'M. Weber', role: 'CTO', company: 'Bavaria Precision', rating: 5 },
+          { quote: 'Seamless bilingual delivery across desktop and mobile.', author: 'N. Karimi', role: 'Product Director', company: 'Meridian', rating: 5 },
+        ],
         surface: 'surface',
         spacing: 'lg',
       },
@@ -759,6 +893,12 @@
         heading: 'Trusted Worldwide',
         speed: 0.9,
         direction: 'start',
+        items: [
+          { quote: 'Passed compliance audit on the first submission.', author: 'Dr. H. Becker', role: 'QA Director', rating: 5 },
+        ],
+        secondaryItems: [
+          { quote: 'Sub-second page transitions across every locale.', author: 'L. Weber', role: 'Head of Digital', rating: 5 },
+        ],
         surface: 'surface',
         spacing: 'lg',
       },
@@ -840,6 +980,7 @@
     let entryShowRef = false;
     let entryRefData = null;
     let entryCursorPos = { start: 0, end: 0 };
+    let entryBaselineJson = '';
 
     // Client-Safe Simple Mode (?simple=1 or persisted toggle)
     const urlSimpleParam = new URLSearchParams(window.location.search).get('simple');
@@ -2025,6 +2166,21 @@
       return d.wizard || d.config || d.cms || d.i18n;
     }
 
+    function snapshotEntryData(d) {
+      return JSON.stringify({
+        frontmatter: d?.frontmatter || {},
+        body: String(d?.body || ''),
+      });
+    }
+
+    function isEntryModalDirty() {
+      return Boolean(
+        modalState?.type === 'entry' &&
+          entryBaselineJson &&
+          snapshotEntryData(modalState.data) !== entryBaselineJson
+      );
+    }
+
     function updateDirtyUi() {
       const d = getDirtyStatus();
       document.querySelectorAll('#tabs-nav [data-tab]').forEach((btn) => {
@@ -2044,6 +2200,8 @@
       if (cfgBadge) cfgBadge.classList.toggle('hidden', !d.config);
       const cmsBadge = document.getElementById('cms-dirty-badge');
       if (cmsBadge) cmsBadge.classList.toggle('hidden', !d.cms);
+      const entryBadge = document.getElementById('entry-dirty-badge');
+      if (entryBadge) entryBadge.classList.toggle('hidden', !isEntryModalDirty());
     }
 
     function resolvePreviewBaseUrl() {
@@ -2099,6 +2257,7 @@
       const siteOrigin = String(
         stateObj?.projectMeta?.env?.vars?.SITE_URL ||
           stateObj?.projectMeta?.env?.SITE_URL ||
+          stateObj?.projectMeta?.env?.effectiveSiteUrl ||
           'https://example.com'
       )
         .trim()
@@ -2365,6 +2524,10 @@
       }
       updateChrome();
       render();
+      if (nextHealth && modalState?.type === 'health') {
+        modalState.data = nextHealth;
+        renderModal();
+      }
       if (resetDrafts && previewOpen) syncPreviewPane({ forceReload: true });
     }
 
@@ -2445,6 +2608,8 @@
         entryShowPreview = false;
         entryShowRef = false;
         entryRefData = null;
+        if (data && typeof data === 'object') data.pendingSectionsSwitch = false;
+        entryBaselineJson = snapshotEntryData(data);
       } else if (type === 'sections') {
         resetSectionHistory('modal');
       } else if (type === 'iconPicker') {
@@ -2455,6 +2620,34 @@
       modalState = { type, data };
       renderModal();
       document.getElementById('modal-root').classList.remove('hidden');
+    }
+
+    function openSectionsModalForPage(group, locale, parentEntry = null) {
+      const pGroup = (state.pages || []).find((p) => p.group === group);
+      const info = pGroup?.locales?.[locale];
+      if (!info) return false;
+      if (previewOpen) {
+        const targetPreview = buildEntryPreviewUrl('pages', group, locale, info.slug || '');
+        if (targetPreview) navigatePreviewTo(targetPreview);
+      }
+      openModal('sections', {
+        group,
+        locale,
+        hero: info.hero === false ? 'none' : info.hero === true ? 'default' : (info.hero || 'none'),
+        heroBackground: info.heroBackground || '',
+        heroBackdrop: info.heroBackdrop || '',
+        heroSurface: info.heroSurface || '',
+        heroOverlay: info.heroOverlay || '',
+        container: info.container || 'canvas',
+        flushTop: Boolean(info.flushTop),
+        sections: deepClone(info.sections || []),
+        sectionsMode: info.sectionsMode || 'yaml',
+        storageMode: info.sectionsMode === 'mdx' ? 'mdx' : 'yaml',
+        hasCustomBody: Boolean(info.hasCustomBody),
+        hasDynamicExpr: Boolean(info.hasDynamicExpr),
+        ...(parentEntry ? { parentEntry } : {}),
+      });
+      return true;
     }
 
     function closeModal() {
@@ -2551,6 +2744,9 @@
 
     function getIconTargetValue(target, parentModal = null) {
       if (!target) return '';
+      if (target === 'ct:icon' && parentModal?.type === 'contentType') {
+        return String(parentModal.data?.icon || '');
+      }
       if (target.startsWith('cfg:')) return String(getPath(configDraft, target.slice(4), '') || '');
       if (target.startsWith('cms:')) return String(getPath(cmsDraft, target.slice(4), '') || '');
       if (target.startsWith('menuNode:')) {
@@ -2573,6 +2769,10 @@
 
     function setIconTargetValue(target, val, parentModal = null) {
       if (!target) return;
+      if (target === 'ct:icon' && parentModal?.type === 'contentType') {
+        parentModal.data.icon = val;
+        return;
+      }
       if (target.startsWith('cfg:')) {
         setPath(configDraft, target.slice(4), val);
       } else if (target.startsWith('cms:')) {
@@ -2632,6 +2832,13 @@
         const fieldName = target.slice('entry:custom:'.length);
         parentModal.data.frontmatter = parentModal.data.frontmatter || {};
         parentModal.data.frontmatter[fieldName] = assetPath;
+        return;
+      }
+      if (target.startsWith('ctHero:') && parentModal?.type === 'contentType') {
+        const [, viewKey, prop] = target.split(':');
+        parentModal.data.hero = parentModal.data.hero || {};
+        parentModal.data.hero[viewKey] = parentModal.data.hero[viewKey] || {};
+        parentModal.data.hero[viewKey][prop] = assetPath;
         return;
       }
       if (target.startsWith('cfg:')) {
@@ -5642,7 +5849,10 @@
         card.innerHTML = `
           <div class="between" style="margin-bottom:10px;">
             <div>
-              <h3 style="margin:0;">${d.exists ? L('ویرایش محتوا', 'Edit Entry') : L('ایجاد فایل زبان جدید', 'Create Missing Locale Entry')}</h3>
+              <div class="row" style="gap:8px;align-items:center;">
+                <h3 style="margin:0;">${d.exists ? L('ویرایش محتوا', 'Edit Entry') : L('ایجاد فایل زبان جدید', 'Create Missing Locale Entry')}</h3>
+                <span id="entry-dirty-badge" class="badge warn ${isEntryModalDirty() ? '' : 'hidden'}">${L('ذخیره‌نشده', 'Unsaved')}</span>
+              </div>
               <span class="muted mono">${esc(d.file)}</span>
             </div>
             <div class="row">
@@ -5658,6 +5868,18 @@
               <button type="button" class="btn btn-sm" data-modal-close="1">✕</button>
             </div>
           </div>
+          ${d.pendingSectionsSwitch ? `
+            <div class="sec-item" style="border-color:var(--warn);background:var(--surface-2);margin-bottom:10px;">
+              <div class="between" style="gap:8px;flex-wrap:wrap;">
+                <span style="font-size:12.5px;font-weight:600;">${L('تغییرات ذخیره‌نشده در این صفحه وجود دارد. پیش از باز کردن ویرایشگر سکشن‌ها ذخیره شود؟', 'You have unsaved edits in this entry. Save before opening Sections Editor?')}</span>
+                <div class="row">
+                  <button type="button" class="btn btn-sm btn-primary" data-entry-sec-choice="save">${L('ذخیره و باز کردن سکشن‌ها', 'Save & Open Sections')}</button>
+                  <button type="button" class="btn btn-sm btn-warn" data-entry-sec-choice="discard">${L('صرف‌نظر از تغییرات و باز کردن', 'Discard & Open Sections')}</button>
+                  <button type="button" class="btn btn-sm" data-entry-sec-choice="cancel">${L('انصراف', 'Cancel')}</button>
+                </div>
+              </div>
+            </div>
+          ` : ''}
           ${entryShowRef && entryRefData ? `
             <div class="sec-item" style="background:var(--surface-2); margin-bottom:10px;">
               <div class="between" style="margin-bottom:4px;">
@@ -5832,6 +6054,7 @@
               <span class="muted mono">${esc(d.group)} / ${esc(d.locale)}.mdx</span>
             </div>
             <div class="row">
+              ${d.parentEntry ? `<button type="button" class="btn btn-sm" data-sec-back-entry="1">← ${L('بازگشت به محتوا', 'Back to Entry')}</button>` : ''}
               ${resolvePreviewBaseUrl() && secPreviewUrl ? `<button type="button" class="btn btn-sm" title="${L('پیش‌نمایش زنده صفحه', 'Open in Live Preview')}" data-preview-url="${esc(secPreviewUrl)}">👁</button>` : ''}
               <button type="button" class="btn btn-sm" data-modal-close="1">✕</button>
             </div>
@@ -5968,7 +6191,12 @@
           <div class="grid grid-3">
             <div class="field"><label>key * (e.g. services)</label><input type="text" class="mono" data-ct="key" value="${esc(ct.key || '')}" ${ct.isNew ? '' : 'disabled'} /></div>
             <div class="field"><label>base URL segment</label><input type="text" class="mono" data-ct="base" value="${esc(ct.base || '')}" ${isPagesType ? 'disabled' : ''} /></div>
-            <div class="field"><label>icon</label><input type="text" class="mono" data-ct="icon" value="${esc(ct.icon || '')}" /></div>
+            <div class="field"><label>icon</label>
+              <div class="row" style="flex-wrap:nowrap;">
+                <input type="text" class="mono" data-ct="icon" value="${esc(ct.icon || '')}" />
+                <button type="button" class="btn btn-sm" title="${L('انتخاب آیکون', 'Pick Icon')}" data-pick-icon="ct:icon">◇</button>
+              </div>
+            </div>
           </div>
           <div class="row" style="margin-bottom:10px;">
             <label class="check-pill"><input type="checkbox" data-ct-bool="enabled" ${ct.enabled !== false ? 'checked' : ''} ${isPagesType ? 'disabled' : ''} /><span>enabled</span></label>
@@ -6028,7 +6256,10 @@
                         <select data-ct-hero="${vk}:overlay"><option value="">(default)</option>${HERO_OVERLAYS.map((m) => `<option value="${m}" ${hv.overlay === m ? 'selected' : ''}>${m}</option>`).join('')}</select>
                       </div>
                       <div class="field"><label>image (optional fallback)</label>
-                        <input type="text" class="mono" placeholder="src/assets/..." data-ct-hero="${vk}:image" value="${esc(hv.image || '')}" />
+                        <div class="row" style="flex-wrap:nowrap;">
+                          <input type="text" class="mono" placeholder="src/assets/..." data-ct-hero="${vk}:image" value="${esc(hv.image || '')}" />
+                          <button type="button" class="btn btn-sm" title="${L('انتخاب از مدیر رسانه', 'Pick from Media Manager')}" data-pick-asset="ctHero:${vk}:image">🖼</button>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -7550,7 +7781,7 @@
       }
       if (btn.dataset.pickIcon) {
         const target = btn.dataset.pickIcon;
-        const parentModal = modalState && (modalState.type === 'entry' || modalState.type === 'sections') ? modalState : null;
+        const parentModal = modalState && (modalState.type === 'entry' || modalState.type === 'sections' || modalState.type === 'contentType') ? modalState : null;
         openModal('iconPicker', { target, current: getIconTargetValue(target, parentModal), parentModal });
         return;
       }
@@ -7565,7 +7796,7 @@
       }
       if (btn.dataset.pickAsset) {
         const target = btn.dataset.pickAsset;
-        const parentModal = modalState && (modalState.type === 'entry' || modalState.type === 'sections') ? modalState : null;
+        const parentModal = modalState && (modalState.type === 'entry' || modalState.type === 'sections' || modalState.type === 'contentType') ? modalState : null;
         await openAssetsModal(target, parentModal);
         return;
       }
@@ -7900,23 +8131,90 @@
       }
       if (btn.dataset.secModal) {
         const [group, locale] = btn.dataset.secModal.split('|');
-        const pGroup = state.pages.find((p) => p.group === group);
-        const info = pGroup?.locales?.[locale];
-        if (info) {
-          if (previewOpen) {
-            const targetPreview = buildEntryPreviewUrl('pages', group, locale, info.slug || '');
-            if (targetPreview) navigatePreviewTo(targetPreview);
+        if (modalState?.type === 'entry') {
+          if (isEntryModalDirty()) {
+            modalState.data.pendingSectionsSwitch = true;
+            renderModal();
+            return;
           }
-          openModal('sections', {
-            group, locale, hero: info.hero === false ? 'none' : info.hero === true ? 'default' : (info.hero || 'none'),
-            heroBackground: info.heroBackground || '', heroBackdrop: info.heroBackdrop || '',
-            heroSurface: info.heroSurface || '', heroOverlay: info.heroOverlay || '',
-            container: info.container || 'canvas', flushTop: Boolean(info.flushTop), sections: deepClone(info.sections || []),
-            sectionsMode: info.sectionsMode || 'yaml',
-            storageMode: info.sectionsMode === 'mdx' ? 'mdx' : 'yaml',
-            hasCustomBody: Boolean(info.hasCustomBody),
-            hasDynamicExpr: Boolean(info.hasDynamicExpr),
+          openSectionsModalForPage(group, locale, {
+            collection: modalState.data.collection,
+            group: modalState.data.group,
+            locale: modalState.data.locale,
           });
+          return;
+        }
+        openSectionsModalForPage(group, locale);
+        return;
+      }
+      if (btn.dataset.entrySecChoice && modalState?.type === 'entry') {
+        const choice = btn.dataset.entrySecChoice;
+        const targetGroup = modalState.data.group;
+        const targetLocale = modalState.data.locale;
+        const parentEntry = {
+          collection: modalState.data.collection,
+          group: targetGroup,
+          locale: targetLocale,
+        };
+        if (choice === 'cancel') {
+          modalState.data.pendingSectionsSwitch = false;
+          renderModal();
+        } else if (choice === 'discard') {
+          modalState.data.pendingSectionsSwitch = false;
+          openSectionsModalForPage(targetGroup, targetLocale, parentEntry);
+        } else if (choice === 'save') {
+          const fm = modalState.data.frontmatter || {};
+          if (!String(fm.title || '').trim()) {
+            showToast(L('فیلد title الزامی است', 'Title is required'));
+            return;
+          }
+          if (!(modalState.data.collection === 'pages' && modalState.data.group === 'home') && !String(fm.slug || '').trim()) {
+            showToast(L('فیلد slug الزامی است', 'Slug is required'));
+            return;
+          }
+          const entryTypeDef = (state.contentTypes || []).find((x) => x.key === modalState.data.collection) || {};
+          for (const f of entryTypeDef.fields || []) {
+            if (!f.required || f.default !== undefined) continue;
+            const v = fm[f.name];
+            if (v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0)) {
+              showToast(L(`فیلد الزامی «${f.name}» نباید خالی باشد`, `Required field "${f.name}" cannot be empty`));
+              return;
+            }
+          }
+          const savedOk = await withBusy('content-entry', async () => {
+            try {
+              const res = await apiPost('api/content-entry', {
+                collection: modalState.data.collection,
+                group: targetGroup,
+                locale: targetLocale,
+                frontmatter: modalState.data.frontmatter,
+                body: modalState.data.body,
+              });
+              logConsole('content-entry', 'Saved ' + res.file, true);
+              entryBaselineJson = snapshotEntryData(modalState.data);
+              modalState.data.pendingSectionsSwitch = false;
+              showToast(L('محتوا ذخیره شد', 'Entry saved'));
+              await refreshState();
+              return true;
+            } catch (err) {
+              showToast(err.message);
+              logConsole('content-entry', err.message, false);
+              return false;
+            }
+          });
+          if (savedOk) {
+            openSectionsModalForPage(targetGroup, targetLocale, parentEntry);
+          }
+        }
+        return;
+      }
+      if (btn.dataset.secBackEntry && modalState?.type === 'sections' && modalState.data?.parentEntry) {
+        const pe = modalState.data.parentEntry;
+        try {
+          const res = await apiGet(`api/content-entry?collection=${encodeURIComponent(pe.collection)}&group=${encodeURIComponent(pe.group)}&locale=${encodeURIComponent(pe.locale)}`);
+          openModal('entry', res);
+        } catch (err) {
+          showToast(err.message);
         }
         return;
       }

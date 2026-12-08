@@ -33,6 +33,7 @@ import {
   pruneEmptyCmsObjects,
   validateConfigObject,
 } from './validators.mjs';
+import { readEffectiveEnvValue } from '../validate.mjs';
 import { sanitizeLocaleTypography } from './handlers-i18n.mjs';
 
 export { ENV_ALLOWED_KEYS };
@@ -86,6 +87,9 @@ export function readProjectMeta(rootDir) {
   }
 
   const envInfo = parseAllowListedEnv(rootDir);
+  const effectiveSiteUrl =
+    readEffectiveEnvValue(rootDir, 'SITE_URL', process.env) ||
+    String(process.env.APP_URL || '').trim();
 
   return {
     packageJson: {
@@ -105,6 +109,7 @@ export function readProjectMeta(rootDir) {
       exists: envInfo.exists,
       allowedKeys: ENV_ALLOWED_KEYS,
       vars: envInfo.vars,
+      effectiveSiteUrl,
     },
   };
 }

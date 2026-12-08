@@ -62,6 +62,7 @@ import {
   isPlaceholderSiteUrl,
   isPlaceholderSocialUrl,
   isTruthyEnvFlag,
+  readEffectiveEnvValue,
 } from '../validate.mjs';
 import { parseAllowListedEnv, readProjectMeta } from './handlers-config.mjs';
 import {
@@ -229,7 +230,10 @@ export function getStudioHealth(rootDir = defaultRootDir) {
     pushCheck('error', err, 'Fix this configuration field in Config & Branding.', 'config', 'site');
   }
 
-  const siteUrl = String(envInfo.vars?.SITE_URL || process.env.SITE_URL || '').trim();
+  const siteUrl =
+    readEffectiveEnvValue(rootDir, 'SITE_URL', process.env) ||
+    String(process.env.APP_URL || '').trim();
+  const stagingEnv = readEffectiveEnvValue(rootDir, 'STAGING_NOINDEX', process.env);
   if (!siteUrl) {
     pushCheck(
       'warn',
@@ -259,7 +263,7 @@ export function getStudioHealth(rootDir = defaultRootDir) {
   }
 
   if (
-    isTruthyEnvFlag(envInfo.vars?.STAGING_NOINDEX || process.env.STAGING_NOINDEX) ||
+    isTruthyEnvFlag(stagingEnv) ||
     mergedConfig.site?.robotsPolicy === 'staging-noindex'
   ) {
     pushCheck(
@@ -715,8 +719,15 @@ export function getStudioHealth(rootDir = defaultRootDir) {
   }
 
   const stagingModeActive =
-    isTruthyEnvFlag(envInfo.vars?.STAGING_NOINDEX || process.env.STAGING_NOINDEX) ||
+    isTruthyEnvFlag(stagingEnv) ||
     mergedConfig.site?.robotsPolicy === 'staging-noindex';
+
+  const i18nDetailParts = [];
+  if (syncPreview.totalAdded > 0) i18nDetailParts.push(`${syncPreview.totalAdded} missing key(s)`);
+  if (todoCount + contentTodoCount > 0) i18nDetailParts.push(`${todoCount + contentTodoCount} [TODO:]`);
+  if (placeholderContentSlugs.length > 0) {
+    i18nDetailParts.push(`${placeholderContentSlugs.length} placeholder slug(s)`);
+  }
 
   const handoffChecklist = [
     {
@@ -775,11 +786,12 @@ export function getStudioHealth(rootDir = defaultRootDir) {
       labelEn: 'Complete translations & localized slugs',
       labelFa: 'تکمیل ترجمه‌ها و اسلاگ‌های بومی ([TODO:])',
       detail:
-        todoCount + contentTodoCount + syncPreview.totalAdded + placeholderContentSlugs.length === 0
+        i18nDetailParts.length === 0
           ? 'All locales and slugs ready.'
-          : `${todoCount + contentTodoCount} [TODO:] · ${placeholderContentSlugs.length} placeholder slug(s)`,
+          : i18nDetailParts.join(' · '),
       tab: todoCount + syncPreview.totalAdded > 0 ? 'i18n' : 'content',
       subTab: '',
+      ...(syncPreview.totalAdded > 0 ? { cli: 'i18n:sync-keys' } : {}),
     },
   ];
 
