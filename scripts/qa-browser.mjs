@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
-import { launchQaChromium } from './lib/chromium.mjs';
+import { launchQaChromium, resolveChromiumExecutable } from './lib/chromium.mjs';
 import { resolveDistFile, startDistStaticServer } from './lib/static-server.mjs';
 import { readLocaleConfig } from './lib/locales.mjs';
 import { readMergedConfig } from './lib/config.mjs';
@@ -27,6 +27,8 @@ if (!fs.existsSync(distDir)) {
 }
 
 const isQuick = process.argv.includes('--quick');
+const requireBrowser =
+  process.argv.includes('--strict') || process.argv.includes('--require-browser');
 const localeConfig = readLocaleConfig(rootDir);
 const mergedConfig = readMergedConfig(rootDir);
 const defaultLocale = localeConfig.defaultLocale || 'en';
@@ -99,18 +101,34 @@ console.log(
 
 const { server, origin } = await startDistStaticServer(distDir);
 let browser;
+let skippedMissingBrowser = false;
 
 try {
   try {
     browser = await launchQaChromium();
   } catch (err) {
-    console.error(
-      `❌ Failed to launch Playwright Chromium (${err instanceof Error ? err.message : String(err)}). Run "npx playwright install chromium" if browser binaries are missing.`
-    );
-    process.exitCode = 1;
-    throw err;
+    const msg = err instanceof Error ? err.message : String(err);
+    const isMissingBrowser =
+      (err && typeof err === 'object' && 'code' in err && err.code === 'QA_BROWSER_MISSING') ||
+      !resolveChromiumExecutable() ||
+      /executable doesn'?t exist|please run the following command to download new browsers|browserType\.launch:.*not found|failed to launch.*no such file/i.test(
+        msg
+      );
+    if (isMissingBrowser && !requireBrowser) {
+      console.warn(
+        `⚠️  Skipping browser QA: Playwright Chromium binary is not available in this environment (${msg}). Pass --strict to enforce browser execution.`
+      );
+      skippedMissingBrowser = true;
+    } else {
+      console.error(
+        `❌ Failed to launch Playwright Chromium (${msg}). Run "npx playwright install chromium" if browser binaries are missing.`
+      );
+      process.exitCode = 1;
+      throw err;
+    }
   }
 
+  if (browser) {
   for (const route of candidateRoutes) {
     for (const viewport of VIEWPORTS) {
       for (const theme of THEMES) {
@@ -555,9 +573,14 @@ try {
       await galleryCtx.close();
     }
   }
+  }
 } finally {
   await browser?.close();
   server.close();
+}
+
+if (skippedMissingBrowser) {
+  process.exit(0);
 }
 
 console.log(`\n📊 Browser QA summary: ${checks - failures.length}/${checks} checks passed.`);

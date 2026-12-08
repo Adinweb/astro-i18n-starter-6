@@ -37,3 +37,15 @@ src/paraglide/
 .template-docs-backup/
 .docs-mode.json
 .backup/
+
+# temporary QA, Playwright, Lighthouse, and dev scratch folders
+.freebuff/
+public/assets/aistudio/
+.playwright/
+playwright-report/
+test-results/
+.lighthouse/
+.lighthouseci/
+lh-*.json
+.qa-tmp/
+HANDOFF-REPORT.md

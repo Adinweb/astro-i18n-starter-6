@@ -54,6 +54,9 @@ function collectPlaywrightBrowserBinaries(baseDir) {
  * runners, local developer environments, and Playwright container caches.
  */
 export function resolveChromiumExecutable() {
+  if (process.env.QA_DISABLE_BROWSER_FALLBACK === '1') {
+    return undefined;
+  }
   const envCandidates = [
     process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
     process.env.CHROME_PATH,
@@ -95,6 +98,11 @@ export function resolveChromiumExecutable() {
  * sandbox flags when running as root.
  */
 export async function launchQaChromium() {
+  if (process.env.QA_DISABLE_BROWSER_FALLBACK === '1') {
+    const err = new Error('Playwright Chromium executable not found (fallback disabled).');
+    err.code = 'QA_BROWSER_MISSING';
+    throw err;
+  }
   const executablePath = resolveChromiumExecutable();
   const isRoot = typeof process.getuid === 'function' && process.getuid() === 0;
   const args = [

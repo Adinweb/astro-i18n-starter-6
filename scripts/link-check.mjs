@@ -19,6 +19,10 @@ import { readMergedConfig } from './lib/config.mjs';
 import { rootDir } from './lib/content-types.mjs';
 import { isInternalRedirectTarget } from './lib/redirects.mjs';
 import { runScriptCmd } from './lib/pkg-manager.mjs';
+import {
+  formatGroupedMissingDownloads,
+  partitionBrokenLinks,
+} from './lib/download-links.mjs';
 
 const args = process.argv.slice(2);
 const dirArg = args.find((arg) => arg.startsWith('--dir='));
@@ -224,10 +228,18 @@ for (const entry of broken) {
   uniqueBroken.push(entry);
 }
 
+const { missingDownloads, otherBroken } = partitionBrokenLinks(uniqueBroken);
+
 if (wantsJson) {
   console.log(
     JSON.stringify(
-      { ok: uniqueBroken.length === 0, pages: htmlFiles.length, checked, broken: uniqueBroken },
+      {
+        ok: uniqueBroken.length === 0,
+        pages: htmlFiles.length,
+        checked,
+        broken: uniqueBroken,
+        missingDownloads,
+      },
       null,
       2
     )
@@ -250,12 +262,29 @@ if (uniqueBroken.length === 0) {
   process.exit(0);
 }
 
-console.error(`❌ ${uniqueBroken.length} broken internal link(s):\n`);
-for (const entry of uniqueBroken.slice(0, limit)) {
-  console.error(`  ${entry.page}\n    → ${entry.target}   (from "${entry.link}")`);
+if (missingDownloads.length > 0) {
+  console.error(
+    `\n❌ ${missingDownloads.length} missing downloadable file(s) expected in public/:`
+  );
+  for (const line of formatGroupedMissingDownloads(missingDownloads, limit)) {
+    console.error(`  • ${line}`);
+  }
+  if (missingDownloads.length > limit) {
+    console.error(`  … ${missingDownloads.length - limit} more (raise --limit to see them)`);
+  }
+  console.error(
+    `   → Place missing downloadable document(s) inside public/ (e.g. "${missingDownloads[0].expectedPath}") or fix the link target.`
+  );
 }
-if (uniqueBroken.length > limit) {
-  console.error(`  … ${uniqueBroken.length - limit} more (raise --limit to see them)`);
+
+if (otherBroken.length > 0) {
+  console.error(`\n❌ ${otherBroken.length} broken internal link(s):\n`);
+  for (const entry of otherBroken.slice(0, limit)) {
+    console.error(`  ${entry.page}\n    → ${entry.target}   (from "${entry.link}")`);
+  }
+  if (otherBroken.length > limit) {
+    console.error(`  … ${otherBroken.length - limit} more (raise --limit to see them)`);
+  }
+  console.error('\nFix the slug/link at its source; do not add a redirect for a typo.');
 }
-console.error('\nFix the slug/link at its source; do not add a redirect for a typo.');
 process.exit(1);

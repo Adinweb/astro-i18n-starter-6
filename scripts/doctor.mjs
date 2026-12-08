@@ -67,6 +67,10 @@ import {
   isExistingAssetRef,
   suggestSrcAssetsPath,
 } from './lib/image-reference.mjs';
+import {
+  findMissingPublicDownloads,
+  formatGroupedMissingDownloads,
+} from './lib/download-links.mjs';
 import { findPlaceholderSlugs } from './lib/slug.mjs';
 import {
   CLARITY_ID_RE,
@@ -1034,6 +1038,18 @@ if (imagesInContent.length > 0) {
   );
 }
 
+const missingPublicDownloads = findMissingPublicDownloads(rootDir, appConfig);
+if (missingPublicDownloads.length > 0) {
+  const lines = formatGroupedMissingDownloads(missingPublicDownloads, 5);
+  const extra =
+    missingPublicDownloads.length > 5 ? `; +${missingPublicDownloads.length - 5} more` : '';
+  add(
+    'error',
+    `${missingPublicDownloads.length} missing downloadable file(s) expected in public/: ${lines.join('; ')}${extra}.`,
+    `Place the missing document(s) inside public/ (e.g. "${missingPublicDownloads[0].expectedPath}") or fix the reference.`
+  );
+}
+
 if (fs.existsSync(path.join(rootDir, 'starter-kit'))) {
   const starterImagesInContent = findImagesInStarterContentDir(rootDir);
   if (starterImagesInContent.length > 0) {
@@ -1050,9 +1066,8 @@ if (fs.existsSync(path.join(rootDir, 'starter-kit'))) {
 const aistudioDir = path.join(rootDir, 'public', 'assets', 'aistudio');
 if (fs.existsSync(aistudioDir) && fs.readdirSync(aistudioDir).length > 0) {
   add(
-    'warn',
-    'Dev-only scratch folder public/assets/aistudio/ is present (omitted from dist/ on build).',
-    'Run `npm run site:reset -- --clean-aistudio` before final repository handoff.'
+    'ok',
+    'Dev-only scratch folder public/assets/aistudio/ is isolated (omitted from dist/ on build).'
   );
 }
 

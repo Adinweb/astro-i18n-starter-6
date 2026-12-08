@@ -1781,10 +1781,130 @@ describe('site-init.mjs LocalBusiness/Geo flags & site-reset.mjs --clean-aistudi
     expect(clientAfterApply.ui?.topBanner?.enabled).toBe(true);
     expect(clientAfterApply.ui?.topBanner?.showMobile).toBe(false);
   }, 20000);
+
+  it('groups missing downloadable document links in doctor.mjs & link-check.mjs and isolates public/assets/aistudio/', async () => {
+    const {
+      findMissingPublicDownloads,
+      partitionBrokenLinks,
+      formatGroupedMissingDownloads,
+    } = await import('../../../scripts/lib/download-links.mjs');
+
+    // Pure helper grouping test
+    const partitioned = partitionBrokenLinks([
+      { page: '/about/', link: '/docs/brochure.pdf', target: '/docs/brochure.pdf' },
+      { page: '/pricing/', link: '/docs/brochure.pdf?v=2', target: '/docs/brochure.pdf' },
+      { page: '/about/', link: '/missing-page/', target: '/missing-page/' },
+    ]);
+    expect(partitioned.otherBroken).toHaveLength(1);
+    expect(partitioned.missingDownloads).toHaveLength(1);
+    expect(partitioned.missingDownloads[0]).toMatchObject({
+      target: '/docs/brochure.pdf',
+      expectedPath: 'public/docs/brochure.pdf',
+      pages: ['/about/', '/pricing/'],
+    });
+    expect(formatGroupedMissingDownloads(partitioned.missingDownloads)[0]).toContain(
+      'public/docs/brochure.pdf'
+    );
+
+    // Scratch folder public/assets/aistudio/ is isolated (ok, not warn)
+    const aistudioDir = path.join(sandboxDir, 'public', 'assets', 'aistudio');
+    fs.mkdirSync(aistudioDir, { recursive: true });
+    fs.writeFileSync(path.join(aistudioDir, 'notes.md'), '# dev scratch\n', 'utf-8');
+
+    // Minimal valid home page + another page referencing the same missing PDF
+    const homeDir = path.join(sandboxDir, 'src', 'content', 'pages', 'home');
+    const docsPageDir = path.join(sandboxDir, 'src', 'content', 'pages', 'guide');
+    fs.mkdirSync(homeDir, { recursive: true });
+    fs.mkdirSync(docsPageDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(homeDir, 'en.mdx'),
+      '---\ntitle: "Home"\nslug: "home"\ndescription: "Main"\ndraft: false\n---\n\n[Download PDF](/docs/missing-brochure.pdf)\n'
+    );
+    fs.writeFileSync(
+      path.join(docsPageDir, 'en.mdx'),
+      '---\ntitle: "Guide"\nslug: "guide"\ndescription: "Guide"\ndraft: false\n---\n\n[Brochure](/docs/missing-brochure.pdf)\n'
+    );
+
+    const missing = findMissingPublicDownloads(sandboxDir);
+    expect(missing).toHaveLength(1);
+    expect(missing[0].expectedPath).toBe('public/docs/missing-brochure.pdf');
+    expect(missing[0].sources).toEqual(['pages/guide/en', 'pages/home/en']);
+
+    const docRes = spawnSync(
+      process.execPath,
+      [path.join(sandboxDir, 'scripts', 'doctor.mjs'), '--json'],
+      { cwd: sandboxDir, encoding: 'utf-8' }
+    );
+    expect(docRes.status).toBe(1);
+    const docReport = JSON.parse(docRes.stdout);
+    const pdfFindings = docReport.findings.filter(
+      (f: { level: string; title: string }) =>
+        f.level === 'error' && f.title.includes('missing downloadable file(s)')
+    );
+    expect(pdfFindings).toHaveLength(1);
+    expect(pdfFindings[0].title).toContain('public/docs/missing-brochure.pdf');
+    expect(
+      docReport.findings.some(
+        (f: { level: string; title: string }) =>
+          f.title.includes('public/assets/aistudio') && f.level === 'ok'
+      )
+    ).toBe(true);
+    expect(
+      docReport.findings.some(
+        (f: { level: string; title: string }) =>
+          f.title.includes('public/assets/aistudio') && f.level === 'warn'
+      )
+    ).toBe(false);
+
+    // link-check.mjs groups multiple pages linking the same missing PDF
+    const fakeDist = path.join(sandboxDir, 'fake-dist');
+    fs.mkdirSync(path.join(fakeDist, 'about'), { recursive: true });
+    fs.writeFileSync(
+      path.join(fakeDist, 'index.html'),
+      '<a href="/docs/missing-brochure.pdf">PDF 1</a>'
+    );
+    fs.writeFileSync(
+      path.join(fakeDist, 'about', 'index.html'),
+      '<a href="/docs/missing-brochure.pdf">PDF 2</a>'
+    );
+    const lcRes = spawnSync(
+      process.execPath,
+      [path.join(sandboxDir, 'scripts', 'link-check.mjs'), '--dir=fake-dist'],
+      { cwd: sandboxDir, encoding: 'utf-8' }
+    );
+    expect(lcRes.status).toBe(1);
+    expect(lcRes.stderr).toContain('1 missing downloadable file(s) expected in public/:');
+    expect(lcRes.stderr).toContain('public/docs/missing-brochure.pdf');
+    expect(lcRes.stderr).toContain('/, /about/');
+  }, 20000);
+
+  it('exits non-fatally in qa-browser.mjs when Chromium is missing unless --strict is passed', () => {
+    const fakeDist = path.join(sandboxDir, 'dist');
+    fs.mkdirSync(fakeDist, { recursive: true });
+    fs.writeFileSync(path.join(fakeDist, 'index.html'), '<!doctype html><html><body>ok</body></html>');
+
+    const nonFatal = spawnSync(
+      process.execPath,
+      [path.join(sandboxDir, 'scripts', 'qa-browser.mjs'), '--quick'],
+      {
+        cwd: sandboxDir,
+        encoding: 'utf-8',
+        env: { ...process.env, QA_DISABLE_BROWSER_FALLBACK: '1' },
+      }
+    );
+    expect(nonFatal.status).toBe(0);
+    expect(nonFatal.stderr).toContain('Skipping browser QA');
+
+    const strictRun = spawnSync(
+      process.execPath,
+      [path.join(sandboxDir, 'scripts', 'qa-browser.mjs'), '--quick', '--strict'],
+      {
+        cwd: sandboxDir,
+        encoding: 'utf-8',
+        env: { ...process.env, QA_DISABLE_BROWSER_FALLBACK: '1' },
+      }
+    );
+    expect(strictRun.status).toBe(1);
+    expect(strictRun.stderr).toContain('Failed to launch Playwright Chromium');
+  }, 20000);
 });
-
-
-
-
-
-
