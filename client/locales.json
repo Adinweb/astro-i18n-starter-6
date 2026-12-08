@@ -1,13 +1,14 @@
 {
-  "defaultLocale": "de",
+  "defaultLocale": "en",
   "locales": [
-    "de"
+    "en",
+    "fa"
   ],
   "metadata": {
-    "de": {
+    "en": {
       "dir": "ltr",
-      "htmlLang": "de",
-      "name": "Deutsch",
+      "htmlLang": "en",
+      "name": "English",
       "calendar": "gregorian",
       "typography": {
         "bodyPreset": "system",
@@ -21,6 +22,26 @@
         "opsz": false,
         "lineHeight": 1.6,
         "letterSpacing": "natural"
+      }
+    },
+    "fa": {
+      "dir": "rtl",
+      "htmlLang": "fa",
+      "name": "فارسی",
+      "calendar": "persian",
+      "typography": {
+        "bodyPreset": "vazirmatn",
+        "weights": [
+          400,
+          500,
+          600,
+          700,
+          800
+        ],
+        "italic": false,
+        "opsz": false,
+        "lineHeight": 1.75,
+        "letterSpacing": "zero"
       }
     }
   }

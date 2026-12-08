@@ -67,7 +67,8 @@ const SITE_INIT_PASS_THROUGH_PREFIXES = new Set([
   'primary',
   'accent',
   'font',
-  'rtl-font',
+  'display-font',
+  'locale-font',
   'og-mode',
   'default-theme',
   'logo',
@@ -133,7 +134,7 @@ Environment (.env):
 
 Plus all \`site:init\` flags:
   --name, --short-name, --desc, --author, --email, --blueprint=<${VALID_BLUEPRINTS.join('|')}>,
-  --preset, --primary, --accent, --font, --rtl-font, --og-mode, --default-theme,
+  --preset, --primary, --accent, --font, --display-font, --locale-font, --og-mode, --default-theme,
   --logo, --logo-dark, --default-locale, --single-lang, --multi-lang, --blog, --projects,
   --business-type, --legal-name, --phone, --whatsapp, --business-telegram,
   --address, --city, --country, --working-hours, --map-url, --geo=<lat,lng>, ...

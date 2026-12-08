@@ -246,7 +246,7 @@ export function readEffectiveEnvValue(rootDir, key, env = process.env, mode = 'p
 }
 
 /**
- * Validates and confines a custom OG font file (`brand.ogFontPath` / `brand.ogRtlFontPath`)
+ * Validates and confines a custom OG font file (`brand.ogFontPath` / `typography.ogFontPath`)
  * to the workspace root (or `public/` when leading-slash relative) and `.ttf`/`.otf`/`.woff2`.
  *
  * @param {unknown} rawFont

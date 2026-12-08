@@ -55,6 +55,46 @@ export function resolveDefaultLocaleTypography(locale, dir = 'ltr') {
     };
   }
 
+  if (
+    [
+      'de',
+      'fr',
+      'es',
+      'it',
+      'nl',
+      'pt',
+      'pl',
+      'cs',
+      'sk',
+      'ro',
+      'hu',
+      'tr',
+      'sv',
+      'da',
+      'nb',
+      'no',
+      'fi',
+      'hr',
+      'sl',
+      'et',
+      'lv',
+      'lt',
+      'is',
+      'ca',
+      'eu',
+      'gl',
+    ].includes(base)
+  ) {
+    return {
+      bodyPreset: 'outfit',
+      weights: [400, 500, 600, 700],
+      italic: true,
+      opsz: true,
+      lineHeight: 1.6,
+      letterSpacing: 'natural',
+    };
+  }
+
   return {
     bodyPreset: 'system',
     weights: [400, 500, 600, 700],
@@ -232,10 +272,12 @@ export function resolveFontsourceOgWoff2Files(pkg, script = 'auto') {
   const { basePkg, slug } = parsed;
   const arabic = `node_modules/${basePkg}/files/${slug}-arabic-wght-normal.woff2`;
   const latin = `node_modules/${basePkg}/files/${slug}-latin-wght-normal.woff2`;
+  const latinExt = `node_modules/${basePkg}/files/${slug}-latin-ext-wght-normal.woff2`;
   const latinOpsz = `node_modules/${basePkg}/files/${slug}-latin-opsz-normal.woff2`;
+  const latinExtOpsz = `node_modules/${basePkg}/files/${slug}-latin-ext-opsz-normal.woff2`;
   if (script === 'arabic') return [arabic];
-  if (script === 'latin') return [latin, latinOpsz];
-  return [arabic, latin];
+  if (script === 'latin') return [latin, latinExt, latinOpsz, latinExtOpsz];
+  return [arabic, latin, latinExt];
 }
 
 /**
@@ -400,8 +442,6 @@ export const COMMERCIAL_FONT_SPECS = /** @type {const} */ ({
   },
 });
 
-export const COMMERCIAL_RTL_FONT_SPECS = COMMERCIAL_FONT_SPECS;
-
 /**
  * Inspects whether a commercial font preset (`iransans`, `yekan-bakh`, `peyda`)
  * has an active `@font-face` declaration in `client/styles.css` and whether any
@@ -471,5 +511,3 @@ export function inspectCommercialFontSetup(rootDir, presetKey) {
     ok: hasFontFace && missingFiles.length === 0,
   };
 }
-
-export const inspectCommercialRtlFontSetup = inspectCommercialFontSetup;

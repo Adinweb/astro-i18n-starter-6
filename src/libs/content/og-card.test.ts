@@ -305,7 +305,11 @@ describe('src/libs/content/og-card.ts & faq.ts', () => {
     expect(resolveFontsourceOgWoff2Files('@fontsource-variable/manrope')).toEqual([
       'node_modules/@fontsource-variable/manrope/files/manrope-arabic-wght-normal.woff2',
       'node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2',
+      'node_modules/@fontsource-variable/manrope/files/manrope-latin-ext-wght-normal.woff2',
     ]);
+    expect(resolveFontsourceOgWoff2Files('@fontsource-variable/fraunces', 'latin')).toContain(
+      'node_modules/@fontsource-variable/fraunces/files/fraunces-latin-ext-opsz-normal.woff2'
+    );
     expect(resolveFontsourceOgWoff2Files('system')).toEqual([]);
   });
 });

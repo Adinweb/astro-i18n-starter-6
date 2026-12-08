@@ -880,7 +880,7 @@ try {
     '--primary=',
     '--accent=',
     '--font=jakarta',
-    '--rtl-font=noto-arabic',
+    '--locale-font=fa:noto-arabic',
     '--og-mode=branded',
     '--blog=false',
     '--logo=public/favicon.svg',
@@ -896,8 +896,6 @@ try {
       initedMerged.site.name === 'Acme Digital' &&
       initedMerged.brand.preset === 'emerald' &&
       initedMerged.brand.themeColor === '#047857' &&
-      initedMerged.brand.fontPreset === undefined &&
-      initedMerged.brand.rtlFontPreset === undefined &&
       initedLocales.metadata?.en?.typography?.bodyPreset === 'jakarta' &&
       initedLocales.metadata?.fa?.typography?.bodyPreset === 'noto-arabic' &&
       initedMerged.brand.socialCardMode === 'branded' &&

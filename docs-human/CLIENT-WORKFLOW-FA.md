@@ -69,7 +69,7 @@
   1. از نوار بالا **Media Manager** را باز کنید، تصاویر و لوگو را آپلود کنید (خودکار در `src/assets/uploads/` و `src/assets/brand/` ذخیره می‌شوند) و با یک کلیک به‌عنوان لوگوی روشن/تیره یا تصویر OG تنظیم کنید.
   2. به تب **`2. Config & Branding`** بروید و در ۷ زیرتب کار را پیش ببرید:
      - **Site & Authors:** نام سایت، عنوان، توضیحات، نویسندگان و تاریخچه.
-     - **Brand, Colors & Logo:** پالت رنگ با کنترل زندهٔ کنتراست WCAG، فونت (`rtlFontPreset` / `ltrFontPreset`)، لوگوی مجزا برای هر زبان (`byLocale`) و تولید آیکون‌های PWA/OG (`assets:generate --brand-only`).
+     - **Brand, Colors & Logo:** پالت رنگ با کنترل زندهٔ کنتراست WCAG، پروفیل تایپوگرافی هر زبان (`typography` در `client/locales.json` / تب Locales)، لوگوی مجزا برای هر زبان (`byLocale`) و تولید آیکون‌های PWA/OG (`assets:generate --brand-only`).
      - **UI, Navbar & Motion:** نوع هدر/فوتر، انیمیشن ChronoTrig/Lenis و چینش سکشن‌های صفحهٔ اصلی (`homeSections`).
      - **Top Banner & QuickContact:** بنر اطلاع‌رسانی بالای سایت و ویجت تماس سریع (تلفن، واتساپ، تلگرام).
      - **Business, Social & Blog:** اطلاعات تماس، آدرس، ساعت کاری، شبکه‌های اجتماعی و تنظیمات وبلاگ.

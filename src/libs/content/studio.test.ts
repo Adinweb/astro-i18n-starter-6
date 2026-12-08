@@ -1727,7 +1727,7 @@ describe('Dev Studio API & UI (studio-api.mjs / studio-ui.mjs)', () => {
     expect(envSave.status).toBe(200);
     expect(fs.readFileSync(path.join(tmpRoot, '.env'), 'utf-8')).toContain('STAGING_NOINDEX=true');
 
-    // 2. Validate site.robotsPolicy and brand.ogFontPath / ogRtlFontPath in /api/config-save
+    // 2. Validate site.robotsPolicy and brand.ogFontPath in /api/config-save
     const badPolicy = await invokeStudio(handler, {
       method: 'POST',
       url: '/api/config-save',

@@ -1359,6 +1359,17 @@
           ogFontPath: '',
         };
       }
+      if (['de','fr','es','it','nl','pt','pl','cs','sk','ro','hu','tr','sv','da','nb','no','fi','hr','sl','et','lv','lt','is','ca','eu','gl'].includes(base)) {
+        return {
+          bodyPreset: 'outfit',
+          displayPreset: '',
+          lineHeight: 1.6,
+          letterSpacing: 'natural',
+          italic: true,
+          opsz: true,
+          ogFontPath: '',
+        };
+      }
       return {
         bodyPreset: 'system',
         displayPreset: '',
@@ -6766,12 +6777,18 @@
           else if (/^ar(?:-|$)/i.test(val)) calEl.value = 'islamic-umalqura';
           else calEl.value = 'gregorian';
         }
+        const suggested = defaultTypographyForLocale(val, isRtl ? 'rtl' : 'ltr');
         const fontEl = document.getElementById('add-lang-body-preset');
         if (fontEl && fontEl.dataset.fontTouched !== '1') {
-          fontEl.value = defaultTypographyForLocale(val, isRtl ? 'rtl' : 'ltr').bodyPreset;
+          fontEl.value = suggested.bodyPreset;
+        }
+        const lsEl = document.getElementById('add-lang-letter-spacing');
+        if (lsEl && lsEl.dataset.lsTouched !== '1') {
+          lsEl.value = suggested.letterSpacing;
         }
       }
       if (el.id === 'add-lang-body-preset') el.dataset.fontTouched = '1';
+      if (el.id === 'add-lang-letter-spacing') el.dataset.lsTouched = '1';
       syncScalarField(el, false);
     });
 

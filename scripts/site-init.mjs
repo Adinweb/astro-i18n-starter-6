@@ -68,7 +68,7 @@ Brand & Typography:
   --display-font=<preset>        Display font preset for --default-locale
   --line-height=<num>            Line height for --default-locale
   --letter-spacing=zero|natural  Letter spacing mode for --default-locale
-  --rtl-font=<preset>            Convenience body font preset override for RTL locales
+  --locale-font=<loc:preset>     Per-locale body font preset override (repeatable, e.g. ar:noto-arabic)
   --og-mode=<${VALID_OG_MODES.join('|')}>
   --default-theme=<${VALID_THEMES.join('|')}>
   --logo=<path>                  Copy local light/primary logo (.svg/.png/.webp/.jpg) to src/assets/brand/
@@ -121,6 +121,7 @@ const opts = {
   allowDraft: args.includes('--allow-draft'),
   keepContent: !(args.includes('--delete-content') || args.includes('--with-content')),
   keepDemoBanner: args.includes('--keep-demo-banner'),
+  localeFonts: /** @type {Array<{ locale: string; preset: string }>} */ ([]),
 };
 
 for (const arg of args) {
@@ -149,8 +150,13 @@ for (const arg of args) {
     else if (key === 'display-font') opts.displayFont = val;
     else if (key === 'line-height') opts.lineHeight = val;
     else if (key === 'letter-spacing') opts.letterSpacing = val;
-    else if (key === 'rtl-font') opts.rtlFont = val;
-    else if (key === 'og-mode') opts.socialCardMode = val;
+    else if (key === 'locale-font') {
+      const sep = val.indexOf(':');
+      opts.localeFonts.push({
+        locale: sep === -1 ? '' : val.slice(0, sep).trim(),
+        preset: sep === -1 ? val.trim() : val.slice(sep + 1).trim(),
+      });
+    } else if (key === 'og-mode') opts.socialCardMode = val;
     else if (key === 'default-theme') opts.defaultTheme = val;
     else if (key === 'logo') opts.logo = val;
     else if (key === 'logo-dark') opts.logoDark = val;
@@ -351,7 +357,6 @@ const accent =
 const targetLocale = opts.defaultLocale ?? currentDefaultLocale;
 const bodyFont = opts.bodyFont?.trim() || undefined;
 const displayFont = opts.displayFont?.trim() || undefined;
-const rtlFont = opts.rtlFont?.trim() || undefined;
 const lineHeightNum = opts.lineHeight !== undefined ? Number.parseFloat(opts.lineHeight) : undefined;
 const letterSpacingMode = opts.letterSpacing?.trim() || undefined;
 const socialCardMode = opts.socialCardMode ?? config.brand.socialCardMode ?? 'branded';
@@ -377,8 +382,17 @@ if (bodyFont && !VALID_TYPOGRAPHY_PRESETS.includes(bodyFont)) {
 if (displayFont && !VALID_TYPOGRAPHY_PRESETS.includes(displayFont)) {
   errors.push(`Invalid --display-font "${displayFont}". Valid: ${VALID_TYPOGRAPHY_PRESETS.join(', ')}.`);
 }
-if (rtlFont && !VALID_TYPOGRAPHY_PRESETS.includes(rtlFont)) {
-  errors.push(`Invalid --rtl-font "${rtlFont}". Valid: ${VALID_TYPOGRAPHY_PRESETS.join(', ')}.`);
+for (const entry of opts.localeFonts) {
+  if (!entry.locale || !registeredLocales.includes(entry.locale)) {
+    errors.push(
+      `Invalid --locale-font "${entry.locale}:${entry.preset}". Registered locales: ${registeredLocales.join(', ')}.`
+    );
+  }
+  if (!entry.preset || !VALID_TYPOGRAPHY_PRESETS.includes(entry.preset)) {
+    errors.push(
+      `Invalid preset in --locale-font "${entry.locale}:${entry.preset}". Valid: ${VALID_TYPOGRAPHY_PRESETS.join(', ')}.`
+    );
+  }
 }
 if (
   opts.lineHeight !== undefined &&
@@ -489,7 +503,7 @@ else delete config.brand.accentColor;
 config.brand.socialCardMode = socialCardMode;
 config.brand.themeColor = resolvedPrimaryHex.toLowerCase();
 
-if (bodyFont || displayFont || rtlFont || lineHeightNum !== undefined || letterSpacingMode) {
+if (bodyFont || displayFont || opts.localeFonts.length > 0 || lineHeightNum !== undefined || letterSpacingMode) {
   const typoMap = themePresets.typographyPresets ?? {};
   const nextLocaleCfg = readLocaleConfig(rootDir);
   const applyPresetDefaults = (loc, current, nextBodyPreset) => {
@@ -509,14 +523,12 @@ if (bodyFont || displayFont || rtlFont || lineHeightNum !== undefined || letterS
     return merged;
   };
 
-  if (rtlFont) {
-    for (const loc of nextLocaleCfg.locales ?? []) {
-      const meta = nextLocaleCfg.metadata?.[loc];
-      if (!meta || meta.dir !== 'rtl') continue;
-      meta.typography = applyPresetDefaults(loc, meta.typography, rtlFont);
-      if (meta.typography.displayPreset === meta.typography.bodyPreset) {
-        delete meta.typography.displayPreset;
-      }
+  for (const { locale: loc, preset: presetKey } of opts.localeFonts) {
+    const meta = nextLocaleCfg.metadata?.[loc];
+    if (!meta) continue;
+    meta.typography = applyPresetDefaults(loc, meta.typography, presetKey);
+    if (meta.typography.displayPreset === meta.typography.bodyPreset) {
+      delete meta.typography.displayPreset;
     }
   }
 

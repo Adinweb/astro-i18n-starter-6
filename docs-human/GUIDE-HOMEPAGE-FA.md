@@ -67,18 +67,18 @@ npm run dev                       # http://localhost:3000  (نه ۴۳۲۱)
 npm run site:init -- \
   --name="Acme Studio" \
   --blueprint=agency \
-  --rtl-font=vazirmatn \
+  --locale-font=fa:vazirmatn \
   --email=hello@acme.example \
   --og-mode=branded \
   --yes
 ```
 
-> هنگام اجرای `npm run dev`، پنل شناور **DEV Theme Studio (`DevThemePreview.astro`)** در گوشهٔ صفحه نمایش داده می‌شود تا پالت‌ها، رنگ hex دلخواه و فونت‌های لاتین/RTL را زنده پیش‌نمایش ببینید و JSON آمادهٔ `client/config.json` را کپی کنید (این پنل در بیلد تولیدی هیچ بایتی ندارد).
+> هنگام اجرای `npm run dev`، پنل شناور **DEV Theme Studio (`DevThemePreview.astro`)** در گوشهٔ صفحه نمایش داده می‌شود تا پالت‌ها، رنگ hex دلخواه و پروفیل `typography` هر زبان را زنده پیش‌نمایش ببینید و JSON آمادهٔ `client/config.json` و `client/locales.json` را کپی کنید (این پنل در بیلد تولیدی هیچ بایتی ندارد).
 
 | چه چیزی | کجا |
 | --- | --- |
 | نام، توضیح، author، ایمیل تماس، تصویر اجتماعی | [client/config.json](../client/config.json) (بازنویسی روی [app.config.json](../app.config.json)) → `site` |
-| پالت برند، لوگوی روشن/تیره (`brand.logo`)، فونت لاتین/RTL، کارت اجتماعی | `brand` در `client/config.json` (`preset`، `logo`، `fontPreset`، `rtlFontPreset`: از `vazirmatn`/`noto-arabic` تا `iransans`/`yekan-bakh`/`peyda`) و [theme.ts](../src/libs/config/theme.ts) |
+| پالت برند، لوگوی روشن/تیره (`brand.logo`)، کارت اجتماعی | `brand` در `client/config.json` (`preset`، `logo`، `ogFontPath`) و پروفیل `typography` در `client/locales.json` + [theme.ts](../src/libs/config/theme.ts) |
 | مشخصات شرکت/کلینیک، تلفن، واتساپ، تلگرام، نقشه و ساعات کاری | `business` در `client/config.json` (اسکیمای `Organization`/`LocalBusiness` و بلوک `ContactSplitSection`) |
 | توکن‌های دقیق OKLCH، فونت‌های تجاری فارسی و استایل‌های مشتری | [client/styles.css](../client/styles.css) (و مقادیر پایه در [src/styles/global.css](../src/styles/global.css)) |
 | لوگو/فاوآیکون/PWA | `public/` + `brand` در پیکربندی کلاینت، سپس `npm run assets:generate` |

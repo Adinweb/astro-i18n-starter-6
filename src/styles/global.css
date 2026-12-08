@@ -158,10 +158,14 @@
 
   --shadow-glass: var(--theme-shadow-glass);
   --shadow-floating: var(--theme-shadow-floating);
+}
 
+@theme inline {
   --font-sans: var(--locale-font-sans, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif);
   --font-display: var(--locale-font-display, var(--locale-font-sans, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif));
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+  --leading-body: var(--locale-leading, 1.6);
+  --tracking-display: var(--locale-tracking-display, normal);
 }
 
 @layer base {
@@ -174,7 +178,7 @@
 
   body {
     font-family: var(--font-sans);
-    line-height: var(--locale-leading, 1.6);
+    line-height: var(--leading-body);
     overflow-x: clip;
   }
 
@@ -186,10 +190,12 @@
 
   :where(h1, h2, h3, h4, .font-display) {
     font-family: var(--font-display);
+    letter-spacing: var(--tracking-display);
   }
 
   /* Cursive Arabic-script fallback protection for unconfigured inline lang spans */
   :where(:lang(fa), :lang(prs), :lang(ar), :lang(ur), :lang(ps), :lang(ckb), :lang(sd), :lang(ug)) {
+    --locale-tracking-display: 0;
     --tracking-tighter: 0;
     --tracking-tight: 0;
     --tracking-normal: 0;
@@ -199,7 +205,18 @@
     letter-spacing: 0;
   }
 
-  :where([dir='ltr'], pre, code, kbd, .math) {
+  :where(pre, code, kbd, .math) {
+    direction: ltr;
+    unicode-bidi: isolate;
+    font-family: var(--font-mono);
+  }
+
+  :where([dir='rtl'] bdi[dir='ltr']) {
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  }
+
+  :where([dir='ltr'], pre, code, kbd, .math, bdi[dir='ltr']) {
+    --locale-tracking-display: normal;
     --tracking-tighter: -0.05em;
     --tracking-tight: -0.025em;
     --tracking-normal: 0em;

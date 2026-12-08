@@ -125,5 +125,68 @@ describe('resolveLocaleFontPackages — selective per-locale font bundle loading
     expect(astroCfgSrc).toContain('virtual:brand-font-loaders');
     expect(devPreviewSrc).toContain("from 'virtual:brand-font-loaders'");
   });
+
+  it('auto-selects latin-ext/opsz/italic profiles for European languages and zero-tracking Noto Arabic for Arabic', async () => {
+    const {
+      resolveDefaultLocaleTypography,
+      resolveLocaleFontPreloadFiles,
+    } = await import('../../../scripts/lib/brand-fonts.mjs');
+
+    expect(resolveDefaultLocaleTypography('de', 'ltr')).toMatchObject({
+      bodyPreset: 'outfit',
+      italic: true,
+      opsz: true,
+      letterSpacing: 'natural',
+    });
+    expect(resolveDefaultLocaleTypography('fr', 'ltr')).toMatchObject({
+      bodyPreset: 'outfit',
+      italic: true,
+      opsz: true,
+    });
+    expect(resolveDefaultLocaleTypography('ar', 'rtl')).toMatchObject({
+      bodyPreset: 'noto-arabic',
+      lineHeight: 1.8,
+      letterSpacing: 'zero',
+    });
+
+    const packages = resolveLocaleFontPackages(
+      presets,
+      {
+        locales: ['de', 'fr', 'ar'],
+        metadata: {
+          de: { dir: 'ltr', typography: resolveDefaultLocaleTypography('de', 'ltr') },
+          fr: { dir: 'ltr', typography: resolveDefaultLocaleTypography('fr', 'ltr') },
+          ar: { dir: 'rtl', typography: resolveDefaultLocaleTypography('ar', 'rtl') },
+        },
+      },
+      false
+    );
+    expect(packages).toContain('@fontsource-variable/dm-sans/opsz.css');
+    expect(packages).toContain('@fontsource-variable/dm-sans/opsz-italic.css');
+    expect(packages).toContain('@fontsource-variable/noto-sans-arabic');
+    expect(packages).not.toContain('@fontsource-variable/vazirmatn');
+
+    const preloads = resolveLocaleFontPreloadFiles(
+      [
+        'outfit-latin-wght-normal.abc.woff2',
+        'dm-sans-latin-opsz-normal.def.woff2',
+        'noto-sans-arabic-arabic-wght-normal.ghi.woff2',
+      ],
+      presets,
+      {
+        locales: ['de', 'fr', 'ar'],
+        metadata: {
+          de: { dir: 'ltr', typography: resolveDefaultLocaleTypography('de', 'ltr') },
+          fr: { dir: 'ltr', typography: resolveDefaultLocaleTypography('fr', 'ltr') },
+          ar: { dir: 'rtl', typography: resolveDefaultLocaleTypography('ar', 'rtl') },
+        },
+      }
+    );
+    expect(preloads.ar).toEqual(['noto-sans-arabic-arabic-wght-normal.ghi.woff2']);
+    expect(preloads.de).toEqual([
+      'outfit-latin-wght-normal.abc.woff2',
+      'dm-sans-latin-opsz-normal.def.woff2',
+    ]);
+  });
 });
 

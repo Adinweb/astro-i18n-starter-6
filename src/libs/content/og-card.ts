@@ -7,6 +7,7 @@ import { Resvg, type ResvgRenderOptions } from '@resvg/resvg-js';
 import {
   DEFAULT_LOCALE,
   getLocaleMeta,
+  resolveDefaultLocaleTypography,
   resolveLocaleTypography,
   type Locale,
   type LocaleTypography,
@@ -387,9 +388,12 @@ function resolveOgTypography(
 ): OgFontResolution {
   const meta = getLocaleMeta(locale);
   const isRtl = meta.dir === 'rtl';
+  const defaultFallbackTypo = resolveDefaultLocaleTypography(locale, meta.dir);
+  const fallbackPresetKey =
+    defaultFallbackTypo.bodyPreset === 'system' ? 'jakarta' : defaultFallbackTypo.bodyPreset;
   const mergedInput: Partial<LocaleTypography> | undefined = options?.typography
     ? {
-        ...(meta.typography ?? { bodyPreset: isRtl ? 'vazirmatn' : 'system' }),
+        ...(meta.typography ?? { bodyPreset: fallbackPresetKey }),
         ...options.typography,
         ...(options.typography.bodyPreset && !options.typography.displayPreset
           ? { displayPreset: options.typography.bodyPreset }
@@ -414,12 +418,10 @@ function resolveOgTypography(
 
   const rawBodyKey = resolvedTypo.bodyPreset;
   const rawDisplayKey = resolvedTypo.displayPreset;
-  const effectiveBodyKey =
-    rawBodyKey === 'system' ? (isRtl ? 'vazirmatn' : 'jakarta') : rawBodyKey;
-  const effectiveDisplayKey =
-    rawDisplayKey === 'system' ? (isRtl ? 'vazirmatn' : 'jakarta') : rawDisplayKey;
+  const effectiveBodyKey = rawBodyKey === 'system' ? fallbackPresetKey : rawBodyKey;
+  const effectiveDisplayKey = rawDisplayKey === 'system' ? fallbackPresetKey : rawDisplayKey;
 
-  const bodySpec = presetsMap[effectiveBodyKey] ?? presetsMap[isRtl ? 'vazirmatn' : 'jakarta'];
+  const bodySpec = presetsMap[effectiveBodyKey] ?? presetsMap[fallbackPresetKey] ?? presetsMap.jakarta;
   const displaySpec = presetsMap[effectiveDisplayKey] ?? bodySpec;
   const displayStack = displaySpec.display || displaySpec.body || bodySpec.body || 'Plus Jakarta Sans';
 
@@ -431,32 +433,44 @@ function resolveOgTypography(
 
   const customNames =
     options?.customFontFamilies ?? readSyncUncompressedFontFamilies(effectiveOgFontPath);
-  const defaultPrimary = isRtl ? 'Vazirmatn' : 'Plus Jakarta Sans';
+  const defaultPrimary = isRtl
+    ? (fallbackPresetKey === 'noto-arabic' ? 'Noto Sans Arabic' : 'Vazirmatn')
+    : 'Plus Jakarta Sans';
   const primaryFamily = customNames[0] || extractPrimaryFamily(displayStack, defaultPrimary);
   const customPrefix = formatQuotedFontList(customNames);
 
+  const rtlPrimaryPkg =
+    fallbackPresetKey === 'noto-arabic'
+      ? '@fontsource-variable/noto-sans-arabic'
+      : '@fontsource-variable/vazirmatn';
   const fallbackTail = isRtl
-    ? "'Vazirmatn', 'Noto Naskh Arabic', 'Plus Jakarta Sans', 'Tahoma', sans-serif"
+    ? fallbackPresetKey === 'noto-arabic'
+      ? "'Noto Sans Arabic', 'Vazirmatn', 'Plus Jakarta Sans', 'Tahoma', sans-serif"
+      : "'Vazirmatn', 'Noto Sans Arabic', 'Plus Jakarta Sans', 'Tahoma', sans-serif"
     : "'Plus Jakarta Sans', 'Vazirmatn', 'Noto Sans', sans-serif";
   const fontCss = `${customPrefix ? `${customPrefix}, ` : ''}${displayStack}, ${fallbackTail}`;
 
   const packageSpecs = [
     ...(displaySpec.packages ?? []).map((pkg) => ({
       pkg,
-      script: (displaySpec.script === 'arabic' ? 'arabic' : 'latin') as 'arabic' | 'latin',
+      script: (displaySpec.script === 'arabic' || displaySpec.script === 'commercial-arabic'
+        ? 'arabic'
+        : 'latin') as 'arabic' | 'latin',
     })),
     ...(bodySpec.packages ?? []).map((pkg) => ({
       pkg,
-      script: (bodySpec.script === 'arabic' ? 'arabic' : 'latin') as 'arabic' | 'latin',
+      script: (bodySpec.script === 'arabic' || bodySpec.script === 'commercial-arabic'
+        ? 'arabic'
+        : 'latin') as 'arabic' | 'latin',
     })),
     ...(isRtl
       ? [
-          { pkg: '@fontsource-variable/vazirmatn', script: 'arabic' as const },
+          { pkg: rtlPrimaryPkg, script: 'arabic' as const },
           { pkg: '@fontsource-variable/plus-jakarta-sans', script: 'latin' as const },
         ]
       : [
           { pkg: '@fontsource-variable/plus-jakarta-sans', script: 'latin' as const },
-          { pkg: '@fontsource-variable/vazirmatn', script: 'arabic' as const },
+          { pkg: rtlPrimaryPkg, script: 'arabic' as const },
         ]),
   ];
 

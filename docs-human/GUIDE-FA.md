@@ -116,7 +116,7 @@ npm run preview       # پیش‌نمایش خروجی بیلدشده
 | `@tailwindcss/vite` + `tailwindcss` | Tailwind v4 از طریق Vite، بدون فایل پیکربندی جدا |
 | `@fontsource-variable/vazirmatn` | فونت variable فارسی |
 | `@fontsource-variable/noto-sans-arabic` | فونت variable عربی |
-| `@fontsource-variable/{plus-jakarta-sans,manrope,outfit,dm-sans,fraunces}` | فونت‌های variable لاتین متناظر با `brand.fontPreset` در `theme-presets.json` |
+| `@fontsource-variable/{plus-jakarta-sans,manrope,outfit,dm-sans,fraunces}` | فونت‌های variable لاتین متناظر با پریست‌های تایپوگرافی در `theme-presets.json` |
 | `pagefind` | ساخت ایندکس جستجوی ایستا در مرحلهٔ بیلد |
 | `lenis` | اسکرول نرم (Smooth Scroll) با اینرسی طبیعی و هماهنگ با View Transitions |
 | `magic-string` | ویرایش امن کلاس‌های Tailwind در `block:adapt` |
@@ -351,8 +351,6 @@ SITE_URL=https://example.com npm run build
   "brand": {
     "defaultTheme": "system",
     "preset": "indigo",
-    "fontPreset": "system",
-    "rtlFontPreset": "vazirmatn",
     "socialCardMode": "branded",
     "themeColor": "#4338ca",
     "darkThemeColor": "#0f172a",
@@ -475,7 +473,7 @@ SITE_URL=https://example.com npm run build
 }
 ```
 
-> **بخش‌های اختیاری لایهٔ مشتری (`client/config.json`):** ویژگی‌هایی مانند لوگوی روشن/تیره (`brand.logo`)، فونت‌های سفارشی OG (`brand.ogFontPath`/`ogRtlFontPath`)، شناسهٔ ابزارهای آنالیتیکس (`analytics`)، قواعد ریدایرکت (`redirects`)، مسیر جداگانهٔ خبرنامه (`api.endpoints.newsletter`)، منوهای درختی (`ui.navigation`) و سکشن‌های صفحهٔ خانه (`ui.homeSections`) در صورت نیاز فقط در `client/config.json` (یا `client/cms.json`) تعریف می‌شوند. هنگام اجرای `npm run starter:seed` نیز تنظیمات دمو در `starter-kit/config.json` دو بنر روی‌هم (`site-notice` با ارتفاع `40px` و `site-announcement` با ارتفاع `32px`) را به‌صورت نمونه فعال می‌کند.
+> **بخش‌های اختیاری لایهٔ مشتری (`client/config.json`):** ویژگی‌هایی مانند لوگوی روشن/تیره (`brand.logo`)، فونت سفارشی OG (`brand.ogFontPath` و یا `typography.ogFontPath` به ازای هر زبان)، شناسهٔ ابزارهای آنالیتیکس (`analytics`)، قواعد ریدایرکت (`redirects`)، مسیر جداگانهٔ خبرنامه (`api.endpoints.newsletter`)، منوهای درختی (`ui.navigation`) و سکشن‌های صفحهٔ خانه (`ui.homeSections`) در صورت نیاز فقط در `client/config.json` (یا `client/cms.json`) تعریف می‌شوند. هنگام اجرای `npm run starter:seed` نیز تنظیمات دمو در `starter-kit/config.json` دو بنر روی‌هم (`site-notice` با ارتفاع `40px` و `site-announcement` با ارتفاع `32px`) را به‌صورت نمونه فعال می‌کند.
 
 مقادیر با **Zod** در `src/libs/config/app.ts` اعتبارسنجی می‌شوند؛ خطای اعتبارسنجی
 بیلد را متوقف می‌کند. اعتبارسنجی فقط در زمان بیلد اجرا می‌شود: اسکریپت‌های مرورگر
@@ -495,8 +493,7 @@ SITE_URL=https://example.com npm run build
 | `brand.preset` | یکی از ۶ پالت آماده: `'indigo'`, `'cobalt'`, `'emerald'`, `'amber'`, `'slate'`, `'rose'` (در `src/libs/config/theme.ts`) |
 | `brand.primaryColor` / `accentColor` | hex شش‌رقمی اختیاری برای بازنویسی رنگ اصلی/تأکید پالت (که اتوماتیک به OKLCH تبدیل می‌شود) |
 | `brand.logo` | شیء اختیاری `{ light, dark, alt, width, height, showText }` برای نمایش لوگوی تصویر/SVG روشن و تیره در هدر، کشوی موبایل و فوتر |
-| `brand.fontPreset` / `rtlFontPreset` | فونت لاتین (`system`, `jakarta`, `manrope`, `outfit`, `editorial`) و ۵ پیش‌تنظیم RTL (`vazirmatn`, `noto-arabic`, `iransans`, `yekan-bakh`, `peyda`) |
-| `brand.ogFontPath` / `ogRtlFontPath` | مسیر فونت سفارشی مشتری (`.ttf`, `.otf`, `.woff2` داخل پروژه یا `public/`) برای رندر دقیق کارت‌های OG برنددار |
+| `brand.ogFontPath` | مسیر فونت پیش‌فرض سفارشی (`.ttf`, `.otf`, `.woff2` داخل پروژه یا `public/`) برای رندر کارت‌های OG برنددار (در کنار `typography.ogFontPath` برای هر زبان) |
 | `brand.socialCardMode` | حالت کارت اجتماعی: `'branded'` (کارت PNG برنددار برای هر مسیر)، `'artwork'` (تصویر هر گروه)، `'default'` (`og-default.png`) |
 | `brand.themeColor` / `backgroundColor` | hex شش‌رقمی (`#4338ca`) |
 | `brand.darkThemeColor` | hex شش‌رقمی اختیاری برای تم تیره |
@@ -526,18 +523,18 @@ SITE_URL=https://example.com npm run build
 ```bash
 npm run client:bootstrap -- \
   --reset --blueprint=agency --name="Acme Studio" \
-  --rtl-font=vazirmatn --email=hello@acme.example \
+  --locale-font=fa:vazirmatn --email=hello@acme.example \
   --logo=./logo.svg --site-url=https://acme.example --yes
 ```
 
-یا صرفاً تنظیمات برند را با `site:init` بنویسید:
+ یا صرفاً تنظیمات برند را با `site:init` بنویسید:
 
 ```bash
 npm run site:init -- \
   --name="Acme Studio" \
   --blueprint=agency \
   --business-type=LocalBusiness --phone="+98-21-55551234" --city="Tehran" --geo="35.6892,51.3890" \
-  --rtl-font=vazirmatn \
+  --locale-font=fa:vazirmatn \
   --email=hello@acme.example \
   --logo=./logo.svg --logo-dark=./logo-dark.svg \
   --og-mode=branded \
@@ -1174,7 +1171,7 @@ npm run i18n:add-lang -- es --name="Español" --dir="ltr" --with-content --from=
 | `--name="…"` | نام نمایشی زبان |
 | `--dir="ltr\|rtl"` | جهت (برای `ar`, `fa`, `he`, `ur` به‌صورت خودکار `rtl`) |
 | `--html-lang=<bcp47>` | برچسب `<html lang="…">` سفارشی (پیش‌فرض: همان کد زبان؛ مثلاً `fa-IR` یا `ar-SA`) |
-| `--font="<css>"` / `--font-family="<css>"` | متغیر یا خانواده فونت CSS (پیش‌فرض خودکار بر اساس زبان؛ مثلاً `var(--font-fa)` یا `var(--font-ar)`) |
+| `--font="<preset>"` / `--font-family="<css>"` | پریست یا خانواده فونت CSS (پیش‌فرض خودکار پروفیل `typography` متناسب با زبان) |
 | `--from=<locale>` / `--source=<locale>` / `--source-lang=<locale>` | زبانی که فرهنگ و محتوا از آن کپی می‌شود |
 | `--with-content` / `--create-content` / `--content=yes` | ساخت فایل‌های محتوا برای زبان جدید |
 | `--no-content` / `--without-content` / `--content=no` | ساخت‌نکردن فایل‌های محتوا |
@@ -1187,11 +1184,7 @@ npm run i18n:add-lang -- es --name="Español" --dir="ltr" --with-content --from=
 3. فایل `<locale>.mdx` برای همهٔ صفحات و مقالات می‌سازد
 4. فرهنگ‌های هسته و کلاینت را در `.paraglide-work/` ادغام و Paraglide را کامپایل می‌کند
 
-> اسکریپت `metadata` را در `client/locales.json` خودش می‌نویسد، ولی **آن را بررسی کنید**:
-> برای هر زبان جدیدِ RTL مقدار `fontFamily` را روی `var(--font-fa)` می‌گذارد.
-> اگر زبان جدید خطی است، باید `var(--font-sans)` باشد؛ اگر خطی‌نبودنِ غیرعربی
-> است (مثلاً عبری)، باید فونت متناسب خودش را در `client/styles.css` تعریف
-> و اینجا ارجاع دهید.
+> اسکریپت `metadata` و شیء `typography` را در `client/locales.json` به‌صورت خودکار متناسب با زبان جدید پر می‌کند؛ با این حال می‌توانید پروفیل `bodyPreset`، `displayPreset`، `weights`، `lineHeight` و `letterSpacing` آن را بررسی و سفارشی کنید. برای زبان‌های غیرلاتین/غیرعربی (مثلاً عبری) فونت متناسب را در `client/styles.css` تعریف و ارجاع دهید.
 
 ### حذف زبان
 
@@ -1232,17 +1225,30 @@ npm run i18n:remove-lang -- es --with-content --force
 
 ### فونت هر زبان
 
-```ts
-// src/i18n/locales.ts
-fa: { dir: 'rtl', htmlLang: 'fa', name: 'فارسی', fontFamily: 'var(--font-fa)' },
-ar: { dir: 'rtl', htmlLang: 'ar', name: 'العربية', fontFamily: 'var(--font-ar)' },
+```json
+// client/locales.json
+"fa": {
+  "dir": "rtl",
+  "htmlLang": "fa",
+  "name": "فارسی",
+  "calendar": "persian",
+  "typography": { "bodyPreset": "vazirmatn", "weights": [400, 500, 700], "lineHeight": 1.75, "letterSpacing": "zero" }
+},
+"ar": {
+  "dir": "rtl",
+  "htmlLang": "ar",
+  "name": "العربية",
+  "calendar": "islamic-umalqura",
+  "typography": { "bodyPreset": "noto-arabic", "weights": [400, 500, 700], "lineHeight": 1.8, "letterSpacing": "zero" }
+}
 ```
 
 ```css
-/* src/styles/global.css */
-:lang(en), :lang(de), :lang(fr) { font-family: var(--font-sans); }
-:lang(fa) { font-family: var(--font-fa); }
-:lang(ar) { font-family: var(--font-ar); }
+/* src/styles/global.css (@theme inline + @layer base) */
+@layer base {
+  :where(:lang(fa)) { --locale-font-sans: 'Vazirmatn Variable', ...; --locale-tracking-display: 0; }
+  :where(:lang(ar)) { --locale-font-sans: 'Noto Sans Arabic Variable', ...; --locale-tracking-display: 0; }
+}
 ```
 
 این قاعده دوطرفه کار می‌کند: یک پاراگراف لاتین (`lang="en"`) داخل صفحهٔ فارسی
@@ -2206,7 +2212,7 @@ dist/
 | `Duplicate route collision detected at URL` | دو ورودی یک URL | یکی از اسلاگ‌ها یا گروه‌ها را تغییر دهید |
 | `Missing "<locale>" home page` | صفحهٔ خانهٔ زبان پیش‌فرض وجود ندارد | `src/content/pages/home/<locale>.mdx` بسازید |
 | `Unknown locale "…" in content entry` | فایل محتوا برای زبان ثبت‌نشده | اول زبان را در `client/locales.json` (با `npm run i18n:add-lang`) اضافه کنید |
-| فونت فارسی اعمال نمی‌شود | `fontFamily` در `client/locales.json` اشتباه | `var(--font-fa)` و `var(--font-ar)` را بررسی کنید |
+| فونت فارسی اعمال نمی‌شود | `typography` در `client/locales.json` اشتباه یا ناقص | فیلد `typography` زبان موردنظر (`bodyPreset`، `weights`، `lineHeight`، `letterSpacing`) را بررسی کنید |
 | متن در RTL جابه‌جا می‌شود | استفاده از خواص فیزیکی | `npm run block:adapt -- --file=<file>` |
 | کلید ترجمه گم شده | فرهنگ ناقص | `npm run audit:i18n` فهرست کلیدهای ناقص را می‌دهد |
 | نوار پیشرفت دیده نمی‌شود | فقط روی ناوبری سمت کاربر اجرا می‌شود | با کلیک بین صفحه‌ها تست کنید؛ در بارگذاری کامل صفحه اجرا نمی‌شود |

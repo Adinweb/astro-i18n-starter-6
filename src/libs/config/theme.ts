@@ -383,6 +383,7 @@ export function buildLocaleTypographyRuleCss(
     `--locale-font-sans:${resolved.bodyStack}`,
     `--locale-font-display:${resolved.displayStack}`,
     `--locale-leading:${resolved.lineHeight}`,
+    `--locale-tracking-display:${resolved.letterSpacing === 'zero' ? '0' : 'normal'}`,
     `font-family:var(--locale-font-sans)`,
     `line-height:var(--locale-leading)`,
   ];

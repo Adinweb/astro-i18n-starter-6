@@ -86,11 +86,6 @@ export function buildWizardSpecFromChoices({
       preset,
     };
   }
-  if (spec.brand) {
-    delete spec.brand.fontPreset;
-    delete spec.brand.rtlFontPreset;
-    delete spec.brand.ogRtlFontPath;
-  }
 
   const nextTypography = {
     ...(spec.locale?.typography ?? {}),
@@ -120,6 +115,7 @@ function parseWizardArgs(argv) {
     allowDraft: argv.includes('--allow-draft'),
     list: argv.includes('--list'),
     help: argv.includes('--help') || argv.includes('-h'),
+    localeFonts: /** @type {Array<{ locale: string; preset: string }>} */ ([]),
   };
 
   for (const arg of argv) {
@@ -138,8 +134,13 @@ function parseWizardArgs(argv) {
     else if (key === 'preset') opts.preset = val;
     else if (key === 'font' || key === 'body-font') opts.bodyFont = val;
     else if (key === 'display-font') opts.displayFont = val;
-    else if (key === 'rtl-font') opts.rtlFont = val;
-    else if (key === 'default-locale') opts.defaultLocale = val;
+    else if (key === 'locale-font') {
+      const sep = val.indexOf(':');
+      opts.localeFonts.push({
+        locale: sep === -1 ? '' : val.slice(0, sep).trim(),
+        preset: sep === -1 ? val.trim() : val.slice(sep + 1).trim(),
+      });
+    } else if (key === 'default-locale') opts.defaultLocale = val;
     else if (key === 'write-spec') opts.writeSpec = val;
   }
   return opts;
@@ -181,7 +182,7 @@ Options:
   --preset=<palette>         Override brand.preset
   --font=<preset>            Override default-locale body typography preset
   --display-font=<preset>    Override default-locale display typography preset
-  --rtl-font=<preset>        Override RTL locales body typography preset
+  --locale-font=<loc:preset> Override typography preset for a specific locale
   --default-locale=<code>    Set default locale (e.g. en, fa)
   --solo / --single-lang     Enable single-language mode
   --allow-draft              Allow switching default locale to a draft home page
@@ -230,7 +231,6 @@ Options:
   let preset = opts.preset || '';
   let bodyFont = opts.bodyFont || '';
   let displayFont = opts.displayFont || '';
-  let rtlFont = opts.rtlFont || '';
   let defaultLocale = opts.defaultLocale || localeConfig.defaultLocale || 'en';
   let solo = Boolean(opts.solo);
   let dryRun = Boolean(opts.dryRun);
@@ -317,11 +317,9 @@ Options:
   }
 
   const wizardTypography = { ...(baseSpec?.locale?.typography ?? {}) };
-  if (rtlFont) {
-    for (const loc of localeConfig.locales ?? []) {
-      if (localeConfig.metadata?.[loc]?.dir === 'rtl') {
-        wizardTypography[loc] = { ...(wizardTypography[loc] ?? {}), bodyPreset: rtlFont };
-      }
+  for (const { locale: loc, preset: locPreset } of opts.localeFonts) {
+    if (loc && locPreset) {
+      wizardTypography[loc] = { ...(wizardTypography[loc] ?? {}), bodyPreset: locPreset };
     }
   }
   if (bodyFont || displayFont) {

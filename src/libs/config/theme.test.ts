@@ -103,6 +103,11 @@ describe('src/libs/config/theme.ts', () => {
           htmlLang: 'en',
           typography: { bodyPreset: 'editorial', letterSpacing: 'natural', lineHeight: 1.65 },
         },
+        de: {
+          dir: 'ltr',
+          htmlLang: 'de',
+          typography: { bodyPreset: 'outfit', italic: true, opsz: true, letterSpacing: 'natural', lineHeight: 1.6 },
+        },
         ar: {
           dir: 'rtl',
           htmlLang: 'ar-SA',
@@ -117,9 +122,12 @@ describe('src/libs/config/theme.ts', () => {
     expect(css).toContain('@layer base{');
     expect(css).toContain(':where(:lang(en)){');
     expect(css).toContain('Fraunces Variable');
+    expect(css).toContain(':where(:lang(de)){');
+    expect(css).toContain('--locale-tracking-display:normal');
     expect(css).toContain(':where(:lang(ar)){');
     expect(css).toContain(':where(:lang(ar-SA)){');
     expect(css).toContain('Noto Sans Arabic');
+    expect(css).toContain('--locale-tracking-display:0');
     expect(css).toContain('letter-spacing:0');
   });
 
