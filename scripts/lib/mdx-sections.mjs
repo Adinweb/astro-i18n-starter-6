@@ -508,10 +508,15 @@ export function parseMdxSections(body, knownBlocks) {
     }
   }
 
-  // Also capture Markdown image syntax `![alt](src)` (ignoring URLs outside quotes/parens)
+  // Also capture Markdown image syntax `![alt](src)` (ignoring remote/hash-only URLs unless checked)
   for (const mdImg of withoutCode.matchAll(/!\[[^\]]*\]\(([^)\s]+)(?:\s+["'][^"']*["'])?\)/g)) {
     const ref = mdImg[1]?.trim();
-    if (ref && /^\/?src\/assets\/|^\.\.?\//.test(ref)) {
+    if (
+      ref &&
+      (/^\/?src\/assets\/|^\.\.?\//i.test(ref) ||
+        /^\/?public\//i.test(ref) ||
+        (ref.startsWith('/') && !ref.startsWith('//')))
+    ) {
       allTagAssetRefs.push(ref);
     }
   }

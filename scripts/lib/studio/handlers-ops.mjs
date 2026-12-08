@@ -30,10 +30,15 @@ import { getModeStatus } from '../docs-mode.mjs';
 import { parseFrontmatter } from '../frontmatter.mjs';
 import { syncDictionaryKeys } from '../i18n-sync.mjs';
 import {
+  collectConfigImageRefs,
   collectSectionAssetRefs,
-  findUnoptimizedPublicUploads,
+  findDisallowedClientImageRefs,
+  findDisallowedPublicImages,
+  isDisallowedPublicImageRef,
   isExistingAssetRef,
+  suggestSrcAssetsPath,
 } from '../image-reference.mjs';
+import { collectMdxAssetRefs } from '../mdx-sections.mjs';
 import { readLocaleConfig } from '../locales.mjs';
 import {
   readClientMessages,
@@ -266,25 +271,29 @@ export function getStudioHealth(rootDir = defaultRootDir) {
     );
   }
 
-  const publicRoot = path.resolve(rootDir, 'public');
   const assetsRoot = path.resolve(rootDir, 'src', 'assets');
   const assetExists = (rawRef) => {
-    if (/^\/?src\/assets\//i.test(rawRef)) {
-      const rel = rawRef.replace(/^\/?src\/assets\/+/i, '');
-      const candidate = path.resolve(assetsRoot, rel);
-      return candidate.startsWith(assetsRoot + path.sep) && fs.existsSync(candidate) && fs.statSync(candidate).isFile();
-    }
-    const candidate = path.resolve(publicRoot, rawRef.replace(/^\/+/, ''));
-    return candidate.startsWith(publicRoot + path.sep) && fs.existsSync(candidate) && fs.statSync(candidate).isFile();
+    if (!/^\/?src\/assets\//i.test(rawRef)) return false;
+    const rel = rawRef.replace(/^\/?src\/assets\/+/i, '');
+    const candidate = path.resolve(assetsRoot, rel);
+    return candidate.startsWith(assetsRoot + path.sep) && fs.existsSync(candidate) && fs.statSync(candidate).isFile();
   };
   const logoObj = mergedConfig.brand?.logo;
   for (const variant of ['light', 'dark']) {
     const rawLogo = typeof logoObj?.[variant] === 'string' ? logoObj[variant].trim() : '';
     if (!rawLogo || /^https?:\/\//i.test(rawLogo)) continue;
-    if (!assetExists(rawLogo)) {
+    if (isDisallowedPublicImageRef(rawLogo)) {
+      pushCheck(
+        'error',
+        `brand.logo.${variant} ("${rawLogo}") points outside src/assets/.`,
+        `Move to "${suggestSrcAssetsPath(rawLogo)}" and update Brand Logos in Config & Branding.`,
+        'config',
+        'brand'
+      );
+    } else if (!assetExists(rawLogo)) {
       pushCheck(
         'warn',
-        `brand.logo.${variant} ("${rawLogo}") does not exist in src/assets/ or public/.`,
+        `brand.logo.${variant} ("${rawLogo}") does not exist in src/assets/.`,
         'Upload a brand logo or update Brand Logos in Config & Branding.',
         'config',
         'brand'
@@ -297,10 +306,18 @@ export function getStudioHealth(rootDir = defaultRootDir) {
       for (const variant of ['light', 'dark']) {
         const rawLogo = typeof locLogo[variant] === 'string' ? locLogo[variant].trim() : '';
         if (!rawLogo || /^https?:\/\//i.test(rawLogo)) continue;
-        if (!assetExists(rawLogo)) {
+        if (isDisallowedPublicImageRef(rawLogo)) {
+          pushCheck(
+            'error',
+            `brand.logo.byLocale.${loc}.${variant} ("${rawLogo}") points outside src/assets/.`,
+            `Move to "${suggestSrcAssetsPath(rawLogo)}" and update per-locale logo overrides.`,
+            'config',
+            'brand'
+          );
+        } else if (!assetExists(rawLogo)) {
           pushCheck(
             'warn',
-            `brand.logo.byLocale.${loc}.${variant} ("${rawLogo}") does not exist in src/assets/ or public/.`,
+            `brand.logo.byLocale.${loc}.${variant} ("${rawLogo}") does not exist in src/assets/.`,
             'Upload a brand logo or update per-locale logo overrides in Config & Branding.',
             'config',
             'brand'
@@ -310,7 +327,15 @@ export function getStudioHealth(rootDir = defaultRootDir) {
     }
   }
   const rawOgPath = typeof mergedConfig.site?.socialImage?.path === 'string' ? mergedConfig.site.socialImage.path.trim() : '';
-  if (rawOgPath && /^\/?src\/assets\//i.test(rawOgPath) && !assetExists(rawOgPath)) {
+  if (rawOgPath && isDisallowedPublicImageRef(rawOgPath)) {
+    pushCheck(
+      'error',
+      `site.socialImage.path ("${rawOgPath}") points outside src/assets/.`,
+      `Move to "${suggestSrcAssetsPath(rawOgPath)}" and update site.socialImage.path.`,
+      'config',
+      'site'
+    );
+  } else if (rawOgPath && /^\/?src\/assets\//i.test(rawOgPath) && !assetExists(rawOgPath)) {
     pushCheck(
       'error',
       `site.socialImage.path ("${rawOgPath}") does not exist in src/assets/.`,
@@ -524,27 +549,67 @@ export function getStudioHealth(rootDir = defaultRootDir) {
     }
   }
 
-  const unoptimizedRasters = findUnoptimizedPublicUploads(rootDir);
-  if (unoptimizedRasters.length > 0) {
+  const disallowedPublicImages = findDisallowedPublicImages(rootDir);
+  if (disallowedPublicImages.length > 0) {
+    const sample = disallowedPublicImages
+      .slice(0, 3)
+      .map((item) => `${item.relPath} → ${item.suggestion}`)
+      .join(', ');
+    const hasPublicUploads = disallowedPublicImages.some((item) =>
+      item.relPath.startsWith('public/uploads/')
+    );
     pushCheck(
-      'warn',
-      `${unoptimizedRasters.length} raster image(s) in public/uploads/ bypass build-time WebP optimization (${unoptimizedRasters.slice(0, 3).join(', ')}${unoptimizedRasters.length > 3 ? ', …' : ''}).`,
-      'Run "npm run media:optimize" (or use Studio Tools -> media:optimize) to migrate them to src/assets/uploads/ (.webp) and update references.',
+      'error',
+      `${disallowedPublicImages.length} disallowed image file(s) in public/ outside root favicon/PWA whitelist (${sample}${disallowedPublicImages.length > 3 ? ', …' : ''}).`,
+      hasPublicUploads
+        ? `Move to "${disallowedPublicImages[0].suggestion}" or run "npm run media:optimize" (Studio Tools -> media:optimize) for public/uploads/.`
+        : `Move image file(s) to src/assets/ (e.g. "${disallowedPublicImages[0].suggestion}") and update references.`,
       'tools',
       'assets'
     );
   }
 
-  const brokenHomeSectionRefs = Array.isArray(mergedConfig.ui?.homeSections)
-    ? collectSectionAssetRefs(mergedConfig.ui.homeSections).filter(
-        (ref) => !isExistingAssetRef(ref, rootDir, rootDir)
-      )
-    : [];
-  if (brokenHomeSectionRefs.length > 0) {
+  const disallowedConfigImgs = collectConfigImageRefs(mergedConfig).filter(
+    (entry) => entry.field !== 'ui.homeSections' && isDisallowedPublicImageRef(entry.ref)
+  );
+  if (disallowedConfigImgs.length > 0) {
+    const first = disallowedConfigImgs[0];
     pushCheck(
       'error',
-      `${brokenHomeSectionRefs.length} ui.homeSections image reference(s) point to missing files (${brokenHomeSectionRefs.slice(0, 3).join(', ')}${brokenHomeSectionRefs.length > 3 ? ', …' : ''}).`,
-      'Fix or re-select broken image paths in Home Sections.',
+      `${disallowedConfigImgs.length} config image reference(s) point outside src/assets/ (${first.field}: "${first.ref}").`,
+      `Move the image to "${suggestSrcAssetsPath(first.ref)}" and update ${first.field}.`,
+      'config',
+      'brand'
+    );
+  }
+
+  const disallowedClientRefs = findDisallowedClientImageRefs(rootDir);
+  if (disallowedClientRefs.length > 0) {
+    const first = disallowedClientRefs[0];
+    pushCheck(
+      'error',
+      `${disallowedClientRefs.length} disallowed root-relative image reference(s) in client/ (${first.file}: "${first.ref}").`,
+      `Move artwork to "${first.suggestion}" and resolve via src/assets/ or <ResponsiveImage>.`,
+      'tools',
+      'assets'
+    );
+  }
+
+  const homeSectionRefs = Array.isArray(mergedConfig.ui?.homeSections)
+    ? collectSectionAssetRefs(mergedConfig.ui.homeSections)
+    : [];
+  const brokenHomeSectionRefs = homeSectionRefs.filter(
+    (ref) => isDisallowedPublicImageRef(ref) || !isExistingAssetRef(ref, rootDir, rootDir)
+  );
+  if (brokenHomeSectionRefs.length > 0) {
+    const firstBroken = brokenHomeSectionRefs[0];
+    const hasDisallowed = brokenHomeSectionRefs.some((ref) => isDisallowedPublicImageRef(ref));
+    pushCheck(
+      'error',
+      `${brokenHomeSectionRefs.length} ui.homeSections image reference(s) ${hasDisallowed ? 'point outside src/assets/ or to missing files' : 'point to missing files'} (${brokenHomeSectionRefs.slice(0, 3).join(', ')}${brokenHomeSectionRefs.length > 3 ? ', …' : ''}).`,
+      hasDisallowed
+        ? `Move artwork to "${suggestSrcAssetsPath(firstBroken)}" and update Home Sections.`
+        : 'Fix or re-select broken image paths in Home Sections.',
       'config',
       'ui'
     );
@@ -566,6 +631,7 @@ export function getStudioHealth(rootDir = defaultRootDir) {
     (type) => knownTypeSet.has(type.key) && (type.key === 'pages' || type.enabled !== false)
   );
   const brokenContentRefs = [];
+  const disallowedContentRefs = [];
   let contentTodoCount = 0;
   const placeholderContentSlugs = [];
 
@@ -586,13 +652,20 @@ export function getStudioHealth(rootDir = defaultRootDir) {
         if (!file) continue;
         const source = fs.readFileSync(file, 'utf-8');
         if (source.includes('[TODO:')) contentTodoCount += 1;
-        const { data } = parseFrontmatter(source);
-        if (typeof data.image === 'string' && !isExistingAssetRef(data.image, rootDir, groupDir)) {
-          brokenContentRefs.push(data.image);
-        }
-        if (Array.isArray(data.sections)) {
-          for (const ref of collectSectionAssetRefs(data.sections)) {
-            if (!isExistingAssetRef(ref, rootDir, groupDir)) brokenContentRefs.push(ref);
+        const { data, body } = parseFrontmatter(source);
+        const entryRefs = [
+          ...(typeof data.image === 'string' && data.image.trim() ? [data.image.trim()] : []),
+          ...(Array.isArray(data.sections) ? collectSectionAssetRefs(data.sections) : []),
+          ...collectMdxAssetRefs(body),
+        ];
+        for (const ref of entryRefs) {
+          if (isDisallowedPublicImageRef(ref)) {
+            disallowedContentRefs.push({
+              ref,
+              suggestion: suggestSrcAssetsPath(ref, { collection: type.key, group }),
+            });
+          } else if (!isExistingAssetRef(ref, rootDir, groupDir)) {
+            brokenContentRefs.push(ref);
           }
         }
       }
@@ -600,6 +673,14 @@ export function getStudioHealth(rootDir = defaultRootDir) {
   }
 
   const brokenContentImages = brokenContentRefs.length;
+  if (disallowedContentRefs.length > 0) {
+    pushCheck(
+      'error',
+      `${disallowedContentRefs.length} content image reference(s) use disallowed public/root-relative paths (${disallowedContentRefs.slice(0, 3).map((r) => r.ref).join(', ')}${disallowedContentRefs.length > 3 ? ', …' : ''}).`,
+      `Move artwork to "${disallowedContentRefs[0].suggestion}" and reference src/assets/... instead.`,
+      'content'
+    );
+  }
   if (brokenContentImages > 0) {
     pushCheck(
       'error',
@@ -624,7 +705,12 @@ export function getStudioHealth(rootDir = defaultRootDir) {
       'content'
     );
   }
-  if (brokenContentImages === 0 && placeholderContentSlugs.length === 0 && contentTodoCount === 0) {
+  if (
+    disallowedContentRefs.length === 0 &&
+    brokenContentImages === 0 &&
+    placeholderContentSlugs.length === 0 &&
+    contentTodoCount === 0
+  ) {
     pushCheck('ok', 'Content collections have valid image paths, native slugs, and no [TODO:] markers.', '', 'content');
   }
 

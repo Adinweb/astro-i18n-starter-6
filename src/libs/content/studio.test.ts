@@ -1586,12 +1586,19 @@ describe('Dev Studio API & UI (studio-api.mjs / studio-ui.mjs)', () => {
 
     const healthRes = await invokeStudio(handler, { method: 'GET', url: '/api/health' });
     expect(healthRes.status).toBe(200);
-    const msgs = healthRes.json.checks.map((c: { message: string }) => c.message);
-    expect(msgs.some((m: string) => m.includes('/missing-parallax.jpg'))).toBe(true);
-    expect(msgs.some((m: string) => m.includes('public/uploads/heavy-banner.png') || m.includes('public/uploads/'))).toBe(true);
+    const checks = healthRes.json.checks as Array<{ message: string; level: string }>;
+    const msgs = checks.map((c) => c.message);
+    expect(checks.some((c) => c.message.includes('/missing-parallax.jpg') && c.level === 'error')).toBe(true);
+    expect(
+      checks.some(
+        (c) =>
+          (c.message.includes('public/uploads/heavy-banner.png') || c.message.includes('public/uploads/')) &&
+          c.level === 'error'
+      )
+    ).toBe(true);
     expect(msgs.some((m: string) => m.includes('demo-placeholder') || m.toLowerCase().includes('placeholder'))).toBe(true);
 
-    // 4. doctor.mjs --json catches broken section asset in config & frontmatter
+    // 4. doctor.mjs --json catches broken section asset in config & frontmatter as hard errors
     let doctorJson: { findings?: Array<{ title: string; level: string }> } = {};
     try {
       const out = execFileSync(process.execPath, [path.join(tmpRoot, 'scripts/doctor.mjs'), '--json'], {
@@ -1602,16 +1609,45 @@ describe('Dev Studio API & UI (studio-api.mjs / studio-ui.mjs)', () => {
     } catch (err: any) {
       doctorJson = JSON.parse(err.stdout || '{}');
     }
-    const doctorTitles = (doctorJson.findings || []).map((f) => f.title);
-    expect(doctorTitles.some((t) => t.includes('/missing-parallax.jpg'))).toBe(true);
-    expect(doctorTitles.some((t) => t.includes('./missing-avatar.jpg'))).toBe(true);
-    expect(doctorTitles.some((t) => t.includes('public/uploads/'))).toBe(true);
+    const doctorFindings = doctorJson.findings || [];
+    expect(doctorFindings.some((f) => f.title.includes('/missing-parallax.jpg') && f.level === 'error')).toBe(true);
+    expect(doctorFindings.some((f) => f.title.includes('./missing-avatar.jpg'))).toBe(true);
+    expect(
+      doctorFindings.some(
+        (f) => f.title.includes('public/uploads/') && f.title.includes('src/assets/') && f.level === 'error'
+      )
+    ).toBe(true);
+
+    // 4b. audit-i18n.mjs --json also fails hard on disallowed public/* images & root-relative refs with src/assets/* suggestion
+    let assetAuditJson: { ok?: boolean; errors?: string[] } = {};
+    try {
+      execFileSync(process.execPath, [path.join(tmpRoot, 'scripts/audit-i18n.mjs'), '--json'], {
+        cwd: tmpRoot,
+        encoding: 'utf-8',
+      });
+    } catch (err: any) {
+      assetAuditJson = JSON.parse(err.stdout || '{}');
+    }
+    expect(assetAuditJson.ok).toBe(false);
+    expect(
+      assetAuditJson.errors?.some(
+        (e) => e.includes('public/uploads/heavy-banner.png') && e.includes('src/assets/uploads/heavy-banner.png')
+      )
+    ).toBe(true);
+    expect(assetAuditJson.errors?.some((e) => e.includes('/missing-parallax.jpg'))).toBe(true);
+
+    // Clean up disallowed test image & config before isolating audit-i18n `m.foo()` scoping check
+    fs.rmSync(path.join(tmpRoot, 'public/uploads'), { recursive: true, force: true });
+    fs.rmSync(sampleBlogDir, { recursive: true, force: true });
+    await invokeStudio(handler, {
+      method: 'POST',
+      url: '/api/config-save',
+      body: { patch: { ui: { homeSections: [] } } },
+    });
 
     // 5. audit-i18n.mjs ignores local `m.foo()` without `paraglide/messages` import, and catches undefined `m.*()` when imported
     const cleanHelperFile = path.join(tmpRoot, 'src/local-m-var.ts');
     fs.writeFileSync(cleanHelperFile, 'export function f(m: { bogusKey(): string }) { return m.bogusKey(); }\n', 'utf-8');
-    // Reset placeholder slug & missing parallax from tmpRoot so cleanHelperFile is isolated for audit-i18n run?
-    // audit-i18n does NOT fail on missing-parallax or placeholder slug (those are doctor checks); remove missing-avatar blog or add missing fa.mdx? audit-i18n only warns on missing fa.mdx!
     const cleanAudit = execFileSync(process.execPath, [path.join(tmpRoot, 'scripts/audit-i18n.mjs'), '--json'], {
       cwd: tmpRoot,
       encoding: 'utf-8',

@@ -4,7 +4,15 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { localeConfigPathFor, readLocaleConfig } from './lib/locales.mjs';
 import { parseFrontmatter } from './lib/frontmatter.mjs';
-import { collectSectionAssetRefs, isExistingAssetRef } from './lib/image-reference.mjs';
+import {
+  collectConfigImageRefs,
+  collectSectionAssetRefs,
+  findDisallowedClientImageRefs,
+  findDisallowedPublicImages,
+  isDisallowedPublicImageRef,
+  isExistingAssetRef,
+  suggestSrcAssetsPath,
+} from './lib/image-reference.mjs';
 import { collectMdxAssetRefs } from './lib/mdx-sections.mjs';
 import { readContentTypes } from './lib/content-types.mjs';
 import { readMergedConfig } from './lib/config.mjs';
@@ -616,13 +624,14 @@ for (const { collection, group, groupDir } of groups) {
           slugFatal = true;
         }
       } else if (image.startsWith('/') && !image.startsWith('//')) {
+        const suggested = suggestSrcAssetsPath(image, { collection, group });
         fatal(
-          `Image "${image}" in ${relative} points into public/ instead of src/assets/. Move it under src/assets/ so Astro optimizes it during build.`
+          `Image "${image}" in ${relative} uses a disallowed root-relative/public path. Move it to "${suggested}" so Astro optimizes it during build.`
         );
         slugFatal = true;
       } else {
         fatal(
-          `Image "${image}" in ${relative} must point inside src/assets/ (for example "src/assets/content/...")`
+          `Image "${image}" in ${relative} must point inside src/assets/ (for example "${suggestSrcAssetsPath(image, { collection, group })}")`
         );
         slugFatal = true;
       }
@@ -636,7 +645,13 @@ for (const { collection, group, groupDir } of groups) {
       if (typeof ref !== 'string') continue;
       const trimmedRef = ref.trim();
       if (!trimmedRef || /^https?:\/\//i.test(trimmedRef) || /^data:image\//i.test(trimmedRef)) continue;
-      if (/^\/?src\/assets\/|^\.\.?\//.test(trimmedRef) && !isExistingAssetRef(trimmedRef, rootDir, groupDir)) {
+      if (isDisallowedPublicImageRef(trimmedRef)) {
+        const suggested = suggestSrcAssetsPath(trimmedRef, { collection, group });
+        fatal(
+          `Image reference "${trimmedRef}" in ${relative} uses a disallowed public/root-relative path. Move it to "${suggested}" and reference "src/assets/..." instead.`
+        );
+        slugFatal = true;
+      } else if (/^\/?src\/assets\/|^\.\.?\//.test(trimmedRef) && !isExistingAssetRef(trimmedRef, rootDir, groupDir)) {
         logWarn(`⚠️ [WARN] Image "${trimmedRef}" in ${relative} points at a missing file`);
       }
     }
@@ -681,6 +696,41 @@ for (const locale of LOCALES) {
 
 if (!slugFatal) {
   logInfo('✅ Frontmatter valid and no route collisions detected.');
+}
+
+// ---------------------------------------------------------------------------
+// 4b. Strict `src/assets/*` vs `public/*` Image Guard
+// ---------------------------------------------------------------------------
+logInfo('\n--- 4b. Asset Optimization & Public Whitelist Guard ---');
+let mediaGuardFatal = false;
+
+for (const item of findDisallowedPublicImages(rootDir)) {
+  const hint = item.relPath.startsWith('public/uploads/')
+    ? ` Move it to "${item.suggestion}" (or run "npm run media:optimize").`
+    : ` Move it to "${item.suggestion}" so Astro optimizes it to WebP/srcset during build.`;
+  fatal(`Disallowed image file in ${item.relPath} outside root favicon/PWA whitelist.${hint}`);
+  mediaGuardFatal = true;
+}
+
+for (const cfgImg of collectConfigImageRefs(appConfig)) {
+  if (isDisallowedPublicImageRef(cfgImg.ref)) {
+    const suggested = suggestSrcAssetsPath(cfgImg.ref);
+    fatal(
+      `Disallowed root-relative/public image reference "${cfgImg.ref}" in ${cfgImg.field}. Move it to "${suggested}" instead.`
+    );
+    mediaGuardFatal = true;
+  }
+}
+
+for (const clientRef of findDisallowedClientImageRefs(rootDir)) {
+  fatal(
+    `Disallowed root-relative/public image reference "${clientRef.ref}" in ${clientRef.file}. Move artwork to "${clientRef.suggestion}" and resolve via src/assets/ or <ResponsiveImage>.`
+  );
+  mediaGuardFatal = true;
+}
+
+if (!mediaGuardFatal) {
+  logInfo('✅ All public/ images conform to the favicon/PWA whitelist and config/client refs target src/assets/*.');
 }
 
 // ---------------------------------------------------------------------------

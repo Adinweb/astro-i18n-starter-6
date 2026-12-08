@@ -113,7 +113,7 @@ async function runBootstrap() {
     console.log(`Usage: npm run client:bootstrap [options]
 
 Workflow steps:
-  --reset                        Reset client/config.json, client/cms.json, deploy/, public/brand/ first
+  --reset                        Reset client/config.json, client/cms.json, deploy/, src/assets/brand/ first
   --seed=<all|clean|pages|...>   Seed starter-kit content or pass --seed=clean / --clean-starter
   --spec=<preset|path>           Provision from a preset spec (corporate, agency, medical, legal) or custom JSON file
   --client-docs                  Switch AGENTS.md, .agents/skills/, and docs/ to client-build mode
@@ -241,7 +241,7 @@ Plus all \`site:init\` flags:
         if (bp) siteInitArgs.push(`--blueprint=${bp}`);
       }
       if (!specArg && !siteInitArgs.some((a) => a.startsWith('--logo='))) {
-        const logoInput = await ask('Client logo file path (optional, e.g. public/logo.svg)', '');
+        const logoInput = await ask('Client logo file path (optional, e.g. src/assets/brand/logo.svg)', '');
         if (logoInput) {
           siteInitArgs.push(`--logo=${logoInput}`);
           fromLogoPath = logoInput;

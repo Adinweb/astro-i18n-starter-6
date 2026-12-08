@@ -30,7 +30,7 @@ npm run link:check -- --quiet
 ```
 - **Security Headers & Third-Party Hosts**: Builds automatically emit `X-Frame-Options: DENY` and an active `Content-Security-Policy-Report-Only` policy in `dist/_headers` (`deploy/nginx-headers.conf`, `deploy/.htaccess-headers`). If the client embeds external analytics, maps, Turnstile, or third-party form hosts, verify zero unexpected violations in browser devtools before promoting strict enforcement.
 - **DOM & LCP Discipline**: Keep custom `CLIENT_HERO_BLOCKS` free of `data-trig` (use `.hero-enter-lcp` / `.hero-enter`) and keep homepage live body DOM compact (`< 700` nodes outside inert `<template>` fragments).
-- **Optimized Media & `dist/` Formats**: `<ResponsiveImage>` compiles `src/assets/` images to `.webp`, and `astro:build:done` automatically prunes unreferenced raw PNG/JPG duplicates emitted by Vite from `dist/_astro/`. Expect `.png` files only in `dist/og/*.png` and PWA/Apple icons (`icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, `og-default.png`), which social crawlers and device manifests require in PNG format. Always pair custom `CLIENT_BLOCKS`/`CLIENT_TEMPLATES` images with container-capped `(min-width: 1280px) <px>` `sizes` and `widths`.
+- **Optimized Media, `public/*` Whitelist & `dist/` Formats**: Store ALL content, brand logo, hero, and `client/` images in `src/assets/` (`"src/assets/..."`). `<ResponsiveImage>` compiles `src/assets/` images to `.webp`, and `astro:build:done` automatically prunes unreferenced raw PNG/JPG duplicates emitted by Vite from `dist/_astro/`. `public/` allows ONLY root icons (`favicon.ico`, `favicon.svg`, `apple-touch-icon.png`, `icon-*.png`) plus non-image assets (`_headers`, fonts, PDFs). Any other image in `public/` or root-relative `/...` image path fails `doctor`, `audit:i18n`, and `smoke`. Always pair custom `CLIENT_BLOCKS`/`CLIENT_TEMPLATES` images with container-capped `(min-width: 1280px) <px>` `sizes` and `widths`.
 
 ## 4. Strict Client Handoff Gate
 
@@ -53,7 +53,7 @@ npm run preflight:full     # preflight + Playwright CLS/WCAG QA + Lighthouse aud
 - Residual `starter-kit/` demo posts, placeholder brand name/author, placeholder social links, or default starter favicons/`og-default.png`.
 - Missing `SITE_URL` in `.env`, `STAGING_NOINDEX=true`, or `site.robotsPolicy: "staging-noindex"`.
 - Pages with `hero: "none"` (and no `template`) missing a Hero section (`src/components/blocks/` or `CLIENT_HERO_BLOCKS`) or `<h1>` in body, plus custom `CLIENT_BLOCKS` heroes rendering `<h1>`/`<HeroHeadline>` missing from `CLIENT_HERO_BLOCKS`.
-- Unoptimized `public/uploads/*.png|jpg` images, broken `src/assets/...` paths, or images placed inside `src/content/` instead of `src/assets/`.
+- Disallowed `public/*` images (anything outside root `favicon.ico`, `favicon.svg`, `apple-touch-icon.png`, `icon-*.png`), root-relative `/...` `<img src>` or image props in MDX/`client/`/config, broken `src/assets/...` paths, or images placed inside `src/content/` instead of `src/assets/`.
 - Placeholder slugs (`-fa`, `-en`), missing `description`, missing `imageAlt`, or `[TODO: ...]` untranslated strings.
 - Missing `client/messages/*.json` keys, mismatched `site.description` vs `site_description`, or stale `src/paraglide/` (`npm run messages:compile`).
 - Active demo/test forms (`<AuthFormCard preview />`, `demo-*`, test webhook URLs), `api.provider: "web3forms"` without key, or analytics enabled with `cookies.enabled: false` without `requireConsent: false` / `allowCookielessWithoutBanner: true`.

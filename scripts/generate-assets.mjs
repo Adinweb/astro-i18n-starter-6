@@ -15,9 +15,9 @@
  * time a page or post is scaffolded. `--force` still regenerates everything.
  *
  * When `--from-logo[=<path>]` is passed (or `brand.logo.light` resolves to a
- * file in `src/assets/` or `public/`), `sharp` derives `apple-touch-icon.png`, PWA icons
+ * file in `src/assets/`), `sharp` derives `apple-touch-icon.png`, PWA icons
  * (`icon-192.png`, `icon-512.png`), `favicon.ico` (16×16 + 32×32 PNG-in-ICO),
- * `favicon.svg` (if SVG source), and `og-default.png` cleanly from that logo.
+ * `favicon.svg` (if SVG source), and `src/assets/og-default.png` cleanly from that logo.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -715,10 +715,13 @@ const { icons } = appConfig.brand;
 const { socialImage } = appConfig.site;
 
 const resolveOgTargetRel = () => {
-  const raw = String(socialImage.path || 'src/assets/og-default.png').trim().replace(/^\/+/, '');
+  const raw = String(socialImage.path || 'src/assets/og-default.png')
+    .trim()
+    .replace(/\\/g, '/')
+    .replace(/^\/+/, '');
   if (!raw) return 'src/assets/og-default.png';
-  if (/^src\/assets\//i.test(raw)) return raw;
-  return path.posix.join('public', raw);
+  if (/^src\/assets\//i.test(raw)) return raw.replace(/^src\/assets\//i, 'src/assets/');
+  return `src/assets/${path.posix.basename(raw)}`;
 };
 
 if (effectiveLightLogoPath) {

@@ -329,6 +329,300 @@ export function findUnoptimizedPublicUploads(rootDir) {
     .sort();
 }
 
+export const PUBLIC_IMAGE_EXTENSIONS = new Set([
+  'png',
+  'jpg',
+  'jpeg',
+  'webp',
+  'avif',
+  'gif',
+  'svg',
+  'ico',
+  'bmp',
+  'tiff',
+  'tif',
+  'apng',
+]);
+
+export const ALLOWED_PUBLIC_ROOT_IMAGE_FILES = new Set([
+  'favicon.ico',
+  'favicon.svg',
+  'apple-touch-icon.png',
+]);
+
+export const ALLOWED_PUBLIC_PWA_ICON_RE = /^icon-[^/]+\.png$/i;
+
+/**
+ * Returns `true` only when a `public/`-relative path is part of the narrow
+ * root web/PWA icon whitelist (`favicon.ico`, `favicon.svg`,
+ * `apple-touch-icon.png`, or root `icon-*.png`).
+ */
+export function isAllowedPublicImageRelPath(relPath) {
+  const normalized = String(relPath ?? '')
+    .trim()
+    .replace(/\\/g, '/')
+    .split(/[?#]/)[0]
+    .replace(/^(?:\.\/|\/)+/, '')
+    .replace(/^public\/+/i, '');
+  if (!normalized || normalized.includes('/')) return false;
+  const lower = normalized.toLowerCase();
+  return ALLOWED_PUBLIC_ROOT_IMAGE_FILES.has(lower) || ALLOWED_PUBLIC_PWA_ICON_RE.test(normalized);
+}
+
+/**
+ * Computes a concrete `src/assets/...` replacement path for a disallowed
+ * `public/...` file or root-relative `/...` image reference.
+ */
+export function suggestSrcAssetsPath(rawRefOrPublicRel, context = {}) {
+  const cleaned = String(rawRefOrPublicRel ?? '')
+    .trim()
+    .replace(/\\/g, '/')
+    .split(/[?#]/)[0]
+    .replace(/^(?:\.\/|\/)+/, '')
+    .replace(/^public\/+/i, '');
+
+  const baseName = path.posix.basename(cleaned) || 'image.png';
+  if (/^uploads\//i.test(cleaned)) {
+    return `src/assets/uploads/${cleaned.slice('uploads/'.length)}`;
+  }
+  if (/^brand\//i.test(cleaned)) {
+    return `src/assets/brand/${cleaned.slice('brand/'.length)}`;
+  }
+  if (/^og-default\.(?:png|jpe?g|webp|avif|svg)$/i.test(cleaned)) {
+    return 'src/assets/og-default.png';
+  }
+  if (context.collection && context.group) {
+    return `src/assets/content/${context.collection}/${context.group}/${baseName}`;
+  }
+  if (/^images\//i.test(cleaned)) {
+    return `src/assets/uploads/${cleaned.slice('images/'.length)}`;
+  }
+  return `src/assets/uploads/${cleaned || baseName}`;
+}
+
+/**
+ * Returns `true` when an image reference points to a disallowed root-relative
+ * `/...` path or explicit `public/...` path outside the narrow favicon/PWA whitelist.
+ */
+export function isDisallowedPublicImageRef(value) {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  if (
+    !trimmed ||
+    /^https?:\/\//i.test(trimmed) ||
+    trimmed.startsWith('//') ||
+    /^data:/i.test(trimmed) ||
+    trimmed.startsWith('./') ||
+    trimmed.startsWith('../') ||
+    /^\/?src\/assets\//i.test(trimmed)
+  ) {
+    return false;
+  }
+  if (/^\/?public\//i.test(trimmed)) {
+    const cleanPublicRel = trimmed
+      .replace(/\\/g, '/')
+      .split(/[?#]/)[0]
+      .replace(/^\/?public\/+/i, '');
+    return !isAllowedPublicImageRelPath(cleanPublicRel);
+  }
+  if (trimmed.startsWith('/')) {
+    const cleanRel = trimmed
+      .replace(/\\/g, '/')
+      .split(/[?#]/)[0]
+      .replace(/^\/+/, '');
+    if (!cleanRel) return false;
+    if (/^(?:_astro|og)\//i.test(cleanRel) || cleanRel.toLowerCase() === 'icons.svg') {
+      return false;
+    }
+    return !isAllowedPublicImageRelPath(cleanRel);
+  }
+  return false;
+}
+
+/**
+ * Lists all image files under `public/` that are outside the allowed root
+ * favicon/PWA whitelist (excluding `public/assets/aistudio/` dev scratch files
+ * and non-image downloads/fonts/`_headers`).
+ */
+export function findDisallowedPublicImages(rootDir) {
+  const publicDir = path.join(rootDir, 'public');
+  if (!fs.existsSync(publicDir)) return [];
+
+  const found = [];
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (entry.name.startsWith('.')) continue;
+      const abs = path.join(dir, entry.name);
+      const rel = path.relative(publicDir, abs).split(path.sep).join('/');
+      if (entry.isDirectory()) {
+        if (rel === 'assets/aistudio' || rel === '_astro' || rel === 'pagefind') continue;
+        walk(abs);
+      } else if (entry.isFile()) {
+        const ext = path.extname(entry.name).slice(1).toLowerCase();
+        if (!PUBLIC_IMAGE_EXTENSIONS.has(ext)) continue;
+        if (!isAllowedPublicImageRelPath(rel)) {
+          found.push({
+            relPath: `public/${rel}`,
+            publicUrl: `/${rel}`,
+            ext,
+            suggestion: suggestSrcAssetsPath(`public/${rel}`),
+          });
+        }
+      }
+    }
+  };
+  walk(publicDir);
+  return found.sort((a, b) => a.relPath.localeCompare(b.relPath));
+}
+
+/**
+ * Collects image references declared inside merged config (`brand.logo`,
+ * `site.socialImage.path`, `content.types.*.hero.{index,entry}.image`, `ui.homeSections`).
+ */
+export function collectConfigImageRefs(appConfig) {
+  const refs = [];
+  if (!appConfig || typeof appConfig !== 'object') return refs;
+
+  const pushIfString = (field, value) => {
+    if (typeof value === 'string' && value.trim()) {
+      refs.push({ field, ref: value.trim() });
+    }
+  };
+
+  const logo = appConfig.brand?.logo;
+  if (logo && typeof logo === 'object') {
+    pushIfString('brand.logo.light', logo.light);
+    pushIfString('brand.logo.dark', logo.dark);
+    if (logo.byLocale && typeof logo.byLocale === 'object') {
+      for (const [loc, locLogo] of Object.entries(logo.byLocale)) {
+        if (!locLogo || typeof locLogo !== 'object') continue;
+        pushIfString(`brand.logo.byLocale.${loc}.light`, locLogo.light);
+        pushIfString(`brand.logo.byLocale.${loc}.dark`, locLogo.dark);
+      }
+    }
+  }
+
+  pushIfString('site.socialImage.path', appConfig.site?.socialImage?.path);
+
+  const types = appConfig.content?.types;
+  if (types && typeof types === 'object') {
+    for (const [key, cfg] of Object.entries(types)) {
+      if (!cfg || typeof cfg !== 'object') continue;
+      pushIfString(`content.types.${key}.hero.index.image`, cfg.hero?.index?.image);
+      pushIfString(`content.types.${key}.hero.entry.image`, cfg.hero?.entry?.image);
+    }
+  }
+
+  if (Array.isArray(appConfig.ui?.homeSections)) {
+    for (const ref of collectSectionAssetRefs(appConfig.ui.homeSections)) {
+      if (typeof ref === 'string' && ref.trim()) {
+        refs.push({ field: 'ui.homeSections', ref: ref.trim() });
+      }
+    }
+  }
+
+  return refs;
+}
+
+/**
+ * Scans `client/` components/scripts/styles for disallowed root-relative image
+ * references (`/images/...`, `/brand/...`, `/uploads/...`, `<img src="/...">`, etc.)
+ * outside the narrow root favicon/PWA whitelist.
+ */
+export function findDisallowedClientImageRefs(rootDir) {
+  const clientDir = path.join(rootDir, 'client');
+  if (!fs.existsSync(clientDir)) return [];
+
+  const results = [];
+  const seenPerFile = new Set();
+
+  const record = (relFile, rawRef) => {
+    const ref = String(rawRef ?? '').trim();
+    if (!isDisallowedPublicImageRef(ref)) return;
+    const key = `${relFile}::${ref}`;
+    if (seenPerFile.has(key)) return;
+    seenPerFile.add(key);
+    results.push({
+      file: relFile,
+      ref,
+      suggestion: suggestSrcAssetsPath(ref),
+    });
+  };
+
+  const scanFile = (absPath) => {
+    const relFile = path.relative(rootDir, absPath).split(path.sep).join('/');
+    const ext = path.extname(absPath).toLowerCase();
+    const raw = fs.readFileSync(absPath, 'utf-8');
+    // Strip HTML comments and CSS/JS block comments so doc notes don't trigger false positives
+    const text = raw
+      .replace(/<!--[\s\S]*?-->/g, '')
+      .replace(/\/\*[\s\S]*?\*\//g, '');
+
+    // 1. `<img src="/...">`, `<source src="/...">`, `<ResponsiveImage src="/...">`
+    for (const m of text.matchAll(
+      /<(?:img|source|ResponsiveImage)\b[^>]*?\bsrc\s*=\s*(?:"([^"]+)"|'([^']+)'|\{\s*["'`]([^"'`]+)["'`]\s*\})/gi
+    )) {
+      record(relFile, m[1] || m[2] || m[3]);
+    }
+
+    // 2. JSX Component image props (`image=`, `backgroundImage=`, etc.)
+    for (const m of text.matchAll(
+      /\b(?:image|backgroundImage|parallaxImage|bottomImage|avatar|sideImage|backdropImage)\s*=\s*(?:"([^"]+)"|'([^']+)'|\{\s*["'`]([^"'`]+)["'`]\s*\})/g
+    )) {
+      record(relFile, m[1] || m[2] || m[3]);
+    }
+
+    // 3. JS/TS object properties (`{ image: '/...', parallaxImage: '/...' }`)
+    for (const m of text.matchAll(
+      /\b(?:image|backgroundImage|parallaxImage|bottomImage|avatar|sideImage|backdropImage)\s*:\s*["'`]([^"'`\r\n]+)["'`]/g
+    )) {
+      record(relFile, m[1]);
+    }
+
+    // 4. CSS `url('/images/...')` where path targets an image extension (skips `.woff2`/`.ttf`)
+    for (const m of text.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/gi)) {
+      const candidate = String(m[1] || '').trim();
+      const urlExt = path.posix.extname(candidate.split(/[?#]/)[0]).slice(1).toLowerCase();
+      if (PUBLIC_IMAGE_EXTENSIONS.has(urlExt)) {
+        record(relFile, candidate);
+      }
+    }
+
+    // 5. Explicit `/images/`, `/brand/`, `/uploads/`, or `public/(images|brand|uploads)/` string paths
+    for (const m of text.matchAll(
+      /["'`]((?:\/?public\/|\/)(?:images|brand|uploads)\/[^"'`\s?#)]+)["'`]/gi
+    )) {
+      record(relFile, m[1]);
+    }
+
+    // 6. Markdown image syntax if present inside `.astro`/strings
+    if (ext !== '.css') {
+      for (const m of text.matchAll(/!\[[^\]]*\]\(([^)\s]+)(?:\s+["'][^"']*["'])?\)/g)) {
+        record(relFile, m[1]);
+      }
+    }
+  };
+
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (entry.name.startsWith('.')) continue;
+      const abs = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(abs);
+      } else if (
+        entry.isFile() &&
+        /\.(astro|ts|tsx|js|jsx|css)$/i.test(entry.name) &&
+        !/\.(?:test|spec)\.[jt]sx?$/i.test(entry.name)
+      ) {
+        scanFile(abs);
+      }
+    }
+  };
+
+  walk(clientDir);
+  return results.sort((a, b) => a.file.localeCompare(b.file) || a.ref.localeCompare(b.ref));
+}
+
 /**
  * Lists any image files placed directly inside `src/content/` instead of `src/assets/`,
  * so `doctor.mjs` can enforce placing all images inside `src/assets/` for optimization.

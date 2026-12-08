@@ -5289,12 +5289,12 @@
           )}
           ${card(
             L('تولید فایل‌ها، بهینه‌سازی رسانه و همگام‌سازی', 'Sync, Media Optimization & Generators'),
-            L('همگام‌سازی .pages.yml، کامپایل Paraglide، تبدیل تصاویر public/uploads به WebP و تولید آیکون‌ها/OG.', 'Sync .pages.yml & collections, compile Paraglide messages, convert public/uploads PNG/JPG to WebP, regenerate brand assets.'),
+            L('همگام‌سازی .pages.yml، کامپایل Paraglide، انتقال و تبدیل تصاویر قدیمی public/uploads به src/assets/uploads (WebP) و تولید آیکون‌ها/OG.', 'Sync .pages.yml & collections, compile Paraglide messages, migrate legacy public/uploads PNG/JPG to src/assets/uploads (WebP), regenerate brand assets.'),
             `<button type="button" class="btn" data-cli="content:sync">content:sync</button>
              <button type="button" class="btn" data-cli="messages:compile">messages:compile</button>
              <button type="button" class="btn" data-cli="blocks:catalog">blocks:catalog</button>
              <button type="button" class="btn" data-cli="media:optimize" data-cli-dry="1">media:optimize --dry-run</button>
-             <button type="button" class="btn btn-warn" data-cli="media:optimize">${L('تبدیل public/uploads به WebP (media:optimize)', 'media:optimize (WebP)')}</button>
+             <button type="button" class="btn btn-warn" data-cli="media:optimize">${L('انتقال public/uploads به src/assets (media:optimize)', 'media:optimize (migrate → src/assets)')}</button>
              <button type="button" class="btn" data-cli="assets:generate" data-cli-brand="1">assets:generate --brand-only</button>
              <button type="button" class="btn" data-cli="assets:generate" data-cli-force="1">assets:generate --force</button>`
           )}
@@ -5986,7 +5986,7 @@
         card.innerHTML = `
           <div class="between" style="margin-bottom:10px;">
             <div>
-              <h3 style="margin:0;">${L('مدیر رسانه و تصاویر (public/ & src/assets/)', 'Media & Assets Manager')}</h3>
+              <h3 style="margin:0;">${L('مدیر رسانه و دارایی‌های تصویری (src/assets/)', 'Media & Assets Manager (src/assets/)')}</h3>
               <span class="muted">${d.loading ? L('در حال بارگذاری...', 'Loading...') : `${list.length} / ${allAssets.length} ${L('تصویر', 'assets')}`}</span>
             </div>
             <div class="row">
@@ -6006,11 +6006,18 @@
             </div>
           </div>
           ${(() => {
-            const unoptimizedUploads = allAssets.filter((a) => /^\/uploads\/.+\.(?:png|jpe?g|webp|avif|svg)$/i.test(String(a.path || '')));
-            return unoptimizedUploads.length > 0 ? `
-              <div class="between" style="margin-bottom:10px; padding:8px 10px; border:1px solid var(--warn, #d97706); border-radius:8px;">
-                <span class="muted">${L(`${unoptimizedUploads.length} تصویر در public/uploads/ خارج از چرخهٔ بهینه‌سازی بیلد یافت شد.`, `${unoptimizedUploads.length} upload file(s) found in public/uploads/ outside build optimization.`)}</span>
-                <button type="button" class="btn btn-sm btn-warn" data-action="optimize-public-uploads">${L('انتقال به src/assets/uploads و بهینه‌سازی WebP', 'Migrate to src/assets/uploads (WebP)')}</button>
+            const disallowedPublic = allAssets.filter((a) => {
+              const p = String(a.path || '');
+              return (
+                p.startsWith('/') &&
+                !/^\/(?:favicon\.(?:ico|svg)|apple-touch-icon\.png|icon-[^/]+\.png)$/i.test(p)
+              );
+            });
+            const hasUploads = disallowedPublic.some((a) => /^\/uploads\//i.test(String(a.path || '')));
+            return disallowedPublic.length > 0 ? `
+              <div class="between" style="margin-bottom:10px; padding:8px 10px; border:1px solid var(--danger, #dc2626); border-radius:8px;">
+                <span style="color:var(--danger, #dc2626);">${L(`${disallowedPublic.length} تصویر غیرمجاز در public/ خارج از لیست سفید favicon/PWA یافت شد (خطای مسدودکننده در بیلد).`, `${disallowedPublic.length} disallowed image(s) in public/ outside favicon/PWA whitelist (build error).`)}</span>
+                ${hasUploads ? `<button type="button" class="btn btn-sm btn-warn" data-action="optimize-public-uploads">${L('انتقال public/uploads به src/assets/uploads (WebP)', 'Migrate public/uploads to src/assets/uploads')}</button>` : ''}
               </div>
             ` : '';
           })()}
@@ -6019,7 +6026,7 @@
             ${list.map((a) => {
               const assetPathStr = String(a.path || '');
               const isUpload = assetPathStr.startsWith('src/assets/uploads/');
-              const isAssignable = !assetPathStr.endsWith('.ico') && (assetPathStr.startsWith('src/assets/') || assetPathStr.startsWith('/'));
+              const isAssignable = assetPathStr.startsWith('src/assets/');
               const isDelArmed = isUpload && d.confirmDeletePath === a.path;
               const refs = Number(a.usageCount || 0);
               const usedByList = Array.isArray(a.usedBy) ? a.usedBy : [];

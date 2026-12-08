@@ -32,7 +32,7 @@ This document holds the full directory layout and step-by-step verified playbook
 ├── docs-human/                # Human guides & historical project docs (Persian guides, ChronoTrig guide, PRD, spike/audit logs)
 ├── messages/core/             # Upstream core UI dictionaries (en.json, fa.json)
 ├── starter-kit/               # Optional demo pages, blog posts, projects & 6 industry blueprints (`npm run starter:seed`)
-├── public/                    # Static assets (_headers, favicons, manifest, default OG)
+├── public/                    # Static root icons & headers ONLY (_headers, favicon.*, apple-touch-icon.png, icon-*.png, fonts/, downloads) — all content/brand/OG artwork lives in src/assets/
 ├── bunfig.toml                # Bun `linker = "hoisted"` dependency resolution
 ├── scripts/                   # Developer CLI, QA, health check, sync, mode-switch, handoff-report, Pagefind, `external/chronotrig.min.js` & upstream tools
 │   ├── site-apply.mjs         # One-shot declarative site provisioner (`--spec=<path>`, `--dry-run`, `--skip-assets`, `--clear-cms`, `--json`)

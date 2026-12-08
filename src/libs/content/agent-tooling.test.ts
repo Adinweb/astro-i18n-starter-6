@@ -26,10 +26,17 @@ import {
   switchToClientMode,
 } from '../../../scripts/lib/docs-mode.mjs';
 import {
+  collectConfigImageRefs,
   collectSectionAssetRefs,
+  findDisallowedClientImageRefs,
+  findDisallowedPublicImages,
   findUnoptimizedPublicUploads,
+  isAllowedPublicImageRelPath,
+  isDisallowedPublicImageRef,
   isExistingAssetRef,
+  suggestSrcAssetsPath,
 } from '../../../scripts/lib/image-reference.mjs';
+import { collectMdxAssetRefs } from '../../../scripts/lib/mdx-sections.mjs';
 import { isPlaceholderSiteUrl, isPlaceholderSocialUrl } from '../../../scripts/lib/validate.mjs';
 import { syncDictionaryKeys } from '../../../scripts/lib/i18n-sync.mjs';
 import { applySiteSpec, validateSiteSpec } from '../../../scripts/lib/site-apply.mjs';
@@ -397,6 +404,94 @@ describe('Nested YAML Frontmatter & Agent DX Automation Tools', () => {
       expect(isPlaceholderSocialUrl('https://instagram.com')).toBe(true);
       expect(isPlaceholderSocialUrl('https://instagram.com/yourhandle')).toBe(true);
       expect(isPlaceholderSocialUrl('https://instagram.com/realbrand')).toBe(false);
+    });
+
+    it('enforces strict public/* icon whitelist, flags disallowed root-relative refs in MDX & client/, and suggests src/assets/* replacements', () => {
+      // Root favicons & PWA icons allowed; nested/arbitrary images rejected
+      expect(isAllowedPublicImageRelPath('favicon.ico')).toBe(true);
+      expect(isAllowedPublicImageRelPath('favicon.svg')).toBe(true);
+      expect(isAllowedPublicImageRelPath('apple-touch-icon.png')).toBe(true);
+      expect(isAllowedPublicImageRelPath('icon-192.png')).toBe(true);
+      expect(isAllowedPublicImageRelPath('icon-512.png')).toBe(true);
+      expect(isAllowedPublicImageRelPath('og-default.png')).toBe(false);
+      expect(isAllowedPublicImageRelPath('images/hero.png')).toBe(false);
+      expect(isAllowedPublicImageRelPath('brand/logo.svg')).toBe(false);
+
+      expect(isDisallowedPublicImageRef('/favicon.svg')).toBe(false);
+      expect(isDisallowedPublicImageRef('/icon-192.png')).toBe(false);
+      expect(isDisallowedPublicImageRef('src/assets/uploads/hero.png')).toBe(false);
+      expect(isDisallowedPublicImageRef('https://cdn.example.com/hero.jpg')).toBe(false);
+      expect(isDisallowedPublicImageRef('/images/hero.png')).toBe(true);
+      expect(isDisallowedPublicImageRef('/brand/logo.svg')).toBe(true);
+      expect(isDisallowedPublicImageRef('public/uploads/pic.webp')).toBe(true);
+
+      expect(suggestSrcAssetsPath('public/images/hero.png')).toBe('src/assets/uploads/hero.png');
+      expect(suggestSrcAssetsPath('/brand/logo.svg')).toBe('src/assets/brand/logo.svg');
+      expect(suggestSrcAssetsPath('/uploads/banner.jpg')).toBe('src/assets/uploads/banner.jpg');
+      expect(suggestSrcAssetsPath('/og-default.png')).toBe('src/assets/og-default.png');
+      expect(suggestSrcAssetsPath('/pic.png', { collection: 'blog', group: 'post-1' })).toBe(
+        'src/assets/content/blog/post-1/pic.png'
+      );
+
+      // Write both whitelisted icons, non-image downloads/fonts/aistudio, and disallowed images to tmpRoot/public
+      fs.mkdirSync(path.join(tmpRoot, 'public', 'images'), { recursive: true });
+      fs.mkdirSync(path.join(tmpRoot, 'public', 'brand'), { recursive: true });
+      fs.mkdirSync(path.join(tmpRoot, 'public', 'fonts'), { recursive: true });
+      fs.mkdirSync(path.join(tmpRoot, 'public', 'docs'), { recursive: true });
+      fs.mkdirSync(path.join(tmpRoot, 'public', 'assets', 'aistudio'), { recursive: true });
+
+      fs.writeFileSync(path.join(tmpRoot, 'public', 'favicon.ico'), 'ico');
+      fs.writeFileSync(path.join(tmpRoot, 'public', 'favicon.svg'), '<svg/>');
+      fs.writeFileSync(path.join(tmpRoot, 'public', 'apple-touch-icon.png'), 'png');
+      fs.writeFileSync(path.join(tmpRoot, 'public', 'icon-192.png'), 'png');
+      fs.writeFileSync(path.join(tmpRoot, 'public', 'icon-512.png'), 'png');
+      fs.writeFileSync(path.join(tmpRoot, 'public', '_headers'), 'X-Frame-Options: DENY');
+      fs.writeFileSync(path.join(tmpRoot, 'public', 'fonts', 'custom.woff2'), 'woff2');
+      fs.writeFileSync(path.join(tmpRoot, 'public', 'docs', 'brochure.pdf'), 'pdf');
+      fs.writeFileSync(path.join(tmpRoot, 'public', 'assets', 'aistudio', 'note.png'), 'png');
+      fs.writeFileSync(path.join(tmpRoot, 'public', 'images', 'hero.png'), 'png');
+      fs.writeFileSync(path.join(tmpRoot, 'public', 'brand', 'logo.svg'), '<svg/>');
+
+      const disallowed = findDisallowedPublicImages(tmpRoot);
+      expect(disallowed.map((d) => d.relPath)).toEqual([
+        'public/brand/logo.svg',
+        'public/images/hero.png',
+      ]);
+      expect(disallowed[0].suggestion).toBe('src/assets/brand/logo.svg');
+      expect(disallowed[1].suggestion).toBe('src/assets/uploads/hero.png');
+
+      // MDX scanner captures both markdown `![...](/...)` and HTML `<img src="/..." />`
+      const mdxRefs = collectMdxAssetRefs(
+        `\n<LandingHeroSplit image="/brand/hero.png" />\n\n![Gallery](/images/shot.jpg)\n\n<img src="/uploads/inline.webp" alt="x" />\n`
+      );
+      expect(mdxRefs).toContain('/brand/hero.png');
+      expect(mdxRefs).toContain('/images/shot.jpg');
+      expect(mdxRefs).toContain('/uploads/inline.webp');
+
+      // client/ scanner flags <img src="/..."> and component image props while ignoring navigation links & favicons
+      fs.mkdirSync(path.join(tmpRoot, 'client', 'blocks'), { recursive: true });
+      fs.writeFileSync(
+        path.join(tmpRoot, 'client', 'blocks', 'Promo.astro'),
+        `---\n---\n<a href="/about/">About</a>\n<img src="/favicon.svg" alt="icon" />\n<img src="/images/promo.png" alt="bad" />\n<Hero image="/brand/banner.jpg" />\n`,
+        'utf-8'
+      );
+      const clientIssues = findDisallowedClientImageRefs(tmpRoot);
+      expect(clientIssues.map((i) => i.ref)).toEqual(['/brand/banner.jpg', '/images/promo.png']);
+      expect(clientIssues[1].suggestion).toBe('src/assets/uploads/promo.png');
+
+      // collectConfigImageRefs inspects logo, socialImage, hero overrides, and homeSections
+      const cfgRefs = collectConfigImageRefs({
+        brand: { logo: { light: '/brand/logo.svg', byLocale: { fa: { dark: 'src/assets/brand/fa.svg' } } } },
+        site: { socialImage: { path: '/og-default.png' } },
+        content: { types: { blog: { hero: { index: { image: '/images/blog-bg.jpg' } } } } },
+        ui: { homeSections: [{ block: 'ParallaxSection', props: { parallaxImage: '/uploads/p.png' } }] },
+      });
+      expect(cfgRefs.filter((r) => isDisallowedPublicImageRef(r.ref)).map((r) => r.field)).toEqual([
+        'brand.logo.light',
+        'site.socialImage.path',
+        'content.types.blog.hero.index.image',
+        'ui.homeSections',
+      ]);
     });
   });
 

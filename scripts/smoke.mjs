@@ -7,6 +7,11 @@ import { readMergedConfig } from './lib/config.mjs';
 import { contentStub, postStub } from './lib/content-stub.mjs';
 import { inspectClientTemplateRegistrations } from './lib/client-templates.mjs';
 import { parseFrontmatter } from './lib/frontmatter.mjs';
+import {
+  isAllowedPublicImageRelPath,
+  isDisallowedPublicImageRef,
+  PUBLIC_IMAGE_EXTENSIONS,
+} from './lib/image-reference.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
@@ -587,16 +592,46 @@ const appleTouchIconFile =
     ? appConfig.brand.appleTouchIcon.trim()
     : appConfig.brand.appleTouchIcon.file;
 
+assert(
+  !appConfig.site?.socialImage?.path ||
+    /^https?:\/\//i.test(appConfig.site.socialImage.path) ||
+    /^\/?src\/assets\//i.test(appConfig.site.socialImage.path),
+  `site.socialImage.path targets src/assets/ ("${appConfig.site?.socialImage?.path || ''}")`
+);
+
 const brandAssets = [
   appleTouchIconFile,
   ...appConfig.brand.icons.map((icon) => icon.file),
-  ...(/^\/?src\/assets\//i.test(appConfig.site.socialImage.path)
-    ? []
-    : [appConfig.site.socialImage.path.replace(/^\/+/, '')]),
 ];
 for (const asset of brandAssets) {
   assert(fs.existsSync(path.join(distDir, asset)), `dist/${asset} exists`);
 }
+
+// Enforce Phase 4 public/* whitelist over built dist/: outside dist/_astro/, dist/og/, and
+// dist/icons.svg, only whitelisted root favicon/PWA icon images may be emitted.
+const disallowedDistImages = [];
+const walkDistImages = (dir) => {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const abs = path.join(dir, entry.name);
+    const rel = path.relative(distDir, abs).split(path.sep).join('/');
+    if (entry.isDirectory()) {
+      if (rel === '_astro' || rel === 'og' || rel === 'pagefind') continue;
+      walkDistImages(abs);
+    } else if (entry.isFile()) {
+      if (rel.toLowerCase() === 'icons.svg') continue;
+      const ext = path.extname(entry.name).slice(1).toLowerCase();
+      if (!PUBLIC_IMAGE_EXTENSIONS.has(ext)) continue;
+      if (!isAllowedPublicImageRelPath(rel)) {
+        disallowedDistImages.push(rel);
+      }
+    }
+  }
+};
+walkDistImages(distDir);
+assert(
+  disallowedDistImages.length === 0,
+  `dist/ contains no non-whitelisted static images outside _astro/ and og/${disallowedDistImages.length ? ` (found: ${disallowedDistImages.slice(0, 5).join(', ')})` : ''}`
+);
 
 assert(fs.existsSync(path.join(distDir, '404.html')), 'dist/404.html exists');
 const notFound = readHtml('404.html');
@@ -952,6 +987,7 @@ const duplicateHeadingPages = [];
 const placeholderPages = [];
 const untranspiledInlineScriptPages = [];
 const devLeakPages = [];
+const disallowedRootImgPages = [];
 const inlineTsGenericPattern =
   /\.\s*(?:querySelector|querySelectorAll|getElementById|closest)\s*<\s*[A-Z]\w*\s*>\s*\(/;
 const devLeakPattern = /data-insp-path|astro-dev-toolbar|\/__studio\//i;
@@ -973,6 +1009,14 @@ for (const file of builtHtmlFiles) {
   }
   if (devLeakPattern.test(html)) {
     devLeakPages.push(relative);
+  }
+
+  for (const imgMatch of html.matchAll(/<img\b[^>]*?\bsrc=["']([^"']+)["']/gi)) {
+    const src = String(imgMatch[1] ?? '').trim();
+    if (isDisallowedPublicImageRef(src)) {
+      disallowedRootImgPages.push(`${relative} (${src})`);
+      break;
+    }
   }
 
   for (const scriptMatch of html.matchAll(
@@ -1000,6 +1044,10 @@ assert(
 assert(
   devLeakPages.length === 0,
   `No built page contains dev-only inspector, toolbar, or studio artifacts${devLeakPages.length ? ` (offenders: ${devLeakPages.join(', ')})` : ''}`
+);
+assert(
+  disallowedRootImgPages.length === 0,
+  `No built page renders <img src="/..."> outside /_astro/ or whitelisted icons${disallowedRootImgPages.length ? ` (offenders: ${disallowedRootImgPages.slice(0, 5).join(', ')})` : ''}`
 );
 
 // ---------------------------------------------------------------------------

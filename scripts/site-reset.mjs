@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * Cleanly resets client-level configuration overrides (`client/config.json`,
- * `client/cms.json`, `deploy/`, and `public/brand/`) back to `{}` so an agency
- * can start a fresh client project without touching core `app.config.json` or `src/`.
+ * `client/cms.json`, `deploy/`, and `src/assets/brand/` plus legacy `public/brand/`) back to `{}`
+ * so an agency can start a fresh client project without touching core `app.config.json` or `src/`.
  *
  * Usage:
  *   npm run site:reset -- --yes [--backup] [--clean-starter]
@@ -33,15 +33,15 @@ if (args.includes('--help') || args.includes('-h')) {
   console.log(`Usage: npm run site:reset -- --yes [options]
 
 Options:
-  --yes / -y          Confirm resetting client/config.json, client/cms.json, deploy/, and public/brand/
+  --yes / -y          Confirm resetting client/config.json, client/cms.json, deploy/, and src/assets/brand/
   --dry-run           Preview everything that would be reset or deleted without modifying files
   --backup[=<dir>]    Save a timestamped backup under .backup/site-reset-<timestamp>/ (or custom relative dir) before resetting
   --clean-starter     Also run "npm run starter:seed -- --clean --yes" to strip demo pages/posts/projects and reset client/navigation.ts
   --clean-nav         Also reset client/navigation.ts back to the minimal Home navigation
   --keep-nav          Keep existing client/navigation.ts even when --clean-starter is passed
-  --keep-assets       Keep existing src/assets/brand/, public/brand/, and starter-kit asset files intact
+  --keep-assets       Keep existing src/assets/brand/ and starter-kit asset files intact
   --keep-client-code  Keep client/styles.css, hooks, content.ts, icons.ts, ClientIcons.astro, blocks/index.ts, and templates/index.ts
-  --clean-uploads     Also clear src/assets/uploads/ and public/uploads/
+  --clean-uploads     Also clear src/assets/uploads/ (and any legacy public/uploads/)
   --clean-messages    Also reset client/messages/<locale>.json dictionaries back to {}
   --clean-aistudio    Also remove dev-only public/assets/aistudio/ reference folder
 `);
@@ -66,7 +66,7 @@ if (!confirmed && process.stdin.isTTY) {
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
   confirmed = await new Promise((resolve) => {
     rl.question(
-      '⚠️  Reset client/config.json, client/cms.json, deploy/, and public/brand/ back to clean defaults? (y/N): ',
+      '⚠️  Reset client/config.json, client/cms.json, deploy/, and src/assets/brand/ back to clean defaults? (y/N): ',
       (answer) => {
         rl.close();
         resolve(/^y(es)?$/i.test(answer.trim()));
@@ -111,7 +111,6 @@ if (wantsBackup && !dryRun) {
       path.join('public', 'apple-touch-icon.png'),
       path.join('public', 'icon-192.png'),
       path.join('public', 'icon-512.png'),
-      path.join('public', 'og-default.png'),
     ].filter((rel) => fs.existsSync(path.join(resolvedRoot, rel))),
     ...(cleanUploads ? [path.join('src', 'assets', 'uploads'), path.join('public', 'uploads')] : []),
     ...(cleanStarter ? [path.join('src', 'content')] : []),
@@ -245,13 +244,13 @@ if (cleanMessages) {
   console.log(`${prefix} client/messages/*.json overrides to \`{}\` and recompile messages.`);
 }
 if (cleanUploads) {
-  console.log(`${dryRun ? '🧪 [dry-run] Would clean' : '✅ Cleaned'} src/assets/uploads/ and public/uploads/.`);
+  console.log(`${dryRun ? '🧪 [dry-run] Would clean' : '✅ Cleaned'} src/assets/uploads/ (and any legacy public/uploads/).`);
 }
 if (keepAssets) {
-  console.log('ℹ️ Kept existing src/assets/brand/, public/brand/, and starter asset files (--keep-assets).');
+  console.log('ℹ️ Kept existing src/assets/brand/ and starter asset files (--keep-assets).');
   console.log(`${dryRun ? '🧪 [dry-run] Would clean' : '✅ Cleaned'} generated deploy/ artifacts.`);
 } else {
-  console.log(`${dryRun ? '🧪 [dry-run] Would clean' : '✅ Cleaned'} generated deploy/, src/assets/brand/, and public/brand/ artifacts.`);
+  console.log(`${dryRun ? '🧪 [dry-run] Would clean' : '✅ Cleaned'} generated deploy/ and src/assets/brand/ artifacts.`);
 }
 if (cleanAiStudio) {
   console.log(`${dryRun ? '🧪 [dry-run] Would remove' : '✅ Removed'} dev-only public/assets/aistudio/ reference folder.`);
