@@ -3075,10 +3075,15 @@ export const CLIENT_HERO_BLOCKS: Record<string, AstroComponentFactory> = {};
     expect(htmlRes.status).toBe(200);
     const script = htmlRes.text!.match(/<script\b[^>]*>([\s\S]*?)<\/script>/)![1];
     expect(() => new Function(script)).not.toThrow();
+    expect(script).toContain('data-wiz-bool="ui.topBanner.enabled"');
+    expect(script).toContain('data-wiz-bool="ui.topBanner.showMobile"');
     expect(script).toContain('data-cfg-bool="ui.topBanner.showDesktop"');
     expect(script).toContain('data-cfg-bool="ui.topBanner.showTablet"');
     expect(script).toContain('data-cfg-bool="ui.topBanner.showMobile"');
     expect(script).toContain('data-cms-optbool="ui.topBanner.showMobile"');
+    expect(script).toContain('data-cms-banner-hide-mobile="1"');
+    expect(script).toContain('data-banner-item-act=');
+    expect(script).toContain('data-banner-item-bool=');
     expect(script).toContain('ui.topBanner.items.');
   }, 20000);
 

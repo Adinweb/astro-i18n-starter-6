@@ -16,16 +16,25 @@ import { applySiteSpec } from './lib/site-apply.mjs';
 
 const args = process.argv.slice(2);
 if (args.includes('--help') || args.includes('-h')) {
-  console.log(`Usage: npm run site:apply -- --spec=<path.json> [--dry-run] [--skip-assets] [--clear-cms] [--json]
+  console.log(`Usage: npm run site:apply -- --spec=<path.json> [options]
 
 Options:
-  --spec=<path>    Path to declarative client site specification JSON (or "-" for stdin)
-  --dry-run        Validate spec and preview all planned changes without writing files
-  --skip-assets    Skip regenerating brand icons and content cover placeholders
-  --clear-cms      Reset Layer 3 overrides (client/cms.json) back to {} so config values take effect
-  --json           Emit machine-readable JSON summary
+  --spec=<path>               Path to declarative client site specification JSON (or "-" for stdin)
+  --banner-mobile=true|false  Override spec.ui.topBanner.showMobile on mobile (< 768px)
+  --no-banner-mobile          Shortcut for --banner-mobile=false
+  --dry-run                   Validate spec and preview all planned changes without writing files
+  --skip-assets               Skip regenerating brand icons and content cover placeholders
+  --clear-cms                 Reset Layer 3 overrides (client/cms.json) back to {} so config values take effect
+  --json                      Emit machine-readable JSON summary
 `);
   process.exit(0);
+}
+
+function parseBoolFlag(value, flagName) {
+  if (value === 'true' || value === '1' || value === 'yes') return true;
+  if (value === 'false' || value === '0' || value === 'no') return false;
+  console.error(`❌ Invalid boolean value for ${flagName}: "${value}". Expected true or false.`);
+  process.exit(1);
 }
 
 const specArg = args.find((arg) => arg.startsWith('--spec='));
@@ -35,6 +44,22 @@ const dryRun = args.includes('--dry-run');
 const skipAssets = args.includes('--skip-assets');
 const clearCms = args.includes('--clear-cms');
 const wantsJson = args.includes('--json');
+
+let bannerMobileOverride;
+for (const arg of args) {
+  if (arg === '--no-banner-mobile' || arg === '--no-top-banner-mobile') {
+    bannerMobileOverride = false;
+  } else if (arg === '--banner-mobile' || arg === '--top-banner-mobile') {
+    bannerMobileOverride = true;
+  } else if (arg.startsWith('--banner-mobile=')) {
+    bannerMobileOverride = parseBoolFlag(arg.slice('--banner-mobile='.length), '--banner-mobile');
+  } else if (arg.startsWith('--top-banner-mobile=')) {
+    bannerMobileOverride = parseBoolFlag(
+      arg.slice('--top-banner-mobile='.length),
+      '--top-banner-mobile'
+    );
+  }
+}
 
 if (!specPath) {
   console.error('❌ Missing required `--spec=<path.json>` argument.');
@@ -59,6 +84,13 @@ try {
 } catch (error) {
   console.error(`❌ Invalid JSON in "${specPath}": ${error instanceof Error ? error.message : String(error)}`);
   process.exit(1);
+}
+
+if (bannerMobileOverride !== undefined && spec && typeof spec === 'object' && !Array.isArray(spec)) {
+  spec.ui = spec.ui && typeof spec.ui === 'object' ? spec.ui : {};
+  spec.ui.topBanner =
+    spec.ui.topBanner && typeof spec.ui.topBanner === 'object' ? spec.ui.topBanner : {};
+  spec.ui.topBanner.showMobile = bannerMobileOverride;
 }
 
 try {

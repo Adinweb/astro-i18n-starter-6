@@ -97,6 +97,9 @@ Languages & Content Modules:
   --projects=true|false          Enable or disable the projects collection
   --cta-page=<page-key>          Header/drawer primary CTA target page
   --keep-demo-banner             Keep core demo announcement banners enabled
+  --top-banner=true|false        Enable or disable the site top announcement banner
+  --banner-mobile=true|false     Show or hide the top banner on mobile (< 768px)
+  --no-banner-mobile             Shortcut for --banner-mobile=false
 
 Social & Execution:
   --github=<url>  --twitter=<url>  --linkedin=<url>  --instagram=<url>  --telegram=<url>
@@ -131,6 +134,10 @@ for (const arg of args) {
   else if (arg === '--no-blog') opts.blog = false;
   else if (arg === '--projects') opts.projects = true;
   else if (arg === '--no-projects') opts.projects = false;
+  else if (arg === '--top-banner') opts.topBanner = true;
+  else if (arg === '--no-top-banner') opts.topBanner = false;
+  else if (arg === '--banner-mobile' || arg === '--top-banner-mobile') opts.bannerMobile = true;
+  else if (arg === '--no-banner-mobile' || arg === '--no-top-banner-mobile') opts.bannerMobile = false;
   else if (!arg.startsWith('--')) continue;
   else {
     const eqIdx = arg.indexOf('=');
@@ -163,7 +170,10 @@ for (const arg of args) {
     else if (key === 'default-locale') opts.defaultLocale = val;
     else if (key === 'blog') opts.blog = parseBool(val, '--blog');
     else if (key === 'projects') opts.projects = parseBool(val, '--projects');
-    else if (key === 'cta-page') opts.ctaPage = val;
+    else if (key === 'top-banner') opts.topBanner = parseBool(val, '--top-banner');
+    else if (key === 'banner-mobile' || key === 'top-banner-mobile') {
+      opts.bannerMobile = parseBool(val, `--${key}`);
+    } else if (key === 'cta-page') opts.ctaPage = val;
     else if (key === 'business-type') opts.businessType = val;
     else if (key === 'legal-name') opts.legalName = val;
     else if (key === 'phone') opts.phone = val;
@@ -608,16 +618,19 @@ if (opts.logo === '') {
   config.brand.logo = nextLogo;
 }
 
+const resolvedBannerEnabled =
+  opts.topBanner !== undefined ? opts.topBanner : opts.keepDemoBanner ? undefined : false;
+const nextTopBanner = {
+  ...(config.ui?.topBanner ?? {}),
+  ...(resolvedBannerEnabled !== undefined ? { enabled: resolvedBannerEnabled } : {}),
+  ...(opts.bannerMobile !== undefined ? { showMobile: opts.bannerMobile } : {}),
+};
+
 config.ui = {
   ...(config.ui ?? {}),
   ...(opts.ctaPage !== undefined ? { ctaPage: opts.ctaPage } : {}),
-  ...(!opts.keepDemoBanner
-    ? {
-        topBanner: {
-          ...(config.ui?.topBanner ?? {}),
-          enabled: false,
-        },
-      }
+  ...(resolvedBannerEnabled !== undefined || opts.bannerMobile !== undefined
+    ? { topBanner: nextTopBanner }
     : {}),
 };
 if (opts.blog !== undefined && config.content?.types?.blog) {

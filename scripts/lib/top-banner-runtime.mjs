@@ -72,6 +72,89 @@ export function isTopBannerPathExcluded(url, excludePaths = [], locales = []) {
   });
 }
 
+const BANNER_DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Parses an ISO date or timestamp bound for top-banner schedule evaluation.
+ *
+ * @param {string | undefined | null} value
+ * @param {'start' | 'end'} bound
+ * @returns {number | null}
+ */
+function parseBannerScheduleBound(value, bound) {
+  if (!value) return null;
+  const trimmed = String(value).trim();
+  if (!trimmed) return null;
+  const target = BANNER_DATE_ONLY_RE.test(trimmed)
+    ? bound === 'start'
+      ? `${trimmed}T00:00:00.000Z`
+      : `${trimmed}T23:59:59.999Z`
+    : trimmed;
+  const ms = Date.parse(target);
+  return Number.isFinite(ms) ? ms : null;
+}
+
+/**
+ * Resolves effective desktop/tablet/mobile visibility for the outer
+ * `[data-site-top-banner-region]` container across both global `ui.topBanner`
+ * flags and stacked `ui.topBanner.items[]` (including route exclusions and
+ * expired schedules).
+ *
+ * @param {Record<string, any> | null | undefined} bannerConfig
+ * @param {string} [url]
+ * @param {readonly string[]} [locales]
+ * @param {number} [nowMs]
+ * @returns {{ showDesktop: boolean; showTablet: boolean; showMobile: boolean; hasAnyBanner: boolean }}
+ */
+export function resolveTopBannerRegionVisibility(
+  bannerConfig,
+  url = '/',
+  locales = [],
+  nowMs = Date.now()
+) {
+  if (!bannerConfig || bannerConfig.enabled === false) {
+    return { showDesktop: false, showTablet: false, showMobile: false, hasAnyBanner: false };
+  }
+
+  /** @param {Record<string, any> | null | undefined} item */
+  const isExpired = (item) => {
+    const endMs = parseBannerScheduleBound(item?.endsAt, 'end');
+    return endMs !== null && nowMs >= endMs;
+  };
+
+  const candidates =
+    Array.isArray(bannerConfig.items) && bannerConfig.items.length > 0
+      ? bannerConfig.items.filter(
+          (item) =>
+            item &&
+            item.enabled !== false &&
+            !isTopBannerPathExcluded(url, item.excludePaths, locales) &&
+            !isExpired(item)
+        )
+      : !isTopBannerPathExcluded(url, bannerConfig.excludePaths, locales) && !isExpired(bannerConfig)
+        ? [bannerConfig]
+        : [];
+
+  const activeItems = candidates
+    .map((item) => ({
+      showDesktop: bannerConfig.showDesktop !== false && item.showDesktop !== false,
+      showTablet: bannerConfig.showTablet !== false && item.showTablet !== false,
+      showMobile: bannerConfig.showMobile !== false && item.showMobile !== false,
+    }))
+    .filter((item) => item.showDesktop || item.showTablet || item.showMobile);
+
+  const showDesktop = activeItems.some((item) => item.showDesktop);
+  const showTablet = activeItems.some((item) => item.showTablet);
+  const showMobile = activeItems.some((item) => item.showMobile);
+
+  return {
+    showDesktop,
+    showTablet,
+    showMobile,
+    hasAnyBanner: activeItems.length > 0 && (showDesktop || showTablet || showMobile),
+  };
+}
+
 /**
  * Self-contained DOM synchronization function safe to serialize directly into `<script is:inline>`
  * or invoke directly from bundled TypeScript modules.
@@ -220,6 +303,55 @@ export function syncTopBannersPrepaint(root = document, nowMs = Date.now(), curr
         el.hidden = false;
       }
     }
+
+    var regions = /** @type {NodeListOf<HTMLElement>} */ (
+      root.querySelectorAll('[data-site-top-banner-region]')
+    );
+    for (var r = 0; r < regions.length; r++) {
+      var region = regions[r];
+      var regionBanners = region.querySelectorAll('[data-site-top-banner]');
+      var hasVisibleBanner = false;
+      for (var b = 0; b < regionBanners.length; b++) {
+        if (!/** @type {HTMLElement} */ (regionBanners[b]).hidden) {
+          hasVisibleBanner = true;
+          break;
+        }
+      }
+      var hasCustomChild = false;
+      var children = region.children || [];
+      for (var c = 0; c < children.length; c++) {
+        var child = /** @type {HTMLElement} */ (children[c]);
+        var tag = child.tagName ? child.tagName.toUpperCase() : '';
+        if (
+          tag !== 'SCRIPT' &&
+          tag !== 'STYLE' &&
+          tag !== 'TEMPLATE' &&
+          !child.hasAttribute('data-site-top-banner') &&
+          !child.hidden
+        ) {
+          hasCustomChild = true;
+          break;
+        }
+      }
+      if (!hasVisibleBanner && !hasCustomChild) {
+        region.setAttribute('data-banner-empty', 'true');
+      } else {
+        region.removeAttribute('data-banner-empty');
+      }
+      if (
+        typeof document !== 'undefined' &&
+        root === document &&
+        document.documentElement &&
+        typeof region.getBoundingClientRect === 'function'
+      ) {
+        var rectHeight = region.getBoundingClientRect().height;
+        if (!hasCustomChild && (region.getAttribute('data-banner-empty') === 'true' || rectHeight <= 0)) {
+          document.documentElement.style.setProperty('--navbar-manual-banner-offset', '0px');
+          document.documentElement.style.setProperty('--top-banner-height', '0px');
+          document.documentElement.style.setProperty('--actual-banner-height', '0px');
+        }
+      }
+    }
   } catch (_) {
     // Ignore restricted storage environments (e.g. third-party sandbox iframes)
   }
@@ -245,6 +377,7 @@ export function dismissTopBannerElement(banner, nowMs = Date.now()) {
   } catch {
     // ignore storage errors
   }
+  syncTopBannersPrepaint(document, nowMs);
   document.dispatchEvent(new CustomEvent('app:top-banner-change'));
 }
 

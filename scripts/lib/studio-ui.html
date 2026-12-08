@@ -1467,6 +1467,12 @@
         ui: {
           headerVariant: cfg.ui?.headerVariant || 'floating',
           motionPreset: cfg.ui?.motionPreset || 'editorial',
+          topBanner: {
+            enabled: Boolean(cfg.ui?.topBanner?.enabled),
+            showDesktop: cfg.ui?.topBanner?.showDesktop !== false,
+            showTablet: cfg.ui?.topBanner?.showTablet !== false,
+            showMobile: cfg.ui?.topBanner?.showMobile !== false,
+          },
         },
         api: {
           provider: cfg.api?.provider || 'custom',
@@ -1535,6 +1541,22 @@
       }
       base.ui.headerVariant = cloned.ui?.headerVariant || 'floating';
       base.ui.motionPreset = cloned.ui?.motionPreset || 'editorial';
+      const specTb = cloned.ui?.topBanner;
+      if (specTb && typeof specTb === 'object' && !Array.isArray(specTb)) {
+        base.ui.topBanner = {
+          enabled: specTb.enabled !== false,
+          showDesktop: specTb.showDesktop !== false,
+          showTablet: specTb.showTablet !== false,
+          showMobile: specTb.showMobile !== false,
+        };
+      } else {
+        base.ui.topBanner = {
+          enabled: false,
+          showDesktop: true,
+          showTablet: true,
+          showMobile: true,
+        };
+      }
 
       if (bp?.typography) {
         for (const loc of state.locales.locales || []) {
@@ -1859,6 +1881,28 @@
         nextUi.motionPreset = wizardDraft.ui.motionPreset;
       } else {
         delete nextUi.motionPreset;
+      }
+      const wizTb = wizardDraft.ui?.topBanner || {};
+      const baseTb = baseSpec.ui?.topBanner && typeof baseSpec.ui.topBanner === 'object' ? deepClone(baseSpec.ui.topBanner) : null;
+      const hasCustomBannerDevice = wizTb.showDesktop === false || wizTb.showTablet === false || wizTb.showMobile === false;
+      const activeCfgBannerEnabled = Boolean(state?.coreAndClientConfig?.ui?.topBanner?.enabled);
+      if (wizTb.enabled || hasCustomBannerDevice || baseTb || activeCfgBannerEnabled) {
+        const mergedTb = {
+          ...(baseTb || {}),
+          enabled: Boolean(wizTb.enabled),
+        };
+        if (wizTb.showDesktop === false) mergedTb.showDesktop = false;
+        else if (baseTb?.showDesktop === false) mergedTb.showDesktop = true;
+        else delete mergedTb.showDesktop;
+        if (wizTb.showTablet === false) mergedTb.showTablet = false;
+        else if (baseTb?.showTablet === false) mergedTb.showTablet = true;
+        else delete mergedTb.showTablet;
+        if (wizTb.showMobile === false) mergedTb.showMobile = false;
+        else if (baseTb?.showMobile === false) mergedTb.showMobile = true;
+        else delete mergedTb.showMobile;
+        nextUi.topBanner = mergedTb;
+      } else {
+        delete nextUi.topBanner;
       }
       if (wizardDraft.homeSectionsMode !== 'preset-locales' && (wizardDraft.homeSections.length > 0 || (state?.coreAndClientConfig?.ui?.homeSections?.length || 0) > 0)) {
         nextUi.homeSections = wizardDraft.homeSections;
@@ -2514,6 +2558,11 @@
         const ref = resolveMenuNodeRef(Number(miStr), pathStr);
         return String(ref?.node?.[field] || '');
       }
+      if (target.startsWith('bannerItem:')) {
+        const [, scope, idxStr] = target.split(':');
+        const list = getBannerItemsArray(scope, false);
+        return String(list?.[Number(idxStr)]?.icon || '');
+      }
       if (target.startsWith('secItem:')) {
         const [, scope, idxStr, prop, itemIdxStr, field] = target.split(':');
         const sec = resolveScopedSection(scope, idxStr, parentModal);
@@ -2532,6 +2581,14 @@
         const [, miStr, pathStr, field] = target.split(':');
         const ref = resolveMenuNodeRef(Number(miStr), pathStr);
         if (ref) ref.node[field] = val;
+      } else if (target.startsWith('bannerItem:')) {
+        const [, scope, idxStr] = target.split(':');
+        const list = getBannerItemsArray(scope, true);
+        const ii = Number(idxStr);
+        if (list[ii]) {
+          list[ii].icon = val;
+          syncBannerItemsJsonUi(scope);
+        }
       } else if (target.startsWith('secItem:')) {
         const [, scope, idxStr, prop, itemIdxStr, field] = target.split(':');
         const sec = resolveScopedSection(scope, idxStr, parentModal);
@@ -3113,6 +3170,20 @@
               <div class="field">
                 <label class="check-pill"><input type="checkbox" data-wiz-bool="brand.strictBrandColor" ${wizardDraft.brand.strictBrandColor ? 'checked' : ''} /><span>${L('حفظ دقیق رنگ برند (strictBrandColor)', 'Exact brand hex without OKLCH clamp (strictBrandColor)')}</span></label>
               </div>
+              <div class="sec-item" style="margin:6px 0 10px;">
+                <div class="between" style="margin-bottom:6px; gap:6px; flex-wrap:wrap;">
+                  <strong style="font-size:12.5px;">${L('بنر اطلاع‌رسانی بالای صفحه (TopBanner)', 'Top Announcement Banner (ui.topBanner)')}</strong>
+                  ${wizardDraft.ui?.topBanner?.showMobile === false
+                    ? `<span class="badge warn">${L('مخفی در موبایل (showMobile: false)', 'Hidden on Mobile (showMobile: false)')}</span>`
+                    : `<span class="badge ok">${L('فعال در موبایل', 'Visible on Mobile')}</span>`}
+                </div>
+                <div class="row" style="gap:6px; flex-wrap:wrap;">
+                  <label class="check-pill"><input type="checkbox" data-wiz-bool="ui.topBanner.enabled" ${wizardDraft.ui?.topBanner?.enabled ? 'checked' : ''} /><span>${L('فعال‌سازی بنر بالا', 'Enable TopBanner')}</span></label>
+                  <label class="check-pill"><input type="checkbox" data-wiz-bool="ui.topBanner.showDesktop" ${wizardDraft.ui?.topBanner?.showDesktop !== false ? 'checked' : ''} /><span>${L('دسکتاپ', 'Desktop')}</span></label>
+                  <label class="check-pill"><input type="checkbox" data-wiz-bool="ui.topBanner.showTablet" ${wizardDraft.ui?.topBanner?.showTablet !== false ? 'checked' : ''} /><span>${L('تبلت', 'Tablet')}</span></label>
+                  <label class="check-pill"><input type="checkbox" data-wiz-bool="ui.topBanner.showMobile" ${wizardDraft.ui?.topBanner?.showMobile !== false ? 'checked' : ''} /><span>${L('نمایش در موبایل (برای مخفی در موبایل بردارید)', 'Show on Mobile (uncheck to hide on mobile)')}</span></label>
+                </div>
+              </div>
               <div class="grid grid-2">
                 <div class="field">
                   <label>Logo Light <span class="mono muted">${esc(wizardDraft.brand.logoLight || '')}</span></label>
@@ -3397,6 +3468,179 @@
               </div>
             `).join('')}
           </div>
+        </div>
+      `;
+    }
+
+    function getBannerItemsArray(scope, ensure = false) {
+      if (scope === 'cms') {
+        if (!cmsDraft.ui) cmsDraft.ui = {};
+        if (!cmsDraft.ui.topBanner) cmsDraft.ui.topBanner = {};
+        if (ensure && !Array.isArray(cmsDraft.ui.topBanner.items)) {
+          cmsDraft.ui.topBanner.items = [];
+        }
+        return Array.isArray(cmsDraft.ui.topBanner.items) ? cmsDraft.ui.topBanner.items : [];
+      }
+      if (!configDraft.ui) configDraft.ui = {};
+      if (!configDraft.ui.topBanner) configDraft.ui.topBanner = { enabled: false, items: [] };
+      if (ensure && !Array.isArray(configDraft.ui.topBanner.items)) {
+        configDraft.ui.topBanner.items = [];
+      }
+      return Array.isArray(configDraft.ui.topBanner.items) ? configDraft.ui.topBanner.items : [];
+    }
+
+    function syncBannerItemsJsonUi(scope) {
+      const jsonAttr = scope === 'cms' ? 'data-cms-json' : 'data-cfg-json';
+      const ta = document.querySelector(`[${jsonAttr}="ui.topBanner.items"]`);
+      if (ta) {
+        ta.value = JSON.stringify(getBannerItemsArray(scope, false), null, 2);
+        delete ta.dataset.jsonInvalid;
+        ta.style.borderColor = '';
+      }
+    }
+
+    function createDefaultBannerItem(existingCount = 0) {
+      return {
+        id: `banner-${existingCount + 1}`,
+        enabled: true,
+        showDesktop: true,
+        showTablet: true,
+        showMobile: true,
+        variant: 'primary',
+        icon: 'sparkles',
+        badge: '',
+        badgeByLocale: {},
+        message: '',
+        messageByLocale: {},
+        ctaLabel: '',
+        ctaLabelByLocale: {},
+        ctaHref: '',
+        ctaHrefByLocale: {},
+        external: false,
+        dismissible: true,
+        dismissMode: 'session',
+        excludePaths: [],
+      };
+    }
+
+    function renderStackedBannerCardsEditor(items, scope, locs) {
+      const list = Array.isArray(items) ? items : [];
+      const cfgInheritedCount = Array.isArray(state?.coreAndClientConfig?.ui?.topBanner?.items)
+        ? state.coreAndClientConfig.ui.topBanner.items.length
+        : 0;
+      const cardsHtml = list.length === 0
+        ? `<div class="muted" style="font-size:12px; padding:10px; border:1px dashed var(--border); border-radius:8px;">
+            ${scope === 'cms' && cfgInheritedCount > 0
+              ? L(`در حال حاضر ${cfgInheritedCount} بنر چندلایه از config.json ارث‌بری می‌شود. برای بازنویسی یا تنظیم موبایل هر بنر در CMS، «کپی از config» یا «+ افزودن بنر جدید» را بزنید.`, `Currently inheriting ${cfgInheritedCount} stacked item(s) from config.json. Click "Copy from config" or "+ Add Banner" to override per item in CMS.`)
+              : L('هنوز هیچ بنر چندلایه‌ای تعریف نشده است. روی «+ افزودن بنر جدید» کلیک کنید.', 'No stacked banner items defined yet. Click "+ Add Banner Item" to create one.')}
+          </div>`
+        : list.map((item, ii) => {
+            const safeItem = item && typeof item === 'object' ? item : {};
+            const boolAttr = (field) =>
+              scope === 'cfg'
+                ? `data-cfg-bool="ui.topBanner.items.${ii}.${field}"`
+                : `data-banner-item-bool="${scope}:${ii}:${field}"`;
+            const isMobileHidden = safeItem.showMobile === false;
+            return `
+              <div class="sec-item" style="margin-bottom:8px;">
+                <div class="between" style="gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+                  <div class="row" style="gap:6px; flex-wrap:wrap;">
+                    <span class="badge mono">#${ii + 1}</span>
+                    <strong>${esc(safeItem.id || `banner-${ii + 1}`)}</strong>
+                    <span class="badge mono">${esc(safeItem.variant || 'primary')}</span>
+                    ${safeItem.enabled === false ? `<span class="badge">${L('غیرفعال', 'disabled')}</span>` : ''}
+                    ${isMobileHidden ? `<span class="badge warn">${L('مخفی در موبایل', 'Mobile Hidden')}</span>` : ''}
+                  </div>
+                  <div class="row" style="gap:4px;">
+                    <button type="button" class="btn btn-sm" data-banner-item-act="${scope}:up:${ii}" ${ii === 0 ? 'disabled' : ''} title="Move Up">↑</button>
+                    <button type="button" class="btn btn-sm" data-banner-item-act="${scope}:down:${ii}" ${ii === list.length - 1 ? 'disabled' : ''} title="Move Down">↓</button>
+                    <button type="button" class="btn btn-sm" data-banner-item-act="${scope}:dup:${ii}" title="Duplicate">⧉</button>
+                    <button type="button" class="btn btn-sm btn-danger" data-banner-item-act="${scope}:del:${ii}" title="Delete">✕</button>
+                  </div>
+                </div>
+
+                <div class="row" style="gap:6px; flex-wrap:wrap; margin-bottom:8px; padding:6px 8px; background:var(--surface-2); border-radius:8px;">
+                  <label class="check-pill"><input type="checkbox" ${boolAttr('enabled')} ${safeItem.enabled !== false ? 'checked' : ''} /><span>enabled</span></label>
+                  <label class="check-pill"><input type="checkbox" ${boolAttr('showDesktop')} ${safeItem.showDesktop !== false ? 'checked' : ''} /><span>${L('دسکتاپ', 'Desktop')}</span></label>
+                  <label class="check-pill"><input type="checkbox" ${boolAttr('showTablet')} ${safeItem.showTablet !== false ? 'checked' : ''} /><span>${L('تبلت', 'Tablet')}</span></label>
+                  <label class="check-pill"><input type="checkbox" ${boolAttr('showMobile')} ${safeItem.showMobile !== false ? 'checked' : ''} /><span>${L('موبایل (تیک برداشته = مخفی)', 'Mobile (uncheck = hide)')}</span></label>
+                  <label class="check-pill"><input type="checkbox" ${boolAttr('dismissible')} ${safeItem.dismissible !== false ? 'checked' : ''} /><span>dismissible</span></label>
+                  <label class="check-pill"><input type="checkbox" ${boolAttr('external')} ${safeItem.external ? 'checked' : ''} /><span>external</span></label>
+                </div>
+
+                <div class="grid grid-4">
+                  <div class="field"><label>id *</label><input type="text" class="mono" data-banner-item="${scope}:${ii}:id" value="${esc(safeItem.id || `banner-${ii + 1}`)}" /></div>
+                  <div class="field"><label>variant</label>
+                    <select data-banner-item="${scope}:${ii}:variant">
+                      ${BANNER_VARIANTS.map((v) => `<option value="${v}" ${(safeItem.variant || 'primary') === v ? 'selected' : ''}>${v}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div class="field"><label>icon</label>
+                    <div class="row" style="flex-wrap:nowrap;">
+                      <input type="text" class="mono" data-banner-item="${scope}:${ii}:icon" value="${esc(safeItem.icon || '')}" />
+                      <button type="button" class="btn btn-sm" data-pick-icon="bannerItem:${scope}:${ii}">🎨</button>
+                    </div>
+                  </div>
+                  <div class="field"><label>heightPx (24-160)</label><input type="number" class="mono" data-banner-item-num="${scope}:${ii}:heightPx" value="${esc(safeItem.heightPx ?? '')}" /></div>
+                </div>
+
+                <div class="grid grid-2">
+                  <div class="field"><label>badge (fallback)</label><input type="text" data-banner-item="${scope}:${ii}:badge" value="${esc(safeItem.badge || '')}" /></div>
+                  <div class="field"><label>message (fallback)</label><input type="text" data-banner-item="${scope}:${ii}:message" value="${esc(safeItem.message || '')}" /></div>
+                </div>
+                <div class="grid grid-2">
+                  <div class="field"><label>ctaLabel (fallback)</label><input type="text" data-banner-item="${scope}:${ii}:ctaLabel" value="${esc(safeItem.ctaLabel || '')}" /></div>
+                  <div class="field"><label>ctaHref (fallback)</label><input type="text" class="mono" data-banner-item="${scope}:${ii}:ctaHref" value="${esc(safeItem.ctaHref || '')}" /></div>
+                </div>
+
+                <details style="margin-top:4px;">
+                  <summary class="muted" style="cursor:pointer; font-size:12px;">${L('متن هر زبان، زمان‌بندی، مسدودسازی مسیر و تنظیمات بستن', 'Localized copy, schedule, dismiss & excluded paths')}</summary>
+                  <div style="margin-top:8px;">
+                    <div class="grid grid-2">
+                      ${locs.map((loc) => `<div class="field"><label>messageByLocale.${esc(loc)}</label><input type="text" data-banner-item-map="${scope}:${ii}:messageByLocale:${esc(loc)}" value="${esc(safeItem.messageByLocale?.[loc] || '')}" /></div>`).join('')}
+                      ${locs.map((loc) => `<div class="field"><label>badgeByLocale.${esc(loc)}</label><input type="text" data-banner-item-map="${scope}:${ii}:badgeByLocale:${esc(loc)}" value="${esc(safeItem.badgeByLocale?.[loc] || '')}" /></div>`).join('')}
+                      ${locs.map((loc) => `<div class="field"><label>ctaLabelByLocale.${esc(loc)}</label><input type="text" data-banner-item-map="${scope}:${ii}:ctaLabelByLocale:${esc(loc)}" value="${esc(safeItem.ctaLabelByLocale?.[loc] || '')}" /></div>`).join('')}
+                      ${locs.map((loc) => `<div class="field"><label>ctaHrefByLocale.${esc(loc)}</label><input type="text" class="mono" data-banner-item-map="${scope}:${ii}:ctaHrefByLocale:${esc(loc)}" value="${esc(safeItem.ctaHrefByLocale?.[loc] || '')}" /></div>`).join('')}
+                    </div>
+                    <div class="grid grid-4">
+                      <div class="field"><label>dismissMode</label>
+                        <select data-banner-item="${scope}:${ii}:dismissMode">
+                          <option value="session" ${(safeItem.dismissMode || 'session') === 'session' ? 'selected' : ''}>session</option>
+                          <option value="persistent" ${safeItem.dismissMode === 'persistent' ? 'selected' : ''}>persistent</option>
+                        </select>
+                      </div>
+                      <div class="field"><label>dismissTtlDays</label><input type="number" class="mono" data-banner-item-num="${scope}:${ii}:dismissTtlDays" value="${esc(safeItem.dismissTtlDays ?? '')}" /></div>
+                      <div class="field"><label>dismissVersion</label><input type="number" class="mono" data-banner-item-num="${scope}:${ii}:dismissVersion" value="${esc(safeItem.dismissVersion ?? 1)}" /></div>
+                      <div class="field"><label>excludePaths (comma-sep)</label><input type="text" class="mono" data-banner-item-list="${scope}:${ii}:excludePaths" value="${esc((safeItem.excludePaths || []).join(', '))}" /></div>
+                    </div>
+                    <div class="grid grid-2">
+                      <div class="field"><label>startsAt (ISO)</label><input type="text" class="mono" placeholder="2026-01-01" data-banner-item="${scope}:${ii}:startsAt" value="${esc(safeItem.startsAt || '')}" /></div>
+                      <div class="field"><label>endsAt (ISO)</label><input type="text" class="mono" placeholder="2026-12-31" data-banner-item="${scope}:${ii}:endsAt" value="${esc(safeItem.endsAt || '')}" /></div>
+                    </div>
+                  </div>
+                </details>
+              </div>
+            `;
+          }).join('');
+
+      return `
+        <div class="sec-item" style="margin:8px 0; border-color:var(--border);">
+          <div class="between" style="margin-bottom:8px; gap:8px; flex-wrap:wrap;">
+            <div>
+              <strong style="font-size:13px;">${L('بنرهای چندلایه (ui.topBanner.items)', 'Stacked Banners (ui.topBanner.items)')} <span class="badge mono">${list.length}</span></strong>
+              <p class="muted" style="margin:2px 0 0; font-size:11.5px;">${L('هر کارت دارای سوئیچ مجزای نمایش در دسکتاپ، تبلت و موبایل، رنگ، آیکون و متن دوزبانه است.', 'Visual cards with independent Desktop / Tablet / Mobile switches, style variant, and localized copy.')}</p>
+            </div>
+            <div class="row" style="gap:6px; flex-wrap:wrap;">
+              ${scope === 'cms' && list.length === 0 && cfgInheritedCount > 0 ? `<button type="button" class="btn btn-sm" data-banner-item-act="cms:clone-cfg">↺ ${L('کپی از config.json', 'Copy from config.json')}</button>` : ''}
+              ${scope === 'cms' && list.length > 0 ? `<button type="button" class="btn btn-sm" data-banner-item-act="cms:clear-all">↺ ${L('ارث‌بری از config', 'Inherit from config')}</button>` : ''}
+              <button type="button" class="btn btn-sm btn-primary" data-banner-item-act="${scope}:add">+ ${L('افزودن بنر جدید', 'Add Banner Item')}</button>
+            </div>
+          </div>
+          ${cardsHtml}
+          <details style="margin-top:8px;">
+            <summary class="muted" style="cursor:pointer; font-size:12px;">${L('ویرایش پیشرفته JSON (ui.topBanner.items · همگام‌سازی‌شده)', 'Advanced JSON (ui.topBanner.items · synced)')}</summary>
+            <textarea class="mono" style="margin-top:6px; min-height:100px;" ${scope === 'cms' ? 'data-cms-json="ui.topBanner.items"' : 'data-cfg-json="ui.topBanner.items"'}>${esc(JSON.stringify(list, null, 2))}</textarea>
+          </details>
         </div>
       `;
     }
@@ -3858,12 +4102,17 @@
               <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.topBanner.external" ${tb.external ? 'checked' : ''} /><span>external link${cmsOverrideBadge('ui.topBanner.external')}</span></label>
             </div>
             <div class="sec-item" style="margin:0 0 10px;">
-              <strong style="font-size:12.5px; display:block; margin-bottom:4px;">${L('نمایش بنر بالا بر اساس دستگاه', 'Top Banner Device Visibility')}</strong>
-              <p class="muted" style="margin:0 0 8px; font-size:11.5px;">${L('کنترل سراسری نمایش یا پنهان‌سازی بنر بالا در دسکتاپ، تبلت و موبایل (برای بنرهای چندلایه می‌توان به‌صورت تکی هم تنظیم کرد).', 'Control whether top banners render on Desktop, Tablet (768–1023px), or Mobile (< 768px).')}</p>
+              <div class="between" style="margin-bottom:4px; gap:6px; flex-wrap:wrap;">
+                <strong style="font-size:12.5px;">${L('نمایش بنر بالا بر اساس دستگاه', 'Top Banner Device Visibility')}</strong>
+                ${tb.showMobile === false
+                  ? `<span class="badge warn">${L('مخفی در موبایل (showMobile: false)', 'Hidden on Mobile (showMobile: false)')}</span>`
+                  : `<span class="badge ok">${L('فعال در موبایل', 'Shown on Mobile')}</span>`}
+              </div>
+              <p class="muted" style="margin:0 0 8px; font-size:11.5px;">${L('کنترل سراسری نمایش یا مخفی در موبایل/تبلت/دسکتاپ (برای بنرهای چندلایه می‌توان در هر کارت هم تنظیم کرد).', 'Control global Desktop, Tablet (768–1023px), and Mobile (< 768px) rendering.')}</p>
               <div class="row" style="gap:8px; flex-wrap:wrap;">
                 <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.topBanner.showDesktop" ${tb.showDesktop !== false ? 'checked' : ''} /><span>${L('دسکتاپ', 'Desktop')} (showDesktop)${cmsOverrideBadge('ui.topBanner.showDesktop')}</span></label>
                 <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.topBanner.showTablet" ${tb.showTablet !== false ? 'checked' : ''} /><span>${L('تبلت', 'Tablet')} (showTablet)${cmsOverrideBadge('ui.topBanner.showTablet')}</span></label>
-                <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.topBanner.showMobile" ${tb.showMobile !== false ? 'checked' : ''} /><span>${L('موبایل', 'Mobile')} (showMobile)${cmsOverrideBadge('ui.topBanner.showMobile')}</span></label>
+                <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.topBanner.showMobile" ${tb.showMobile !== false ? 'checked' : ''} /><span>${L('نمایش در موبایل — برداشتن تیک = مخفی در موبایل', 'Mobile (uncheck to hide on mobile)')} (showMobile)${cmsOverrideBadge('ui.topBanner.showMobile')}</span></label>
               </div>
             </div>
             <div class="grid grid-4">
@@ -3905,26 +4154,7 @@
               <div class="field"><label>startsAt (ISO)${cmsOverrideBadge('ui.topBanner.startsAt')}</label><input type="text" class="mono" placeholder="2026-01-01" data-cfg="ui.topBanner.startsAt" value="${esc(tb.startsAt || '')}" /></div>
               <div class="field"><label>endsAt (ISO)${cmsOverrideBadge('ui.topBanner.endsAt')}</label><input type="text" class="mono" placeholder="2026-12-31" data-cfg="ui.topBanner.endsAt" value="${esc(tb.endsAt || '')}" /></div>
             </div>
-            ${Array.isArray(tb.items) && tb.items.length > 0 ? `
-              <div class="sec-item" style="margin:6px 0 8px;">
-                <strong style="font-size:12.5px; display:block; margin-bottom:6px;">${L('کنترل دستگاه برای بنرهای چندلایه (ui.topBanner.items)', 'Stacked Banners Device Visibility (ui.topBanner.items)')}</strong>
-                ${tb.items.map((item, ii) => `
-                  <div class="between" style="gap:8px; flex-wrap:wrap; padding:6px 0; ${ii > 0 ? 'border-top:1px solid var(--border);' : ''}">
-                    <span class="mono" style="font-size:12px;">#${ii + 1} · ${esc(item?.id || `banner-${ii + 1}`)}</span>
-                    <div class="row" style="gap:6px; flex-wrap:wrap;">
-                      <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.topBanner.items.${ii}.enabled" ${item?.enabled !== false ? 'checked' : ''} /><span>enabled</span></label>
-                      <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.topBanner.items.${ii}.showDesktop" ${item?.showDesktop !== false ? 'checked' : ''} /><span>${L('دسکتاپ', 'Desktop')}</span></label>
-                      <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.topBanner.items.${ii}.showTablet" ${item?.showTablet !== false ? 'checked' : ''} /><span>${L('تبلت', 'Tablet')}</span></label>
-                      <label class="check-pill"><input type="checkbox" data-cfg-bool="ui.topBanner.items.${ii}.showMobile" ${item?.showMobile !== false ? 'checked' : ''} /><span>${L('موبایل', 'Mobile')}</span></label>
-                    </div>
-                  </div>
-                `).join('')}
-              </div>
-            ` : ''}
-            <details style="margin-top:6px;">
-              <summary class="muted" style="cursor:pointer;">Stacked Banners JSON (ui.topBanner.items · ${(tb.items || []).length})${cmsOverrideBadge('ui.topBanner.items')}</summary>
-              <textarea class="mono" style="margin-top:6px; min-height:110px;" data-cfg-json="ui.topBanner.items">${esc(JSON.stringify(tb.items || [], null, 2))}</textarea>
-            </details>
+            ${renderStackedBannerCardsEditor(tb.items || [], 'cfg', state.locales.locales || [])}
 
             <div class="divider"></div>
             <h3>${L('ویجت تماس سریع شناور (ui.quickContact)', 'Quick Contact Widget (ui.quickContact)')}${cmsOverrideBadge('ui.quickContact.channels')}</h3>
@@ -4742,12 +4972,17 @@
                 <option value="false" ${tb.showTablet === false ? 'selected' : ''}>false (hide)</option>
               </select>
             </div>
-            <div class="field"><label>topBanner.showMobile</label>
+            <div class="field"><label>topBanner.showMobile (${L('مخفی در موبایل', 'Mobile')})</label>
               <select data-cms-optbool="ui.topBanner.showMobile">
                 <option value="" ${tb.showMobile === undefined ? 'selected' : ''}>(inherit)</option>
-                <option value="true" ${tb.showMobile === true ? 'selected' : ''}>true</option>
-                <option value="false" ${tb.showMobile === false ? 'selected' : ''}>false (hide)</option>
+                <option value="true" ${tb.showMobile === true ? 'selected' : ''}>true (${L('نمایش در موبایل', 'show')})</option>
+                <option value="false" ${tb.showMobile === false ? 'selected' : ''}>false (${L('مخفی در موبایل', 'hide on mobile')})</option>
               </select>
+            </div>
+            <div class="field" style="display:flex; flex-direction:column; justify-content:flex-end;">
+              <button type="button" class="btn btn-sm ${tb.showMobile === false ? 'btn-primary' : ''}" data-cms-banner-hide-mobile="1">
+                ${tb.showMobile === false ? `✓ ${L('در موبایل مخفی است (بازگردانی)', 'Mobile Hidden (Reset)')}` : L('مخفی در موبایل (showMobile: false)', 'Hide on Mobile (showMobile: false)')}
+              </button>
             </div>
             <div class="field"><label>quickContact.enabled</label>
               <select data-cms-optbool="ui.quickContact.enabled">
@@ -4826,10 +5061,7 @@
             ${locs.map((loc) => `<div class="field"><label>ctaLabelByLocale.${esc(loc)}</label><input type="text" data-cms="ui.topBanner.ctaLabelByLocale.${esc(loc)}" value="${esc(tb.ctaLabelByLocale?.[loc] || '')}" /></div>`).join('')}
             ${locs.map((loc) => `<div class="field"><label>ctaHrefByLocale.${esc(loc)}</label><input type="text" class="mono" data-cms="ui.topBanner.ctaHrefByLocale.${esc(loc)}" value="${esc(tb.ctaHrefByLocale?.[loc] || '')}" /></div>`).join('')}
           </div>
-          <details style="margin-top:8px;">
-            <summary class="muted" style="cursor:pointer;">Stacked Banners JSON (ui.topBanner.items · ${(tb.items || []).length})</summary>
-            <textarea class="mono" style="margin-top:6px; min-height:110px;" data-cms-json="ui.topBanner.items">${esc(JSON.stringify(tb.items || [], null, 2))}</textarea>
-          </details>
+          ${renderStackedBannerCardsEditor(tb.items || [], 'cms', locs)}
 
           <div class="divider"></div>
           <div class="between" style="margin-bottom:8px;">
@@ -6356,6 +6588,7 @@
             setPath(configDraft, el.dataset.cfgJson, parsed);
             delete el.dataset.jsonInvalid;
             el.style.borderColor = '';
+            if (isChange && el.dataset.cfgJson === 'ui.topBanner.items') render();
           } else {
             el.dataset.jsonInvalid = '1';
             el.style.borderColor = 'var(--danger)';
@@ -6363,6 +6596,42 @@
         } catch {
           el.dataset.jsonInvalid = '1';
           el.style.borderColor = 'var(--danger)';
+        }
+      } else if (el.dataset.bannerItem) {
+        const [scope, iiStr, field] = el.dataset.bannerItem.split(':');
+        const list = getBannerItemsArray(scope, true);
+        const item = list[Number(iiStr)];
+        if (item) {
+          if (el.value === '' && !['id', 'badge', 'message', 'ctaLabel', 'ctaHref'].includes(field)) delete item[field];
+          else item[field] = el.value;
+          syncBannerItemsJsonUi(scope);
+        }
+      } else if (el.dataset.bannerItemNum) {
+        const [scope, iiStr, field] = el.dataset.bannerItemNum.split(':');
+        const list = getBannerItemsArray(scope, true);
+        const item = list[Number(iiStr)];
+        if (item) {
+          if (el.value === '') delete item[field];
+          else item[field] = Number(el.value);
+          syncBannerItemsJsonUi(scope);
+        }
+      } else if (el.dataset.bannerItemList) {
+        const [scope, iiStr, field] = el.dataset.bannerItemList.split(':');
+        const list = getBannerItemsArray(scope, true);
+        const item = list[Number(iiStr)];
+        if (item) {
+          item[field] = el.value.split(',').map((s) => s.trim()).filter(Boolean);
+          syncBannerItemsJsonUi(scope);
+        }
+      } else if (el.dataset.bannerItemMap) {
+        const [scope, iiStr, mapField, loc] = el.dataset.bannerItemMap.split(':');
+        const list = getBannerItemsArray(scope, true);
+        const item = list[Number(iiStr)];
+        if (item) {
+          item[mapField] = item[mapField] && typeof item[mapField] === 'object' ? item[mapField] : {};
+          if (el.value === '') delete item[mapField][loc];
+          else item[mapField][loc] = el.value;
+          syncBannerItemsJsonUi(scope);
         }
       } else if (el.dataset.cms) {
         setPath(cmsDraft, el.dataset.cms, el.value);
@@ -6382,6 +6651,7 @@
             setPath(cmsDraft, el.dataset.cmsJson, parsed);
             delete el.dataset.jsonInvalid;
             el.style.borderColor = '';
+            if (isChange && el.dataset.cmsJson === 'ui.topBanner.items') render();
           } else {
             el.dataset.jsonInvalid = '1';
             el.style.borderColor = 'var(--danger)';
@@ -6400,6 +6670,7 @@
         }
         if (el.value === '') delete parent[leaf];
         else parent[leaf] = el.value === 'true';
+        if (isChange && el.dataset.cmsOptbool === 'ui.topBanner.showMobile') render();
       } else if (el.dataset.secProp) {
         const [scope, idxStr, prop] = el.dataset.secProp.split(':');
         const arr = resolveSectionArray(scope);
@@ -6854,13 +7125,19 @@
           configDraft.ui.motion = configDraft.ui.motion || {};
           configDraft.ui.motion.smoothScroll = true;
           render();
-        } else if (el.dataset.cfgBool === 'ui.motion.smoothScroll') {
+        } else if (el.dataset.cfgBool === 'ui.motion.smoothScroll' || el.dataset.cfgBool === 'ui.topBanner.showMobile') {
           render();
         } else if (el.dataset.cfgBool.startsWith('ui.topBanner.items.')) {
-          const itemsTextarea = document.querySelector('[data-cfg-json="ui.topBanner.items"]');
-          if (itemsTextarea && Array.isArray(configDraft.ui?.topBanner?.items)) {
-            itemsTextarea.value = JSON.stringify(configDraft.ui.topBanner.items, null, 2);
-          }
+          syncBannerItemsJsonUi('cfg');
+          render();
+        }
+      } else if (el.dataset.bannerItemBool) {
+        const [scope, iiStr, field] = el.dataset.bannerItemBool.split(':');
+        const list = getBannerItemsArray(scope, true);
+        if (list[Number(iiStr)]) {
+          list[Number(iiStr)][field] = el.checked;
+          syncBannerItemsJsonUi(scope);
+          render();
         }
       } else if (el.dataset.secPropBool) {
         const [scope, idxStr, prop] = el.dataset.secPropBool.split(':');
@@ -7508,6 +7785,46 @@
         const [ci, ii] = btn.dataset.cfgDelFitem.split(':').map(Number);
         configDraft.ui.navigation.footerColumns[ci].items.splice(ii, 1);
         render();
+        return;
+      }
+      if (btn.dataset.cmsBannerHideMobile) {
+        cmsDraft.ui = cmsDraft.ui || {};
+        cmsDraft.ui.topBanner = cmsDraft.ui.topBanner || {};
+        if (cmsDraft.ui.topBanner.showMobile === false) {
+          delete cmsDraft.ui.topBanner.showMobile;
+        } else {
+          cmsDraft.ui.topBanner.showMobile = false;
+        }
+        render();
+        updateDirtyUi();
+        return;
+      }
+      if (btn.dataset.bannerItemAct) {
+        const [scope, op, iiStr] = btn.dataset.bannerItemAct.split(':');
+        const list = getBannerItemsArray(scope, true);
+        const ii = Number(iiStr);
+        if (op === 'add') {
+          list.push(createDefaultBannerItem(list.length));
+        } else if (op === 'clone-cfg' && scope === 'cms') {
+          const srcItems = state?.coreAndClientConfig?.ui?.topBanner?.items;
+          if (Array.isArray(srcItems) && srcItems.length > 0) {
+            cmsDraft.ui.topBanner.items = deepClone(srcItems);
+          }
+        } else if (op === 'clear-all' && scope === 'cms') {
+          cmsDraft.ui.topBanner.items = [];
+        } else if (op === 'up' && ii > 0 && list[ii]) {
+          [list[ii - 1], list[ii]] = [list[ii], list[ii - 1]];
+        } else if (op === 'down' && ii >= 0 && ii < list.length - 1) {
+          [list[ii + 1], list[ii]] = [list[ii], list[ii + 1]];
+        } else if (op === 'dup' && list[ii]) {
+          const copy = deepClone(list[ii]);
+          copy.id = `${copy.id || 'banner'}-copy`;
+          list.splice(ii + 1, 0, copy);
+        } else if (op === 'del' && list[ii]) {
+          list.splice(ii, 1);
+        }
+        render();
+        updateDirtyUi();
         return;
       }
       if (btn.dataset.cfgDelRedirect !== undefined) {

@@ -687,8 +687,35 @@ html:not([data-motion='reduced'])
   animation: site-header-stick-enter 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-[data-site-top-banner][hidden] {
+[data-site-top-banner][hidden],
+[data-site-top-banner-region][data-banner-empty='true']:not(
+    :has(> :not([data-site-top-banner]):not(script):not(style):not(template):not([hidden]))
+  ) {
   display: none !important;
+}
+
+@media (max-width: 767.98px) {
+  [data-site-top-banner-region][data-banner-mobile='false']:not(
+      :has(> :not([data-site-top-banner]):not(script):not(style):not(template):not([hidden]))
+    ) {
+    display: none !important;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  [data-site-top-banner-region][data-banner-tablet='false']:not(
+      :has(> :not([data-site-top-banner]):not(script):not(style):not(template):not([hidden]))
+    ) {
+    display: none !important;
+  }
+}
+
+@media (min-width: 1024px) {
+  [data-site-top-banner-region][data-banner-desktop='false']:not(
+      :has(> :not([data-site-top-banner]):not(script):not(style):not(template):not([hidden]))
+    ) {
+    display: none !important;
+  }
 }
 
 html:not(.js) [data-disclosure-panel][hidden] {

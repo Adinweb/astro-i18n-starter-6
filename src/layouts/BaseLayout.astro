@@ -28,7 +28,10 @@ import { buildBrandThemeCss } from '@/libs/config/theme';
 import { buildOrganizationSchema } from '@/libs/content/schema';
 import { resolveLocalizedSiteName } from '@/libs/content/seo';
 import type { SocialCardContext } from '@/libs/content/social';
-import { TOP_BANNER_PREPAINT_INLINE_SCRIPT } from '@/libs/ui/top-banner-runtime';
+import {
+  resolveTopBannerRegionVisibility,
+  TOP_BANNER_PREPAINT_INLINE_SCRIPT,
+} from '@/libs/ui/top-banner-runtime';
 import * as m from '@/paraglide/messages';
 import Seo from '@/components/core/Seo.astro';
 import SiteTopBanner from '@/components/core/SiteTopBanner.astro';
@@ -171,6 +174,11 @@ const stickyHeaderEnabled = siteConfig.ui.stickyHeader;
 const effectiveInitialTopOffset = headerVariant === 'floating' ? navbarConfig.initialTopOffset : 0;
 const effectiveStickyTopOffset = headerVariant === 'floating' ? navbarConfig.stickyTopOffset : 0;
 const effectiveManualBannerOffset = navbarConfig.autoBannerOffset ? 0 : navbarConfig.manualBannerOffset;
+const topBannerRegionVisibility = resolveTopBannerRegionVisibility(
+  siteConfig.ui.topBanner,
+  url,
+  LOCALES
+);
 const rootStyle = [
   `--navbar-initial-top: ${effectiveInitialTopOffset}px`,
   `--navbar-sticky-top: ${effectiveStickyTopOffset}px`,
@@ -442,7 +450,11 @@ const structuredData = schema ?? [
 
     <div
       data-site-top-banner-region
-      class="relative z-[45] w-full print:hidden"
+      data-banner-desktop={topBannerRegionVisibility.showDesktop ? 'true' : 'false'}
+      data-banner-tablet={topBannerRegionVisibility.showTablet ? 'true' : 'false'}
+      data-banner-mobile={topBannerRegionVisibility.showMobile ? 'true' : 'false'}
+      data-banner-empty={!topBannerRegionVisibility.hasAnyBanner ? 'true' : undefined}
+      class="site-top-banner-region relative z-[45] w-full print:hidden"
     >
       <SiteTopBanner locale={locale} url={url} />
       <LayoutHooks slot="top-banner" locale={locale} url={url} />

@@ -3,6 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { computeNavbarState, setupSiteNavbar, destroySiteNavbar } from './navbar';
+import { resolveTopBannerRegionVisibility } from '../libs/ui/top-banner-runtime';
+import { syncTopBannersPrepaint } from '../../scripts/lib/top-banner-runtime.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '../..');
@@ -138,6 +140,170 @@ describe('Site Navbar Sticky & Top Banner Adaptation', () => {
     expect(disabled.isStuck).toBe(false);
   });
 
+  it('zeros manualBannerOffset and banner CSS vars when banner region is hidden (0px height)', () => {
+    let currentBannerHeight = 0;
+    const props = new Map<string, string>();
+    const resizeCallbacks: Array<() => void> = [];
+
+    const headerEl = {
+      dataset: {
+        stickyEnabled: 'true',
+        initialTop: '16',
+        stickyThreshold: '0',
+        stickyTop: '12',
+        autoBannerOffset: 'false',
+        manualBannerOffset: '44',
+        headerStuck: 'false',
+      } as Record<string, string>,
+      getBoundingClientRect: () => ({ height: 64 }),
+      addEventListener: vi.fn(),
+    };
+
+    const bannerEl = {
+      getBoundingClientRect: () => ({ height: currentBannerHeight }),
+    };
+
+    class MockResizeObserver {
+      constructor(cb: () => void) {
+        resizeCallbacks.push(cb);
+      }
+      observe() {}
+      disconnect() {}
+    }
+
+    (globalThis as Record<string, unknown>).ResizeObserver = MockResizeObserver;
+    (globalThis as Record<string, unknown>).document = {
+      documentElement: {
+        style: {
+          setProperty: (k: string, v: string) => props.set(k, v),
+        },
+      },
+      querySelector: (sel: string) => {
+        if (sel === 'header[data-site-header]') return headerEl;
+        if (sel === '[data-site-top-banner-region]') return bannerEl;
+        return null;
+      },
+      addEventListener: vi.fn(),
+    };
+    (globalThis as Record<string, unknown>).window = {
+      scrollY: 0,
+      addEventListener: vi.fn(),
+      requestAnimationFrame: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancelAnimationFrame: vi.fn(),
+    };
+
+    setupSiteNavbar();
+    expect(props.get('--navbar-manual-banner-offset')).toBe('0px');
+    expect(props.get('--top-banner-height')).toBe('0px');
+    expect(props.get('--actual-banner-height')).toBe('0px');
+
+    currentBannerHeight = 44;
+    resizeCallbacks[0]?.();
+    expect(props.get('--navbar-manual-banner-offset')).toBe('44px');
+    expect(props.get('--top-banner-height')).toBe('44px');
+    expect(props.get('--actual-banner-height')).toBe('44px');
+  });
+
+  it('resolves outer banner region visibility across global showMobile: false and all-items showMobile: false', () => {
+    expect(
+      resolveTopBannerRegionVisibility({
+        enabled: true,
+        showDesktop: true,
+        showTablet: true,
+        showMobile: false,
+      })
+    ).toEqual({
+      showDesktop: true,
+      showTablet: true,
+      showMobile: false,
+      hasAnyBanner: true,
+    });
+
+    expect(
+      resolveTopBannerRegionVisibility({
+        enabled: true,
+        showDesktop: true,
+        showTablet: true,
+        showMobile: true,
+        items: [
+          { id: 'a', enabled: true, showDesktop: true, showTablet: true, showMobile: false },
+          { id: 'b', enabled: true, showDesktop: true, showTablet: false, showMobile: false },
+        ],
+      })
+    ).toEqual({
+      showDesktop: true,
+      showTablet: true,
+      showMobile: false,
+      hasAnyBanner: true,
+    });
+
+    expect(
+      resolveTopBannerRegionVisibility(
+        {
+          enabled: true,
+          showMobile: true,
+          items: [
+            { id: 'mobile-only', enabled: true, showMobile: true, excludePaths: ['/contact'] },
+          ],
+        },
+        '/fa/contact/',
+        ['en', 'fa']
+      )
+    ).toEqual({
+      showDesktop: false,
+      showTablet: false,
+      showMobile: false,
+      hasAnyBanner: false,
+    });
+  });
+
+  it('marks empty top banner region with data-banner-empty while preserving visible LayoutHooks children', () => {
+    const attrs = new Map<string, string>();
+    const rootStyleProps = new Map<string, string>();
+    const bannerNode = {
+      hidden: false,
+      getAttribute: (name: string) => (name === 'data-exclude-paths' ? '["/"]' : null),
+      hasAttribute: (name: string) => name === 'data-site-top-banner',
+    };
+    const regionNode = {
+      children: [bannerNode],
+      querySelectorAll: () => [bannerNode],
+      getAttribute: (name: string) => attrs.get(name) ?? null,
+      setAttribute: (name: string, val: string) => attrs.set(name, val),
+      removeAttribute: (name: string) => attrs.delete(name),
+      getBoundingClientRect: () => ({ height: 0 }),
+    };
+    const fakeDoc = {
+      documentElement: {
+        style: {
+          setProperty: (k: string, v: string) => rootStyleProps.set(k, v),
+        },
+      },
+      querySelectorAll: (sel: string) => {
+        if (sel === '[data-site-top-banner]') return [bannerNode];
+        if (sel === '[data-site-top-banner-region]') return [regionNode];
+        return [];
+      },
+    } as unknown as Document;
+
+    syncTopBannersPrepaint(fakeDoc, Date.now(), '/');
+    expect(bannerNode.hidden).toBe(true);
+    expect(attrs.get('data-banner-empty')).toBe('true');
+
+    // Now add a non-banner custom LayoutHooks child -> region must NOT be marked empty
+    const customHookChild = {
+      hidden: false,
+      tagName: 'DIV',
+      hasAttribute: () => false,
+    };
+    regionNode.children = [bannerNode, customHookChild as unknown as typeof bannerNode];
+    syncTopBannersPrepaint(fakeDoc, Date.now(), '/');
+    expect(attrs.has('data-banner-empty')).toBe(false);
+  });
+
   it('syncs CSS custom properties and reacts to ResizeObserver banner height changes', () => {
     let currentBannerHeight = 44;
     let currentScrollY = 0;
@@ -249,6 +415,7 @@ describe('Site Navbar Sticky & Top Banner Adaptation', () => {
       path.join(rootDir, 'src/styles/global.css'),
       'utf-8'
     );
-    expect(globalCss).toMatch(/\[data-site-top-banner\]\[hidden\]\s*\{[^}]*display:\s*none\s*!important/);
+    expect(globalCss).toContain('[data-site-top-banner][hidden]');
+    expect(globalCss).toContain("[data-site-top-banner-region][data-banner-mobile='false']");
   });
 });

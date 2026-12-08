@@ -1728,6 +1728,59 @@ describe('site-init.mjs LocalBusiness/Geo flags & site-reset.mjs --clean-aistudi
     expect(updatedEn.data.flushTop).toBeUndefined();
     expect(updatedEn.data.template).toBeUndefined();
   }, 20000);
+
+  it('supports --no-banner-mobile / --banner-mobile=false flags in site-init.mjs and site-apply.mjs', () => {
+    execFileSync(
+      process.execPath,
+      [
+        path.join(sandboxDir, 'scripts', 'site-init.mjs'),
+        '--name=Mobile Banner Brand',
+        '--short-name=MobBanner',
+        '--desc=Clean mobile banner test',
+        '--email=dev@example.com',
+        '--preset=indigo',
+        '--font=system',
+        '--locale-font=fa:vazirmatn',
+        '--og-mode=branded',
+        '--top-banner=true',
+        '--no-banner-mobile',
+        '--skip-assets',
+        '--yes',
+      ],
+      { cwd: sandboxDir, stdio: 'pipe' }
+    );
+
+    const clientAfterInit = JSON.parse(
+      fs.readFileSync(path.join(sandboxDir, 'client', 'config.json'), 'utf-8')
+    );
+    expect(clientAfterInit.ui?.topBanner?.enabled).toBe(true);
+    expect(clientAfterInit.ui?.topBanner?.showMobile).toBe(false);
+
+    const specPath = path.join(sandboxDir, 'banner-spec.json');
+    fs.writeFileSync(
+      specPath,
+      JSON.stringify({
+        site: { name: 'Apply Mobile Banner' },
+        ui: { topBanner: { enabled: true, showDesktop: true, showMobile: true } },
+      }),
+      'utf-8'
+    );
+    execFileSync(
+      process.execPath,
+      [
+        path.join(sandboxDir, 'scripts', 'site-apply.mjs'),
+        `--spec=${specPath}`,
+        '--banner-mobile=false',
+        '--skip-assets',
+      ],
+      { cwd: sandboxDir, stdio: 'pipe' }
+    );
+    const clientAfterApply = JSON.parse(
+      fs.readFileSync(path.join(sandboxDir, 'client', 'config.json'), 'utf-8')
+    );
+    expect(clientAfterApply.ui?.topBanner?.enabled).toBe(true);
+    expect(clientAfterApply.ui?.topBanner?.showMobile).toBe(false);
+  }, 20000);
 });
 
 

@@ -1,6 +1,7 @@
 import {
   dismissTopBannerElement,
   isTopBannerPathExcluded,
+  resolveTopBannerRegionVisibility,
   syncTopBannersPrepaint,
   TOP_BANNER_PREPAINT_INLINE_SCRIPT,
 } from '../../../scripts/lib/top-banner-runtime.mjs';
@@ -16,4 +17,8 @@ export function dismissSiteTopBanner(banner: HTMLElement): void {
   dismissTopBannerElement(banner);
 }
 
-export { isTopBannerPathExcluded, TOP_BANNER_PREPAINT_INLINE_SCRIPT };
+export {
+  isTopBannerPathExcluded,
+  resolveTopBannerRegionVisibility,
+  TOP_BANNER_PREPAINT_INLINE_SCRIPT,
+};

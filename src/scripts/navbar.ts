@@ -107,7 +107,9 @@ export function setupSiteNavbar(): void {
   const manualBannerOffset = parsePx(header.dataset.manualBannerOffset, 0);
 
   let measuredBannerHeight = 0;
+  let effectiveManualOffset = autoBannerOffset ? 0 : manualBannerOffset;
   let lastWrittenBannerHeight: number | null = null;
+  let lastWrittenManualOffset: number | null = null;
   let lastWrittenNavbarHeight: number | null = null;
   let wroteStaticVars = false;
   let wasStuck = header.dataset.headerStuck === 'true';
@@ -126,24 +128,30 @@ export function setupSiteNavbar(): void {
 
   const applyMeasuredSizes = (nextBannerHeight: number, nextNavbarHeight: number) => {
     measuredBannerHeight = nextBannerHeight;
+    const bannerHiddenOrAbsent = Boolean(bannerRegion) && nextBannerHeight <= 0;
+    const nextManualOffset = autoBannerOffset || bannerHiddenOrAbsent ? 0 : manualBannerOffset;
+    effectiveManualOffset = nextManualOffset;
 
     if (!wroteStaticVars) {
       wroteStaticVars = true;
       setRootPropertyIfChanged('--navbar-initial-top', `${initialTopOffset}px`);
       setRootPropertyIfChanged('--navbar-sticky-top', `${stickyTopOffset}px`);
-      setRootPropertyIfChanged(
-        '--navbar-manual-banner-offset',
-        `${autoBannerOffset ? 0 : manualBannerOffset}px`
-      );
+    }
+
+    if (nextManualOffset !== lastWrittenManualOffset) {
+      lastWrittenManualOffset = nextManualOffset;
+      setRootPropertyIfChanged('--navbar-manual-banner-offset', `${nextManualOffset}px`);
+      if (!autoBannerOffset) {
+        setRootPropertyIfChanged('--top-banner-height', `${nextManualOffset}px`);
+      }
     }
 
     if (nextBannerHeight !== lastWrittenBannerHeight) {
       lastWrittenBannerHeight = nextBannerHeight;
       setRootPropertyIfChanged('--actual-banner-height', `${nextBannerHeight}px`);
-      setRootPropertyIfChanged(
-        '--top-banner-height',
-        `${autoBannerOffset ? nextBannerHeight : manualBannerOffset}px`
-      );
+      if (autoBannerOffset) {
+        setRootPropertyIfChanged('--top-banner-height', `${nextBannerHeight}px`);
+      }
     }
 
     if (nextNavbarHeight !== lastWrittenNavbarHeight) {
@@ -160,7 +168,7 @@ export function setupSiteNavbar(): void {
       stickyScrollThreshold,
       stickyTopOffset,
       autoBannerOffset,
-      manualBannerOffset,
+      manualBannerOffset: effectiveManualOffset,
       measuredBannerHeight,
     });
 
@@ -225,7 +233,23 @@ export function setupSiteNavbar(): void {
   window.addEventListener('scroll', scheduleUpdate, { passive: true, signal });
   window.addEventListener('lenis:scroll', () => applyScrollState(), { signal });
   window.addEventListener('resize', scheduleMeasureAndUpdate, { passive: true, signal });
-  document.addEventListener('app:top-banner-change', scheduleMeasureAndUpdate, { signal });
+  document.addEventListener('app:top-banner-change', handleMeasureAndUpdate, { signal });
+
+  const mediaQueries: MediaQueryList[] = [];
+  const handleMediaChange = () => {
+    handleMeasureAndUpdate();
+  };
+  if (typeof window.matchMedia === 'function') {
+    for (const query of ['(max-width: 767.98px)', '(min-width: 768px) and (max-width: 1023.98px)']) {
+      try {
+        const mql = window.matchMedia(query);
+        mql.addEventListener('change', handleMediaChange);
+        mediaQueries.push(mql);
+      } catch {
+        // Ignore restricted matchMedia environments
+      }
+    }
+  }
 
   let resizeObserver: ResizeObserver | null = null;
   if (typeof ResizeObserver === 'function') {
@@ -238,6 +262,13 @@ export function setupSiteNavbar(): void {
 
   activeCleanup = () => {
     abortController.abort();
+    for (const mql of mediaQueries) {
+      try {
+        mql.removeEventListener('change', handleMediaChange);
+      } catch {
+        // Ignore cleanup errors
+      }
+    }
     if (scrollRafId !== 0) {
       window.cancelAnimationFrame(scrollRafId);
       scrollRafId = 0;
@@ -249,11 +280,7 @@ export function setupSiteNavbar(): void {
     resizeObserver?.disconnect();
   };
 
-  if (typeof window.requestAnimationFrame === 'function') {
-    scheduleMeasureAndUpdate();
-  } else {
-    handleMeasureAndUpdate();
-  }
+  handleMeasureAndUpdate();
 }
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
